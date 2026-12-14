@@ -1,0 +1,31 @@
+name: Change proposal
+description: Propose a workflow or technical improvement.
+title: "[Change]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Operational problem
+      description: What factory workflow or user problem is this intended to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Workflow, permissions, stock and offline impact
+    validations:
+      required: true
+  - type: checkboxes
+    id: sensitive
+    attributes:
+      label: Data safety
+      options:
+        - label: No credentials, secrets or real production/customer/employee data are attached.
+          required: true
