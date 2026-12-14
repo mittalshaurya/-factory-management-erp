@@ -1,0 +1,34 @@
+name: Bug report
+description: Report a reproducible ERP defect without sharing sensitive data.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the observed behaviour. Do not include credentials or personal/customer data.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: input
+    id: area
+    attributes:
+      label: Module / platform
+      placeholder: e.g. Warehouse / Android
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs or test evidence
+      description: Remove tokens, names, phone numbers, IP addresses and production data before posting.
