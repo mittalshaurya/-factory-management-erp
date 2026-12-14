@@ -1,0 +1,1 @@
+"""Factory ERP applications namespace."""
