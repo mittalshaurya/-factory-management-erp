@@ -20,6 +20,7 @@ A secure ERP for day-to-day factory operations across Sales, Purchases, Warehous
 6. [`docs/architecture/technology-decisions.md`](docs/architecture/technology-decisions.md) — selected working direction and proof gates.
 7. [`docs/testing/acceptance-matrix.md`](docs/testing/acceptance-matrix.md) — required acceptance checks; none are marked as passed yet.
 8. [`docs/plans/initial-release-roadmap.md`](docs/plans/initial-release-roadmap.md) — suggested implementation order.
+9. [`docs/testing/technical-poc-report.md`](docs/testing/technical-poc-report.md) — first backend/API POC and its test limitations.
 
 ## Current working technology direction
 
@@ -34,21 +35,25 @@ These are approved working defaults, not proof that the stack has been tested or
 
 ```text
 apps/
-  api/          Backend application (not implemented)
+  api/          Backend application and disposable POC
   client/       Flutter Windows/Android client (not implemented)
 docs/
   architecture/ System design and technical decisions
   plans/        Delivery roadmap
   project/      Project purpose and status
   requirements/ Approved workflows and source-form mapping
-  testing/      Acceptance and release checks
+  testing/      Acceptance and technical POC reports
 infra/          Local server, networking, backup and deployment notes
 scripts/        Safe developer utilities
 ```
 
+## Technical proof of concept
+
+The first disposable FastAPI/SQLAlchemy API round-trip experiment passes eight automated tests and a Uvicorn loopback smoke test. It uses only an in-memory SQLite test database; it is not a PostgreSQL integration test or a production schema. PostgreSQL server behaviour, Flutter Windows/Android builds, real printers/scanners, encrypted offline storage and restore/failover still need dedicated environments and evidence. Read the full [technical POC report](docs/testing/technical-poc-report.md).
+
 ## Development status
 
-The first milestone is a technical proof of concept covering database access, Windows/Android client packaging, printing, QR scanning, offline outbox behaviour, replication and backup/restore. Do not build production workflows on an unverified assumption.
+The technical proof of concept must cover database access, Windows/Android client packaging, printing, QR scanning, offline outbox behaviour, replication and backup/restore. Do not build production workflows on an unverified assumption.
 
 ## Canonical project record
 
