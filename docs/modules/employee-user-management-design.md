@@ -1,6 +1,6 @@
 # Employee & User Management — Module Design
 
-**Status:** Approved feature scope; proposed data model pending user approval  
+**Status:** First-release scope approved; backend implementation in progress; V1 migration drafted but not applied to the local database  
 **Source reviewed:** `Employe managment system 2.zip`, supplied 2026-12-18  
 **Target stack:** Java 25, Spring Boot 4.2.0, Maven, PostgreSQL 19; Flutter clients remain the approved Windows/Android direction.
 
@@ -81,11 +81,11 @@ Phone and email should be optional where the factory's data-entry reality requir
 - More granular department-manager and CEO permissions remain open until the exact role/department matrix is approved. Do not assume that a department field alone grants access to every record in that department.
 - Admin account bootstrap must be one-time and protected by a local environment secret. Never commit a default administrator password or secret.
 
-## 7. Proposed relational model — approval required before migration
+## 7. Initial relational model and migration status
 
-The following is a design proposal, not an approved or applied schema. No migration should be run and no tables should be created in `factory_erp` until the user approves this model.
+The user authorised the assistant to use engineering judgement to design and build this module from the reviewed original application. The initial relational model below is the implementation baseline and is represented by `apps/api/src/main/resources/db/migration/V1__employee_user_management.sql`. The migration is committed to the feature branch but remains disabled by default and has **not** been applied to the user's PostgreSQL 19 database. Flyway's current official compatibility list verifies PostgreSQL 18, not 19; test that combination before enabling migration or touching the user's database.
 
-| Proposed table | Responsibility |
+| Initial table | Responsibility |
 |---|---|
 | `departments` | The approved factory departments and stable department codes. |
 | `roles` | Named access roles such as ADMIN and EMPLOYEE. |
@@ -111,16 +111,24 @@ Important constraints in the proposed design:
 
 The original contract screen prints one static image. Its wording includes fixed work-hours, leave and monthly-salary clauses that do not match the legacy daily-wage calculation without further decisions. For the first implementation, keep the contract feature as a planned printable document capability, but block legal contract generation until the user supplies or approves the actual company template, employer entity name, salary basis and contract terms. A profile printout may be used as a non-legal employee summary, clearly labelled as such.
 
-## 9. Implementation sequence after schema approval
+## 9. Implementation status and remaining sequence
 
-1. Create and validate the PostgreSQL schema migration and seed only the approved department/role/permission reference data.
-2. Implement secure login, account bootstrap, employee/user management and server-side access controls.
-3. Implement archive/restore and append-only audit history.
-4. Implement attendance recording and history.
-5. Implement daily-wage preview and its calculation tests.
-6. Implement QR generation, retrieval, printing payload and revocation.
-7. Add the approved contract template when its content is available.
-8. Run automated tests, compile and exercise the API against the user's local PostgreSQL 19 database.
+### Implemented in the feature branch
+
+- Spring Boot API project, environment-only database configuration and a local-only bind default.
+- JPA domain/repository foundation for employee, department, account, roles, permissions, wage history, attendance, QR identifiers and audit events.
+- Session authentication with CSRF, adaptive password hashing, forced first-password change, account-version session revocation, and a one-time environment-driven Admin bootstrap.
+- Employee create/list/search/view/edit/archive/restore, individual account create/disable/reset, attendance record/correction/history, daily-wage preview, QR issue/read/revoke/resolve, audit history, department lookup and a basic Admin summary endpoint.
+- V1 SQL migration script for the initial schema and seven factory departments; migrations remain disabled by default.
+- CI workflow targeting Java 25 and wage-calculation unit tests.
+
+### Still to implement or verify
+
+1. Validate Flyway + PostgreSQL 19 compatibility before enabling the V1 migration; then test the migration on a disposable database before considering the user's local database.
+2. Add integration tests for PostgreSQL constraints, transactions, security permissions, account disable/reset session revocation, archive/restore and attendance history.
+3. Build the Flutter employee/admin screens, login/password-change flow, QR rendering/printing and printable profile view.
+4. Supply/approve the legal employment-contract template before generating contracts.
+5. Complete the security review, including login throttling, privileged remote MFA, session expiry policy and audit retention.
 
 ## 10. Acceptance checks
 
