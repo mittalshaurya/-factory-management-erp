@@ -121,10 +121,12 @@ The original contract screen prints one static image. Its wording includes fixed
 - Employee create/list/search/view/edit/archive/restore, individual account create/disable/reset, attendance record/correction/history, daily-wage preview, QR issue/read/revoke/resolve, audit history, department lookup and a basic Admin summary endpoint.
 - V1 SQL migration script for the initial schema and seven factory departments; migrations remain disabled by default.
 - CI workflow targeting Java 25 and wage-calculation unit tests.
+- Added a disposable PostgreSQL 19 CI service and a Flyway migration integration test. The test verifies the server major version, applies V1, checks the seeded department/role/permission counts and key schema objects, then reruns Flyway to verify the migration is not duplicated.
+- The new PostgreSQL 19 job has not yet produced a verified result in this handoff. Flyway remains disabled by default in application configuration; the user's local database has not been touched.
 
 ### Still to implement or verify
 
-1. Validate Flyway + PostgreSQL 19 compatibility before enabling the V1 migration; then test the migration on a disposable database before considering the user's local database.
+1. Obtain a successful CI run for the new disposable PostgreSQL 19 migration test. Spring Boot 4.2.0 manages Flyway 12.11.0; Redgate's published PostgreSQL support matrix currently lists versions through 18, so a passing compatibility test would be project-specific evidence, not a claim of vendor certification. Do not enable the migration on the user's local database until the result is reviewed and the user explicitly approves that step.
 2. Add integration tests for PostgreSQL constraints, transactions, security permissions, account disable/reset session revocation, archive/restore and attendance history.
 3. Build the Flutter employee/admin screens, login/password-change flow, QR rendering/printing and printable profile view.
 4. Supply/approve the legal employment-contract template before generating contracts.
