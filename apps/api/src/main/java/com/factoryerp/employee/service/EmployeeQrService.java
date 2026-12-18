@@ -28,7 +28,8 @@ public class EmployeeQrService {
  @Transactional(readOnly=true)
  public QrView current(UUID employeeId){
   employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
-  return qrCodes.findAllByEmployeeIdAndRevokedAtIsNull(employeeId).stream().findFirst().map(this::view).orElse(null);
+  return qrCodes.findAllByEmployeeIdAndRevokedAtIsNull(employeeId).stream().findFirst().map(this::view)
+   .orElseThrow(()->new NotFoundException("No active QR code exists for this employee."));
  }
  @Transactional
  public void revoke(UUID employeeId,UUID actorId){
