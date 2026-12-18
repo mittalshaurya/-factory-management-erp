@@ -122,11 +122,12 @@ The original contract screen prints one static image. Its wording includes fixed
 - V1 SQL migration script for the initial schema and seven factory departments; migrations remain disabled by default.
 - CI workflow targeting Java 25 and wage-calculation unit tests.
 - Added a disposable PostgreSQL 19 CI service and a Flyway migration integration test. The test verifies the server major version, applies V1, checks the seeded department/role/permission counts and key schema objects, then reruns Flyway to verify the migration is not duplicated.
-- The new PostgreSQL 19 job has not yet produced a verified result in this handoff. Flyway remains disabled by default in application configuration; the user's local database has not been touched.
+- GitHub Actions run #54 passed against a fresh disposable PostgreSQL 19.0 service: V1 applied successfully; seven departments, two roles, eight permissions, eight Admin role-permission links, the employee-code sequence and active-QR unique index were verified; a second Flyway run reported no migration necessary. The combined suite passed all 6 tests (0 failures, 0 errors, 0 skipped).
+- Flyway 12.11.0 logged a warning that PostgreSQL 19 is newer than the latest version Flyway has verified (18). Treat the result as successful project-level compatibility evidence, not vendor certification. The user's local database was not accessed; Flyway remains disabled by default.
 
 ### Still to implement or verify
 
-1. Obtain a successful CI run for the new disposable PostgreSQL 19 migration test. Spring Boot 4.2.0 manages Flyway 12.11.0; Redgate's published PostgreSQL support matrix currently lists versions through 18, so a passing compatibility test would be project-specific evidence, not a claim of vendor certification. Do not enable the migration on the user's local database until the result is reviewed and the user explicitly approves that step.
+1. Keep the PostgreSQL 19/Flyway support caveat documented and decide separately whether to enable migration on the user's local database. Do not change the local database or enable Flyway without explicit user approval.
 2. Add integration tests for PostgreSQL constraints, transactions, security permissions, account disable/reset session revocation, archive/restore and attendance history.
 3. Build the Flutter employee/admin screens, login/password-change flow, QR rendering/printing and printable profile view.
 4. Supply/approve the legal employment-contract template before generating contracts.
