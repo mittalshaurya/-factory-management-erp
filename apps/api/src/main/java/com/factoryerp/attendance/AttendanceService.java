@@ -33,8 +33,8 @@ public class AttendanceService {
  }
  @Transactional
  public AttendanceView create(UUID employeeId,LocalDate date,AttendanceStatus status,String note,UUID actorId){
-  validateDate(date);
   Employee employee=employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
+  validateDate(date,employee.getJoiningDate());
   if(employee.getEmploymentStatus()!=EmploymentStatus.ACTIVE)throw new ConflictException("Attendance can only be recorded for active employees.");
   if(records.existsByEmployeeIdAndAttendanceDate(employeeId,date))throw new ConflictException("Attendance already exists for this employee and date.");
   UserAccount actor=actor(actorId);
@@ -45,15 +45,16 @@ public class AttendanceService {
  @Transactional
  public AttendanceView update(UUID recordId,AttendanceStatus status,String note,UUID actorId){
   AttendanceRecord record=records.findById(recordId).orElseThrow(()->new NotFoundException("Attendance record not found."));
-  validateDate(record.getAttendanceDate());
+  validateDate(record.getAttendanceDate(),record.getEmployee().getJoiningDate());
   Map<String,Object> before=snapshot(record);
   record.update(status,note,actor(actorId));
   audit.record(actorId,"ATTENDANCE_UPDATED","ATTENDANCE",recordId,"Attendance corrected",before,snapshot(record));
   return view(record);
  }
- private void validateDate(LocalDate date){
+ private void validateDate(LocalDate date,LocalDate joiningDate){
   if(date==null)throw new IllegalArgumentException("Attendance date is required.");
   if(date.isAfter(LocalDate.now()))throw new IllegalArgumentException("Future attendance cannot be recorded.");
+  if(date.isBefore(joiningDate))throw new IllegalArgumentException("Attendance cannot be recorded before the employee joining date.");
  }
  private UserAccount actor(UUID id){return accounts.findById(id).orElseThrow(()->new NotFoundException("User account not found."));}
  private AttendanceView view(AttendanceRecord r){
