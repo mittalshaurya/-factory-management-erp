@@ -1,0 +1,52 @@
+package com.factoryerp.security;
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.common.NotFoundException;
+import com.factoryerp.employee.domain.Employee;
+import com.factoryerp.employee.domain.EmploymentStatus;
+import com.factoryerp.employee.repository.EmployeeRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+@Service
+public class AccountService {
+ private final UserAccountRepository accounts;private final EmployeeRepository employees;private final RoleRepository roles;
+ private final PasswordEncoder encoder;private final AuditService audit;
+ public AccountService(UserAccountRepository accounts,EmployeeRepository employees,RoleRepository roles,PasswordEncoder encoder,AuditService audit){
+  this.accounts=accounts;this.employees=employees;this.roles=roles;this.encoder=encoder;this.audit=audit;
+ }
+ @Transactional(readOnly=true) public List<AccountView> list(){
+  return accounts.findAll().stream().map(this::view).toList();
+ }
+ @Transactional public AccountView create(UUID employeeId,String username,String roleCode,String initialPassword,UUID actor){
+  if(accounts.existsByUsernameIgnoreCase(username))throw new ConflictException("Username is already in use.");
+  Employee employee=employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
+  if(employee.getEmploymentStatus()!=EmploymentStatus.ACTIVE)throw new ConflictException("Only active employees can receive a login.");
+  if(accounts.findByEmployeeId(employeeId).isPresent())throw new ConflictException("This employee already has a login account.");
+  Role role=roles.findByCode(roleCode.toUpperCase(java.util.Locale.ROOT)).orElseThrow(()->new NotFoundException("Role not found."));
+  UserAccount account=accounts.save(new UserAccount(employee,role,username,encoder.encode(initialPassword)));
+  audit.record(actor,"ACCOUNT_CREATED","USER_ACCOUNT",account.getId(),"Employee login created",null,
+   Map.of("username",account.getUsername(),"employeeId",employeeId.toString(),"role",role.getCode()));
+  return view(account);
+ }
+ @Transactional public AccountView setEnabled(UUID id,boolean enabled,UUID actor){
+  UserAccount account=find(id);boolean before=account.isEnabled();
+  if(enabled)account.enable();else account.disable();
+  audit.record(actor,enabled?"ACCOUNT_ENABLED":"ACCOUNT_DISABLED","USER_ACCOUNT",id,"Account status changed",
+   Map.of("enabled",before),Map.of("enabled",account.isEnabled()));
+  return view(account);
+ }
+ @Transactional public AccountView resetPassword(UUID id,String newPassword,UUID actor){
+  UserAccount account=find(id);account.resetPassword(encoder.encode(newPassword));
+  audit.record(actor,"ACCOUNT_PASSWORD_RESET","USER_ACCOUNT",id,"Administrator reset account password",null,Map.of("passwordChangeRequired",true));
+  return view(account);
+ }
+ private UserAccount find(UUID id){return accounts.findById(id).orElseThrow(()->new NotFoundException("User account not found."));}
+ private AccountView view(UserAccount a){return new AccountView(a.getId(),a.getEmployee()==null?null:a.getEmployee().getId(),
+  a.getEmployee()==null?null:a.getEmployee().getEmployeeCode(),a.getUsername(),a.getRole().getCode(),a.isEnabled(),a.isPasswordChangeRequired(),a.getLastLoginAt());}
+ public record AccountView(UUID id,UUID employeeId,String employeeCode,String username,String roleCode,boolean enabled,
+  boolean passwordChangeRequired,java.time.Instant lastLoginAt){}
+}
