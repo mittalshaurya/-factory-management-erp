@@ -12,7 +12,7 @@ Build and validate in dependency order, not as parallel disconnected screens.
 
 **Exit:** reproducible development setup, passing backend compile/tests and written technical decision log. Production deployment and production schema creation remain separately gated.
 
-## Phase 1 — Employee & User Management foundation
+## Phase 1 — Employee & User Management foundation (under implementation)
 
 - Employee master: create, view, search, update, archive and restore.
 - Individual user accounts, role and department assignment, secure login and account disable/reset.
@@ -22,7 +22,9 @@ Build and validate in dependency order, not as parallel disconnected screens.
 - Employee QR generation, viewing, printing and revocation.
 - Printable employment document only after a company-approved template is available.
 
-**Exit:** employee/account permission and audit tests pass; attendance uniqueness and status checks pass; daily-wage calculations pass; QR payload contains no personal data.
+**Current evidence:** the initial Java API, JPA model, V1 migration draft, security flow, employee/account/attendance/wage/QR/audit endpoints and basic Admin summary are committed on `feature/employee-user-management-java`. The Java 25 CI pipeline has compiled the service and run wage-calculation unit tests successfully at an earlier checkpoint; rerun after each subsequent change. No PostgreSQL 19 migration, integration tests or Flutter client build has been completed yet.
+
+**Exit:** PostgreSQL migration compatibility and disposable-database tests pass; employee/account permission and audit tests pass; attendance uniqueness/status checks pass; daily-wage calculations pass; QR payload contains no personal data; Windows/Android client flows are built and tested.
 
 ## Phase 2 — Masters, Purchases and Warehouse foundation
 
@@ -77,4 +79,4 @@ Build and validate in dependency order, not as parallel disconnected screens.
 
 ## Implementation rule
 
-Every phase must produce an integrated, testable capability and update this roadmap with actual evidence. Do not create or apply a database schema migration until its design has been explicitly approved. Do not claim a feature, test or deployment is complete without current evidence.
+Every phase must produce an integrated, testable capability and update this roadmap with actual evidence. Do not apply the V1 migration to the user's PostgreSQL 19 database until Flyway compatibility is verified and a disposable-database migration test passes. Do not claim a feature, test or deployment is complete without current evidence.
