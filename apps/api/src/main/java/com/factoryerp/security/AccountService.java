@@ -26,7 +26,7 @@ public class AccountService {
   Employee employee=employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
   if(employee.getEmploymentStatus()!=EmploymentStatus.ACTIVE)throw new ConflictException("Only active employees can receive a login.");
   if(accounts.findByEmployeeId(employeeId).isPresent())throw new ConflictException("This employee already has a login account.");
-  Role role=roles.findByCode(roleCode.toUpperCase(java.util.Locale.ROOT)).orElseThrow(()->new NotFoundException("Role not found."));
+  String normalizedRole=roleCode.toUpperCase(java.util.Locale.ROOT);\n  if("ADMIN".equals(normalizedRole))throw new ConflictException("Additional administrator accounts must be provisioned through a separate privileged workflow.");\n  Role role=roles.findByCode(normalizedRole).orElseThrow(()->new NotFoundException("Role not found."));
   UserAccount account=accounts.save(new UserAccount(employee,role,username,encoder.encode(initialPassword)));
   audit.record(actor,"ACCOUNT_CREATED","USER_ACCOUNT",account.getId(),"Employee login created",null,
    Map.of("username",account.getUsername(),"employeeId",employeeId.toString(),"role",role.getCode()));
