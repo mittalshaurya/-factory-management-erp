@@ -2,6 +2,7 @@ package com.factoryerp.attendance;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.employee.domain.*;
 import com.factoryerp.employee.repository.AttendanceRecordRepository;
 import com.factoryerp.employee.repository.EmployeeRepository;
@@ -53,7 +54,7 @@ public class AttendanceService {
  }
  private void validateDate(LocalDate date,LocalDate joiningDate){
   if(date==null)throw new IllegalArgumentException("Attendance date is required.");
-  if(date.isAfter(LocalDate.now()))throw new IllegalArgumentException("Future attendance cannot be recorded.");
+  if(date.isAfter(FactoryBusinessDate.today()))throw new IllegalArgumentException("Future attendance cannot be recorded.");
   if(date.isBefore(joiningDate))throw new IllegalArgumentException("Attendance cannot be recorded before the employee joining date.");
  }
  private UserAccount actor(UUID id){return accounts.findById(id).orElseThrow(()->new NotFoundException("User account not found."));}
