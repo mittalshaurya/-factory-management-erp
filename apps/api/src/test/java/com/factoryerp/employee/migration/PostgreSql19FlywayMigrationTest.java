@@ -41,6 +41,9 @@ class PostgreSql19FlywayMigrationTest {
         flyway.migrate();
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
+            assertEquals(19, scalarInt(connection,
+                    "SELECT current_setting('server_version_num')::integer / 10000"),
+                    "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
             assertEquals(8, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
