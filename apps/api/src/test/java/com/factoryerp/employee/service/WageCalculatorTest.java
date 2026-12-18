@@ -36,8 +36,14 @@ class WageCalculatorTest {
   List<WageCalculator.DailyRate> rates=List.of(new WageCalculator.DailyRate(LocalDate.of(2026,1,1),null,new BigDecimal("800.00")));
   assertEquals(new BigDecimal("0.00"),WageCalculator.calculate(month,attendance,rates).totalAmount());
  }
- @Test void refusesAttendanceWithoutAnEffectiveDailyRate(){
+ @Test void refusesPayableAttendanceWithoutAnEffectiveDailyRate(){
   assertThrows(IllegalStateException.class,()->WageCalculator.calculate(YearMonth.of(2026,12),
    Map.of(LocalDate.of(2026,12,1),AttendanceStatus.PRESENT),List.of()));
+ }
+ @Test void absentDayNeedsNoDailyRateAndContributesZero(){
+  WageCalculator.WagePreview result=WageCalculator.calculate(YearMonth.of(2026,12),
+   Map.of(LocalDate.of(2026,12,1),AttendanceStatus.ABSENT),List.of());
+  assertEquals(1,result.absentDays());
+  assertEquals(new BigDecimal("0.00"),result.totalAmount());
  }
 }
