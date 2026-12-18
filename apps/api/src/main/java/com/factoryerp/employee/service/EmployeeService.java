@@ -40,7 +40,11 @@ public class EmployeeService {
   Employee employee=new Employee(codes.next(),input.fullName(),input.address(),input.phone(),input.email(),
     input.designation(),dept,input.joiningDate());
   employees.save(employee);
-  if(input.dailyWage()!=null)addRate(employee,input.dailyWage(),input.dailyRateEffectiveFrom()==null?input.joiningDate():input.dailyRateEffectiveFrom());
+  if(input.dailyWage()!=null){
+   LocalDate effective=input.dailyRateEffectiveFrom()==null?input.joiningDate():input.dailyRateEffectiveFrom();
+   if(effective.isBefore(employee.getJoiningDate()))throw new IllegalArgumentException("Daily wage cannot start before the employee joining date.");
+   rates.save(new EmployeeDailyRate(employee,input.dailyWage(),effective,null));
+  }
   audit.record(actorId,"EMPLOYEE_CREATED","EMPLOYEE",employee.getId(),"Employee created",null,snapshot(employee));
   return view(employee);
  }
@@ -53,7 +57,7 @@ public class EmployeeService {
     department(input.departmentCode()),input.joiningDate());
   if(input.dailyWage()!=null){
    LocalDate effective=input.dailyRateEffectiveFrom()==null?LocalDate.now():input.dailyRateEffectiveFrom();
-   addRate(employee,input.dailyWage(),effective);
+   addDailyRate(id,input.dailyWage(),effective,actorId);
   }
   audit.record(actorId,"EMPLOYEE_UPDATED","EMPLOYEE",employee.getId(),"Employee profile updated",before,snapshot(employee));
   return view(employee);
