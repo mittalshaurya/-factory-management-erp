@@ -121,19 +121,39 @@ class EmployeeUserManagementIntegrationTest {
     }
 
     @Test
-    void resettingAPasswordInvalidatesThePreviousSession() throws Exception {
+    void resettingAPasswordInvalidatesOldSessionAndForcesChangeOnNewLogin() throws Exception {
         Fixture fixture = fixture();
-        MockHttpSession session = login(fixture.employeeAccount().getUsername(), TEST_PASSWORD);
+        MockHttpSession previousSession = login(fixture.employeeAccount().getUsername(), TEST_PASSWORD);
+        String replacementPassword = "Replacement-Password-25!";
 
         accountService.resetPassword(fixture.employeeAccount().getId(),
-                "Replacement-Password-25!", fixture.admin().getId());
+                replacementPassword, fixture.admin().getId());
 
-        mockMvc.perform(get("/api/auth/me").session(session))
+        mockMvc.perform(get("/api/auth/me").session(previousSession))
                 .andExpect(status().isUnauthorized());
 
         UserAccount refreshed = accounts.findById(fixture.employeeAccount().getId()).orElseThrow();
         assertTrue(refreshed.isPasswordChangeRequired());
-        assertTrue(passwordEncoder.matches("Replacement-Password-25!", refreshed.getPasswordHash()));
+        assertTrue(passwordEncoder.matches(replacementPassword, refreshed.getPasswordHash()));
+
+        MockHttpSession forcedChangeSession = login(fixture.employeeAccount().getUsername(), replacementPassword);
+        mockMvc.perform(get("/api/employees/me").session(forcedChangeSession))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/auth/change-password")
+                        .session(forcedChangeSession)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"currentPassword\\":\\"" + replacementPassword
+                                + "\\",\\"newPassword\\":\\"Employee-New-Password-25!\\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/employees/me").session(forcedChangeSession))
+                .andExpect(status().isOk());
+
+        UserAccount afterChange = accounts.findById(fixture.employeeAccount().getId()).orElseThrow();
+        assertFalse(afterChange.isPasswordChangeRequired());
+        assertTrue(passwordEncoder.matches("Employee-New-Password-25!", afterChange.getPasswordHash()));
     }
 
     @Test
