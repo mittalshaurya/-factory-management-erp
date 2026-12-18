@@ -1,6 +1,6 @@
 package com.factoryerp.admin;
 
-import com.factoryerp.attendance.AttendanceRecordRepository;
+import com.factoryerp.employee.repository.AttendanceRecordRepository;
 import com.factoryerp.employee.domain.AttendanceStatus;
 import com.factoryerp.employee.domain.EmploymentStatus;
 import com.factoryerp.employee.repository.EmployeeRepository;
