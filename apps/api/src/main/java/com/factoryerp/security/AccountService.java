@@ -26,7 +26,9 @@ public class AccountService {
   Employee employee=employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
   if(employee.getEmploymentStatus()!=EmploymentStatus.ACTIVE)throw new ConflictException("Only active employees can receive a login.");
   if(accounts.findByEmployeeId(employeeId).isPresent())throw new ConflictException("This employee already has a login account.");
-  String normalizedRole=roleCode.toUpperCase(java.util.Locale.ROOT);\n  if("ADMIN".equals(normalizedRole))throw new ConflictException("Additional administrator accounts must be provisioned through a separate privileged workflow.");\n  Role role=roles.findByCode(normalizedRole).orElseThrow(()->new NotFoundException("Role not found."));
+  String normalizedRole=roleCode.toUpperCase(java.util.Locale.ROOT);
+  if("ADMIN".equals(normalizedRole))throw new ConflictException("Additional administrator accounts must be provisioned through a separate privileged workflow.");
+  Role role=roles.findByCode(normalizedRole).orElseThrow(()->new NotFoundException("Role not found."));
   UserAccount account=accounts.save(new UserAccount(employee,role,username,encoder.encode(initialPassword)));
   audit.record(actor,"ACCOUNT_CREATED","USER_ACCOUNT",account.getId(),"Employee login created",null,
    Map.of("username",account.getUsername(),"employeeId",employeeId.toString(),"role",role.getCode()));
@@ -34,6 +36,8 @@ public class AccountService {
  }
  @Transactional public AccountView setEnabled(UUID id,boolean enabled,UUID actor){
   UserAccount account=find(id);boolean before=account.isEnabled();
+  if(!enabled && "ADMIN".equals(account.getRole().getCode()) && accounts.countByRoleCodeAndEnabledTrue("ADMIN")<=1)
+   throw new ConflictException("The last active administrator cannot be disabled.");
   if(enabled)account.enable();else account.disable();
   audit.record(actor,enabled?"ACCOUNT_ENABLED":"ACCOUNT_DISABLED","USER_ACCOUNT",id,"Account status changed",
    Map.of("enabled",before),Map.of("enabled",account.isEnabled()));
