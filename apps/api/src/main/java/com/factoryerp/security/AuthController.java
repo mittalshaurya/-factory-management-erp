@@ -26,7 +26,7 @@ public class AuthController {
   this.authenticationManager=authenticationManager;this.contextRepository=contextRepository;this.accounts=accounts;this.encoder=encoder;
  }
  @GetMapping("/csrf") public CsrfResponse csrf(CsrfToken token){return new CsrfResponse(token.getToken());}
- @PostMapping("/login")
+ @PostMapping("/login") @Transactional
  public AccountSummary login(@Valid @RequestBody LoginRequest input,HttpServletRequest request,HttpServletResponse response){
   Authentication authentication=authenticationManager.authenticate(
    new UsernamePasswordAuthenticationToken(input.username().trim(),input.password()));
@@ -35,7 +35,9 @@ public class AuthController {
   SecurityContext context=SecurityContextHolder.createEmptyContext();
   context.setAuthentication(authentication);SecurityContextHolder.setContext(context);
   contextRepository.saveContext(context,request,response);
-  return summary((ErpPrincipal)authentication.getPrincipal());
+  ErpPrincipal principal=(ErpPrincipal)authentication.getPrincipal();
+  accounts.findById(principal.getAccountId()).ifPresent(UserAccount::markLogin);
+  return summary(principal);
  }
  @GetMapping("/me") public AccountSummary me(@org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal user){return summary(user);}
  @PostMapping("/change-password") @Transactional
@@ -49,6 +51,7 @@ public class AuthController {
   Authentication refreshedAuthentication=new UsernamePasswordAuthenticationToken(
    refreshedPrincipal,null,refreshedPrincipal.getAuthorities());
   SecurityContext context=SecurityContextHolder.createEmptyContext();
+  refreshedPrincipal.eraseCredentials();
   context.setAuthentication(refreshedAuthentication);
   SecurityContextHolder.setContext(context);
   contextRepository.saveContext(context,request,response);
