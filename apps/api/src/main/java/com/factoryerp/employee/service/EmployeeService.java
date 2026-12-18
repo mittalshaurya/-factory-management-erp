@@ -40,12 +40,11 @@ public class EmployeeService {
   Employee employee=new Employee(codes.next(),input.fullName(),input.address(),input.phone(),input.email(),
     input.designation(),dept,input.joiningDate());
   employees.save(employee);
+  audit.record(actorId,"EMPLOYEE_CREATED","EMPLOYEE",employee.getId(),"Employee created",null,snapshot(employee));
   if(input.dailyWage()!=null){
    LocalDate effective=input.dailyRateEffectiveFrom()==null?input.joiningDate():input.dailyRateEffectiveFrom();
-   if(effective.isBefore(employee.getJoiningDate()))throw new IllegalArgumentException("Daily wage cannot start before the employee joining date.");
-   rates.save(new EmployeeDailyRate(employee,input.dailyWage(),effective,null));
+   addDailyRate(employee.getId(),input.dailyWage(),effective,actorId);
   }
-  audit.record(actorId,"EMPLOYEE_CREATED","EMPLOYEE",employee.getId(),"Employee created",null,snapshot(employee));
   return view(employee);
  }
  @Transactional
