@@ -22,7 +22,7 @@ Safe local defaults:
 - `ERP_JPA_DDL_AUTO=none`
 - `ERP_BOOTSTRAP_ADMIN_ENABLED=false`
 
-Migrations are deliberately disabled by default. Current Flyway compatibility documentation lists PostgreSQL 18, but not PostgreSQL 19. Verify Flyway/PostgreSQL 19 compatibility before enabling migrations or applying them to a database. Do not use Hibernate `update` or `create`.
+Migrations are deliberately disabled by default. Redgate's current compatibility matrix lists PostgreSQL 12–18, and its PostgreSQL driver page identifies 18 as the verified version; PostgreSQL 19 is not listed. Verify Flyway/PostgreSQL 19 compatibility before enabling migrations or applying them to a database. Do not use Hibernate `update` or `create`.
 
 ## Build
 
@@ -68,6 +68,8 @@ The application creates the first ADMIN only if no admin account exists. It does
 - `/api/wages/preview` — non-posting daily-wage calculation.
 - `/api/employees/{id}/qr` and `/api/qr/{payload}` — QR issue/reprint/revoke/resolve.
 - `/api/audit/{entityType}/{entityId}` — auditable record history for authorised Admins.
+- `/api/departments` — active department list for authorised employee-management screens.
+- `/api/admin/dashboard/summary` — basic Admin overview of employees, enabled accounts and today's attendance.
 
 ## Security
 
