@@ -40,12 +40,19 @@ public class AuthController {
  @GetMapping("/me") public AccountSummary me(@org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal user){return summary(user);}
  @PostMapping("/change-password") @Transactional
  public AccountSummary changePassword(@Valid @RequestBody ChangePasswordRequest input,
-   @org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal principal){
+   @org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal principal,
+   HttpServletRequest request,HttpServletResponse response){
   UserAccount account=accounts.findById(principal.getAccountId()).orElseThrow(()->new NotFoundException("Account not found."));
   if(!encoder.matches(input.currentPassword(),account.getPasswordHash())) throw new org.springframework.security.authentication.BadCredentialsException("Invalid current password.");
   account.changePassword(encoder.encode(input.newPassword()));
-  return new AccountSummary(account.getId(),account.getEmployee()==null?null:account.getEmployee().getId(),
-   account.getUsername(),account.getRole().getCode(),account.getRole().getPermissions().stream().map(Permission::getCode).sorted().toList(),false);
+  ErpPrincipal refreshedPrincipal=new ErpPrincipal(account);
+  Authentication refreshedAuthentication=new UsernamePasswordAuthenticationToken(
+   refreshedPrincipal,null,refreshedPrincipal.getAuthorities());
+  SecurityContext context=SecurityContextHolder.createEmptyContext();
+  context.setAuthentication(refreshedAuthentication);
+  SecurityContextHolder.setContext(context);
+  contextRepository.saveContext(context,request,response);
+  return summary(refreshedPrincipal);
  }
  private AccountSummary summary(ErpPrincipal p){
   return new AccountSummary(p.getAccountId(),p.getEmployeeId(),p.getUsername(),p.getRoleCode(),
