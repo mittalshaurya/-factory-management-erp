@@ -18,6 +18,10 @@ public final class WageCalculator {
   boolean appliesOn(LocalDate date){return !date.isBefore(effectiveFrom)&&(effectiveTo==null||!date.isAfter(effectiveTo));}
  }
  public record WagePreview(YearMonth month,int presentDays,int paidLeaveDays,int halfDays,int absentDays,BigDecimal totalAmount){}
+ private static BigDecimal rateFor(LocalDate date,List<DailyRate> rates){
+  return rates.stream().filter(rate->rate.appliesOn(date)).findFirst()
+    .orElseThrow(()->new IllegalStateException("No daily wage is configured for "+date+".")).amount();
+ }
  public static WagePreview calculate(YearMonth month,Map<LocalDate,AttendanceStatus> attendance,List<DailyRate> rates){
   if(month==null||attendance==null||rates==null)throw new IllegalArgumentException("Month, attendance and daily rates are required.");
   List<DailyRate> ordered=rates.stream().sorted(Comparator.comparing(DailyRate::effectiveFrom).reversed()).toList();
@@ -26,12 +30,10 @@ public final class WageCalculator {
    LocalDate date=entry.getKey();AttendanceStatus status=entry.getValue();
    if(date==null||status==null)throw new IllegalArgumentException("Attendance dates and statuses cannot be null.");
    if(!YearMonth.from(date).equals(month))continue;
-   BigDecimal rate=ordered.stream().filter(r->r.appliesOn(date)).findFirst()
-     .orElseThrow(()->new IllegalStateException("No daily wage is configured for "+date+".")).amount();
    switch(status){
-    case PRESENT->{present++;total=total.add(rate);}
-    case PAID_LEAVE->{paid++;total=total.add(rate);}
-    case HALF_DAY->{half++;total=total.add(rate.divide(BigDecimal.valueOf(2),2,RoundingMode.HALF_UP));}
+    case PRESENT->{present++;total=total.add(rateFor(date,ordered));}
+    case PAID_LEAVE->{paid++;total=total.add(rateFor(date,ordered));}
+    case HALF_DAY->{half++;total=total.add(rateFor(date,ordered).divide(BigDecimal.valueOf(2),2,RoundingMode.HALF_UP));}
     case ABSENT->absent++;
    }
   }
