@@ -37,10 +37,10 @@ public class AuthController {
   contextRepository.saveContext(context,request,response);
   return summary((ErpPrincipal)authentication.getPrincipal());
  }
- @GetMapping("/me") public AccountSummary me(org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal user){return summary(user);}
+ @GetMapping("/me") public AccountSummary me(@org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal user){return summary(user);}
  @PostMapping("/change-password") @Transactional
  public AccountSummary changePassword(@Valid @RequestBody ChangePasswordRequest input,
-   org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal principal){
+   @org.springframework.security.core.annotation.AuthenticationPrincipal ErpPrincipal principal){
   UserAccount account=accounts.findById(principal.getAccountId()).orElseThrow(()->new NotFoundException("Account not found."));
   if(!encoder.matches(input.currentPassword(),account.getPasswordHash())) throw new org.springframework.security.authentication.BadCredentialsException("Invalid current password.");
   account.changePassword(encoder.encode(input.newPassword()));
