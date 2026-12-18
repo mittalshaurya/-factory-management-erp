@@ -1,6 +1,7 @@
 package com.factoryerp.admin;
 
 import com.factoryerp.employee.repository.AttendanceRecordRepository;
+import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.employee.domain.AttendanceStatus;
 import com.factoryerp.employee.domain.EmploymentStatus;
 import com.factoryerp.employee.repository.EmployeeRepository;
@@ -32,7 +33,7 @@ public class AdminDashboardController {
 
     @GetMapping("/summary")
     public DashboardSummary summary() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = FactoryBusinessDate.today();
         Map<AttendanceStatus, Long> todayAttendance = new EnumMap<>(AttendanceStatus.class);
         for (AttendanceStatus status : AttendanceStatus.values()) {
             todayAttendance.put(status, attendance.countByAttendanceDateAndStatus(today, status));
