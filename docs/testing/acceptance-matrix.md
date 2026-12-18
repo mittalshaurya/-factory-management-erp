@@ -91,8 +91,10 @@ These are planned tests. None is marked passed until executed and evidenced.
 - [ ] Existing report print layout is preserved with the same permission checks as screen access.
 ## Employee & User Management database migration
 
-- [ ] A disposable PostgreSQL 19 instance is positively identified as major version 19 by the integration test.
-- [ ] Flyway applies the V1 employee/user schema and all expected seed data on a fresh disposable database.
-- [ ] Expected schema objects, including the employee-code sequence and active-QR uniqueness index, exist after migration.
-- [ ] A second Flyway migrate call is idempotent and reports exactly one applied migration with none pending.
-- [ ] No migration is applied to the user's local PostgreSQL database until the disposable CI result is reviewed and separately authorised.
+- [x] GitHub Actions run #54 positively identified the disposable service as PostgreSQL 19.0.
+- [x] Flyway applied the V1 employee/user schema and all expected seed data on the fresh disposable database.
+- [x] Expected schema objects, including the employee-code sequence and active-QR uniqueness index, exist after migration.
+- [x] A second Flyway migrate call was idempotent and reported exactly one applied migration with none pending.
+- [x] The test ran only against the disposable CI service; the user's local database was not accessed and application Flyway remains disabled by default.
+
+**Compatibility note:** Flyway 12.11.0 passed this project's PostgreSQL 19.0 migration test, but logs that PostgreSQL 19 is newer than the latest verified version (18). This is not vendor certification.
