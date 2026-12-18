@@ -146,7 +146,7 @@ class EmployeeUserManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"currentPassword": "%s", "newPassword": "Employee-New-Password-25!"}
-                                """.formatted(replacementPassword))
+                                """.formatted(replacementPassword)))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/employees/me").session(forcedChangeSession))
