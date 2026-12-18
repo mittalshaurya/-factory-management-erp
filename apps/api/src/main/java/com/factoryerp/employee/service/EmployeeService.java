@@ -80,6 +80,7 @@ public class EmployeeService {
  public List<DailyRateView> addDailyRate(UUID id,BigDecimal amount,LocalDate effectiveFrom,UUID actorId){
   Employee employee=find(id);
   if(employee.getEmploymentStatus()==EmploymentStatus.ARCHIVED)throw new ConflictException("Cannot change the wage of an archived employee.");
+  if(effectiveFrom.isBefore(employee.getJoiningDate()))throw new IllegalArgumentException("Daily wage cannot start before the employee joining date.");
   List<EmployeeDailyRate> existing=rates.findAllByEmployeeIdOrderByEffectiveFromAsc(id);
   if(existing.stream().anyMatch(r->r.getEffectiveFrom().equals(effectiveFrom)))throw new ConflictException("A daily wage already starts on this date.");
   LocalDate newEnd=null;
@@ -109,7 +110,7 @@ public class EmployeeService {
  }
  private DailyRateView rateView(EmployeeDailyRate r){return new DailyRateView(r.getId(),r.getDailyRate(),r.getEffectiveFrom(),r.getEffectiveTo());}
  private Map<String,Object> snapshot(Employee e){
-  Map<String,Object> m=new LinkedHashMap<>();m.put("employeeCode",e.getEmployeeCode());m.put("fullName",e.getFullName());
+  Map<String,Object> m=new LinkedHashMap<>();m.put("employeeCode",e.getEmployeeCode());m.put("fullName",e.getFullName());m.put("address",e.getAddress());
   m.put("phone",e.getPhone());m.put("email",e.getEmail());m.put("designation",e.getDesignation());
   m.put("department",e.getDepartment()==null?null:e.getDepartment().getCode());m.put("joiningDate",e.getJoiningDate().toString());
   m.put("employmentStatus",e.getEmploymentStatus().name());return m;
