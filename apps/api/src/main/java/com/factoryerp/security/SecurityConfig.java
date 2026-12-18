@@ -11,7 +11,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.logout.LogoutSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -26,7 +25,7 @@ public class SecurityConfig {
   provider.setPasswordEncoder(encoder);
   return new ProviderManager(provider);
  }
- @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,SecurityContextRepository repository) throws Exception {
+ @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,SecurityContextRepository repository,UserAccountRepository accounts) throws Exception {
   http
    .csrf(csrf->csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
    .securityContext(context->context.securityContextRepository(repository))
@@ -41,7 +40,7 @@ public class SecurityConfig {
    .logout(logout->logout.logoutUrl("/api/auth/logout").invalidateHttpSession(true)
      .deleteCookies("JSESSIONID","XSRF-TOKEN")
      .logoutSuccessHandler((request,response,authentication)->response.setStatus(HttpServletResponse.SC_NO_CONTENT)));
-  http.addFilterBefore(new PasswordChangeRequiredFilter(),AuthorizationFilter.class);
+  http.addFilterBefore(new PasswordChangeRequiredFilter(accounts),AuthorizationFilter.class);
   return http.build();
  }
 }
