@@ -98,3 +98,12 @@ These are planned tests. None is marked passed until executed and evidenced.
 - [x] The test ran only against the disposable CI service; the user's local database was not accessed and application Flyway remains disabled by default.
 
 **Compatibility note:** Flyway 12.11.0 passed this project's PostgreSQL 19.0 migration test, but logs that PostgreSQL 19 is newer than the latest verified version (18). This is not vendor certification.
+## Employee & User Management integration tests
+
+- [ ] An EMPLOYEE account can access its own profile but cannot access the employee directory without `employee:read`.
+- [ ] Disabling an account invalidates an existing authenticated session on its next request.
+- [ ] Resetting an account password invalidates the previous session and requires a password change.
+- [ ] Employee archive revokes the linked login and active QR while preserving attendance and audit history.
+- [ ] Employee restore does not automatically re-enable the login or restore revoked QR codes.
+- [ ] PostgreSQL rejects duplicate attendance records for the same employee and date.
+- [ ] A failed initial wage setup rolls back the employee insert and its audit event in the same transaction.
