@@ -2,6 +2,7 @@ package com.factoryerp.employee.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.employee.domain.*;
 import com.factoryerp.employee.repository.*;
 import com.factoryerp.security.UserAccount;
@@ -55,7 +56,7 @@ public class EmployeeService {
   employee.updateProfile(input.fullName(),input.address(),input.phone(),input.email(),input.designation(),
     department(input.departmentCode()),input.joiningDate());
   if(input.dailyWage()!=null){
-   LocalDate effective=input.dailyRateEffectiveFrom()==null?LocalDate.now():input.dailyRateEffectiveFrom();
+   LocalDate effective=input.dailyRateEffectiveFrom()==null?FactoryBusinessDate.today():input.dailyRateEffectiveFrom();
    addDailyRate(id,input.dailyWage(),effective,actorId);
   }
   audit.record(actorId,"EMPLOYEE_UPDATED","EMPLOYEE",employee.getId(),"Employee profile updated",before,snapshot(employee));
