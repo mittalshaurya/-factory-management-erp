@@ -98,14 +98,14 @@ The user authorised the assistant to use engineering judgement to design and bui
 | `employee_qr_codes` | Opaque QR identifier, employee link, generation and revocation state. |
 | `audit_events` | Actor, action, entity, timestamp, reason and before/after data. |
 
-Important constraints in the proposed design:
+Important constraints in the initial design:
 - UUID primary keys; a separate human-readable, generated employee code.
 - Unique username; at most one employee login per employee; no shared employee accounts.
 - Unique employee/date attendance record.
 - Foreign keys preserve employee, attendance, wage and audit relationships.
 - Archiving disables the linked employee login and revokes QR identifiers; restoring an employee does not automatically re-enable an account.
 - Audit history is append-only from application workflows; no hard-delete endpoint for employees.
-- Hibernate schema auto-creation stays disabled. Versioned Flyway migrations own schema changes after approval.
+- Hibernate schema auto-creation stays disabled. Versioned Flyway migrations are the only intended schema-change mechanism; apply them only after Flyway/PostgreSQL 19 compatibility and a disposable-database migration test are verified.
 
 ## 8. Contract document handling
 
