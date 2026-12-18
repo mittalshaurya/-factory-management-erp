@@ -1,32 +1,35 @@
 # Initial-release implementation roadmap
 
-The ERP is a multi-module system. Build and validate in dependency order, not as parallel disconnected screens.
+Build and validate in dependency order, not as parallel disconnected screens.
 
 ## Phase 0 — Repository and technical proof of concept
 
-- Create private GitHub repository and protect main branch.
-- Verify PostgreSQL, FastAPI and Flutter (Windows/Android) against the proof checklist.
-- Prove local server networking, VPN/remote access, off-site replica, backup restore and QR/printing.
+- Maintain the private GitHub repository and protected main branch.
+- Validate Java 25, Spring Boot 4.2.0, Maven and PostgreSQL 19 for the backend direction.
+- Preserve the Python/FastAPI proof-of-concept branch as historical test evidence only; do not extend it as the production backend.
+- Verify local server networking, remote-access architecture, backup restore and QR/printing.
 - Record versions, commands, test results and any technology decision changes.
 
-**Exit:** reproducible development setup, passing proof checks and a written technical decision log.
+**Exit:** reproducible development setup, passing backend compile/tests and written technical decision log. Production deployment and production schema creation remain separately gated.
 
-## Phase 1 — Core platform
+## Phase 1 — Employee & User Management foundation
 
-- User, employee, department, role and delegated-action masters.
-- Authentication, MFA for privileged accounts, session revocation and backend permissions.
-- Audit event model and immutable record revision history.
-- File/attachment service with permission checks.
-- Application language framework (English/Hindi).
+- Employee master: create, view, search, update, archive and restore.
+- Individual user accounts, role and department assignment, secure login and account disable/reset.
+- Backend permission enforcement and auditable before/after changes.
+- Basic attendance: Present, Absent, Paid Leave and Half Day.
+- Basic daily-wage preview using effective-dated daily rates and attendance.
+- Employee QR generation, viewing, printing and revocation.
+- Printable employment document only after a company-approved template is available.
 
-**Exit:** role and audit acceptance checks pass before operational data is introduced.
+**Exit:** employee/account permission and audit tests pass; attendance uniqueness and status checks pass; daily-wage calculations pass; QR payload contains no personal data.
 
 ## Phase 2 — Masters, Purchases and Warehouse foundation
 
 - Customers, suppliers, items, UOM conversions, specifications, machines and locations.
 - Purchase Orders, Goods Receipts, receipt inspection state and supplier reconciliation.
 - Warehouse movement ledger, reel balances, locations, reservation and stocktake.
-- Opening stocktake and reconcilation process.
+- Opening stocktake and reconciliation process.
 
 **Exit:** stock arithmetic, receiving, issue, transfer, reservation and adjustment tests pass.
 
@@ -37,7 +40,7 @@ The ERP is a multi-module system. Build and validate in dependency order, not as
 - Daily production stage events, corrugated WIP, output, waste and rework.
 - Operator-to-stage responsibility and Quality-only inspection outcomes.
 
-**Exit:** one real order can be followed through material issue and production with full quantity reconcilation.
+**Exit:** one real order can be followed through material issue and production with full quantity reconciliation.
 
 ## Phase 4 — Quality digitisation
 
@@ -67,12 +70,11 @@ The ERP is a multi-module system. Build and validate in dependency order, not as
 
 - Controlled low-risk local outbox, conflict queue and idempotent sync.
 - Gurgaon encrypted replica/copy, monitoring and recovery testing.
-- Full backup/restore test, security review, Windows and Android packaging
+- Full backup/restore test, security review, Windows and Android packaging.
 - Pilot with real factory users, validate opening stock and open orders, record defects, train users and obtain Admin sign-off.
 
 **Exit:** all release gate tests pass; unresolved issues are documented and explicitly dispositioned.
 
 ## Implementation rule
 
-Do not build all department screens at once. Every phase must produce an integrated, testable capability and update this roadmap with actual evidence.
-
+Every phase must produce an integrated, testable capability and update this roadmap with actual evidence. Do not create or apply a database schema migration until its design has been explicitly approved. Do not claim a feature, test or deployment is complete without current evidence.

@@ -62,11 +62,28 @@ This document is a concise repository copy of the approved working requirements.
 - Special-attention/secondary inspection decisions are separately traceable and subject to Admin review.
 - Never invent numerical standards or tolerances where the source says “AS PER STD.”, “AS PER REQ.” or “AS PER SPECS”.
 
-## Feature phasing
+## Employee & User Management — approved first-release scope, 2026-12-18
 
-**Initial:** accounts/roles/audit, Sales, Purchases, Warehouse, Production, Quality, Maintenance, Dispatch, QR/barcode traceability, photos/documents, local-first operation, secure remote access and Gurgaon copy.
+The initial Employee & User Management module is based on the user's existing Employee Management System, retaining its basic functional level while improving security and data integrity.
 
-**Later:** GST, Tally, portals, WhatsApp/SMS, attendance/payroll/incentives and detailed costing/profitability.
+Included:
+- Employee create, view, search, update, archive and restore.
+- Individual user accounts, Admin account management and role/department attributes.
+- Basic attendance statuses: Present, Absent, Paid Leave and Half Day.
+- Attendance history and correction by Admin/authorised users, with unique employee/date records.
+- Basic attendance-based daily-wage calculation preview.
+- Employee QR generation, viewing, printing and revocation.
+- Printable employment-document capability, conditional on an approved company template.
+
+The legacy app stores a salary value that its calculation code treats as a **daily wage**. The first-release preview preserves: daily wage × (Present days + Paid Leave days + half of Half Day count); Absent contributes zero. It is a calculation preview only, not payment processing or statutory payroll.
+
+Aadhaar is not included in the proposed basic profile because it is highly sensitive and is not required for the agreed basic functions. The old generic contract image is not an approved company template; do not silently carry forward its fixed monthly-salary or 40-hour-week clauses.
+
+This decision supersedes the earlier deferral of basic attendance and salary-preview functions **only inside the Employee & User Management module**. It does not introduce a separate advanced payroll or factory-wide time-and-attendance subsystem.
+
+## Feature phasing outside Employee Management
+
+GST/e-invoicing/e-way bills, Tally integration, customer/supplier portals, WhatsApp/SMS alerting, advanced payroll, incentives, recruitment, performance management and detailed job-cost/profitability remain later-phase or out of scope.
 
 ## Remaining real-world inputs
 

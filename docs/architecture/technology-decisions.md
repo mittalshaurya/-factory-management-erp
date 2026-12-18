@@ -1,34 +1,41 @@
 # Technology decisions and proof gates
 
-## Working direction approved on 2026-12-14
+## Earlier working direction — 2026-12-14
 
-| Area | Working choice | Why | Proof gate |
-|---|---|---|---|
-| Database | PostgreSQL | Strong relational integrity, transactions, constraints, backup/replication options | Measure LAN workload; test restore, replication, connection management and admin support |
-| Backend | Python + FastAPI REST API | Clear service boundary and typed API | Verify authentication, API tests, migration tooling, file handling and Windows/Linux deployment |
-| Client | Flutter for Windows and Android | Shared installed-client codebase for two approved platforms | Test packaging, camera/QR scan, printer integration, local outbox and accessibility |
-| Factory server | Linux LTS | Modest, supportable local server | Confirm driver/hardware support, patching and recovery procedures |
-| Remote access | VPN/secure overlay + HTTPS, MFA | Avoid public exposure of the database; provide Gurgaon access | Demonstrate revocation, remote login, access logs and network outage behaviour |
-| Off-site copy | Encrypted asynchronous Gurgaon standby/copy | Separate recovery copy without making factory dependent on internet | Test replication lag, failover fencing, conflict handling and restore |
+The initial proof-of-concept direction was PostgreSQL, Python/FastAPI and Flutter. The Python proof-of-concept branch is retained as historical test evidence only. It is not the future production backend baseline.
 
-These choices are working defaults, not tested deployments. MySQL remains a fallback if the PostgreSQL proof-of-concept reveals a concrete material advantage.
+## Backend decision approved on 2026-12-17
+
+| Area | Approved direction | Notes |
+|---|---|---|
+| Backend language | Java 25 LTS | Replaces Python for future backend implementation. |
+| Backend framework | Spring Boot 4.2.0 | Secured REST API, modular monolith initially. |
+| Build | Maven | Maven Wrapper is preferred for reproducible project builds. |
+| Database | PostgreSQL 19 (local test instance) | One central database; schema/migration design still needs explicit approval. |
+| Client | Flutter for Windows and Android | Installed clients remain required; client implementation may follow the API module. |
+| Factory server | Linux LTS | Local-first factory deployment remains the architecture direction. |
+| Remote access | VPN/secure overlay + HTTPS, MFA for privileged remote access | Never expose PostgreSQL publicly. |
+| Off-site copy | Encrypted asynchronous Gurgaon standby/copy | Distinct from independent backup; failover must prevent split-brain. |
+
+Spring Boot dependencies selected for the initial project: Spring Web, Spring Security, Spring Data JPA, PostgreSQL Driver, Validation and Flyway Migration. Additional dependencies require a concrete need and current compatibility review.
+
+## Proof and release gates
+
+1. Spring Boot API compiles and tests pass on Java 25.
+2. PostgreSQL connection, versioned migrations, transaction rollback, constraints, backup and restore are verified.
+3. API authentication, authorisation, audit and input validation tests pass.
+4. Flutter Windows and Android: secure sign-in, packaging, QR handling, printer output, offline queue and accessibility.
+5. Offline scenarios: internet loss; LAN/server loss; reconnect; duplicate event prevention; conflict queue.
+6. Recovery: encrypted off-site copy, monitoring, tested restore and deliberate failover without split-brain.
+7. Security: MFA for privileged remote accounts, TLS/VPN, no public database port, session/token revocation and role tests.
+
+Do not call technology validation complete until relevant checks are actually run and their evidence is recorded.
 
 ## Deliberately not selected
 
 - Browser-only ERP: conflicts with installed Windows/Android client requirement.
 - Cloud-only database/app: conflicts with factory LAN operation during internet outages.
 - Direct client-to-database access: violates the approved security boundary.
-- Vercel-hosted production backend: not the default because the system must run on the factory LAN independent of internet. Vercel tools may still be useful for documentation or auxiliary web assets where appropriate, not as the factory database host.
+- Vercel-hosted production backend: not the default because the system must run on the factory LAN independent of internet.
 - Fixed server SKU/network spend: wait for actual users, devices, attachment volume, workload and recovery objectives.
 - Fixed table count: the Miro “15 tables” is an early concept, not an approved schema.
-
-## Proof-of-concept checklist
-
-1. PostgreSQL on a local Linux test server: schema migration, transactions, backup, restore and async replica.
-2. FastAPI service on the local network: auth, API authorisation, uploads and audit event capture.
-3. Flutter Windows and Android: install/update, secure sign-in, QR scan, printer output and local encrypted queue.
-4. Offline scenarios: internet loss; LAN/server loss; reconnect; duplicate event prevention; conflict queue.
-5. Recovery: encrypted off-site copy, replica monitoring, tested restore and deliberate failover without split-brain.
-6. Security: MFA for privileged remote accounts, TLS/VPN, no public database port, revocation and role tests.
-
-Do not call the technology proof complete until these checks are actually run and their results recorded.
