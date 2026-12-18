@@ -89,3 +89,10 @@ These are planned tests. None is marked passed until executed and evidenced.
 - [ ] Local and off-site backups are restored successfully and measured against approved RPO/RTO.
 - [ ] Language switch works in English/Hindi without changing stored business data.
 - [ ] Existing report print layout is preserved with the same permission checks as screen access.
+## Employee & User Management database migration
+
+- [ ] A disposable PostgreSQL 19 instance is positively identified as major version 19 by the integration test.
+- [ ] Flyway applies the V1 employee/user schema and all expected seed data on a fresh disposable database.
+- [ ] Expected schema objects, including the employee-code sequence and active-QR uniqueness index, exist after migration.
+- [ ] A second Flyway migrate call is idempotent and reports exactly one applied migration with none pending.
+- [ ] No migration is applied to the user's local PostgreSQL database until the disposable CI result is reviewed and separately authorised.
