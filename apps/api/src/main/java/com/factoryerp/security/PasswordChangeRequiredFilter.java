@@ -46,6 +46,7 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
             String path = request.getRequestURI();
             boolean passwordChangeAllowed = path.equals("/api/auth/change-password")
                     || path.equals("/api/auth/me")
+                    || path.equals("/api/auth/csrf")
                     || path.equals("/api/auth/logout");
             if (persisted.isPasswordChangeRequired() && !passwordChangeAllowed) {
                 response.sendError(HttpServletResponse.SC_FORBIDDEN,
