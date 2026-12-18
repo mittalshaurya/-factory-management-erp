@@ -8,4 +8,5 @@ public interface UserAccountRepository extends JpaRepository<UserAccount,UUID> {
  Optional<UserAccount> findByEmployeeId(UUID employeeId);
  boolean existsByUsernameIgnoreCase(String username);
  boolean existsByRoleCode(String roleCode);
+ long countByRoleCodeAndEnabledTrue(String roleCode);
 }
