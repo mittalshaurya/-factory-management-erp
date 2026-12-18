@@ -23,6 +23,6 @@ public class AccountController {
  }
  public record CreateAccount(@NotNull UUID employeeId,@NotBlank @Size(max=80) String username,@NotBlank String roleCode,
   @NotBlank @Size(min=14,max=200) String initialPassword){}
- public record Enabled(boolean enabled){}
+ public record Enabled(@NotNull Boolean enabled){}
  public record ResetPassword(@NotBlank @Size(min=14,max=200) String newPassword){}
 }
