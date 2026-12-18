@@ -2,12 +2,13 @@ package com.factoryerp.security;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.CredentialsContainer;
 import java.util.Collection;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-public class ErpPrincipal implements UserDetails {
- private final UUID accountId; private final UUID employeeId; private final String username; private final String password;
+public class ErpPrincipal implements UserDetails, CredentialsContainer {
+ private final UUID accountId; private final UUID employeeId; private final String username; private String password;
  private final boolean enabled; private final boolean passwordChangeRequired; private final String roleCode;
  private final Set<GrantedAuthority> authorities;
  public ErpPrincipal(UserAccount account) {
@@ -25,4 +26,5 @@ public class ErpPrincipal implements UserDetails {
  @Override public boolean isEnabled(){return enabled;}
  public UUID getAccountId(){return accountId;} public UUID getEmployeeId(){return employeeId;}
  public boolean isPasswordChangeRequired(){return passwordChangeRequired;} public String getRoleCode(){return roleCode;}
+ @Override public void eraseCredentials(){password=null;}
 }
