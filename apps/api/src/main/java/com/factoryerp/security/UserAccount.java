@@ -15,6 +15,7 @@ public class UserAccount {
  @Column(nullable=false) private boolean enabled=true;
  @Column(name="password_change_required",nullable=false) private boolean passwordChangeRequired=false;
  @Column(name="last_login_at") private Instant lastLoginAt;
+ @Column(name="auth_version",nullable=false) private long authVersion=0;
  @CreationTimestamp @Column(name="created_at",nullable=false,updatable=false) private Instant createdAt;
  @UpdateTimestamp @Column(name="updated_at",nullable=false) private Instant updatedAt;
  protected UserAccount(){}
@@ -22,12 +23,12 @@ public class UserAccount {
   this.employee=employee;this.role=role;this.username=username.trim().toLowerCase(java.util.Locale.ROOT);
   this.passwordHash=hash;this.enabled=true;this.passwordChangeRequired=true;
  }
- public void disable(){enabled=false;} public void enable(){enabled=true;}
- public void changePassword(String hash){passwordHash=hash;passwordChangeRequired=false;}
- public void resetPassword(String hash){passwordHash=hash;passwordChangeRequired=true;}
+ public void disable(){if(enabled){enabled=false;authVersion++;}} public void enable(){if(!enabled){enabled=true;authVersion++;}}
+ public void changePassword(String hash){passwordHash=hash;passwordChangeRequired=false;authVersion++;}
+ public void resetPassword(String hash){passwordHash=hash;passwordChangeRequired=true;authVersion++;}
  public void markLogin(){lastLoginAt=Instant.now();}
  public UUID getId(){return id;} public Employee getEmployee(){return employee;} public Role getRole(){return role;}
  public String getUsername(){return username;} public String getPasswordHash(){return passwordHash;}
  public boolean isEnabled(){return enabled;} public boolean isPasswordChangeRequired(){return passwordChangeRequired;}
- public Instant getLastLoginAt(){return lastLoginAt;}
+ public Instant getLastLoginAt(){return lastLoginAt;} public long getAuthVersion(){return authVersion;}
 }
