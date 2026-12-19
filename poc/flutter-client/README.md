@@ -81,3 +81,12 @@ The POC creates only one synthetic verification row. It checks the encryption ci
 CI run #4 passed the native encrypted-SQLite smoke test on the Windows runner. The Android workflow's Flutter tests run on a Linux host before the Android debug APK is built; this is not proof that Android Keystore secure storage works on an actual phone. Test key creation, persistence across app restarts, missing-key behaviour and backup/restore on the target Android device. Windows secure storage also needs an app-device test beyond the CI database-key test.
 
 This is a smoke test, not a complete offline sync/outbox implementation, not a security certification and not an approval of the production encryption/database stack. The database uses direct SQLite calls only for this tiny proof; production persistence design, background isolation, migrations, key recovery/rotation, backup/export and threat review remain open. Remove the POC app data after physical testing.
+
+## CI debug artifacts
+
+The Flutter client POC workflow has separate dependency-resolution, widget-test, platform-build and artifact-upload steps. When the jobs pass, GitHub Actions stores two artifacts for **7 days**:
+
+- `factory-employee-client-poc-windows-debug`: Windows debug runner folder (executable plus required runtime files).
+- `factory-employee-client-poc-android-debug`: Android debug APK.
+
+Open the latest **Flutter client POC** workflow run in the repository's Actions tab, then download the artifact from that run. These are unsigned/debug POC builds for testing only, not production installers or release-signed apps. Extract the Windows build folder intact before launching the executable; install the Android APK only on a test phone.
