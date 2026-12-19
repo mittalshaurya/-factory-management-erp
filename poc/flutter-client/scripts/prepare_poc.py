@@ -25,19 +25,30 @@ def main() -> int:
         return 2
 
     target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        [
-            "flutter",
-            "create",
-            "--platforms=windows,android",
-            "--org",
-            "com.factoryerp",
-            "--project-name",
-            "factory_employee_client_poc",
-            str(target),
-        ],
-        check=True,
-    )
+    flutter_args = [
+        "create",
+        "--platforms=windows,android",
+        "--org",
+        "com.factoryerp",
+        "--project-name",
+        "factory_employee_client_poc",
+        str(target),
+    ]
+
+    if sys.platform == "win32":
+        # Windows Flutter is launched through flutter.bat; CreateProcess cannot
+        # execute a .bat file directly, so route it through cmd.exe.
+        flutter_root = Path(sys.environ["FLUTTER_ROOT"]) if hasattr(sys, "environ") else None
+        if flutter_root is None:
+            import os
+            flutter_root = Path(os.environ.get("FLUTTER_ROOT", ""))
+        flutter_bat = flutter_root / "bin" / "flutter.bat"
+        launcher = str(flutter_bat) if flutter_bat.exists() else "flutter"
+        command = ["cmd.exe", "/d", "/c", launcher, *flutter_args]
+    else:
+        command = ["flutter", *flutter_args]
+
+    subprocess.run(command, check=True)
 
     for folder in ("lib", "test"):
         source_folder = source / folder
