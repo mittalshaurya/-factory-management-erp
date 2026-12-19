@@ -322,7 +322,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
                     final employee = _selectedEmployee;
                     if (employee != null && _date.isBefore(employee.joiningDate)) _date = employee.joiningDate;
                   }),
-                  validator: (value) => value == null ? 'Select an employee.' : null,
+                  validator: (value) => value == null ? tr(context, 'Select an employee.') : null,
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(

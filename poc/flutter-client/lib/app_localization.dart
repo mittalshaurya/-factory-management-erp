@@ -61,6 +61,10 @@ class LanguageMenuButton extends StatelessWidget {
 }
 
 const Map<String, String> _hindi = <String, String>{
+  "Select an employee.": "कर्मचारी चुनें।",
+  "QR scanner and print tools": "QR स्कैनर और प्रिंट टूल",
+  "Create employee logins, disable or enable access, and reset passwords.": "कर्मचारी लॉगिन बनाएँ, पहुँच सक्रिय या निष्क्रिय करें और पासवर्ड रीसेट करें।",
+  "Employee, account and today’s attendance totals.": "कर्मचारी, खाते और आज की उपस्थिति का सारांश।",
   'Employee': 'कर्मचारी',
   'Estimated payable amount': 'अनुमानित देय राशि',
   'As of': 'दिनांक',

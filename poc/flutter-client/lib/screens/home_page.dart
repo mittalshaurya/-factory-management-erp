@@ -64,8 +64,8 @@ class HomePage extends StatelessWidget {
               if (canReadEmployees)
                 _HomeAction(
                   icon: Icons.groups_outlined,
-                  title: 'Employee directory',
-                  subtitle: 'Search and view active or archived employee records.',
+                  title: tr(context, 'Employee directory'),
+                  subtitle: tr(context, 'Search and view active or archived employee records.'),
                   onTap: () => _open(context, EmployeeDirectoryPage(
                     api: auth.api,
                     canWrite: canWriteEmployees,
@@ -76,21 +76,21 @@ class HomePage extends StatelessWidget {
               if (account.employeeId != null) ...[
                 _HomeAction(
                   icon: Icons.badge_outlined,
-                  title: 'My employee profile',
-                  subtitle: 'View the employee record linked to this login.',
+                  title: tr(context, 'My employee profile'),
+                  subtitle: tr(context, 'View the employee record linked to this login.'),
                   onTap: () => _open(context, EmployeeProfilePage(api: auth.api, isOwnProfile: true, canPreviewWage: canPreviewWages)),
                 ),
                 _HomeAction(
                   icon: Icons.event_note_outlined,
-                  title: 'My attendance',
-                  subtitle: 'View your monthly attendance history.',
+                  title: tr(context, 'My attendance'),
+                  subtitle: tr(context, 'View your monthly attendance history.'),
                   onTap: () => _open(context, MyAttendancePage(api: auth.api)),
                 ),
               ],
               if (canReadAttendance)
                 _HomeAction(
                   icon: Icons.fact_check_outlined,
-                  title: 'Attendance register',
+                  title: tr(context, 'Attendance register'),
                   subtitle: canWriteAttendance
                       ? 'Record attendance and correct existing entries.'
                       : 'View attendance records by month.',
@@ -99,15 +99,15 @@ class HomePage extends StatelessWidget {
               if (canPreviewWages)
                 _HomeAction(
                   icon: Icons.payments_outlined,
-                  title: 'Daily-wage preview',
-                  subtitle: 'Preview monthly attendance-based wages; no payments are processed.',
+                  title: tr(context, 'Daily-wage preview'),
+                  subtitle: tr(context, 'Preview monthly attendance-based wages; no payments are processed.'),
                   onTap: () => _open(context, WagePreviewPage(api: auth.api)),
                 ),
               if (canReadEmployees)
                 _HomeAction(
                   icon: Icons.dashboard_outlined,
-                  title: 'Admin summary',
-                  subtitle: 'Employee, account and today’s attendance totals.',
+                  title: tr(context, 'Admin summary'),
+                  subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
               if (canManageAccounts) ...[
@@ -116,8 +116,8 @@ class HomePage extends StatelessWidget {
                 const SizedBox(height: 8),
                 _HomeAction(
                   icon: Icons.manage_accounts_outlined,
-                  title: 'Account administration',
-                  subtitle: 'Create employee logins, disable or enable access, and reset passwords.',
+                  title: tr(context, 'Account administration'),
+                  subtitle: tr(context, 'Create employee logins, disable or enable access, and reset passwords.'),
                   onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
                 ),
               ],
@@ -127,8 +127,8 @@ class HomePage extends StatelessWidget {
               if (canReadEmployees)
                 _HomeAction(
                   icon: Icons.qr_code_scanner,
-                  title: 'QR scanner and print tools',
-                  subtitle: 'Resolve employee QR codes and open the print tools.',
+                  title: tr(context, 'QR scanner and print tools'),
+                  subtitle: tr(context, 'Resolve employee QR codes and open the print tools.'),
                   onTap: () => _open(context, ScannerToolsPage(api: auth.api)),
                 ),
               const SizedBox(height: 18),

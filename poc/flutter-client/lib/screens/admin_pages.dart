@@ -364,7 +364,7 @@ class _CreateAccountDialogState extends State<_CreateAccountDialog> {
               decoration: InputDecoration(labelText: tr(context, 'Active employee')),
               items: widget.employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.employeeCode + ' · ' + e.fullName))).toList(),
               onChanged: (v) => setState(() => _employeeId = v),
-              validator: (v) => v == null ? 'Select an employee.' : null,
+              validator: (v) => v == null ? tr(context, 'Select an employee.') : null,
             ),
             TextFormField(controller: _username, decoration: InputDecoration(labelText: tr(context, 'Username')), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Enter a username.') : null),
             TextFormField(controller: _password, obscureText: true, decoration: InputDecoration(labelText: tr(context, 'Initial password (14+ characters)')), validator: (v) => v == null || v.length < 14 ? tr(context, 'Use at least 14 characters.') : null),
@@ -408,7 +408,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         obscureText: true,
         autofocus: true,
         decoration: InputDecoration(labelText: tr(context, 'New temporary password')),
-        validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null,
+        validator: (v) => v == null || v.length < 14 ? tr(context, 'Use at least 14 characters.') : null,
       ),
     ),
     actions: [
