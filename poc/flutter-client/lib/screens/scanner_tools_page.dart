@@ -2,6 +2,8 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../android_camera_qr_scanner.dart';
 import '../api/erp_api_client.dart';
 import '../poc_capabilities_panel.dart';
@@ -38,7 +40,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
   Widget build(BuildContext context) {
     final bool android = Platform.isAndroid;
     return Scaffold(
-      appBar: AppBar(title: const Text('QR & POC tools')),
+      appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(tr(context, 'QR & POC tools'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 920),
@@ -65,7 +67,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                           children: <Widget>[
                             UsbKeyboardWedgeScanner(onScan: (value) { _acceptScan(value); }),
                             const SizedBox(height: 12),
-                            const Text('The code path is implemented. Physical scanner configuration and device verification are intentionally deferred.'),
+                            Text(tr(context, 'The code path is implemented. Physical scanner configuration and device verification are intentionally deferred.')),
                           ],
                         ),
                 ),
@@ -77,7 +79,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                 Expanded(
                   flex: 2,
                   child: _scans.isEmpty
-                      ? const Center(child: Text('No scans in this session.'))
+                      ? const Center(child: Text(tr(context, 'No scans in this session.')))
                       : ListView.separated(
                           itemCount: _scans.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),

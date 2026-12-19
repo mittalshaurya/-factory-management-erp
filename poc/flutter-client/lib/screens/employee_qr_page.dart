@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../app_localization.dart';
 import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -54,11 +56,11 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke employee QR?'),
-        content: const Text('The current QR will stop resolving and cannot be used to identify this employee.'),
+        title: Text(tr(context, 'Revoke employee QR?')),
+        content: Text(tr(context, 'The current QR will stop resolving and cannot be used to identify this employee.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Revoke QR')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr(context, 'Revoke QR'))),
         ],
       ),
     );
@@ -90,7 +92,7 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
   Widget build(BuildContext context) {
     final qr = _qr;
     return Scaffold(
-      appBar: AppBar(title: const Text('Employee QR')),
+      appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(tr(context, 'Employee QR'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -121,9 +123,9 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
                                 ),
                               ),
                               const SizedBox(height: 10),
-                              const Text('Opaque identifier only. Employee access is verified by the ERP API.'),
+                              Text(tr(context, 'Opaque identifier only. Employee access is verified by the ERP API.')),
                             ] else
-                              const Text('No active QR is currently issued.'),
+                              Text(tr(context, 'No active QR is currently issued.')),
                           ],
                         ),
                       ),
@@ -131,13 +133,13 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
                     if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                     const SizedBox(height: 12),
                     if (qr == null)
-                      FilledButton.icon(onPressed: _busy || widget.employee.employmentStatus != 'ACTIVE' ? null : _issue, icon: const Icon(Icons.qr_code_2), label: const Text('Issue QR'))
+                      FilledButton.icon(onPressed: _busy || widget.employee.employmentStatus != 'ACTIVE' ? null : _issue, icon: const Icon(Icons.qr_code_2), label: Text(tr(context, 'Issue QR')))
                     else ...[
-                      FilledButton.icon(onPressed: _busy ? null : _print, icon: const Icon(Icons.print_outlined), label: const Text('Print employee QR')),
+                      FilledButton.icon(onPressed: _busy ? null : _print, icon: const Icon(Icons.print_outlined), label: Text(tr(context, 'Print employee QR'))),
                       const SizedBox(height: 8),
-                      OutlinedButton.icon(onPressed: _busy ? null : _issue, icon: const Icon(Icons.refresh), label: const Text('Reissue QR')),
+                      OutlinedButton.icon(onPressed: _busy ? null : _issue, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Reissue QR'))),
                       const SizedBox(height: 8),
-                      TextButton.icon(onPressed: _busy ? null : _revoke, icon: const Icon(Icons.remove_circle_outline), label: const Text('Revoke QR')),
+                      TextButton.icon(onPressed: _busy ? null : _revoke, icon: const Icon(Icons.remove_circle_outline), label: Text(tr(context, 'Revoke QR'))),
                     ],
                     if (_busy) const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator())),
                   ],

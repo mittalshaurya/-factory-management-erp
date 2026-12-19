@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 
@@ -37,9 +39,9 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final summary = _summary;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Admin summary'),
-        actions: <Widget>[
-          IconButton(tooltip: 'Refresh summary', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+        title: Text(tr(context, 'Admin summary')),
+        actions: <Widget>[const LanguageMenuButton(), 
+          IconButton(tooltip: tr(context, 'Refresh summary'), onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ],
       ),
       body: _loading
@@ -53,13 +55,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       children: <Widget>[
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         const SizedBox(height: 12),
-                        OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                        OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
                       ],
                     ),
                   ),
                 )
               : summary == null
-                  ? const Center(child: Text('No summary is available.'))
+                  ? const Center(child: Text(tr(context, 'No summary is available.')))
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(
@@ -71,13 +73,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             spacing: 12,
                             runSpacing: 12,
                             children: <Widget>[
-                              _SummaryCard(title: 'Active employees', value: summary.activeEmployees.toString(), icon: Icons.groups_outlined),
-                              _SummaryCard(title: 'Archived employees', value: summary.archivedEmployees.toString(), icon: Icons.archive_outlined),
-                              _SummaryCard(title: 'Enabled accounts', value: summary.enabledAccounts.toString(), icon: Icons.verified_user_outlined),
+                              _SummaryCard(title: tr(context, 'Active employees'), value: summary.activeEmployees.toString(), icon: Icons.groups_outlined),
+                              _SummaryCard(title: tr(context, 'Archived employees'), value: summary.archivedEmployees.toString(), icon: Icons.archive_outlined),
+                              _SummaryCard(title: tr(context, 'Enabled accounts'), value: summary.enabledAccounts.toString(), icon: Icons.verified_user_outlined),
                             ],
                           ),
                           const SizedBox(height: 24),
-                          Text("Today's attendance", style: Theme.of(context).textTheme.titleLarge),
+                          Text(tr(context, "Today's attendance"), style: Theme.of(context).textTheme.titleLarge),
                           const SizedBox(height: 8),
                           ...AttendanceStatus.values.map((status) => Card(
                             child: ListTile(

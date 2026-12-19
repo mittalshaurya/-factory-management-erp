@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 
@@ -97,11 +99,11 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Attendance register'),
-      actions: <Widget>[
-        IconButton(tooltip: 'Previous month', onPressed: () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
-        Center(child: Text(_monthLabel(_month), style: Theme.of(context).textTheme.titleSmall)),
-        IconButton(tooltip: 'Next month', onPressed: () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
+      title: Text(tr(context, 'Attendance register')),
+      actions: <Widget>[const LanguageMenuButton(), 
+        IconButton(tooltip: tr(context, 'Previous month'), onPressed: () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
+        Center(child: Text(MaterialLocalizations.of(context).formatMonthYear(_month), style: Theme.of(context).textTheme.titleSmall)),
+        IconButton(tooltip: tr(context, 'Next month'), onPressed: () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
         IconButton(tooltip: 'Refresh', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
       ],
     ),
@@ -110,7 +112,7 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
         : _error != null
             ? _ErrorPanel(message: _error!, onRetry: _load)
             : _records.isEmpty
-                ? const Center(child: Text('No attendance records for this month.'))
+                ? const Center(child: Text(tr(context, 'No attendance records for this month.')))
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
@@ -130,7 +132,7 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
                           isThreeLine: record.note?.isNotEmpty == true,
                           trailing: widget.canWrite
                               ? IconButton(
-                                  tooltip: 'Correct attendance',
+                                  tooltip: tr(context, 'Correct attendance'),
                                   onPressed: () => _correct(record),
                                   icon: const Icon(Icons.edit_outlined),
                                 )
@@ -143,7 +145,7 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
         ? FloatingActionButton.extended(
             onPressed: _loading ? null : _create,
             icon: const Icon(Icons.add),
-            label: const Text('Record attendance'),
+            label: Text(tr(context, 'Record attendance')),
           )
         : null,
   );
@@ -188,11 +190,11 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('My attendance'),
-      actions: <Widget>[
-        IconButton(tooltip: 'Previous month', onPressed: () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
+      title: Text(tr(context, 'My attendance')),
+      actions: <Widget>[const LanguageMenuButton(), 
+        IconButton(tooltip: tr(context, 'Previous month'), onPressed: () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
         Center(child: Text(_monthLabel(_month), style: Theme.of(context).textTheme.titleSmall)),
-        IconButton(tooltip: 'Next month', onPressed: () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
+        IconButton(tooltip: tr(context, 'Next month'), onPressed: () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
       ],
     ),
     body: _loading
@@ -200,7 +202,7 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
         : _error != null
             ? _ErrorPanel(message: _error!, onRetry: _load)
             : _records.isEmpty
-                ? const Center(child: Text('No attendance entries for this month.'))
+                ? const Center(child: Text(tr(context, 'No attendance entries for this month.')))
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
@@ -211,7 +213,7 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
                         final record = _records[index];
                         return ListTile(
                           leading: CircleAvatar(child: Icon(_statusIcon(record.status))),
-                          title: Text(record.status.label),
+                          title: Text(tr(context, record.status.label)),
                           subtitle: Text(
                             '${_dateLabel(record.attendanceDate)}'
                             '${record.note == null || record.note!.isEmpty ? '' : '\n${record.note}'}',
@@ -278,7 +280,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
     final employee = _selectedEmployee;
     if (!_editing && employee == null) return;
     if (!_editing && _date.isBefore(employee!.joiningDate)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Attendance cannot be earlier than the joining date.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Attendance cannot be earlier than the joining date.'))));
       return;
     }
     Navigator.of(context).pop(_AttendanceDialogResult(
@@ -291,7 +293,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(_editing ? 'Correct attendance' : 'Record attendance'),
+    title: Text(_editing ? tr(context, 'Correct attendance') : tr(context, 'Record attendance')),
     content: SizedBox(
       width: 440,
       child: Form(
@@ -326,16 +328,16 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
                 OutlinedButton.icon(
                   onPressed: _selectedEmployee == null ? null : _pickDate,
                   icon: const Icon(Icons.calendar_today_outlined),
-                  label: Text('Attendance date: ${_dateLabel(_date)}'),
+                  label: Text(tr(context, 'Attendance date') + ': ${_dateLabel(_date)}'),
                 ),
               ],
               const SizedBox(height: 12),
               DropdownButtonFormField<AttendanceStatus>(
                 value: _status,
-                decoration: const InputDecoration(labelText: 'Attendance status'),
+                decoration: const InputDecoration(labelText: tr(context, 'Attendance status')),
                 items: AttendanceStatus.values.map((status) => DropdownMenuItem<AttendanceStatus>(
                   value: status,
-                  child: Text(status.label),
+                  child: Text(tr(context, status.label)),
                 )).toList(),
                 onChanged: (value) { if (value != null) setState(() => _status = value); },
               ),
@@ -345,20 +347,20 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Note (optional)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: tr(context, 'Note (optional)'), border: OutlineInputBorder()),
               ),
               if (!_editing)
-                const Text('Only past and current dates on or after the employee joining date are accepted. The API checks this again.'),
+                Text(tr(context, 'Only past and current dates on or after the employee joining date are accepted. The API checks this again.')),
               if (_editing)
-                const Text('Corrections update the existing entry and are audit-recorded by the server.'),
+                Text(tr(context, 'Corrections update the existing entry and are audit-recorded by the server.')),
             ],
           ),
         ),
       ),
     ),
     actions: <Widget>[
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: _save, child: Text(_editing ? 'Save correction' : 'Save attendance')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+      FilledButton(onPressed: _save, child: Text(_editing ? tr(context, 'Save correction') : tr(context, 'Save attendance'))),
     ],
   );
 }
@@ -384,7 +386,7 @@ class _ErrorPanel extends StatelessWidget {
         children: <Widget>[
           Text(message, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 12),
-          OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+          OutlinedButton.icon(onPressed: onRetry, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
         ],
       ),
     ),
@@ -479,7 +481,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Daily-wage preview')),
+    appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(tr(context, 'Daily-wage preview'))),
     body: _loading
         ? const Center(child: CircularProgressIndicator())
         : Center(
@@ -505,13 +507,13 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
                   Card(
                     child: ListTile(
                       leading: const Icon(Icons.calendar_month_outlined),
-                      title: const Text('Preview month'),
+                      title: Text(tr(context, 'Preview month')),
                       subtitle: Text(_monthLabel(_month)),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          IconButton(tooltip: 'Previous month', onPressed: _calculating ? null : () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
-                          IconButton(tooltip: 'Next month', onPressed: _calculating ? null : () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
+                          IconButton(tooltip: tr(context, 'Previous month'), onPressed: _calculating ? null : () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
+                          IconButton(tooltip: tr(context, 'Next month'), onPressed: _calculating ? null : () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
                         ],
                       ),
                     ),
@@ -545,7 +547,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
                       'This is a preview only; it does not process payments or statutory payroll.',
                     ),
                   ] else
-                    const Center(child: Text('Select an employee to calculate a wage preview.')),
+                    const Center(child: Text(tr(context, 'Select an employee to calculate a wage preview.'))),
                   if (_calculating) const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(child: CircularProgressIndicator()),
