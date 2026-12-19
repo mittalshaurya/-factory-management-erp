@@ -1,9 +1,9 @@
 # Flutter Windows + Android Client — Proof of Concept
 
-**Status:** Planned; no Flutter project or production client dependencies have been added yet.  
+**Status:** Disposable Flutter POC source added; automated Windows/Android CI is pending; physical hardware verification remains open. No production client project or dependencies have been added.  
 **Purpose:** Close the client technology proof gate recorded in `apps/client/README.md` before generating the production Flutter application.  
 **Platforms:** Windows x64 (Windows 10/11) and Android (supported versions to be confirmed against the factory's actual devices).  
-**Research snapshot:** 2026-12-19.
+**Research snapshot:** 2026-12-19. **Flutter baseline:** stable 3.50.3 / Dart 3.14.3 (released 2026-12-10).
 
 ## 1. Constraints that must remain true
 
@@ -20,8 +20,8 @@ Package versions below are candidates observed during research. Resolve and lock
 
 | Capability | Candidate(s) | Research finding | POC treatment |
 |---|---|---|---|
-| Android QR scanning | `mobile_scanner 7.5.1`; `flutter_zxing 4.2.0` | `mobile_scanner` lists Android support but not Windows. `flutter_zxing` lists camera scanning on Android and desktop using `camera_desktop`; its current release requires Flutter 3.41 or newer. | Compare scan accuracy, start/stop lifecycle, camera permissions, repeated-code handling and reliability on the actual Android phone. |
-| Windows QR scanning | `flutter_zxing 4.2.0 + camera_desktop`; `windows_qr_scanner 1.0.1` | `mobile_scanner` does not list Windows. `windows_qr_scanner` is Windows-only and documents periodic still-image capture, recommending an interval of at least 500 ms because the underlying Windows camera plugin does not stream frames. | Test on the target Windows PC/webcam. Treat the Windows-only package as a candidate requiring extra review; do not adopt only because its listing says production-ready. |
+| Android QR scanning | `mobile_scanner 7.5.1` | The package uses the phone camera and currently lists Android, iOS, macOS and web support; Windows is not supported. The POC uses Android camera capture only on Android. | Test camera permission handling, scan accuracy, focus/lighting, app pause/resume and repeated-code handling on the actual Android phone. |
+| Windows QR scanning | External USB handheld scanner; USB HID keyboard-wedge mode is the POC candidate | The user selected an external USB handheld QR scanner for Windows. In HID keyboard mode, decoded characters are typed into the focused app control; Flutter `TextField` accepts hardware-keyboard input and exposes `onSubmitted`. No Windows camera scanner plugin is needed for this route. HID mode and the Enter/CR suffix remain subject to the actual scanner model/manual. | Test a dedicated focused scan field, Enter/CR suffix, text accuracy, focus retention, keyboard layout, unplug/reconnect and repeated scans on the actual Windows PC. |
 | PDF and printing | `printing 6.0.0` + `pdf` | Package lists both Android and Windows support for PDF preview/printing. | Print an employee summary and QR sheet/card. Test the actual factory printer(s), printer discovery/selection, page size, scaling, margins and repeat-print behaviour. |
 | Local relational storage | `drift 2.36.0` + `sqlite3` | Drift documents Windows and Android support, transactions and schema migrations. | Test a minimal local cache and a bounded outbox with idempotency keys; verify restart/recovery and duplicate suppression. |
 | Database encryption | SQLite3MultipleCiphers through `sqlite3` build hooks; secret key via `flutter_secure_storage 11.2.0` | Drift's current encryption guide recommends the FFI-based encrypted `NativeDatabase` path; `sqlite3` build hooks can select `sqlite3mc`. The old `sqlcipher_flutter_libs` package is obsolete for sqlite3 3.x. | Verify encryption is actually active at runtime, the DB cannot be read without the key, and key recovery/rotation is designed. Store the key in OS-backed secure storage, never in the database or source. Review the cipher library's licence before approval. |
@@ -30,12 +30,12 @@ Package versions below are candidates observed during research. Resolve and lock
 
 ### Current version/platform references
 
-- Flutter 3.50 stable release (2026-11-11): https://flutter.dev/blog/whats-new-in-flutter-3-50
+- Flutter 3.50 release overview (2026-11-11): https://flutter.dev/blog/whats-new-in-flutter-3-50
+- Official Flutter SDK release manifest (stable 3.50.3 / Dart 3.14.3): https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json
 - Flutter supported platforms: https://docs.flutter.dev/reference/supported-platforms
-- `mobile_scanner`: https://pub.dev/packages/mobile_scanner
-- `flutter_zxing`: https://pub.dev/packages/flutter_zxing
-- `camera_desktop`: https://pub.dev/packages/camera_desktop
-- `windows_qr_scanner`: https://pub.dev/packages/windows_qr_scanner
+- `mobile_scanner 7.5.1` package and platform matrix: https://pub.dev/packages/mobile_scanner
+- Flutter `TextField` hardware keyboard input: https://api.flutter.dev/flutter/material/TextField-class.html
+- Flutter `TextField.onSubmitted`: https://api.flutter.dev/flutter/material/TextField/onSubmitted.html
 - `printing`: https://pub.dev/packages/printing
 - `drift`: https://pub.dev/packages/drift
 - Drift encryption: https://drift.simonbinder.eu/platforms/encryption/
@@ -45,12 +45,23 @@ Package versions below are candidates observed during research. Resolve and lock
 - `msix`: https://pub.dev/packages/msix
 - Flutter Android release build: https://docs.flutter.dev/deployment/android
 
+## 3. Current disposable POC implementation
+
+The following source is committed under `poc/flutter-client/`, separate from the production client path:
+
+- `UsbKeyboardWedgeScanner`: a dedicated Flutter text field that accepts keyboard-wedge payloads, submits on Enter/Done, trims whitespace, clears the field and retains focus. It does not capture global keystrokes.
+- `AndroidCameraQrScanner`: an Android camera QR screen using `mobile_scanner 7.5.1`; the camera pauses after one accepted capture until the user chooses to scan again.
+- `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder and adds the Android camera permission.
+- `.github/workflows/flutter-client-poc.yml`: tests the widget and builds a Windows debug app and Android debug APK using Flutter 3.50.3.
+
+The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. CI run #1 is queued/running; do not mark the automated build gate complete until both jobs finish successfully. The build runners do not have the user's physical USB scanner or factory Android phone attached.
+
 ## 3. POC activities and evidence
 
 ### A. Build and packaging baseline
 
-- Generate a temporary Flutter 3.50 app outside the production client path.
-- Confirm a Windows x64 release build and an Android release APK build.
+- Generate a temporary Flutter 3.50.3 app outside the production client path using the committed preparation script.
+- CI: run widget tests; build a Windows x64 debug app and an Android debug APK. Then verify release builds locally on the factory test PC/phone.
 - Build a Windows MSIX candidate and perform install, launch, update and uninstall checks on a Windows test PC.
 - Install the Android APK on a supported test phone and verify launch, upgrade and uninstall.
 - Keep release signing credentials outside source control and CI logs.
@@ -60,12 +71,12 @@ Package versions below are candidates observed during research. Resolve and lock
 ### B. QR scanning and generation
 
 - Generate an opaque test QR payload; it must not contain a name, phone, Aadhaar number, employee code or other personal data.
-- Android: scan printed and screen-displayed QRs at representative distances, angles and lighting.
-- Windows: test the candidate webcam scanner against printed and screen-displayed QRs; compare with a standard USB keyboard-wedge QR scanner if one is used at the plant.
+- Windows: test the external USB scanner in HID keyboard mode. Configure one Enter/CR suffix in accordance with its manual; verify the intended Windows keyboard layout, scan field focus, text accuracy, clearing and focus retention. A Tab suffix is not the expected POC configuration.
+- Android: use the phone camera to scan printed and screen-displayed QRs at representative distances, angles and lighting; test camera permission and app pause/resume.
 - Verify malformed, duplicate, revoked and unknown payload handling; the client should display a neutral error and must not treat a scanned string as authorisation.
 - Verify camera permission denial, camera unavailable, app pause/resume and scanner disposal/reopen.
 
-**Evidence:** device/camera models, scanner package/version, scan time samples, false reads/missed reads, error handling and memory/CPU observations.
+**Evidence:** Windows scanner make/model, HID mode and suffix configuration, keyboard layout, Windows PC/USB hub; Android phone/camera model, scan time samples, false reads/missed reads, error handling and memory/CPU observations.
 
 ### C. Printing
 
@@ -103,10 +114,13 @@ Package versions below are candidates observed during research. Resolve and lock
 
 The proof is complete only when each item has evidence for both target platforms where applicable:
 
+- [ ] CI widget tests, Windows debug build and Android debug APK build succeed on Flutter 3.50.3.
 - [ ] Windows release build and Android release APK build succeed on the chosen Flutter stable SDK.
 - [ ] Windows installer can be installed, launched, upgraded and removed on a test PC.
 - [ ] Android release APK can be installed, launched, upgraded and removed on a test phone.
-- [ ] QR scanning and QR generation work reliably using the chosen hardware/package combination.
+- [ ] The selected external USB handheld scanner works reliably on the Windows PC in the tested HID configuration.
+- [ ] Android camera scanning works reliably on the target phone.
+- [ ] QR generation and validation behaviour work with opaque test payloads.
 - [ ] The required printer(s) produce correctly scaled output; the resulting QR remains scannable.
 - [ ] Encrypted local storage is positively verified, and the encryption key is stored outside the database in OS-backed secure storage.
 - [ ] Offline/reconnect test passes with idempotent replay and visible conflict handling.
@@ -117,8 +131,8 @@ The proof is complete only when each item has evidence for both target platforms
 
 ## 5. Decisions deliberately left open
 
-- Android scanner package: compare `mobile_scanner` and `flutter_zxing`.
-- Windows scanner: webcam camera pipeline versus USB keyboard-wedge scanner; compare `flutter_zxing + camera_desktop` and `windows_qr_scanner`.
+- Windows scanner device: external USB handheld scanner is selected. Confirm the actual model supports USB HID keyboard mode and can append Enter/CR; the model and exact configuration remain open.
+- Android scanner package: `mobile_scanner 7.5.1` is the current POC implementation; retain as a production candidate only after on-device testing.
 - Local encrypted database cipher: SQLite3MultipleCiphers versus SQLCipher build, after licence/security review.
 - Printer models and label stock: verify actual hardware before selecting the production printing path.
 - App update/distribution method, certificate ownership and signing: defer until the packaging proof and internal distribution plan are agreed.
@@ -126,4 +140,4 @@ The proof is complete only when each item has evidence for both target platforms
 
 ## 6. Next handoff
 
-Collect the actual Windows scanning hardware and printer models, run the disposable Flutter POC on a Windows test PC and an Android phone, record the evidence above, then choose packages and generate the production client scaffold. No production Flutter application or production dependency has been approved by this document.
+Collect the actual Windows USB scanner and printer models, run the disposable Flutter POC on a Windows test PC and an Android phone, record the evidence above, then choose production packages and generate the production client scaffold. No production Flutter application or production dependency has been approved by this document.
