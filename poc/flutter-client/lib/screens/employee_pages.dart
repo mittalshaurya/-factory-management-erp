@@ -3,13 +3,15 @@ import 'package:flutter/material.dart';
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 import 'admin_pages.dart';
+import 'attendance_pages.dart';
 import 'employee_qr_page.dart';
 
 class EmployeeDirectoryPage extends StatefulWidget {
-  const EmployeeDirectoryPage({required this.api, required this.canWrite, required this.canManageQr, super.key});
+  const EmployeeDirectoryPage({required this.api, required this.canWrite, required this.canManageQr, this.canPreviewWage = false, super.key});
   final ErpApiClient api;
   final bool canWrite;
   final bool canManageQr;
+  final bool canPreviewWage;
   @override
   State<EmployeeDirectoryPage> createState() => _EmployeeDirectoryPageState();
 }
@@ -145,6 +147,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                                           employeeId: employee.id,
                                           canWrite: widget.canWrite,
                                           canManageQr: widget.canManageQr,
+                                          canPreviewWage: widget.canPreviewWage,
                                         ),
                                       )).then((_) => _load());
                                     },
@@ -167,6 +170,7 @@ class EmployeeProfilePage extends StatefulWidget {
     this.isOwnProfile = false,
     this.canWrite = false,
     this.canManageQr = false,
+    this.canPreviewWage = false,
     super.key,
   });
   final ErpApiClient api;
@@ -174,12 +178,14 @@ class EmployeeProfilePage extends StatefulWidget {
   final bool isOwnProfile;
   final bool canWrite;
   final bool canManageQr;
+  final bool canPreviewWage;
   @override
   State<EmployeeProfilePage> createState() => _EmployeeProfilePageState();
 }
 
 class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
   EmployeeProfile? _employee;
+  List<EmployeeDailyRate> _dailyRates = <EmployeeDailyRate>[];
   String? _error;
   bool _loading = true;
 
@@ -198,8 +204,14 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
       final EmployeeProfile result = widget.isOwnProfile
           ? await widget.api.getMyEmployeeProfile()
           : await widget.api.getEmployeeProfile(widget.employeeId!);
+      final List<EmployeeDailyRate> rates = widget.isOwnProfile
+          ? <EmployeeDailyRate>[]
+          : await widget.api.listEmployeeDailyRates(result.id);
       if (!mounted) return;
-      setState(() => _employee = result);
+      setState(() {
+        _employee = result;
+        _dailyRates = rates;
+      });
     } on ApiException catch (error) {
       if (!mounted) return;
       setState(() => _error = error.message);
@@ -257,6 +269,14 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
       appBar: AppBar(
         title: Text(widget.isOwnProfile ? 'My profile' : 'Employee profile'),
         actions: [
+          if (current != null && widget.canPreviewWage)
+            IconButton(
+              tooltip: 'Daily-wage preview',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => WagePreviewPage(api: widget.api, initialEmployee: current),
+              )),
+              icon: const Icon(Icons.payments_outlined),
+            ),
           if (current != null && widget.canManageQr)
             IconButton(
               tooltip: 'Employee QR',
@@ -293,14 +313,15 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                 )
               : current == null
                   ? const Center(child: Text('No employee profile found.'))
-                  : _ProfileDetails(employee: current),
+                  : _ProfileDetails(employee: current, dailyRates: _dailyRates),
     );
   }
 }
 
 class _ProfileDetails extends StatelessWidget {
-  const _ProfileDetails({required this.employee});
+  const _ProfileDetails({required this.employee, required this.dailyRates});
   final EmployeeProfile employee;
+  final List<EmployeeDailyRate> dailyRates;
 
   @override
   Widget build(BuildContext context) {
@@ -334,6 +355,17 @@ class _ProfileDetails extends StatelessWidget {
           label: 'Current daily wage',
           value: employee.currentDailyWage == null ? 'Not set' : '₹${employee.currentDailyWage!.toStringAsFixed(2)} per day',
         ),
+        if (dailyRates.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text('Daily-wage history', style: Theme.of(context).textTheme.titleMedium),
+          ),
+          ...dailyRates.map((rate) => _ProfileField(
+            label: '₹${rate.dailyRate.toStringAsFixed(2)} per day',
+            value: 'From ${_formatDate(rate.effectiveFrom)} · ${rate.effectiveTo == null ? 'Current rate' : 'Until ${_formatDate(rate.effectiveTo!)}'}',
+          )),
+        ],
       ],
     );
   }

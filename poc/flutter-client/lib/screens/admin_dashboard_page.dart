@@ -1,0 +1,141 @@
+import 'package:flutter/material.dart';
+
+import '../api/erp_api_client.dart';
+import '../api/erp_models.dart';
+
+class AdminDashboardPage extends StatefulWidget {
+  const AdminDashboardPage({required this.api, super.key});
+  final ErpApiClient api;
+  @override
+  State<AdminDashboardPage> createState() => _AdminDashboardPageState();
+}
+
+class _AdminDashboardPageState extends State<AdminDashboardPage> {
+  AdminDashboardSummary? _summary;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final value = await widget.api.getAdminDashboardSummary();
+      if (mounted) setState(() => _summary = value);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'The Admin summary could not be loaded.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = _summary;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Admin summary'),
+        actions: <Widget>[
+          IconButton(tooltip: 'Refresh summary', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                        const SizedBox(height: 12),
+                        OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                      ],
+                    ),
+                  ),
+                )
+              : summary == null
+                  ? const Center(child: Text('No summary is available.'))
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: ListView(
+                        padding: const EdgeInsets.all(20),
+                        children: <Widget>[
+                          Text('As of ${_date(summary.asOfDate)}', style: Theme.of(context).textTheme.bodySmall),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: <Widget>[
+                              _SummaryCard(title: 'Active employees', value: summary.activeEmployees.toString(), icon: Icons.groups_outlined),
+                              _SummaryCard(title: 'Archived employees', value: summary.archivedEmployees.toString(), icon: Icons.archive_outlined),
+                              _SummaryCard(title: 'Enabled accounts', value: summary.enabledAccounts.toString(), icon: Icons.verified_user_outlined),
+                            ],
+                          ),
+                          const SizedBox(height: 24),
+                          Text("Today's attendance", style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 8),
+                          ...AttendanceStatus.values.map((status) => Card(
+                            child: ListTile(
+                              leading: Icon(_statusIcon(status)),
+                              title: Text(status.label),
+                              trailing: Text(
+                                (summary.attendanceToday[status] ?? 0).toString(),
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                            ),
+                          )),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Attendance counts are for the factory business date. This summary is read from the secured API.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+    );
+  }
+
+  String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/'
+      '${value.month.toString().padLeft(2, '0')}/${value.year}';
+}
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.title, required this.value, required this.icon});
+  final String title;
+  final String value;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 190,
+    child: Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Icon(icon, size: 26),
+            const SizedBox(height: 12),
+            Text(value, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 4),
+            Text(title, style: Theme.of(context).textTheme.bodyMedium),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+IconData _statusIcon(AttendanceStatus status) {
+  switch (status) {
+    case AttendanceStatus.present: return Icons.check_circle_outline;
+    case AttendanceStatus.absent: return Icons.cancel_outlined;
+    case AttendanceStatus.paidLeave: return Icons.event_available_outlined;
+    case AttendanceStatus.halfDay: return Icons.timelapse_outlined;
+  }
+}

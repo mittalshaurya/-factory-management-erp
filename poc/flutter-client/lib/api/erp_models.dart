@@ -108,3 +108,179 @@ class EmployeeQr {
     createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
   );
 }
+
+
+enum AttendanceStatus {
+  present,
+  absent,
+  paidLeave,
+  halfDay;
+
+  String get apiValue {
+    switch (this) {
+      case AttendanceStatus.present: return 'PRESENT';
+      case AttendanceStatus.absent: return 'ABSENT';
+      case AttendanceStatus.paidLeave: return 'PAID_LEAVE';
+      case AttendanceStatus.halfDay: return 'HALF_DAY';
+    }
+  }
+
+  String get label {
+    switch (this) {
+      case AttendanceStatus.present: return 'Present';
+      case AttendanceStatus.absent: return 'Absent';
+      case AttendanceStatus.paidLeave: return 'Paid leave';
+      case AttendanceStatus.halfDay: return 'Half day';
+    }
+  }
+
+  static AttendanceStatus fromApi(Object? value) {
+    switch (value?.toString()) {
+      case 'PRESENT': return AttendanceStatus.present;
+      case 'ABSENT': return AttendanceStatus.absent;
+      case 'PAID_LEAVE': return AttendanceStatus.paidLeave;
+      case 'HALF_DAY': return AttendanceStatus.halfDay;
+      default: throw FormatException('Unknown attendance status: $value');
+    }
+  }
+}
+
+class AttendanceRecord {
+  const AttendanceRecord({
+    required this.id,
+    required this.employeeId,
+    required this.employeeCode,
+    required this.employeeName,
+    required this.attendanceDate,
+    required this.status,
+    required this.recordedBy,
+    required this.updatedBy,
+    this.note,
+  });
+
+  final String id;
+  final String employeeId;
+  final String employeeCode;
+  final String employeeName;
+  final DateTime attendanceDate;
+  final AttendanceStatus status;
+  final String? note;
+  final String recordedBy;
+  final String updatedBy;
+
+  factory AttendanceRecord.fromJson(Map<String, dynamic> json) => AttendanceRecord(
+    id: _requiredString(json, 'id'),
+    employeeId: _requiredString(json, 'employeeId'),
+    employeeCode: _requiredString(json, 'employeeCode'),
+    employeeName: _requiredString(json, 'employeeName'),
+    attendanceDate: DateTime.parse(_requiredString(json, 'attendanceDate')),
+    status: AttendanceStatus.fromApi(json['status']),
+    note: json['note'] as String?,
+    recordedBy: _requiredString(json, 'recordedBy'),
+    updatedBy: _requiredString(json, 'updatedBy'),
+  );
+}
+
+class EmployeeDailyRate {
+  const EmployeeDailyRate({
+    required this.id,
+    required this.dailyRate,
+    required this.effectiveFrom,
+    this.effectiveTo,
+  });
+
+  final String id;
+  final double dailyRate;
+  final DateTime effectiveFrom;
+  final DateTime? effectiveTo;
+
+  factory EmployeeDailyRate.fromJson(Map<String, dynamic> json) {
+    final Object? amount = json['dailyRate'];
+    final double? parsedAmount = amount is num ? amount.toDouble() : double.tryParse(amount?.toString() ?? '');
+    if (parsedAmount == null) throw const FormatException('The daily-rate response has no valid amount.');
+    return EmployeeDailyRate(
+      id: _requiredString(json, 'id'),
+      dailyRate: parsedAmount,
+      effectiveFrom: DateTime.parse(_requiredString(json, 'effectiveFrom')),
+      effectiveTo: json['effectiveTo'] == null ? null : DateTime.parse(json['effectiveTo'].toString()),
+    );
+  }
+}
+
+class WagePreview {
+  const WagePreview({
+    required this.month,
+    required this.presentDays,
+    required this.paidLeaveDays,
+    required this.halfDays,
+    required this.absentDays,
+    required this.totalAmount,
+  });
+
+  final DateTime month;
+  final int presentDays;
+  final int paidLeaveDays;
+  final int halfDays;
+  final int absentDays;
+  final double totalAmount;
+
+  factory WagePreview.fromJson(Map<String, dynamic> json) {
+    final Object? amount = json['totalAmount'];
+    final double? parsedAmount = amount is num ? amount.toDouble() : double.tryParse(amount?.toString() ?? '');
+    if (parsedAmount == null) throw const FormatException('The wage-preview response has no valid total.');
+    return WagePreview(
+      month: DateTime.parse('${_requiredString(json, 'month')}-01'),
+      presentDays: _intValue(json['presentDays']),
+      paidLeaveDays: _intValue(json['paidLeaveDays']),
+      halfDays: _intValue(json['halfDays']),
+      absentDays: _intValue(json['absentDays']),
+      totalAmount: parsedAmount,
+    );
+  }
+}
+
+class AdminDashboardSummary {
+  const AdminDashboardSummary({
+    required this.asOfDate,
+    required this.currentMonth,
+    required this.activeEmployees,
+    required this.archivedEmployees,
+    required this.enabledAccounts,
+    required this.attendanceToday,
+  });
+
+  final DateTime asOfDate;
+  final DateTime currentMonth;
+  final int activeEmployees;
+  final int archivedEmployees;
+  final int enabledAccounts;
+  final Map<AttendanceStatus, int> attendanceToday;
+
+  factory AdminDashboardSummary.fromJson(Map<String, dynamic> json) {
+    final Object? rawCounts = json['attendanceToday'];
+    final Map<AttendanceStatus, int> counts = <AttendanceStatus, int>{};
+    if (rawCounts is Map) {
+      for (final MapEntry<dynamic, dynamic> entry in rawCounts.entries) {
+        final AttendanceStatus status = AttendanceStatus.fromApi(entry.key);
+        counts[status] = _intValue(entry.value);
+      }
+    }
+    for (final status in AttendanceStatus.values) {
+      counts.putIfAbsent(status, () => 0);
+    }
+    return AdminDashboardSummary(
+      asOfDate: DateTime.parse(_requiredString(json, 'asOfDate')),
+      currentMonth: DateTime.parse('${_requiredString(json, 'currentMonth')}-01'),
+      activeEmployees: _intValue(json['activeEmployees']),
+      archivedEmployees: _intValue(json['archivedEmployees']),
+      enabledAccounts: _intValue(json['enabledAccounts']),
+      attendanceToday: Map<AttendanceStatus, int>.unmodifiable(counts),
+    );
+  }
+}
+
+int _intValue(Object? value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse(value?.toString() ?? '') ?? 0;
+}

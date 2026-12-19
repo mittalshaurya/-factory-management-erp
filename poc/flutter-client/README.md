@@ -18,6 +18,20 @@ The current POC now connects to the existing Spring Boot API and includes:
 
 All client work remains under poc/flutter-client/. The production client application and production dependency set are untouched and remain unapproved.
 
+## Employee Management module flows
+
+The POC now covers the approved first-release Employee & User Management slice against the existing Spring Boot API:
+
+- Employee directory, search, active/archived views, create, profile, edit, archive and restore.
+- Individual employee accounts: create an EMPLOYEE login, enable/disable access and reset passwords. The current API intentionally does not expose Admin-account creation through this POC.
+- Department and designation on employee records, with server-side permission enforcement.
+- Employee QR issue/reissue/revoke, lookup and profile print.
+- Attendance register by month, Present/Absent/Paid Leave/Half Day entry and audit-backed corrections; employees can view their own monthly history.
+- Effective-dated daily-rate history and monthly wage preview using the server calculation. This preview is not payroll or payment processing.
+- Admin summary: active/archived employees, enabled accounts and today's attendance counts.
+
+The client navigation displays actions according to permissions returned by the signed-in account. Every API request remains authorised by Spring Security; hiding a screen is not a security boundary. Attendance uniqueness, permitted dates, employee status, wage-rate effective dates and correction audit records are enforced by the backend.
+
 ## Scanner direction
 
 - **Windows:** external USB handheld 2D QR scanner, using USB HID keyboard-wedge mode. It sends the decoded value to the focused Flutter scan field. The intended suffix is Enter/CR after each scan; no global keystroke capture is used.

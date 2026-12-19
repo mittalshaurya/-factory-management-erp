@@ -4,6 +4,8 @@ import '../api/erp_models.dart';
 import '../auth/auth_controller.dart';
 import 'employee_pages.dart';
 import 'admin_pages.dart';
+import 'attendance_pages.dart';
+import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -17,6 +19,9 @@ class HomePage extends StatelessWidget {
     final bool canWriteEmployees = account.hasPermission('employee:write');
     final bool canManageAccounts = account.hasPermission('accounts:manage');
     final bool canManageQr = account.hasPermission('qr:manage');
+    final bool canReadAttendance = account.hasPermission('attendance:read');
+    final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
+    final bool canPreviewWages = account.hasPermission('wage:preview') && canReadEmployees;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Factory ERP'),
@@ -63,14 +68,45 @@ class HomePage extends StatelessWidget {
                     api: auth.api,
                     canWrite: canWriteEmployees,
                     canManageQr: canManageQr,
+                    canPreviewWage: canPreviewWages,
                   )),
                 ),
-              if (account.employeeId != null)
+              if (account.employeeId != null) ...[
                 _HomeAction(
                   icon: Icons.badge_outlined,
                   title: 'My employee profile',
                   subtitle: 'View the employee record linked to this login.',
-                  onTap: () => _open(context, EmployeeProfilePage(api: auth.api, isOwnProfile: true)),
+                  onTap: () => _open(context, EmployeeProfilePage(api: auth.api, isOwnProfile: true, canPreviewWage: canPreviewWages)),
+                ),
+                _HomeAction(
+                  icon: Icons.event_note_outlined,
+                  title: 'My attendance',
+                  subtitle: 'View your monthly attendance history.',
+                  onTap: () => _open(context, MyAttendancePage(api: auth.api)),
+                ),
+              ],
+              if (canReadAttendance)
+                _HomeAction(
+                  icon: Icons.fact_check_outlined,
+                  title: 'Attendance register',
+                  subtitle: canWriteAttendance
+                      ? 'Record attendance and correct existing entries.'
+                      : 'View attendance records by month.',
+                  onTap: () => _open(context, AttendanceRegisterPage(api: auth.api, canWrite: canWriteAttendance)),
+                ),
+              if (canPreviewWages)
+                _HomeAction(
+                  icon: Icons.payments_outlined,
+                  title: 'Daily-wage preview',
+                  subtitle: 'Preview monthly attendance-based wages; no payments are processed.',
+                  onTap: () => _open(context, WagePreviewPage(api: auth.api)),
+                ),
+              if (canReadEmployees)
+                _HomeAction(
+                  icon: Icons.dashboard_outlined,
+                  title: 'Admin summary',
+                  subtitle: 'Employee, account and today’s attendance totals.',
+                  onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
               if (canManageAccounts) ...[
                 const SizedBox(height: 16),

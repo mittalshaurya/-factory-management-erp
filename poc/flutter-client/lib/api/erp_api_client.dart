@@ -274,6 +274,85 @@ class ErpApiClient {
     return _asObject(result);
   }
 
+
+  Future<List<EmployeeDailyRate>> listEmployeeDailyRates(String employeeId) async {
+    final Object? result = await _send(
+      'GET',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/daily-rates',
+    );
+    if (result is! List<dynamic>) throw const ApiException(null, 'The daily-rate history response was invalid.');
+    return result.map((value) => EmployeeDailyRate.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<AttendanceRecord>> listAttendance(DateTime month) async {
+    return _attendanceList('/api/attendance?month=${_monthOnly(month)}');
+  }
+
+  Future<List<AttendanceRecord>> myAttendance(DateTime month) async {
+    return _attendanceList('/api/attendance/me?month=${_monthOnly(month)}');
+  }
+
+  Future<List<AttendanceRecord>> _attendanceList(String path) async {
+    final Object? result = await _send('GET', path);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The attendance response was invalid.');
+    return result.map((value) => AttendanceRecord.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<AttendanceRecord> recordAttendance({
+    required String employeeId,
+    required DateTime attendanceDate,
+    required AttendanceStatus status,
+    String? note,
+  }) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/attendance',
+      body: <String, Object?>{
+        'employeeId': employeeId,
+        'attendanceDate': _dateOnly(attendanceDate),
+        'status': status.apiValue,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+      includeCsrf: true,
+    );
+    return AttendanceRecord.fromJson(_asObject(result));
+  }
+
+  Future<AttendanceRecord> correctAttendance({
+    required String recordId,
+    required AttendanceStatus status,
+    String? note,
+  }) async {
+    final Object? result = await _send(
+      'PUT',
+      '/api/attendance/' + Uri.encodeComponent(recordId),
+      body: <String, Object?>{
+        'status': status.apiValue,
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      },
+      includeCsrf: true,
+    );
+    return AttendanceRecord.fromJson(_asObject(result));
+  }
+
+  Future<WagePreview> getWagePreview({
+    required String employeeId,
+    required DateTime month,
+  }) async {
+    final String query = 'employeeId=${Uri.encodeQueryComponent(employeeId)}&month=${_monthOnly(month)}';
+    final Object? result = await _send('GET', '/api/wages/preview?$query');
+    return WagePreview.fromJson(_asObject(result));
+  }
+
+  Future<AdminDashboardSummary> getAdminDashboardSummary() async {
+    final Object? result = await _send('GET', '/api/admin/dashboard/summary');
+    return AdminDashboardSummary.fromJson(_asObject(result));
+  }
+
+  static String _monthOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}';
+
   static String _dateOnly(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}-'
