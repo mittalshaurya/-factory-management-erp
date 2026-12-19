@@ -86,10 +86,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
     }
     setState(() { _saving = true; _error = null; });
     try {
-      final common = <String, Object?>{
-        'fullName': _name.text.trim(),
-      };
-      if (_editing) {
+            if (_editing) {
         await widget.api.updateEmployee(
           employeeId: widget.employee!.id,
           fullName: _name.text,
@@ -159,7 +156,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                           if (d != null) setState(() => _joiningDate = d);
                         },
                         icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text('Joining date: ${_date(_joiningDate)'),
+                        label: Text('Joining date: ' + _date(_joiningDate)),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)', border: OutlineInputBorder())),
@@ -190,7 +187,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                           if (d != null) setState(() => _rateDate = d);
                         },
                         icon: const Icon(Icons.event_outlined),
-                        label: Text('Wage effective from: ${_date(_rateDate)'),
+                        label: Text('Wage effective from: ' + _date(_rateDate)),
                       ),
                       if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                       const SizedBox(height: 20),
@@ -206,7 +203,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
     );
   }
 
-  String _date(DateTime d) => '${{d.day.toString().padLeft(2, '0')}/${{d.month.toString().padLeft(2, '0')}/${{d.year}';
+  String _date(DateTime d) => d.day.toString().padLeft(2, '0') + '/' + d.month.toString().padLeft(2, '0') + '/' + d.year.toString();
 }
 
 class AccountAdministrationPage extends StatefulWidget {
@@ -306,7 +303,7 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
                       return ListTile(
                         leading: CircleAvatar(child: Icon(account.enabled ? Icons.person : Icons.person_off_outlined)),
                         title: Text(account.username),
-                        subtitle: Text('${{account.employeeCode ?? 'No employee'} · ${{account.roleCode} · ${{account.enabled ? 'Enabled' : 'Disabled'}'),
+                        subtitle: Text((account.employeeCode ?? 'No employee') + ' · ' + account.roleCode + ' · ' + (account.enabled ? 'Enabled' : 'Disabled')),
                         trailing: PopupMenuButton<String>(
                           onSelected: (v) { if (v == 'toggle') _toggle(account); if (v == 'reset') _reset(account); },
                           itemBuilder: (_) => [
@@ -363,7 +360,7 @@ class _CreateAccountDialogState extends State<_CreateAccountDialog> {
               value: _employeeId,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Active employee'),
-              items: widget.employees.map((e) => DropdownMenuItem(value: e.id, child: Text('${{e.employeeCode} · ${{e.fullName}'))).toList(),
+              items: widget.employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.employeeCode + ' · ' + e.fullName))).toList(),
               onChanged: (v) => setState(() => _employeeId = v),
               validator: (v) => v == null ? 'Select an employee.' : null,
             ),
