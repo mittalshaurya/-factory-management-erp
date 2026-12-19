@@ -66,6 +66,7 @@ const Map<String, String> _hindi = <String, String>{
   'As of': 'दिनांक',
   'Calculation: daily wage × (Present days + Paid Leave days + 0.5 × Half Day count). Absent days contribute zero. This is only a preview; it does not process payments or statutory payroll.': 'गणना: दैनिक वेतन × (उपस्थित दिन + सवेतन अवकाश + आधे दिन की संख्या का 0.5 गुना)। अनुपस्थित दिनों का योगदान शून्य है। यह केवल पूर्वावलोकन है; इससे भुगतान या वैधानिक पेरोल संसाधित नहीं होता।',
 
+  'Recent scans': 'हाल के स्कैन',
   'Factory ERP': 'फैक्टरी ERP',
   'Administration': 'प्रशासन',
   'Proof-of-concept tools': 'प्रूफ-ऑफ़-कॉन्सेप्ट टूल',

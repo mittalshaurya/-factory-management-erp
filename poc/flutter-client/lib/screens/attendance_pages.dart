@@ -104,7 +104,7 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
         IconButton(tooltip: tr(context, 'Previous month'), onPressed: () => _changeMonth(-1), icon: const Icon(Icons.chevron_left)),
         Center(child: Text(MaterialLocalizations.of(context).formatMonthYear(_month), style: Theme.of(context).textTheme.titleSmall)),
         IconButton(tooltip: tr(context, 'Next month'), onPressed: () => _changeMonth(1), icon: const Icon(Icons.chevron_right)),
-        IconButton(tooltip: 'Refresh', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: tr(context, 'Refresh'), onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
       ],
     ),
     body: _loading

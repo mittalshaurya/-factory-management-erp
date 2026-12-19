@@ -74,7 +74,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                 const SizedBox(height: 12),
                 const PocCapabilitiesPanel(),
                 const SizedBox(height: 12),
-                Text('Recent scans', style: Theme.of(context).textTheme.titleMedium),
+                Text(tr(context, 'Recent scans'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 6),
                 Expanded(
                   flex: 2,
