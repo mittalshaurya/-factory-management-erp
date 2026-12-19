@@ -65,3 +65,39 @@ A HID keyboard-wedge scanner behaves as a keyboard. The POC intentionally uses F
 The Flutter widget tests simulate the input field's completed action and verify that a payload is trimmed, delivered once, cleared and kept focused. GitHub Actions additionally builds the Android debug APK and Windows debug app using Flutter 3.50.3.
 
 Automated tests cannot prove that a physical scanner, Windows USB port, camera or factory printer works. Complete the physical tests above before approving a production client dependency set.
+
+## Sample PDF and QR printing
+
+Choose **Preview / print sample** to open a sample-only employee profile PDF with an opaque QR payload. It contains demonstration labels and fake values only. The PDF is generated in memory; this POC does not write sample PDFs or employee data to a user folder. Print it to a physical printer only during the hardware test and confirm the QR remains scannable.
+
+The `pdf` and `printing` packages are POC candidates. The CI build only verifies compilation; it does not prove printer discovery, margins, scaling, paper/label selection or physical QR readability.
+
+## Encrypted local storage smoke test
+
+Choose **Check encrypted storage** to run a small local database verification. This proof uses:
+
+- `sqlite3` with the SQLite3MultipleCiphers build hook (`source: sqlite3mc`).
+- `flutter_secure_storage` to generate and persist a random database key using platform secure storage.
+- `path_provider` to store one POC database in the application's support directory.
+
+The POC creates only one synthetic verification row. It checks the encryption cipher is present, the encrypted write/read works, and both a missing key and an incorrect key are rejected. The key is never displayed or written to the database or logs. If the database exists but the secure key is missing, the POC fails closed instead of generating a replacement key.
+
+This is a smoke test, not a complete offline sync/outbox implementation, not a security certification and not an approval of the production encryption/database stack. The database uses direct SQLite calls only for this tiny proof; production persistence design, background isolation, migrations, key recovery/rotation, backup/export and threat review remain open. Remove the POC app data after physical testing.
+
+## Sample PDF and QR printing
+
+Choose **Preview / print sample** to open a sample-only employee profile PDF with an opaque QR payload. It contains demonstration labels and fake values only. The PDF is generated in memory; this POC does not write sample PDFs or employee data to a user folder. Print it to a physical printer only during the hardware test and confirm the QR remains scannable.
+
+The `pdf` and `printing` packages are POC candidates. The CI build verifies PDF generation and platform compilation; it does not prove printer discovery, margins, scaling, paper/label selection or physical QR readability.
+
+## Encrypted local storage smoke test
+
+Choose **Check encrypted storage** to run a small local database verification. This proof uses:
+
+- `sqlite3` with the SQLite3MultipleCiphers build hook (`source: sqlite3mc`).
+- `flutter_secure_storage` to generate and persist a random database key using platform secure storage.
+- `path_provider` to store one POC database in the application's support directory.
+
+The POC creates only one synthetic verification row. It checks the encryption cipher is present, the encrypted write/read works, and both a missing key and an incorrect key are rejected. The key is never displayed or written to the database or logs. If the database exists but the secure key is missing, the POC fails closed instead of generating a replacement key.
+
+This is a smoke test, not a complete offline sync/outbox implementation, not a security certification and not an approval of the production encryption/database stack. The database uses direct SQLite calls only for this tiny proof; production persistence design, background isolation, migrations, key recovery/rotation, backup/export and threat review remain open. Remove the POC app data after physical testing.

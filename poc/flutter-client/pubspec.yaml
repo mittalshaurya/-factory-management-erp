@@ -10,6 +10,11 @@ dependencies:
   flutter:
     sdk: flutter
   mobile_scanner: ^7.5.1
+  pdf: ^3.14.0
+  printing: ^6.0.0
+  sqlite3: ^3.9.3
+  flutter_secure_storage: ^11.2.0
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
@@ -17,3 +22,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 
 import 'android_camera_qr_scanner.dart';
 import 'usb_keyboard_wedge_scanner.dart';
+import 'poc_capabilities_panel.dart';
+import 'poc_capabilities_panel.dart';
 
 void main() {
   runApp(const FactoryClientPocApp());
@@ -64,7 +66,9 @@ class _WindowsUsbScannerPageState extends State<WindowsUsbScannerPage> {
                 ),
                 const SizedBox(height: 20),
                 UsbKeyboardWedgeScanner(onScan: _acceptScan),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                const PocCapabilitiesPanel(),
+                const SizedBox(height: 16),
                 Text(
                   'Recent scans',
                   style: Theme.of(context).textTheme.titleLarge,
@@ -118,7 +122,9 @@ class _AndroidCameraScannerPageState extends State<AndroidCameraScannerPage> {
               flex: 3,
               child: AndroidCameraQrScanner(onScan: _acceptScan),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+            const PocCapabilitiesPanel(),
+            const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerLeft,
               child: Text(

@@ -22,9 +22,9 @@ Package versions below are candidates observed during research. Resolve and lock
 |---|---|---|---|
 | Android QR scanning | `mobile_scanner 7.5.1` | The package uses the phone camera and currently lists Android, iOS, macOS and web support; Windows is not supported. The POC uses Android camera capture only on Android. | Test camera permission handling, scan accuracy, focus/lighting, app pause/resume and repeated-code handling on the actual Android phone. |
 | Windows QR scanning | External USB handheld scanner; USB HID keyboard-wedge mode is the POC candidate | The user selected an external USB handheld QR scanner for Windows. In HID keyboard mode, decoded characters are typed into the focused app control; Flutter `TextField` accepts hardware-keyboard input and exposes `onSubmitted`. No Windows camera scanner plugin is needed for this route. HID mode and the Enter/CR suffix remain subject to the actual scanner model/manual. | Test a dedicated focused scan field, Enter/CR suffix, text accuracy, focus retention, keyboard layout, unplug/reconnect and repeated scans on the actual Windows PC. |
-| PDF and printing | `printing 6.0.0` + `pdf` | Package lists both Android and Windows support for PDF preview/printing. | Print an employee summary and QR sheet/card. Test the actual factory printer(s), printer discovery/selection, page size, scaling, margins and repeat-print behaviour. |
-| Local relational storage | `drift 2.36.0` + `sqlite3` | Drift documents Windows and Android support, transactions and schema migrations. | Test a minimal local cache and a bounded outbox with idempotency keys; verify restart/recovery and duplicate suppression. |
-| Database encryption | SQLite3MultipleCiphers through `sqlite3` build hooks; secret key via `flutter_secure_storage 11.2.0` | Drift's current encryption guide recommends the FFI-based encrypted `NativeDatabase` path; `sqlite3` build hooks can select `sqlite3mc`. The old `sqlcipher_flutter_libs` package is obsolete for sqlite3 3.x. | Verify encryption is actually active at runtime, the DB cannot be read without the key, and key recovery/rotation is designed. Store the key in OS-backed secure storage, never in the database or source. Review the cipher library's licence before approval. |
+| PDF and printing | `printing 6.0.0` + `pdf 3.14.0` | Current package listings support both Android and Windows. The source POC builds a synthetic profile PDF with an opaque QR and opens the platform print/preview UI. | CI validates PDF generation and compilation. Test the actual factory printer(s), printer discovery/selection, page size, scaling, margins, QR readability and repeat-print behaviour on both platforms. |
+| Local relational storage | `sqlite3 3.9.3` (direct FFI for this tiny smoke test); `drift 2.36.0` remains a later candidate | The sqlite3 package lists Android and Windows native targets. This POC uses one synthetic verification row and does not implement an ERP cache or outbox. | Verify encrypted create/write/read, wrong-key rejection and unkeyed-read rejection. Assess Drift/transactions/migrations separately before production architecture decisions. |
+| Database encryption | SQLite3MultipleCiphers through `sqlite3` build hooks; key via `flutter_secure_storage 11.2.0` | Drift's official guide documents `source: sqlite3mc`, `PRAGMA key` and a runtime `PRAGMA cipher` check. Secure storage supports Windows and Android platform-specific encrypted storage. The POC runs a direct sqlite3 smoke test, not a production persistence implementation. | Verify cipher availability, encrypted write/read, and rejection of missing/incorrect keys. Store a random key only in OS-backed secure storage. Review cipher licensing, key recovery/rotation and backups before production approval. |
 | Windows packaging | Flutter Windows build + `msix 3.18.0` or a zipped distribution | Flutter documents MSIX and ZIP distribution; the `msix` package builds an installer from Flutter Windows output. | Test clean install, launch, update/upgrade, uninstall and re-install. Certificate/signing ownership is a later release decision; do not commit a real PFX or password. |
 | Android packaging | Flutter release APK; app bundle only if a store distribution is chosen | Flutter documents APK and AAB; Play Store prefers AAB. | Initially test a signed release APK installed directly on a factory test phone. Do not assume Play Store distribution. |
 
@@ -36,11 +36,12 @@ Package versions below are candidates observed during research. Resolve and lock
 - `mobile_scanner 7.5.1` package and platform matrix: https://pub.dev/packages/mobile_scanner
 - Flutter `TextField` hardware keyboard input: https://api.flutter.dev/flutter/material/TextField-class.html
 - Flutter `TextField.onSubmitted`: https://api.flutter.dev/flutter/material/TextField/onSubmitted.html
-- `printing`: https://pub.dev/packages/printing
-- `drift`: https://pub.dev/packages/drift
-- Drift encryption: https://drift.simonbinder.eu/platforms/encryption/
-- sqlite3 build-hook options: https://pub.dev/documentation/sqlite3/latest/topics/hook-topic.html
-- `flutter_secure_storage`: https://pub.dev/packages/flutter_secure_storage
+- `printing 6.0.0`: https://pub.dev/packages/printing
+- `pdf 3.14.0`: https://pub.dev/packages/pdf
+- `sqlite3 3.9.3`: https://pub.dev/packages/sqlite3
+- Drift encryption guidance / SQLite3MultipleCiphers hook: https://drift.simonbinder.eu/platforms/encryption/
+- `flutter_secure_storage 11.2.0`: https://pub.dev/packages/flutter_secure_storage
+- `path_provider 2.1.7`: https://pub.dev/packages/path_provider
 - Flutter Windows build and distribution: https://docs.flutter.dev/platform-integration/windows/building
 - `msix`: https://pub.dev/packages/msix
 - Flutter Android release build: https://docs.flutter.dev/deployment/android
@@ -52,7 +53,9 @@ The following source is committed under `poc/flutter-client/`, separate from the
 - `UsbKeyboardWedgeScanner`: a dedicated Flutter text field that accepts keyboard-wedge payloads, submits on Enter/Done, trims whitespace, clears the field and retains focus. It does not capture global keystrokes.
 - `AndroidCameraQrScanner`: an Android camera QR screen using `mobile_scanner 7.5.1`; the camera pauses after one accepted capture until the user chooses to scan again.
 - `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder and adds the Android camera permission.
-- `.github/workflows/flutter-client-poc.yml`: tests the widget and builds a Windows debug app and Android debug APK using Flutter 3.50.3.
+- `SampleEmployeePdf`: creates a synthetic sample employee profile PDF with an opaque QR payload; the preview/print action uses the platform print UI and writes no sample file.
+- `EncryptedStoragePoc`: creates a tiny encrypted SQLite verification database using SQLite3MultipleCiphers, keeps a random key in OS secure storage, and checks that reads without a key or with a wrong key are rejected. This is only a smoke test, not an offline cache/outbox.
+- `.github/workflows/flutter-client-poc.yml`: tests the widgets and POC helpers, then builds a Windows debug app and Android debug APK using Flutter 3.50.3.
 
 The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. The initial CI run #1 exposed a Windows batch-launch issue in the preparation script; the script was corrected to invoke `flutter.bat` through `cmd.exe` on Windows. Corrected GitHub Actions run [#3](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50462845131) completed successfully on 2026-12-19. The Windows job passed 2 widget tests and built `build\\windows\\x64\\runner\\Debug\\factory_employee_client_poc.exe`; the Android job passed the same 2 widget tests and built `build/app/outputs/flutter-apk/app-debug.apk`. `flutter pub get` resolved dependencies on both platforms; it reported three packages with newer versions outside the current dependency constraints (non-blocking for this proof). The build runners do not have the user's physical USB scanner or factory Android phone attached.
 
@@ -80,25 +83,25 @@ The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`
 
 ### C. Printing
 
-- Create a deterministic test PDF containing a non-sensitive sample employee summary and opaque QR.
-- Windows and Android: preview, choose printer, print, reprint, cancel and recover from printer-unavailable state.
-- Use both A4 output and the actual QR card/label stock where applicable.
-- Confirm printed QR scans correctly after printing.
+- [x] The source POC builds a synthetic A4 sample profile with an opaque QR payload and opens the platform print/preview UI.
+- [ ] Windows and Android: preview, choose printer, print, reprint, cancel and recover from printer-unavailable state.
+- [ ] Use both A4 output and the actual QR card/label stock where applicable.
+- [ ] Confirm printed QR scans correctly after printing.
 
-**Evidence:** printer make/model/driver or Android print service, paper/label size, screenshots/photos of test output, scaling/margin issues and scan results.
+**Evidence:** CI validates sample PDF generation and platform compilation. Physical printer model/driver or Android print service, paper/label size, output photos, scaling/margin issues and scan results remain to be collected.
 
 ### D. Offline persistence and recovery
 
-- Keep only the minimum session/cache data needed for the POC; do not persist sensitive employee fields unnecessarily.
-- Verify encrypted database creation on Windows and Android. Query the cipher pragma at runtime and confirm that an invalid/missing key cannot read the database.
-- Store the database key only in OS-backed secure storage.
-- Simulate internet loss while the factory API remains reachable; normal LAN operations should continue.
-- Simulate API/LAN unavailability; only explicitly whitelisted low-risk POC events may be queued locally.
-- Restart the app/device, restore connectivity and replay events using stable idempotency IDs.
-- Verify repeated replay does not duplicate an event. Verify version conflicts are surfaced for review and not resolved using last-write-wins.
-- Confirm no stock movement, allocation, quality approval or other authoritative posting can be completed solely from an offline client.
+- [x] A source POC smoke test creates one synthetic encrypted SQLite verification row, stores a random key using OS secure storage and checks that missing-key and wrong-key reads are rejected.
+- [ ] Verify the actual platform secure-storage implementation on the Windows test PC and Android phone, including restart and key persistence.
+- [ ] Keep only the minimum session/cache data needed for the POC; do not persist sensitive employee fields unnecessarily.
+- [ ] Simulate internet loss while the factory API remains reachable; normal LAN operations should continue.
+- [ ] Simulate API/LAN unavailability; only explicitly whitelisted low-risk POC events may be queued locally.
+- [ ] Restart the app/device, restore connectivity and replay events using stable idempotency IDs.
+- [ ] Verify repeated replay does not duplicate an event. Verify version conflicts are surfaced for review and not resolved using last-write-wins.
+- [ ] Confirm no stock movement, allocation, quality approval or other authoritative posting can be completed solely from an offline client.
 
-**Evidence:** encryption check, key storage behaviour, queued-event states, retry/backoff behaviour, duplicate test, conflict log and recovery after forced app termination.
+**Evidence:** automated smoke-test results are pending CI. Physical platform key persistence, offline/outbox behaviour, retry/backoff, duplicates, conflicts and recovery after forced app termination remain open.
 
 ### E. Security and usability
 
@@ -122,7 +125,7 @@ The proof is complete only when each item has evidence for both target platforms
 - [ ] Android camera scanning works reliably on the target phone.
 - [ ] QR generation and validation behaviour work with opaque test payloads.
 - [ ] The required printer(s) produce correctly scaled output; the resulting QR remains scannable.
-- [ ] Encrypted local storage is positively verified, and the encryption key is stored outside the database in OS-backed secure storage.
+- [ ] The encrypted SQLite smoke test passes on both platform runners and then on the actual Windows/Android devices; the key is stored outside the database in OS-backed secure storage.
 - [ ] Offline/reconnect test passes with idempotent replay and visible conflict handling.
 - [ ] No prohibited stock/approval actions are accepted from a disconnected client.
 - [ ] Login, forced password change, logout and session invalidation work against the test API.
