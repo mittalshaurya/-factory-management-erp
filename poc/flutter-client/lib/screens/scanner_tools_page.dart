@@ -1,0 +1,92 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/material.dart';
+
+import '../android_camera_qr_scanner.dart';
+import '../poc_capabilities_panel.dart';
+import '../usb_keyboard_wedge_scanner.dart';
+
+class ScannerToolsPage extends StatefulWidget {
+  const ScannerToolsPage({super.key});
+  @override
+  State<ScannerToolsPage> createState() => _ScannerToolsPageState();
+}
+
+class _ScannerToolsPageState extends State<ScannerToolsPage> {
+  final List<_ScanEntry> _scans = <_ScanEntry>[];
+
+  void _acceptScan(String value) {
+    setState(() => _scans.insert(0, _ScanEntry(value, DateTime.now())));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool android = Platform.isAndroid;
+    return Scaffold(
+      appBar: AppBar(title: const Text('QR & POC tools')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 920),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Card(
+                  child: ListTile(
+                    leading: Icon(android ? Icons.camera_alt_outlined : Icons.usb),
+                    title: Text(android ? 'Android phone camera' : 'External USB handheld scanner'),
+                    subtitle: Text(android
+                        ? 'Camera capture is a separate Android scanning path.'
+                        : 'Windows input uses a focused text field and USB HID keyboard-wedge input.'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  flex: 3,
+                  child: android
+                      ? AndroidCameraQrScanner(onScan: _acceptScan)
+                      : Column(
+                          children: <Widget>[
+                            UsbKeyboardWedgeScanner(onScan: _acceptScan),
+                            const SizedBox(height: 12),
+                            const Text('The code path is implemented. Physical scanner configuration and device verification are intentionally deferred.'),
+                          ],
+                        ),
+                ),
+                const SizedBox(height: 12),
+                const PocCapabilitiesPanel(),
+                const SizedBox(height: 12),
+                Text('Recent scans', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 6),
+                Expanded(
+                  flex: 2,
+                  child: _scans.isEmpty
+                      ? const Center(child: Text('No scans in this session.'))
+                      : ListView.separated(
+                          itemCount: _scans.length,
+                          separatorBuilder: (_, __) => const Divider(height: 1),
+                          itemBuilder: (context, index) {
+                            final _ScanEntry entry = _scans[index];
+                            return ListTile(
+                              leading: const Icon(Icons.qr_code_2),
+                              title: SelectableText(entry.value),
+                              subtitle: Text(entry.time.toLocal().toString()),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanEntry {
+  const _ScanEntry(this.value, this.time);
+  final String value;
+  final DateTime time;
+}

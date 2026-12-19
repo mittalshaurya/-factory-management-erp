@@ -1,0 +1,100 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:factory_employee_client_poc/api/erp_api_client.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class MemorySecureValueStore implements SecureValueStore {
+  final Map<String, String> values = <String, String>{};
+  @override
+  Future<String?> read(String key) async => values[key];
+  @override
+  Future<void> write(String key, String value) async { values[key] = value; }
+  @override
+  Future<void> delete(String key) async { values.remove(key); }
+}
+
+void main() {
+  group('ErpApiClient session handling', () {
+    late HttpServer server;
+    late MemorySecureValueStore storage;
+    late ErpApiClient api;
+    String? observedCookie;
+    String? observedCsrfHeader;
+
+    setUp(() async {
+      storage = MemorySecureValueStore();
+      observedCookie = null;
+      observedCsrfHeader = null;
+      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((HttpRequest request) async {
+        final HttpResponse response = request.response;
+        response.headers.contentType = ContentType.json;
+
+        if (request.method == 'GET' && request.uri.path == '/api/auth/csrf') {
+          final Cookie csrfCookie = Cookie('XSRF-TOKEN', 'csrf-cookie-value')..path = '/';
+          response.cookies.add(csrfCookie);
+          response.write(jsonEncode(<String, Object?>{'token': 'csrf-header-value'}));
+        } else if (request.method == 'POST' && request.uri.path == '/api/auth/login') {
+          observedCookie = request.headers.value(HttpHeaders.cookieHeader);
+          observedCsrfHeader = request.headers.value('X-XSRF-TOKEN');
+          final Cookie sessionCookie = Cookie('JSESSIONID', 'session-test-value')..path = '/';
+          response.cookies.add(sessionCookie);
+          response.write(jsonEncode(<String, Object?>{
+            'accountId': 'account-1',
+            'employeeId': 'employee-1',
+            'username': 'test.user',
+            'role': 'EMPLOYEE',
+            'permissions': <String>['employee:self'],
+            'passwordChangeRequired': false,
+          }));
+        } else if (request.method == 'GET' && request.uri.path == '/api/auth/me') {
+          observedCookie = request.headers.value(HttpHeaders.cookieHeader);
+          if (observedCookie?.contains('JSESSIONID=session-test-value') != true) {
+            response.statusCode = HttpStatus.unauthorized;
+            response.write('{}');
+          } else {
+            response.write(jsonEncode(<String, Object?>{
+              'accountId': 'account-1',
+              'employeeId': 'employee-1',
+              'username': 'test.user',
+              'role': 'EMPLOYEE',
+              'permissions': <String>['employee:self'],
+              'passwordChangeRequired': false,
+            }));
+          }
+        } else {
+          response.statusCode = HttpStatus.notFound;
+          response.write('{}');
+        }
+        await response.close();
+      });
+      api = ErpApiClient(secureStore: storage);
+      await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:\${server.port}');
+      await api.setBaseUrl('http://127.0.0.1:\${server.port}');
+    });
+
+    tearDown(() async {
+      api.close();
+      await server.close(force: true);
+    });
+
+    test('fetches CSRF, signs in, persists session and restores current user', () async {
+      final account = await api.login(username: ' test.user ', password: 'never-log-this-password');
+      expect(account.username, 'test.user');
+      expect(observedCookie, contains('XSRF-TOKEN=csrf-cookie-value'));
+      expect(observedCsrfHeader, 'csrf-header-value');
+      expect(api.hasSession, isTrue);
+
+      final restored = await api.currentUser();
+      expect(restored.accountId, 'account-1');
+      expect(restored.username, 'test.user');
+      expect(storage.values.keys, contains('factory_erp_poc_api_session_v1'));
+      expect(storage.values.values.join(), isNot(contains('never-log-this-password')));
+    });
+
+    test('requires HTTPS for non-loopback API addresses', () async {
+      await expectLater(api.setBaseUrl('http://192.168.1.10:8080'), throwsA(isA<ApiException>()));
+    });
+  });
+}
