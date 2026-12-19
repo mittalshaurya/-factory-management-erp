@@ -87,12 +87,13 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 16),
               Text('Proof-of-concept tools', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              _HomeAction(
-                icon: Icons.qr_code_scanner,
-                title: 'QR scanner and print tools',
-                subtitle: 'Open the separate Windows USB / Android camera POC.',
-                onTap: () => _open(context, ScannerToolsPage(api: auth.api)),
-              ),
+              if (canReadEmployees)
+                _HomeAction(
+                  icon: Icons.qr_code_scanner,
+                  title: 'QR scanner and print tools',
+                  subtitle: 'Resolve employee QR codes and open the print tools.',
+                  onTap: () => _open(context, ScannerToolsPage(api: auth.api)),
+                ),
               const SizedBox(height: 18),
               Text(
                 'This POC reads employee data from the secured API. Client devices do not connect directly to PostgreSQL.',

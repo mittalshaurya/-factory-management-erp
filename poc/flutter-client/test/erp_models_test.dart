@@ -37,4 +37,35 @@ void main() {
     expect(employee.joiningDate, DateTime(2025, 4, 1));
     expect(employee.currentDailyWage, 725.5);
   });
+
+  test('parses department, account access state and QR payload', () {
+    final department = DepartmentOption.fromJson(<String, dynamic>{
+      'id': 'department-1',
+      'code': 'PRODUCTION',
+      'name': 'Production',
+    });
+    final account = AccountView.fromJson(<String, dynamic>{
+      'id': 'account-2',
+      'employeeId': 'employee-2',
+      'employeeCode': 'EMP-0002',
+      'username': 'operator.2',
+      'roleCode': 'EMPLOYEE',
+      'enabled': false,
+      'passwordChangeRequired': true,
+      'lastLoginAt': '2026-12-18T09:00:00Z',
+    });
+    final qr = EmployeeQr.fromJson(<String, dynamic>{
+      'id': 'qr-1',
+      'employeeId': 'employee-2',
+      'qrPayload': 'opaque-test-value',
+      'createdAt': '2026-12-18T09:30:00Z',
+    });
+
+    expect(department.code, 'PRODUCTION');
+    expect(account.enabled, isFalse);
+    expect(account.passwordChangeRequired, isTrue);
+    expect(account.lastLoginAt, isA<DateTime>());
+    expect(qr.employeeId, 'employee-2');
+    expect(qr.qrPayload, 'opaque-test-value');
+  });
 }

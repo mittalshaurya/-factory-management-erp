@@ -19,6 +19,7 @@ void main() {
     late HttpServer server;
     late MemorySecureValueStore storage;
     late ErpApiClient api;
+    ErpApiClient? restartedApi;
     String? observedCookie;
     String? observedCsrfHeader;
 
@@ -76,6 +77,7 @@ void main() {
 
     tearDown(() async {
       api.close();
+      restartedApi?.close();
       await server.close(force: true);
     });
 
@@ -86,7 +88,10 @@ void main() {
       expect(observedCsrfHeader, 'csrf-header-value');
       expect(api.hasSession, isTrue);
 
-      final restored = await api.currentUser();
+      restartedApi = ErpApiClient(secureStore: storage);
+      await restartedApi!.initialize(fallbackBaseUrl: 'http://127.0.0.1:' + server.port.toString());
+      expect(restartedApi!.hasSession, isTrue);
+      final restored = await restartedApi!.currentUser();
       expect(restored.accountId, 'account-1');
       expect(restored.username, 'test.user');
       expect(storage.values.keys, contains('factory_erp_poc_api_session_v1'));
