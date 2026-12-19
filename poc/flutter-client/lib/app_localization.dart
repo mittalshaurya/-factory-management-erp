@@ -62,6 +62,17 @@ class LanguageMenuButton extends StatelessWidget {
 
 const Map<String, String> _hindi = <String, String>{
   'Factory ERP': 'फैक्टरी ERP',
+  'Administration': 'प्रशासन',
+  'Proof-of-concept tools': 'प्रूफ-ऑफ़-कॉन्सेप्ट टूल',
+  'Change your password': 'अपना पासवर्ड बदलें',
+  'Your account must use a new password before you can continue. Use at least 14 characters.': 'जारी रखने से पहले आपको नया पासवर्ड सेट करना होगा। कम से कम 14 अक्षरों का उपयोग करें।',
+  'Enable account': 'खाता सक्रिय करें',
+  'Disable account': 'खाता निष्क्रिय करें',
+  'Restore employee': 'कर्मचारी बहाल करें',
+  'Archive employee': 'कर्मचारी संग्रहित करें',
+  'Enter the employee name.': 'कर्मचारी का नाम दर्ज करें।',
+  'Enter the designation.': 'पद दर्ज करें।',
+  'Enter a valid email address.': 'मान्य ईमेल पता दर्ज करें।',
   'Employee & User Management · Client POC': 'कर्मचारी एवं उपयोगकर्ता प्रबंधन · क्लाइंट POC',
   'Employee & User Management': 'कर्मचारी एवं उपयोगकर्ता प्रबंधन',
   'Employee directory': 'कर्मचारी सूची',

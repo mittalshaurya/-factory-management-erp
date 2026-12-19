@@ -128,9 +128,9 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
   Widget build(BuildContext context) {
     final e = widget.employee;
     return Scaffold(
-      appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(_editing ? 'Edit employee' : 'Add employee')),
+      appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(_editing ? tr(context, 'Edit employee') : tr(context, 'Add employee'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
@@ -140,16 +140,16 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                     padding: const EdgeInsets.all(20),
                     children: [
                       if (e != null) ListTile(contentPadding: EdgeInsets.zero, title: Text(tr(context, 'Employee code')), subtitle: Text(e.employeeCode)),
-                      TextFormField(controller: _name, decoration: const InputDecoration(labelText: tr(context, 'Full name'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the employee name.' : null),
+                      TextFormField(controller: _name, decoration: InputDecoration(labelText: tr(context, 'Full name'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Enter the employee name.') : null),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _designation, decoration: const InputDecoration(labelText: tr(context, 'Designation'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the designation.' : null),
+                      TextFormField(controller: _designation, decoration: InputDecoration(labelText: tr(context, 'Designation'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Enter the designation.') : null),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _department,
-                        decoration: const InputDecoration(labelText: tr(context, 'Department'), border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: tr(context, 'Department'), border: OutlineInputBorder()),
                         items: _departments.map((d) => DropdownMenuItem(value: d.code, child: Text(d.name))).toList(),
                         onChanged: (v) => setState(() => _department = v),
-                        validator: (v) => v == null ? 'Select a department.' : null,
+                        validator: (v) => v == null ? tr(context, 'Select a department.') : null,
                       ),
                       const SizedBox(height: 12),
                       OutlinedButton.icon(
@@ -161,19 +161,19 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                         label: Text(tr(context, 'Joining date') + ': ' + _date(_joiningDate)),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: tr(context, 'Phone (optional)'), border: OutlineInputBorder())),
+                      TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr(context, 'Phone (optional)'), border: OutlineInputBorder())),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: tr(context, 'Email (optional)'), border: OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: tr(context, 'Email (optional)'), border: OutlineInputBorder()),
                         validator: (v) {
                           final s = v?.trim() ?? '';
-                          return s.isNotEmpty && (!s.contains('@') || s.endsWith('@')) ? 'Enter a valid email address.' : null;
+                          return s.isNotEmpty && (!s.contains('@') || s.endsWith('@')) ? tr(context, 'Enter a valid email address.') : null;
                         },
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _address, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: tr(context, 'Address (optional)'), border: OutlineInputBorder())),
+                      TextFormField(controller: _address, minLines: 2, maxLines: 4, decoration: InputDecoration(labelText: tr(context, 'Address (optional)'), border: OutlineInputBorder())),
                       const SizedBox(height: 20),
                       Text(_editing ? tr(context, 'Daily wage update (optional)') : tr(context, 'Initial daily wage (optional)'), style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
@@ -291,11 +291,11 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
       ],
     ),
     body: _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? Center(child: CircularProgressIndicator())
         : _error != null
             ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
             : _accounts.isEmpty
-                ? const Center(child: Text(tr(context, 'No user accounts found.')))
+                ? Center(child: Text(tr(context, 'No user accounts found.')))
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _accounts.length,
@@ -309,8 +309,8 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
                         trailing: PopupMenuButton<String>(
                           onSelected: (v) { if (v == 'toggle') _toggle(account); if (v == 'reset') _reset(account); },
                           itemBuilder: (_) => [
-                            PopupMenuItem(value: 'toggle', child: Text(account.enabled ? 'Disable account' : 'Enable account')),
-                            const PopupMenuItem(value: 'reset', child: Text(tr(context, 'Reset password'))),
+                            PopupMenuItem(value: 'toggle', child: Text(account.enabled ? tr(context, 'Disable account') : tr(context, 'Enable account'))),
+                            PopupMenuItem(value: 'reset', child: Text(tr(context, 'Reset password'))),
                           ],
                         ),
                       );
@@ -361,13 +361,13 @@ class _CreateAccountDialogState extends State<_CreateAccountDialog> {
             DropdownButtonFormField<String>(
               value: _employeeId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: tr(context, 'Active employee')),
+              decoration: InputDecoration(labelText: tr(context, 'Active employee')),
               items: widget.employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.employeeCode + ' · ' + e.fullName))).toList(),
               onChanged: (v) => setState(() => _employeeId = v),
               validator: (v) => v == null ? 'Select an employee.' : null,
             ),
-            TextFormField(controller: _username, decoration: const InputDecoration(labelText: tr(context, 'Username')), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a username.' : null),
-            TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: tr(context, 'Initial password (14+ characters)')), validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null),
+            TextFormField(controller: _username, decoration: InputDecoration(labelText: tr(context, 'Username')), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Enter a username.') : null),
+            TextFormField(controller: _password, obscureText: true, decoration: InputDecoration(labelText: tr(context, 'Initial password (14+ characters)')), validator: (v) => v == null || v.length < 14 ? tr(context, 'Use at least 14 characters.') : null),
             const SizedBox(height: 8),
             Text(tr(context, 'New employee accounts use the EMPLOYEE role and must change this password at first sign-in.')),
           ],
@@ -407,7 +407,7 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
         controller: _password,
         obscureText: true,
         autofocus: true,
-        decoration: const InputDecoration(labelText: tr(context, 'New temporary password')),
+        decoration: InputDecoration(labelText: tr(context, 'New temporary password')),
         validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null,
       ),
     ),

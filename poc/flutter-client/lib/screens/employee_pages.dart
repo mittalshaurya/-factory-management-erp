@@ -87,7 +87,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                     controller: _search,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _load(),
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: tr(context, 'Search name or employee code'),
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
@@ -116,7 +116,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
             const SizedBox(height: 8),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(child: CircularProgressIndicator())
                   : _error != null
                       ? Center(
                           child: Column(
@@ -129,7 +129,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                           ),
                         )
                       : _employees.isEmpty
-                          ? const Center(child: Text(tr(context, 'No employees match this search.')))
+                          ? Center(child: Text(tr(context, 'No employees match this search.')))
                           : RefreshIndicator(
                               onRefresh: _load,
                               child: ListView.separated(
@@ -291,14 +291,14 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
             IconButton(tooltip: tr(context, 'Edit employee'), onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
           if (current != null && widget.canWrite)
             IconButton(
-              tooltip: current.employmentStatus == 'ARCHIVED' ? 'Restore employee' : 'Archive employee',
+              tooltip: current.employmentStatus == 'ARCHIVED' ? tr(context, 'Restore employee') : tr(context, 'Archive employee'),
               onPressed: _archiveOrRestore,
               icon: Icon(current.employmentStatus == 'ARCHIVED' ? Icons.unarchive_outlined : Icons.archive_outlined),
             ),
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(
                   child: Padding(
@@ -314,7 +314,7 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                   ),
                 )
               : current == null
-                  ? const Center(child: Text(tr(context, 'No employee profile found.')))
+                  ? Center(child: Text(tr(context, 'No employee profile found.')))
                   : _ProfileDetails(employee: current, dailyRates: _dailyRates),
     );
   }
@@ -361,7 +361,7 @@ class _ProfileDetails extends StatelessWidget {
           const SizedBox(height: 12),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text('Daily-wage history', style: Theme.of(context).textTheme.titleMedium),
+            child: Text(tr(context, 'Daily-wage history'), style: Theme.of(context).textTheme.titleMedium),
           ),
           ...dailyRates.map((rate) => _ProfileField(
             label: '₹${rate.dailyRate.toStringAsFixed(2)} per day',

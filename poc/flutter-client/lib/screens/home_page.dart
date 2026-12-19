@@ -59,7 +59,7 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Employee & User Management', style: Theme.of(context).textTheme.titleMedium),
+              Text(tr(context, 'Employee & User Management'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (canReadEmployees)
                 _HomeAction(
@@ -112,7 +112,7 @@ class HomePage extends StatelessWidget {
                 ),
               if (canManageAccounts) ...[
                 const SizedBox(height: 16),
-                Text('Administration', style: Theme.of(context).textTheme.titleMedium),
+                Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 _HomeAction(
                   icon: Icons.manage_accounts_outlined,
@@ -122,7 +122,7 @@ class HomePage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 16),
-              Text('Proof-of-concept tools', style: Theme.of(context).textTheme.titleMedium),
+              Text(tr(context, 'Proof-of-concept tools'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (canReadEmployees)
                 _HomeAction(
