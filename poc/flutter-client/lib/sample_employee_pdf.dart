@@ -153,8 +153,8 @@ class SampleEmployeePdf {
   }
 
   static String _formatDate(DateTime value) =>
-      '${{value.day.toString().padLeft(2, '0')}/'
-      '${{value.month.toString().padLeft(2, '0')}/${{value.year}';
+      value.day.toString().padLeft(2, '0') + '/' +
+      value.month.toString().padLeft(2, '0') + '/' + value.year.toString();
 
   static pw.Widget _field(String label, String value) {
     return pw.Padding(

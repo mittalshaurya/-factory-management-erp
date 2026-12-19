@@ -77,7 +77,7 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
     setState(() => _busy = true);
     try {
       await Printing.layoutPdf(
-        name: 'employee-${{widget.employee.employeeCode}-qr.pdf',
+        name: 'employee-' + widget.employee.employeeCode + '-qr.pdf',
         onLayout: (format) => SampleEmployeePdf.buildEmployee(format, widget.employee, qr.qrPayload),
       );
     } catch (_) {
