@@ -18,6 +18,12 @@ The current POC now connects to the existing Spring Boot API and includes:
 
 All client work remains under poc/flutter-client/. The production client application and production dependency set are untouched and remain unapproved.
 
+## Language selection
+
+The POC defaults to English and offers an in-app English/हिन्दी selector on the sign-in screen, forced-password-change screen, home navigation and Employee Management pages. Flutter's Material, Widgets and Cupertino components use the selected locale, and the POC translates the visible navigation, employee/account forms, validation prompts, attendance states, QR actions, scanner labels and dashboard copy.
+
+The selected language is currently held in memory and resets to English when the POC process restarts. Employee-entered names/designations/departments and API-originated error messages remain as supplied data. The generated employee PDF still uses a default font without full Devanagari glyph support; Hindi PDF output is not verified.
+
 ## Employee Management module flows
 
 The POC now covers the approved first-release Employee & User Management slice against the existing Spring Boot API:
@@ -115,6 +121,8 @@ The Flutter client POC workflow now runs source analysis, widget/POC tests, plat
 Open the latest Flutter client POC workflow run in the repository's Actions tab, then download the artifact from that run. These are unsigned/debug POC builds for testing only, not production installers or release-signed apps. Extract the Windows build folder intact before launching the executable; install the Android APK only on a test phone.
 
 ## Not yet verified
+
+- Persistence of the selected English/Hindi language across app restarts; user-entered data and server-originated error text are intentionally not translated.
 
 - Live sign-in and API round-trip against a running non-production instance of the Java backend.
 - Actual Windows USB HID scanner, exact Enter/CR suffix and factory Windows keyboard layout.

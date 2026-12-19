@@ -66,9 +66,16 @@ The server remains authoritative. Attendance creation rejects future dates, date
 - `lib/screens/attendance_pages.dart` — monthly attendance register, record/correct dialog, employee history and wage preview.
 - `lib/screens/admin_dashboard_page.dart` — Admin summary.
 - `lib/screens/scanner_tools_page.dart` — Windows HID and Android camera code paths; hardware verification intentionally not in scope.
-- `test/` — model/API/session/SQLite/PDF/scanner-widget automated tests, including new attendance and wage API contract tests.
+- `test/` — model/API/session/SQLite/PDF/scanner-widget automated tests, including attendance/wage API contract tests and locale-controller/translation tests.
+- `lib/app_localization.dart` — app locale controller, inherited scope, language menu and English/Hindi fixed-copy translations.
 
 All paths above are relative to `poc/flutter-client/` unless stated otherwise.
+
+## English/Hindi interface
+
+The Flutter POC defaults to English and offers an in-app English/हिन्दी selector from the sign-in, forced-password-change, home and Employee Management screens. The locale uses Flutter's Material, Widgets and Cupertino localization delegates. The Employee Management interface has Hindi translations for navigation, employee records/forms, account actions/validation, attendance statuses and date controls, wage preview, QR actions, scanner labels and Admin summary.
+
+The selected locale is currently in-memory only and returns to English after the POC process restarts. Employee-entered names, departments and designations, and API-originated errors, are preserved as supplied data. The PDF implementation still uses a default font without full Devanagari glyph coverage; Hindi PDF output is not verified.
 
 ## Business rules to preserve
 
@@ -90,6 +97,8 @@ The POC creates only `EMPLOYEE` accounts because the API intentionally disallows
 
 ## Verification status
 
+The locale controller and fixed-copy translations have automated tests. The RED test commit intentionally failed analysis before the implementation existed; the follow-up green run must be confirmed on the latest branch head before calling the feature verified.
+
 When resuming, fetch the latest branch head and check the latest GitHub Actions runs before quoting verification. This document is a durable handover, not permission to claim a check succeeded merely because a workflow was started.
 
 Workflow `.github/workflows/flutter-client-poc.yml` runs:
@@ -103,7 +112,7 @@ Physical scanner testing is intentionally excluded; the user explicitly asked to
 ## Known limitations and follow-up
 
 - Flutter remains a POC; production Flutter adoption/dependencies have not been approved.
-- English/Hindi interface support is an approved product requirement, but app-wide bilingual localization is still to be completed.
+- The approved English/Hindi interface requirement is implemented for the visible Employee Management POC screens. Persisting the selected locale across restarts and translating API-originated errors/user-entered data are not implemented; Hindi PDF output remains unverified.
 - Complete offline cache/outbox and conflict-resolution are not implemented. The app can call a local factory API during an internet outage if the local server and LAN remain available. Do not invent device-side sync rules while requirements remain open.
 - Hindi/Unicode PDF output is unverified; the default PDF font does not cover all Unicode. An approved embedded font is needed.
 - A legal employment-contract PDF cannot be finalised until the company-approved template and terms are supplied.

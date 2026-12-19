@@ -26,6 +26,41 @@ void main() {
       expect(localizedText(const Locale('hi'), 'Attendance register'), 'उपस्थिति रजिस्टर');
     });
 
+
+
+    testWidgets('language menu switches the displayed screen copy', (tester) async {
+      final AppLocaleController controller = AppLocaleController();
+
+      await tester.pumpWidget(
+        AppLocaleScope(
+          controller: controller,
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => MaterialApp(
+              locale: controller.locale,
+              supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+              home: Builder(
+                builder: (context) => Scaffold(
+                  appBar: AppBar(actions: const <Widget>[LanguageMenuButton()]),
+                  body: Text(tr(context, 'Employee directory')),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Employee directory'), findsOneWidget);
+      await tester.tap(find.text('EN'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('हिन्दी'));
+      await tester.pumpAndSettle();
+      expect(find.text('कर्मचारी सूची'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      controller.dispose();
+    });
+
     test('unsupported locales fall back to English', () {
       expect(
         appText(const Locale('fr'), 'Sign in', 'साइन इन करें'),
