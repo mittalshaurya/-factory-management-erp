@@ -34,12 +34,22 @@ jobs:
           cache: true
       - name: Generate disposable platform project
         run: python3 poc/flutter-client/scripts/prepare_poc.py "$RUNNER_TEMP/factory_employee_client_poc"
-      - name: Resolve dependencies, test and build Android
-        run: |
-          cd "$RUNNER_TEMP/factory_employee_client_poc"
-          flutter pub get
-          flutter test
-          flutter build apk --debug
+      - name: Resolve Flutter dependencies
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter pub get
+      - name: Run Flutter widget and POC tests
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter test --reporter expanded
+      - name: Build Android debug APK
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter build apk --debug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-employee-client-poc-android-debug
+          path: ${{ runner.temp }}/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
 
   windows:
     name: Windows POC tests and debug build
@@ -54,11 +64,24 @@ jobs:
           channel: stable
           cache: true
       - name: Generate disposable platform project
-        run: python poc/flutter-client/scripts/prepare_poc.py "$env:RUNNER_TEMP\factory_employee_client_poc"
-      - name: Resolve dependencies, test and build Windows
+        run: python poc/flutter-client/scripts/prepare_poc.py "$env:RUNNER_TEMP\\factory_employee_client_poc"
+      - name: Resolve Flutter dependencies
         run: |
-          Set-Location "$env:RUNNER_TEMP\factory_employee_client_poc"
+          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
           flutter pub get
-          flutter test
+      - name: Run Flutter widget and POC tests
+        run: |
+          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
+          flutter test --reporter expanded
+      - name: Build Windows debug app
+        run: |
+          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
           flutter config --enable-windows-desktop
           flutter build windows --debug
+      - name: Upload Windows debug app folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-employee-client-poc-windows-debug
+          path: ${{ runner.temp }}/factory_employee_client_poc/build/windows/x64/runner/Debug/
+          if-no-files-found: error
+          retention-days: 7
