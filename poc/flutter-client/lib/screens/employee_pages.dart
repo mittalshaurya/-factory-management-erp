@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 import 'admin_pages.dart';
@@ -59,11 +61,11 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Employee directory'),
-        actions: [
+        title: Text(tr(context, 'Employee directory')),
+        actions: [const LanguageMenuButton(), 
           if (widget.canWrite)
             IconButton(
-              tooltip: 'Add employee',
+              tooltip: tr(context, 'Add employee'),
               onPressed: () async {
                 final saved = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(builder: (_) => EmployeeFormPage(api: widget.api)),
@@ -86,21 +88,21 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => _load(),
                     decoration: const InputDecoration(
-                      labelText: 'Search name or employee code',
+                      labelText: tr(context, 'Search name or employee code'),
                       prefixIcon: Icon(Icons.search),
                       border: OutlineInputBorder(),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton.filled(tooltip: 'Search', onPressed: _loading ? null : _load, icon: const Icon(Icons.search)),
+                IconButton.filled(tooltip: tr(context, 'Search'), onPressed: _loading ? null : _load, icon: const Icon(Icons.search)),
               ],
             ),
             const SizedBox(height: 8),
             Row(
               children: <Widget>[
                 FilterChip(
-                  label: const Text('Show archived employees'),
+                  label: Text(tr(context, 'Show archived employees')),
                   selected: _archived,
                   onSelected: (value) {
                     setState(() => _archived = value);
@@ -108,7 +110,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                   },
                 ),
                 const Spacer(),
-                Text('${_employees.length} records', style: Theme.of(context).textTheme.bodySmall),
+                Text('${_employees.length} ${tr(context, 'records')}', style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
             const SizedBox(height: 8),
@@ -122,12 +124,12 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                             children: <Widget>[
                               Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                               const SizedBox(height: 12),
-                              OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                              OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
                             ],
                           ),
                         )
                       : _employees.isEmpty
-                          ? const Center(child: Text('No employees match this search.'))
+                          ? const Center(child: Text(tr(context, 'No employees match this search.')))
                           : RefreshIndicator(
                               onRefresh: _load,
                               child: ListView.separated(
@@ -239,13 +241,13 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(archived ? 'Restore employee?' : 'Archive employee?'),
+        title: Text(archived ? tr(context, 'Restore employee?') : tr(context, 'Archive employee?')),
         content: Text(archived
           ? 'This restores the employee record. Login access and old QR codes remain disabled and must be managed separately.'
           : 'This archives the employee, disables the linked login and revokes active QR codes. Historical records are preserved.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(archived ? 'Restore' : 'Archive')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(archived ? tr(context, 'Restore') : tr(context, 'Archive'))),
         ],
       ),
     );
@@ -267,11 +269,11 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
     final current = _employee;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isOwnProfile ? 'My profile' : 'Employee profile'),
-        actions: [
+        title: Text(widget.isOwnProfile ? tr(context, 'My profile') : tr(context, 'Employee profile')),
+        actions: [const LanguageMenuButton(), 
           if (current != null && widget.canPreviewWage)
             IconButton(
-              tooltip: 'Daily-wage preview',
+              tooltip: tr(context, 'Daily-wage preview'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => WagePreviewPage(api: widget.api, initialEmployee: current),
               )),
@@ -279,14 +281,14 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
             ),
           if (current != null && widget.canManageQr)
             IconButton(
-              tooltip: 'Employee QR',
+              tooltip: tr(context, 'Employee QR'),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => EmployeeQrPage(api: widget.api, employee: current),
               )),
               icon: const Icon(Icons.qr_code_2),
             ),
           if (current != null && widget.canWrite && current.employmentStatus != 'ARCHIVED')
-            IconButton(tooltip: 'Edit employee', onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
+            IconButton(tooltip: tr(context, 'Edit employee'), onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
           if (current != null && widget.canWrite)
             IconButton(
               tooltip: current.employmentStatus == 'ARCHIVED' ? 'Restore employee' : 'Archive employee',
@@ -306,13 +308,13 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                       children: [
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         const SizedBox(height: 12),
-                        OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                        OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
                       ],
                     ),
                   ),
                 )
               : current == null
-                  ? const Center(child: Text('No employee profile found.'))
+                  ? const Center(child: Text(tr(context, 'No employee profile found.')))
                   : _ProfileDetails(employee: current, dailyRates: _dailyRates),
     );
   }

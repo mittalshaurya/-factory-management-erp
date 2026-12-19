@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../auth/auth_controller.dart';
 
 class SignInPage extends StatefulWidget {
@@ -55,6 +57,7 @@ class _SignInPageState extends State<SignInPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    const Align(alignment: Alignment.centerRight, child: LanguageMenuButton()),
                     Icon(Icons.factory_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
                     const SizedBox(height: 12),
                     Text('Factory ERP', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
@@ -65,7 +68,7 @@ class _SignInPageState extends State<SignInPage> {
                       controller: _baseUrl,
                       keyboardType: TextInputType.url,
                       decoration: const InputDecoration(
-                        labelText: 'Factory API address',
+                        labelText: tr(context, 'Factory API address'),
                         hintText: 'http://127.0.0.1:8080',
                         prefixIcon: Icon(Icons.dns_outlined),
                         border: OutlineInputBorder(),
@@ -77,7 +80,7 @@ class _SignInPageState extends State<SignInPage> {
                       controller: _username,
                       textInputAction: TextInputAction.next,
                       autofillHints: const <String>[AutofillHints.username],
-                      decoration: const InputDecoration(labelText: 'Username', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: tr(context, 'Username'), prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder()),
                       validator: (value) => value == null || value.trim().isEmpty ? 'Enter your username.' : null,
                     ),
                     const SizedBox(height: 12),
@@ -86,7 +89,7 @@ class _SignInPageState extends State<SignInPage> {
                       obscureText: true,
                       autofillHints: const <String>[AutofillHints.password],
                       onFieldSubmitted: (_) => _submit(),
-                      decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: tr(context, 'Password'), prefixIcon: Icon(Icons.lock_outline), border: OutlineInputBorder()),
                       validator: (value) => value == null || value.isEmpty ? 'Enter your password.' : null,
                     ),
                     if (widget.auth.errorMessage != null) ...<Widget>[
@@ -98,7 +101,7 @@ class _SignInPageState extends State<SignInPage> {
                       onPressed: widget.auth.busy ? null : _submit,
                       child: widget.auth.busy
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Sign in'),
+                          : Text(tr(context, 'Sign in')),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -164,6 +167,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    const Align(alignment: Alignment.centerRight, child: LanguageMenuButton()),
                     const Icon(Icons.password_outlined, size: 44),
                     const SizedBox(height: 12),
                     Text('Change your password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
@@ -173,21 +177,21 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     TextFormField(
                       controller: _current,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Current password', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: tr(context, 'Current password'), border: OutlineInputBorder()),
                       validator: (value) => value == null || value.isEmpty ? 'Enter your current password.' : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _next,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'New password', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: tr(context, 'New password'), border: OutlineInputBorder()),
                       validator: (value) => value == null || value.length < 14 ? 'Use at least 14 characters.' : null,
                     ),
                     const SizedBox(height: 12),
                     TextFormField(
                       controller: _confirm,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Confirm new password', border: OutlineInputBorder()),
+                      decoration: const InputDecoration(labelText: tr(context, 'Confirm new password'), border: OutlineInputBorder()),
                       validator: (value) => value != _next.text ? 'The passwords do not match.' : null,
                     ),
                     if (widget.auth.errorMessage != null) ...<Widget>[
@@ -199,7 +203,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                       onPressed: widget.auth.busy ? null : _submit,
                       child: widget.auth.busy
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Text('Update password'),
+                          : Text(tr(context, 'Update password')),
                     ),
                   ],
                 ),

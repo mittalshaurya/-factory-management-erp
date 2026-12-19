@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../app_localization.dart';
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 
@@ -126,7 +128,7 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
   Widget build(BuildContext context) {
     final e = widget.employee;
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit employee' : 'Add employee')),
+      appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(_editing ? 'Edit employee' : 'Add employee')),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Center(
@@ -137,14 +139,14 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                   child: ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
-                      if (e != null) ListTile(contentPadding: EdgeInsets.zero, title: const Text('Employee code'), subtitle: Text(e.employeeCode)),
-                      TextFormField(controller: _name, decoration: const InputDecoration(labelText: 'Full name', border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the employee name.' : null),
+                      if (e != null) ListTile(contentPadding: EdgeInsets.zero, title: Text(tr(context, 'Employee code')), subtitle: Text(e.employeeCode)),
+                      TextFormField(controller: _name, decoration: const InputDecoration(labelText: tr(context, 'Full name'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the employee name.' : null),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _designation, decoration: const InputDecoration(labelText: 'Designation', border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the designation.' : null),
+                      TextFormField(controller: _designation, decoration: const InputDecoration(labelText: tr(context, 'Designation'), border: OutlineInputBorder()), validator: (v) => v == null || v.trim().isEmpty ? 'Enter the designation.' : null),
                       const SizedBox(height: 12),
                       DropdownButtonFormField<String>(
                         value: _department,
-                        decoration: const InputDecoration(labelText: 'Department', border: OutlineInputBorder()),
+                        decoration: const InputDecoration(labelText: tr(context, 'Department'), border: OutlineInputBorder()),
                         items: _departments.map((d) => DropdownMenuItem(value: d.code, child: Text(d.name))).toList(),
                         onChanged: (v) => setState(() => _department = v),
                         validator: (v) => v == null ? 'Select a department.' : null,
@@ -156,29 +158,29 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                           if (d != null) setState(() => _joiningDate = d);
                         },
                         icon: const Icon(Icons.calendar_today_outlined),
-                        label: Text('Joining date: ' + _date(_joiningDate)),
+                        label: Text(tr(context, 'Joining date') + ': ' + _date(_joiningDate)),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)', border: OutlineInputBorder())),
+                      TextFormField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: tr(context, 'Phone (optional)'), border: OutlineInputBorder())),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(labelText: 'Email (optional)', border: OutlineInputBorder()),
+                        decoration: const InputDecoration(labelText: tr(context, 'Email (optional)'), border: OutlineInputBorder()),
                         validator: (v) {
                           final s = v?.trim() ?? '';
                           return s.isNotEmpty && (!s.contains('@') || s.endsWith('@')) ? 'Enter a valid email address.' : null;
                         },
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(controller: _address, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: 'Address (optional)', border: OutlineInputBorder())),
+                      TextFormField(controller: _address, minLines: 2, maxLines: 4, decoration: const InputDecoration(labelText: tr(context, 'Address (optional)'), border: OutlineInputBorder())),
                       const SizedBox(height: 20),
-                      Text(_editing ? 'Daily wage update (optional)' : 'Initial daily wage (optional)', style: Theme.of(context).textTheme.titleMedium),
+                      Text(_editing ? tr(context, 'Daily wage update (optional)') : tr(context, 'Initial daily wage (optional)'), style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _wage,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: InputDecoration(labelText: 'Daily wage in ₹', hintText: _editing ? 'Leave blank to keep current wage' : 'Leave blank if not set yet', border: const OutlineInputBorder()),
+                        decoration: InputDecoration(labelText: tr(context, 'Daily wage in ₹'), hintText: _editing ? 'Leave blank to keep current wage' : 'Leave blank if not set yet', border: const OutlineInputBorder()),
                       ),
                       OutlinedButton.icon(
                         onPressed: () async {
@@ -187,13 +189,13 @@ class _EmployeeFormPageState extends State<EmployeeFormPage> {
                           if (d != null) setState(() => _rateDate = d);
                         },
                         icon: const Icon(Icons.event_outlined),
-                        label: Text('Wage effective from: ' + _date(_rateDate)),
+                        label: Text(tr(context, 'Wage effective from') + ': ' + _date(_rateDate)),
                       ),
                       if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
                       const SizedBox(height: 20),
                       FilledButton(
                         onPressed: _saving || _departments.isEmpty ? null : _save,
-                        child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_editing ? 'Save changes' : 'Create employee'),
+                        child: _saving ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : Text(_editing ? tr(context, 'Save changes') : tr(context, 'Create employee')),
                       ),
                     ],
                   ),
@@ -254,11 +256,11 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(next ? 'Enable account?' : 'Disable account?'),
-        content: Text(next ? 'The user will be able to sign in again.' : 'The user will be signed out and will no longer be able to access the ERP.'),
+        title: Text(next ? tr(context, 'Enable account?') : tr(context, 'Disable account?')),
+        content: Text(next ? tr(context, 'The user will be able to sign in again.') : tr(context, 'The user will be signed out and will no longer be able to access the ERP.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(next ? 'Enable' : 'Disable')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(next ? tr(context, 'Enable') : tr(context, 'Disable'))),
         ],
       ),
     );
@@ -282,10 +284,10 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Account administration'),
-      actions: [
-        IconButton(tooltip: 'Refresh', onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
-        IconButton(tooltip: 'Create employee login', onPressed: _loading ? null : _create, icon: const Icon(Icons.person_add_alt_1)),
+      title: Text(tr(context, 'Account administration')),
+      actions: [const LanguageMenuButton(), 
+        IconButton(tooltip: tr(context, 'Refresh'), onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: tr(context, 'Create employee login'), onPressed: _loading ? null : _create, icon: const Icon(Icons.person_add_alt_1)),
       ],
     ),
     body: _loading
@@ -293,7 +295,7 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
         : _error != null
             ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_error!)))
             : _accounts.isEmpty
-                ? const Center(child: Text('No user accounts found.'))
+                ? const Center(child: Text(tr(context, 'No user accounts found.')))
                 : ListView.separated(
                     padding: const EdgeInsets.all(16),
                     itemCount: _accounts.length,
@@ -303,12 +305,12 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
                       return ListTile(
                         leading: CircleAvatar(child: Icon(account.enabled ? Icons.person : Icons.person_off_outlined)),
                         title: Text(account.username),
-                        subtitle: Text((account.employeeCode ?? 'No employee') + ' · ' + account.roleCode + ' · ' + (account.enabled ? 'Enabled' : 'Disabled')),
+                        subtitle: Text((account.employeeCode ?? tr(context, 'No employee')) + ' · ' + account.roleCode + ' · ' + (account.enabled ? tr(context, 'Enabled') : tr(context, 'Disabled'))),
                         trailing: PopupMenuButton<String>(
                           onSelected: (v) { if (v == 'toggle') _toggle(account); if (v == 'reset') _reset(account); },
                           itemBuilder: (_) => [
                             PopupMenuItem(value: 'toggle', child: Text(account.enabled ? 'Disable account' : 'Enable account')),
-                            const PopupMenuItem(value: 'reset', child: Text('Reset password')),
+                            const PopupMenuItem(value: 'reset', child: Text(tr(context, 'Reset password'))),
                           ],
                         ),
                       );
@@ -317,7 +319,7 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _loading ? null : _create,
       icon: const Icon(Icons.person_add_alt_1),
-      label: const Text('Create login'),
+      label: Text(tr(context, 'Create login')),
     ),
   );
 }
@@ -348,7 +350,7 @@ class _CreateAccountDialogState extends State<_CreateAccountDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Create employee login'),
+    title: Text(tr(context, 'Create employee login')),
     content: SizedBox(
       width: 420,
       child: Form(
@@ -359,27 +361,27 @@ class _CreateAccountDialogState extends State<_CreateAccountDialog> {
             DropdownButtonFormField<String>(
               value: _employeeId,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Active employee'),
+              decoration: const InputDecoration(labelText: tr(context, 'Active employee')),
               items: widget.employees.map((e) => DropdownMenuItem(value: e.id, child: Text(e.employeeCode + ' · ' + e.fullName))).toList(),
               onChanged: (v) => setState(() => _employeeId = v),
               validator: (v) => v == null ? 'Select an employee.' : null,
             ),
-            TextFormField(controller: _username, decoration: const InputDecoration(labelText: 'Username'), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a username.' : null),
-            TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'Initial password (14+ characters)'), validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null),
+            TextFormField(controller: _username, decoration: const InputDecoration(labelText: tr(context, 'Username')), validator: (v) => v == null || v.trim().isEmpty ? 'Enter a username.' : null),
+            TextFormField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: tr(context, 'Initial password (14+ characters)')), validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null),
             const SizedBox(height: 8),
-            const Text('New employee accounts use the EMPLOYEE role and must change this password at first sign-in.'),
+            Text(tr(context, 'New employee accounts use the EMPLOYEE role and must change this password at first sign-in.')),
           ],
         ),
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
       FilledButton(
         onPressed: widget.employees.isEmpty ? null : () {
           if (!_form.currentState!.validate() || _employeeId == null) return;
           Navigator.pop(context, _AccountCreation(_employeeId!, _username.text.trim(), _password.text));
         },
-        child: const Text('Create account'),
+        child: Text(tr(context, 'Create account')),
       ),
     ],
   );
@@ -398,20 +400,20 @@ class _ResetPasswordDialogState extends State<_ResetPasswordDialog> {
   void dispose() { _password.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Reset account password'),
+    title: Text(tr(context, 'Reset account password')),
     content: Form(
       key: _form,
       child: TextFormField(
         controller: _password,
         obscureText: true,
         autofocus: true,
-        decoration: const InputDecoration(labelText: 'New temporary password'),
+        decoration: const InputDecoration(labelText: tr(context, 'New temporary password')),
         validator: (v) => v == null || v.length < 14 ? 'Use at least 14 characters.' : null,
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(onPressed: () { if (_form.currentState!.validate()) Navigator.pop(context, _password.text); }, child: const Text('Reset password')),
+      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+      FilledButton(onPressed: () { if (_form.currentState!.validate()) Navigator.pop(context, _password.text); }, child: Text(tr(context, 'Reset password'))),
     ],
   );
 }

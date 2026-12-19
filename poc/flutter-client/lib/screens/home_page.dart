@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../app_localization.dart';
+
 import '../api/erp_models.dart';
 import '../auth/auth_controller.dart';
 import 'employee_pages.dart';
@@ -24,9 +26,9 @@ class HomePage extends StatelessWidget {
     final bool canPreviewWages = account.hasPermission('wage:preview') && canReadEmployees;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Factory ERP'),
-        actions: <Widget>[
-          IconButton(tooltip: 'Sign out', onPressed: auth.busy ? null : auth.signOut, icon: const Icon(Icons.logout)),
+        title: Text(tr(context, 'Factory ERP')),
+        actions: <Widget>[const LanguageMenuButton(), 
+          IconButton(tooltip: tr(context, 'Sign out'), onPressed: auth.busy ? null : auth.signOut, icon: const Icon(Icons.logout)),
         ],
       ),
       body: Center(
@@ -46,9 +48,9 @@ class HomePage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('Welcome, ${account.username}', style: Theme.of(context).textTheme.titleLarge),
+                            Text('${tr(context, 'Welcome')}, ${account.username}', style: Theme.of(context).textTheme.titleLarge),
                             const SizedBox(height: 4),
-                            Text('Role: ${account.role}'),
+                            Text('${tr(context, 'Role')}: ${account.role}'),
                           ],
                         ),
                       ),
