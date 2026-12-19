@@ -22,9 +22,11 @@ Build and validate in dependency order, not as parallel disconnected screens.
 - Employee QR generation, viewing, printing and revocation.
 - Printable employment document only after a company-approved template is available.
 
-**Current evidence:** the initial Java API, JPA model, V1 migration draft, security flow, employee/account/attendance/wage/QR/audit endpoints and basic Admin summary are committed on `feature/employee-user-management-java`. The Java 25 CI pipeline has compiled the service and run wage-calculation unit tests successfully at an earlier checkpoint; rerun after each subsequent change. No PostgreSQL 19 migration, integration tests or Flutter client build has been completed yet.
+**Current evidence (2026-12-19):** the Java API, JPA model, V1 migration, authentication/security flow, employee/account/attendance/wage/QR/audit endpoints and Admin summary are committed on `feature/employee-user-management-java`. Disposable PostgreSQL 19.0 migration test passed in CI run #54. Employee & User Management passed 6 PostgreSQL-backed integration tests plus 5 wage-calculation unit tests in CI run #65 (12 total tests including the migration test; 0 failures, 0 errors, 0 skipped). The integration tests cover employee permission boundaries, account disable/reset session invalidation, forced password change, archive/restore side-effects, attendance uniqueness and transactional rollback. Flyway 12.11.0 warns PostgreSQL 19 is newer than its latest verified version (18), so this is project-level compatibility evidence rather than vendor certification. The user's local database has not been migrated and Flyway remains disabled by default.
 
-**Exit:** PostgreSQL migration compatibility and disposable-database tests pass; employee/account permission and audit tests pass; attendance uniqueness/status checks pass; daily-wage calculations pass; QR payload contains no personal data; Windows/Android client flows are built and tested.
+**Client status:** no Flutter project or production dependencies have been added. The next step is the hardware-dependent Flutter proof gate in [`docs/testing/flutter-client-poc.md`](../testing/flutter-client-poc.md), not production UI implementation.
+
+**Exit:** backend migration and Employee & User Management integration evidence is recorded above; remaining Phase 1 work is the Flutter client POC and subsequent Windows/Android client flows, QR rendering/printing and printable profile. Legal contract output remains blocked until the company-approved template is supplied.
 
 ## Phase 2 — Masters, Purchases and Warehouse foundation
 
