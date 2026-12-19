@@ -6,4 +6,4 @@ Reserved for the installed Flutter Windows and Android client.
 
 See [Flutter Windows + Android Client — Proof of Concept](../../docs/testing/flutter-client-poc.md) for the current package research, candidate options, test plan and exit checklist. The packages named there are candidates, not approved implementation decisions.
 
-No production Flutter project or dependency set has been added yet.
+A separate source-only Flutter scanner POC now exists at `poc/flutter-client/`. It uses a Windows USB HID keyboard-wedge input field and Android camera scanning. Its own CI builds the two platform debug targets. This does not constitute a production Flutter application or approval of production dependencies.
