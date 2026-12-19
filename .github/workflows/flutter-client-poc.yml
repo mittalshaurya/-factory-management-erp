@@ -1,0 +1,64 @@
+name: Flutter client POC
+on:
+  push:
+    branches:
+      - feature/employee-user-management-java
+    paths:
+      - "poc/flutter-client/**"
+      - ".github/workflows/flutter-client-poc.yml"
+  pull_request:
+    paths:
+      - "poc/flutter-client/**"
+      - ".github/workflows/flutter-client-poc.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Android POC tests and debug build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - name: Generate disposable platform project
+        run: python3 poc/flutter-client/scripts/prepare_poc.py "$RUNNER_TEMP/factory_employee_client_poc"
+      - name: Resolve dependencies, test and build Android
+        run: |
+          cd "$RUNNER_TEMP/factory_employee_client_poc"
+          flutter pub get
+          flutter test
+          flutter build apk --debug
+
+  windows:
+    name: Windows POC tests and debug build
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - name: Generate disposable platform project
+        run: python poc/flutter-client/scripts/prepare_poc.py "$env:RUNNER_TEMP\factory_employee_client_poc"
+      - name: Resolve dependencies, test and build Windows
+        run: |
+          Set-Location "$env:RUNNER_TEMP\factory_employee_client_poc"
+          flutter pub get
+          flutter test
+          flutter config --enable-windows-desktop
+          flutter build windows --debug

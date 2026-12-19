@@ -1,0 +1,19 @@
+name: factory_employee_client_poc
+description: Disposable Flutter proof of concept for Factory ERP Windows USB QR scanning and Android camera scanning.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  mobile_scanner: ^7.5.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
