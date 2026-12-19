@@ -87,7 +87,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                   },
                 ),
                 const Spacer(),
-                Text('\${_employees.length} records', style: Theme.of(context).textTheme.bodySmall),
+                Text('${_employees.length} records', style: Theme.of(context).textTheme.bodySmall),
               ],
             ),
             const SizedBox(height: 8),
@@ -117,7 +117,7 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                                   return ListTile(
                                     leading: CircleAvatar(child: Text(employee.fullName.isEmpty ? '?' : employee.fullName[0].toUpperCase())),
                                     title: Text(employee.fullName),
-                                    subtitle: Text('\${employee.employeeCode} · \${employee.designation} · \${employee.departmentName}'),
+                                    subtitle: Text('${employee.employeeCode} · ${employee.designation} · ${employee.departmentName}'),
                                     trailing: const Icon(Icons.chevron_right),
                                     onTap: () {
                                       Navigator.of(context).push(MaterialPageRoute<void>(
@@ -232,21 +232,21 @@ class _ProfileDetails extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         _ProfileField(label: 'Designation', value: employee.designation),
-        _ProfileField(label: 'Department', value: '\${employee.departmentName} (\${employee.departmentCode})'),
+        _ProfileField(label: 'Department', value: '${employee.departmentName} (${employee.departmentCode})'),
         _ProfileField(label: 'Joining date', value: _formatDate(employee.joiningDate)),
         _ProfileField(label: 'Phone', value: employee.phone ?? 'Not provided'),
         _ProfileField(label: 'Email', value: employee.email ?? 'Not provided'),
         _ProfileField(label: 'Address', value: employee.address ?? 'Not provided'),
         _ProfileField(
           label: 'Current daily wage',
-          value: employee.currentDailyWage == null ? 'Not set' : '₹\${employee.currentDailyWage!.toStringAsFixed(2)} per day',
+          value: employee.currentDailyWage == null ? 'Not set' : '₹${employee.currentDailyWage!.toStringAsFixed(2)} per day',
         ),
       ],
     );
   }
 
-  String _formatDate(DateTime value) => '\${value.day.toString().padLeft(2, '0')}/'
-      '\${value.month.toString().padLeft(2, '0')}/\${value.year}';
+  String _formatDate(DateTime value) => '${value.day.toString().padLeft(2, '0')}/'
+      '${value.month.toString().padLeft(2, '0')}/${value.year}';
 }
 
 class _ProfileField extends StatelessWidget {

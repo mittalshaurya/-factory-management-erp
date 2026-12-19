@@ -70,8 +70,8 @@ void main() {
         await response.close();
       });
       api = ErpApiClient(secureStore: storage);
-      await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:\${server.port}');
-      await api.setBaseUrl('http://127.0.0.1:\${server.port}');
+      await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:${server.port}');
+      await api.setBaseUrl('http://127.0.0.1:${server.port}');
     });
 
     tearDown(() async {

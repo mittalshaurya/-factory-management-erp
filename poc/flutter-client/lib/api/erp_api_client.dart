@@ -145,7 +145,7 @@ class ErpApiClient {
       final HttpClientRequest request = await _httpClient.openUrl(method, uri).timeout(const Duration(seconds: 15));
       request.headers.set(HttpHeaders.acceptHeader, 'application/json');
       if (_cookies.isNotEmpty) {
-        request.headers.set(HttpHeaders.cookieHeader, _cookies.entries.map((entry) => '\${entry.key}=\${entry.value}').join('; '));
+        request.headers.set(HttpHeaders.cookieHeader, _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; '));
       }
       if (includeCsrf) request.headers.set('X-XSRF-TOKEN', _csrfToken!);
       if (body != null) {
@@ -208,7 +208,7 @@ class ErpApiClient {
     if (parsed.scheme == 'http' && !loopback) {
       throw const ApiException(null, 'Use HTTPS for a network API address. Plain HTTP is allowed only for a local development server.');
     }
-    final String path = parsed.path.endsWith('/') ? parsed.path : '\${parsed.path}/';
+    final String path = parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/';
     return parsed.replace(path: path);
   }
 

@@ -38,9 +38,9 @@ class HomePage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('Welcome, \${account.username}', style: Theme.of(context).textTheme.titleLarge),
+                            Text('Welcome, ${account.username}', style: Theme.of(context).textTheme.titleLarge),
                             const SizedBox(height: 4),
-                            Text('Role: \${account.role}'),
+                            Text('Role: ${account.role}'),
                           ],
                         ),
                       ),
