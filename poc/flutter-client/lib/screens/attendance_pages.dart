@@ -280,7 +280,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
     final employee = _selectedEmployee;
     if (!_editing && employee == null) return;
     if (!_editing && _date.isBefore(employee!.joiningDate)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(tr(context, 'Attendance cannot be earlier than the joining date.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Attendance cannot be earlier than the joining date.'))));
       return;
     }
     Navigator.of(context).pop(_AttendanceDialogResult(
