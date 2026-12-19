@@ -1,6 +1,6 @@
 # Flutter Windows + Android Client — Proof of Concept
 
-**Status:** Disposable Flutter POC source added; automated Windows/Android CI is pending; physical hardware verification remains open. No production client project or dependencies have been added.  
+**Status:** Disposable Flutter POC source added; Windows widget tests and debug build passed in CI run #3; Android job remains in progress; physical hardware verification remains open. No production client project or dependencies have been added.  
 **Purpose:** Close the client technology proof gate recorded in `apps/client/README.md` before generating the production Flutter application.  
 **Platforms:** Windows x64 (Windows 10/11) and Android (supported versions to be confirmed against the factory's actual devices).  
 **Research snapshot:** 2026-12-19. **Flutter baseline:** stable 3.50.3 / Dart 3.14.3 (released 2026-12-10).
@@ -54,7 +54,7 @@ The following source is committed under `poc/flutter-client/`, separate from the
 - `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder and adds the Android camera permission.
 - `.github/workflows/flutter-client-poc.yml`: tests the widget and builds a Windows debug app and Android debug APK using Flutter 3.50.3.
 
-The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. CI run #1 is queued/running; do not mark the automated build gate complete until both jobs finish successfully. The build runners do not have the user's physical USB scanner or factory Android phone attached.
+The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. The initial CI run #1 exposed a Windows batch-launch issue in the preparation script; the script was corrected to invoke `flutter.bat` through `cmd.exe` on Windows. In CI run #3, the Windows project-generation step and combined widget-test/Windows-debug-build step completed successfully. The Android job has generated its project and is still running dependency resolution, widget tests and the Android debug APK build. Do not mark the full automated gate complete until the Android job and overall run finish successfully. The build runners do not have the user's physical USB scanner or factory Android phone attached.
 
 ## 3. POC activities and evidence
 
