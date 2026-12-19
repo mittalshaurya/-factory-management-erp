@@ -5,7 +5,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 void main() {
   testWidgets('renders a visual QR from an opaque employee payload', (tester) async {
     await tester.pumpWidget(
-      const MaterialApp(
+      MaterialApp(
         home: Scaffold(
           body: Center(
             child: QrImageView(
