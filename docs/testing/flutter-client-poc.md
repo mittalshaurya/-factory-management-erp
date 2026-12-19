@@ -1,6 +1,6 @@
 # Flutter Windows + Android Client — Proof of Concept
 
-**Status:** Disposable Flutter POC source added; corrected CI run #3 completed successfully for both Windows and Android (2 widget tests passed on each platform, with both debug builds successful). Physical hardware verification remains open. No production client project or dependencies have been added.  
+**Status:** Disposable Flutter POC source added; CI run #4 completed successfully for Windows and Android (4 tests passed on each CI host, with both debug builds successful). Android backup protection is now being added to the project generator. Physical hardware verification remains open. No production client project or dependencies have been added.  
 **Purpose:** Close the client technology proof gate recorded in `apps/client/README.md` before generating the production Flutter application.  
 **Platforms:** Windows x64 (Windows 10/11) and Android (supported versions to be confirmed against the factory's actual devices).  
 **Research snapshot:** 2026-12-19. **Flutter baseline:** stable 3.50.3 / Dart 3.14.3 (released 2026-12-10).
@@ -52,12 +52,12 @@ The following source is committed under `poc/flutter-client/`, separate from the
 
 - `UsbKeyboardWedgeScanner`: a dedicated Flutter text field that accepts keyboard-wedge payloads, submits on Enter/Done, trims whitespace, clears the field and retains focus. It does not capture global keystrokes.
 - `AndroidCameraQrScanner`: an Android camera QR screen using `mobile_scanner 7.5.1`; the camera pauses after one accepted capture until the user chooses to scan again.
-- `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder and adds the Android camera permission.
+- `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder, adds Android camera permission, disables Android Auto Backup for the POC and verifies the manifest settings.
 - `SampleEmployeePdf`: creates a synthetic sample employee profile PDF with an opaque QR payload; the preview/print action uses the platform print UI and writes no sample file.
 - `EncryptedStoragePoc`: creates a tiny encrypted SQLite verification database using SQLite3MultipleCiphers, keeps a random key in OS secure storage, and checks that reads without a key or with a wrong key are rejected. This is only a smoke test, not an offline cache/outbox.
 - `.github/workflows/flutter-client-poc.yml`: tests the widgets and POC helpers, then builds a Windows debug app and Android debug APK using Flutter 3.50.3.
 
-The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. The initial CI run #1 exposed a Windows batch-launch issue in the preparation script; the script was corrected to invoke `flutter.bat` through `cmd.exe` on Windows. Corrected GitHub Actions run [#3](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50462845131) completed successfully on 2026-12-19. The Windows job passed 2 widget tests and built `build\\windows\\x64\\runner\\Debug\\factory_employee_client_poc.exe`; the Android job passed the same 2 widget tests and built `build/app/outputs/flutter-apk/app-debug.apk`. `flutter pub get` resolved dependencies on both platforms; it reported three packages with newer versions outside the current dependency constraints (non-blocking for this proof). The build runners do not have the user's physical USB scanner or factory Android phone attached.
+The scanner source was introduced in commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. CI run [#3](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50462845131) passed the initial two scanner widget tests and both platform debug builds. The PDF/print and encrypted-SQLite additions were made in commit `aa4aa92c778a81c8d920b7717a4f3346fc900456`. Flutter CI run [#4](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50464096901) completed successfully on 2026-12-19: both Windows and Android CI jobs passed 4 tests each and built their debug targets. The Windows job executed its tests on Windows and confirmed SQLite3MultipleCiphers is loaded, encrypted write/read works, and reads without a key or with a wrong key are rejected. The Android job's `flutter test` runs on the Linux runner, then builds the Android debug APK; it does not execute Flutter tests or secure-storage operations on an Android device. Both CI jobs reported that the PDF default Helvetica fonts have no Unicode support; Hindi PDF output remains unverified. The CI runners do not have the user's physical USB scanner, target Android phone or factory printer attached.
 
 ## 3. POC activities and evidence
 
@@ -92,8 +92,10 @@ The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`
 
 ### D. Offline persistence and recovery
 
-- [x] A source POC smoke test creates one synthetic encrypted SQLite verification row, stores a random key using OS secure storage and checks that missing-key and wrong-key reads are rejected.
-- [ ] Verify the actual platform secure-storage implementation on the Windows test PC and Android phone, including restart and key persistence.
+- [x] Windows CI native smoke test creates one synthetic encrypted SQLite verification row and verifies missing-key and wrong-key reads are rejected.
+- [x] Android CI host test exercises the SQLite3MultipleCiphers smoke test and Android debug APK build succeeds; this test runs on Linux, not Android hardware.
+- [ ] Verify Windows OS secure-storage key persistence on the Windows test PC, including app restart.
+- [ ] Verify Android Keystore key creation/persistence on the actual Android phone, including app restart and backup/restore.
 - [ ] Keep only the minimum session/cache data needed for the POC; do not persist sensitive employee fields unnecessarily.
 - [ ] Simulate internet loss while the factory API remains reachable; normal LAN operations should continue.
 - [ ] Simulate API/LAN unavailability; only explicitly whitelisted low-risk POC events may be queued locally.
@@ -131,6 +133,7 @@ The proof is complete only when each item has evidence for both target platforms
 - [ ] Login, forced password change, logout and session invalidation work against the test API.
 - [ ] English/Hindi and basic accessibility checks are acceptable.
 - [ ] Dependency versions, package licences, known limitations, build evidence and selected recommendations are recorded.
+- [ ] Hindi PDF output uses an approved embedded Unicode font and prints correctly (default Helvetica in the current POC does not support Unicode).
 
 ## 5. Decisions deliberately left open
 

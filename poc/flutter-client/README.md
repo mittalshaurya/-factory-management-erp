@@ -40,6 +40,8 @@ flutter devices
 flutter run -d <android-device-id>
 ```
 
+The preparation script verifies Android camera permission and sets `android:allowBackup="false"`. This POC uses a random SQLite encryption key kept outside the database in OS-backed secure storage; Android backup is disabled so a restored app-data backup cannot silently restore the database without its separately protected key.
+
 ## Windows USB scanner test
 
 1. Connect the scanner directly or through the intended USB hub.
@@ -56,21 +58,15 @@ A HID keyboard-wedge scanner behaves as a keyboard. The POC intentionally uses F
 ## Android camera test
 
 1. Install/run the POC on the actual Android phone.
-2. Grant camera permission and scan printed and screen-displayed QR codes at representative distances and lighting.
+2. Grant camera permission and scan printed and screen-displayed QRs at representative distances and lighting.
 3. Confirm one capture is reported, then press **Scan another QR code** to resume.
 4. Test permission denial, camera unavailable, app pause/resume and an unrecognised payload.
 
-## Automated checks
-
-The Flutter widget tests simulate the input field's completed action and verify that a payload is trimmed, delivered once, cleared and kept focused. GitHub Actions additionally builds the Android debug APK and Windows debug app using Flutter 3.50.3.
-
-Automated tests cannot prove that a physical scanner, Windows USB port, camera or factory printer works. Complete the physical tests above before approving a production client dependency set.
-
 ## Sample PDF and QR printing
 
 Choose **Preview / print sample** to open a sample-only employee profile PDF with an opaque QR payload. It contains demonstration labels and fake values only. The PDF is generated in memory; this POC does not write sample PDFs or employee data to a user folder. Print it to a physical printer only during the hardware test and confirm the QR remains scannable.
 
-The `pdf` and `printing` packages are POC candidates. The CI build only verifies compilation; it does not prove printer discovery, margins, scaling, paper/label selection or physical QR readability.
+The `pdf` and `printing` packages are POC candidates. CI validates sample PDF generation and platform compilation; it does not prove printer discovery, margins, scaling, paper/label selection or physical QR readability. The PDF's default Helvetica fonts report that they do not support Unicode; Hindi PDF output remains unverified and needs an approved/embedded Unicode font before production use.
 
 ## Encrypted local storage smoke test
 
@@ -82,22 +78,6 @@ Choose **Check encrypted storage** to run a small local database verification. T
 
 The POC creates only one synthetic verification row. It checks the encryption cipher is present, the encrypted write/read works, and both a missing key and an incorrect key are rejected. The key is never displayed or written to the database or logs. If the database exists but the secure key is missing, the POC fails closed instead of generating a replacement key.
 
-This is a smoke test, not a complete offline sync/outbox implementation, not a security certification and not an approval of the production encryption/database stack. The database uses direct SQLite calls only for this tiny proof; production persistence design, background isolation, migrations, key recovery/rotation, backup/export and threat review remain open. Remove the POC app data after physical testing.
-
-## Sample PDF and QR printing
-
-Choose **Preview / print sample** to open a sample-only employee profile PDF with an opaque QR payload. It contains demonstration labels and fake values only. The PDF is generated in memory; this POC does not write sample PDFs or employee data to a user folder. Print it to a physical printer only during the hardware test and confirm the QR remains scannable.
-
-The `pdf` and `printing` packages are POC candidates. The CI build verifies PDF generation and platform compilation; it does not prove printer discovery, margins, scaling, paper/label selection or physical QR readability.
-
-## Encrypted local storage smoke test
-
-Choose **Check encrypted storage** to run a small local database verification. This proof uses:
-
-- `sqlite3` with the SQLite3MultipleCiphers build hook (`source: sqlite3mc`).
-- `flutter_secure_storage` to generate and persist a random database key using platform secure storage.
-- `path_provider` to store one POC database in the application's support directory.
-
-The POC creates only one synthetic verification row. It checks the encryption cipher is present, the encrypted write/read works, and both a missing key and an incorrect key are rejected. The key is never displayed or written to the database or logs. If the database exists but the secure key is missing, the POC fails closed instead of generating a replacement key.
+CI run #4 passed the native encrypted-SQLite smoke test on the Windows runner. The Android workflow's Flutter tests run on a Linux host before the Android debug APK is built; this is not proof that Android Keystore secure storage works on an actual phone. Test key creation, persistence across app restarts, missing-key behaviour and backup/restore on the target Android device. Windows secure storage also needs an app-device test beyond the CI database-key test.
 
 This is a smoke test, not a complete offline sync/outbox implementation, not a security certification and not an approval of the production encryption/database stack. The database uses direct SQLite calls only for this tiny proof; production persistence design, background isolation, migrations, key recovery/rotation, backup/export and threat review remain open. Remove the POC app data after physical testing.

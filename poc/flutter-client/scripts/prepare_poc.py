@@ -4,10 +4,50 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
+
+
+def configure_android_manifest(manifest: Path) -> None:
+    """Add camera permission and disable Android backup for the encrypted POC key."""
+    text = manifest.read_text(encoding="utf-8")
+    permission = '    <uses-permission android:name="android.permission.CAMERA" />'
+
+    if "android.permission.CAMERA" not in text:
+        application_line = re.search(r"(?m)^\s*<application\b", text)
+        if application_line is None:
+            raise RuntimeError(f"Could not find <application> in {manifest}")
+        indent = re.match(r"\s*", text[application_line.start()]).group()
+        text = (
+            text[:application_line.start()]
+            + indent + permission + "\n"
+            + text[application_line.start():]
+        )
+
+    application = re.search(r"<application\b[^>]*>", text, flags=re.DOTALL)
+    if application is None:
+        raise RuntimeError(f"Could not find opening <application> tag in {manifest}")
+
+    tag = application.group(0)
+    backup_attribute = re.compile(
+        r'android:allowBackup\s*=\s*(".*?"|\'.*?\')',
+        flags=re.DOTALL,
+    )
+    if backup_attribute.search(tag):
+        tag = backup_attribute.sub('android:allowBackup="false"', tag, count=1)
+    else:
+        tag = tag[:-1] + ' android:allowBackup="false">'
+
+    text = text[:application.start()] + tag + text[application.end():]
+    if "android.permission.CAMERA" not in text:
+        raise RuntimeError("Camera permission was not added to the generated manifest.")
+    if 'android:allowBackup="false"' not in tag:
+        raise RuntimeError("Android backup protection was not applied to the POC manifest.")
+
+    manifest.write_text(text, encoding="utf-8")
 
 
 def main() -> int:
@@ -56,22 +96,11 @@ def main() -> int:
         shutil.copytree(source_folder, target_folder)
 
     shutil.copy2(source / "pubspec.yaml", target / "pubspec.yaml")
-
     manifest = target / "android" / "app" / "src" / "main" / "AndroidManifest.xml"
-    manifest_text = manifest.read_text(encoding="utf-8")
-    permission = '    <uses-permission android:name="android.permission.CAMERA" />'
-    if "android.permission.CAMERA" not in manifest_text:
-        application_tag = "<application"
-        if application_tag not in manifest_text:
-            raise RuntimeError(f"Could not find <application> in {manifest}")
-        manifest_text = manifest_text.replace(
-            application_tag,
-            permission + "\n    " + application_tag,
-            1,
-        )
-        manifest.write_text(manifest_text, encoding="utf-8")
+    configure_android_manifest(manifest)
 
     print(f"Prepared disposable Flutter POC at: {target}")
+    print("Verified Android camera permission and android:allowBackup=false.")
     print("Next: flutter pub get; flutter test; build/run the required platform.")
     return 0
 
