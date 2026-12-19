@@ -1,6 +1,6 @@
 # Flutter Windows + Android Client — Proof of Concept
 
-**Status:** Disposable Flutter POC source added; both Windows and Android widget-test/debug-build steps passed in corrected CI run #3; overall Actions jobs are completing post-job cleanup; physical hardware verification remains open. No production client project or dependencies have been added.  
+**Status:** Disposable Flutter POC source added; corrected CI run #3 completed successfully for both Windows and Android (2 widget tests passed on each platform, with both debug builds successful). Physical hardware verification remains open. No production client project or dependencies have been added.  
 **Purpose:** Close the client technology proof gate recorded in `apps/client/README.md` before generating the production Flutter application.  
 **Platforms:** Windows x64 (Windows 10/11) and Android (supported versions to be confirmed against the factory's actual devices).  
 **Research snapshot:** 2026-12-19. **Flutter baseline:** stable 3.50.3 / Dart 3.14.3 (released 2026-12-10).
@@ -54,7 +54,7 @@ The following source is committed under `poc/flutter-client/`, separate from the
 - `scripts/prepare_poc.py`: generates disposable Windows/Android runner scaffolding into a separate build folder and adds the Android camera permission.
 - `.github/workflows/flutter-client-poc.yml`: tests the widget and builds a Windows debug app and Android debug APK using Flutter 3.50.3.
 
-The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. The initial CI run #1 exposed a Windows batch-launch issue in the preparation script; the script was corrected to invoke `flutter.bat` through `cmd.exe` on Windows. In corrected run #3, both platform project-generation steps and both combined widget-test/build steps completed successfully: Windows debug desktop build and Android debug APK. The overall Actions run is still completing post-job SDK-cache cleanup; the two platform test/build steps are green. The build runners do not have the user's physical USB scanner or factory Android phone attached.
+The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`. The initial CI run #1 exposed a Windows batch-launch issue in the preparation script; the script was corrected to invoke `flutter.bat` through `cmd.exe` on Windows. Corrected GitHub Actions run [#3](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50462845131) completed successfully on 2026-12-19. The Windows job passed 2 widget tests and built `build\\windows\\x64\\runner\\Debug\\factory_employee_client_poc.exe`; the Android job passed the same 2 widget tests and built `build/app/outputs/flutter-apk/app-debug.apk`. `flutter pub get` resolved dependencies on both platforms; it reported three packages with newer versions outside the current dependency constraints (non-blocking for this proof). The build runners do not have the user's physical USB scanner or factory Android phone attached.
 
 ## 3. POC activities and evidence
 
@@ -114,7 +114,7 @@ The source was added in GitHub commit `ec09a18080ea25c4077fb9e75ee034124d47809c`
 
 The proof is complete only when each item has evidence for both target platforms where applicable:
 
-- [ ] CI widget tests, Windows debug build and Android debug APK build succeed on Flutter 3.50.3.
+- [x] CI widget tests (2/2 on each platform), Windows debug build and Android debug APK build succeeded in run #3 on Flutter 3.50.3.
 - [ ] Windows release build and Android release APK build succeed on the chosen Flutter stable SDK.
 - [ ] Windows installer can be installed, launched, upgraded and removed on a test PC.
 - [ ] Android release APK can be installed, launched, upgraded and removed on a test phone.
