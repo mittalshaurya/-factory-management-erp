@@ -23,6 +23,7 @@ void main() {
         appText(const Locale('hi'), 'Employee directory', 'कर्मचारी सूची'),
         'कर्मचारी सूची',
       );
+      expect(localizedText(const Locale('hi'), 'Attendance register'), 'उपस्थिति रजिस्टर');
     });
 
     test('unsupported locales fall back to English', () {
