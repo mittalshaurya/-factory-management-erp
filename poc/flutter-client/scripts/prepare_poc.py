@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -38,10 +39,7 @@ def main() -> int:
     if sys.platform == "win32":
         # Windows Flutter is launched through flutter.bat; CreateProcess cannot
         # execute a .bat file directly, so route it through cmd.exe.
-        flutter_root = Path(sys.environ["FLUTTER_ROOT"]) if hasattr(sys, "environ") else None
-        if flutter_root is None:
-            import os
-            flutter_root = Path(os.environ.get("FLUTTER_ROOT", ""))
+        flutter_root = Path(os.environ.get("FLUTTER_ROOT", ""))
         flutter_bat = flutter_root / "bin" / "flutter.bat"
         launcher = str(flutter_bat) if flutter_bat.exists() else "flutter"
         command = ["cmd.exe", "/d", "/c", launcher, *flutter_args]
