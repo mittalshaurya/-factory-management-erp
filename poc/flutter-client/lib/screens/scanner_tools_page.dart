@@ -3,11 +3,13 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../android_camera_qr_scanner.dart';
+import '../api/erp_api_client.dart';
 import '../poc_capabilities_panel.dart';
 import '../usb_keyboard_wedge_scanner.dart';
 
 class ScannerToolsPage extends StatefulWidget {
-  const ScannerToolsPage({super.key});
+  const ScannerToolsPage({required this.api, super.key});
+  final ErpApiClient api;
   @override
   State<ScannerToolsPage> createState() => _ScannerToolsPageState();
 }
@@ -15,8 +17,21 @@ class ScannerToolsPage extends StatefulWidget {
 class _ScannerToolsPageState extends State<ScannerToolsPage> {
   final List<_ScanEntry> _scans = <_ScanEntry>[];
 
-  void _acceptScan(String value) {
-    setState(() => _scans.insert(0, _ScanEntry(value, DateTime.now())));
+  Future<void> _acceptScan(String value) async {
+    try {
+      final resolved = await widget.api.resolveQr(value);
+      if (!mounted) return;
+      final String employee = resolved['fullName']?.toString() ?? 'Employee';
+      final String code = resolved['employeeCode']?.toString() ?? '';
+      final String department = resolved['department']?.toString() ?? '';
+      setState(() => _scans.insert(0, _ScanEntry('$employee · $code · $department', DateTime.now(), true)));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      setState(() => _scans.insert(0, _ScanEntry(error.message, DateTime.now(), false)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _scans.insert(0, _ScanEntry('The scanned QR could not be resolved.', DateTime.now(), false)));
+    }
   }
 
   @override
@@ -45,10 +60,10 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                 Expanded(
                   flex: 3,
                   child: android
-                      ? AndroidCameraQrScanner(onScan: _acceptScan)
+                      ? AndroidCameraQrScanner(onScan: (value) { _acceptScan(value); })
                       : Column(
                           children: <Widget>[
-                            UsbKeyboardWedgeScanner(onScan: _acceptScan),
+                            UsbKeyboardWedgeScanner(onScan: (value) { _acceptScan(value); }),
                             const SizedBox(height: 12),
                             const Text('The code path is implemented. Physical scanner configuration and device verification are intentionally deferred.'),
                           ],
@@ -69,8 +84,8 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                           itemBuilder: (context, index) {
                             final _ScanEntry entry = _scans[index];
                             return ListTile(
-                              leading: const Icon(Icons.qr_code_2),
-                              title: SelectableText(entry.value),
+                              leading: Icon(entry.resolved ? Icons.verified_outlined : Icons.error_outline),
+                              title: Text(entry.message),
                               subtitle: Text(entry.time.toLocal().toString()),
                             );
                           },
@@ -86,7 +101,8 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
 }
 
 class _ScanEntry {
-  const _ScanEntry(this.value, this.time);
-  final String value;
+  const _ScanEntry(this.message, this.time, this.resolved);
+  final String message;
   final DateTime time;
+  final bool resolved;
 }

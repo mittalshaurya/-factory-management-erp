@@ -4,6 +4,7 @@ import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 import '../auth/auth_controller.dart';
 import 'employee_pages.dart';
+import 'admin_pages.dart';
 import 'scanner_tools_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -14,6 +15,9 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final AccountSummary account = auth.account!;
     final bool canReadEmployees = account.hasPermission('employee:read');
+    final bool canWriteEmployees = account.hasPermission('employee:write');
+    final bool canManageAccounts = account.hasPermission('accounts:manage');
+    final bool canManageQr = account.hasPermission('qr:manage');
     return Scaffold(
       appBar: AppBar(
         title: const Text('Factory ERP'),
@@ -56,7 +60,11 @@ class HomePage extends StatelessWidget {
                   icon: Icons.groups_outlined,
                   title: 'Employee directory',
                   subtitle: 'Search and view active or archived employee records.',
-                  onTap: () => _open(context, EmployeeDirectoryPage(api: auth.api)),
+                  onTap: () => _open(context, EmployeeDirectoryPage(
+                    api: auth.api,
+                    canWrite: canWriteEmployees,
+                    canManageQr: canManageQr,
+                  )),
                 ),
               if (account.employeeId != null)
                 _HomeAction(
@@ -65,6 +73,17 @@ class HomePage extends StatelessWidget {
                   subtitle: 'View the employee record linked to this login.',
                   onTap: () => _open(context, EmployeeProfilePage(api: auth.api, isOwnProfile: true)),
                 ),
+              if (canManageAccounts) ...[
+                const SizedBox(height: 16),
+                Text('Administration', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.manage_accounts_outlined,
+                  title: 'Account administration',
+                  subtitle: 'Create employee logins, disable or enable access, and reset passwords.',
+                  onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
+                ),
+              ],
               const SizedBox(height: 16),
               Text('Proof-of-concept tools', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
@@ -72,7 +91,7 @@ class HomePage extends StatelessWidget {
                 icon: Icons.qr_code_scanner,
                 title: 'QR scanner and print tools',
                 subtitle: 'Open the separate Windows USB / Android camera POC.',
-                onTap: () => _open(context, const ScannerToolsPage()),
+                onTap: () => _open(context, ScannerToolsPage(api: auth.api)),
               ),
               const SizedBox(height: 18),
               Text(

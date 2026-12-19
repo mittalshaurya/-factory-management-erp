@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
+import 'admin_pages.dart';
+import 'employee_qr_page.dart';
 
 class EmployeeDirectoryPage extends StatefulWidget {
-  const EmployeeDirectoryPage({required this.api, super.key});
+  const EmployeeDirectoryPage({required this.api, required this.canWrite, required this.canManageQr, super.key});
   final ErpApiClient api;
+  final bool canWrite;
+  final bool canManageQr;
   @override
   State<EmployeeDirectoryPage> createState() => _EmployeeDirectoryPageState();
 }
@@ -52,7 +56,22 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Employee directory')),
+      appBar: AppBar(
+        title: const Text('Employee directory'),
+        actions: [
+          if (widget.canWrite)
+            IconButton(
+              tooltip: 'Add employee',
+              onPressed: () async {
+                final saved = await Navigator.of(context).push<bool>(
+                  MaterialPageRoute(builder: (_) => EmployeeFormPage(api: widget.api)),
+                );
+                if (saved == true) _load();
+              },
+              icon: const Icon(Icons.person_add_alt_1),
+            ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -121,8 +140,13 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
                                     trailing: const Icon(Icons.chevron_right),
                                     onTap: () {
                                       Navigator.of(context).push(MaterialPageRoute<void>(
-                                        builder: (_) => EmployeeProfilePage(api: widget.api, employeeId: employee.id),
-                                      ));
+                                        builder: (_) => EmployeeProfilePage(
+                                          api: widget.api,
+                                          employeeId: employee.id,
+                                          canWrite: widget.canWrite,
+                                          canManageQr: widget.canManageQr,
+                                        ),
+                                      )).then((_) => _load());
                                     },
                                   );
                                 },
@@ -137,10 +161,19 @@ class _EmployeeDirectoryPageState extends State<EmployeeDirectoryPage> {
 }
 
 class EmployeeProfilePage extends StatefulWidget {
-  const EmployeeProfilePage({required this.api, this.employeeId, this.isOwnProfile = false, super.key});
+  const EmployeeProfilePage({
+    required this.api,
+    this.employeeId,
+    this.isOwnProfile = false,
+    this.canWrite = false,
+    this.canManageQr = false,
+    super.key,
+  });
   final ErpApiClient api;
   final String? employeeId;
   final bool isOwnProfile;
+  final bool canWrite;
+  final bool canManageQr;
   @override
   State<EmployeeProfilePage> createState() => _EmployeeProfilePageState();
 }
@@ -178,10 +211,70 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
     }
   }
 
+  Future<void> _edit() async {
+    final current = _employee;
+    if (current == null) return;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => EmployeeFormPage(api: widget.api, employee: current)),
+    );
+    if (saved == true) _load();
+  }
+
+  Future<void> _archiveOrRestore() async {
+    final current = _employee;
+    if (current == null) return;
+    final archived = current.employmentStatus == 'ARCHIVED';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(archived ? 'Restore employee?' : 'Archive employee?'),
+        content: Text(archived
+          ? 'This restores the employee record. Login access and old QR codes remain disabled and must be managed separately.'
+          : 'This archives the employee, disables the linked login and revokes active QR codes. Historical records are preserved.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(archived ? 'Restore' : 'Archive')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      if (archived) {
+        await widget.api.restoreEmployee(current.id);
+      } else {
+        await widget.api.archiveEmployee(current.id);
+      }
+      await _load();
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final current = _employee;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.isOwnProfile ? 'My profile' : 'Employee profile')),
+      appBar: AppBar(
+        title: Text(widget.isOwnProfile ? 'My profile' : 'Employee profile'),
+        actions: [
+          if (current != null && widget.canManageQr)
+            IconButton(
+              tooltip: 'Employee QR',
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EmployeeQrPage(api: widget.api, employee: current),
+              )),
+              icon: const Icon(Icons.qr_code_2),
+            ),
+          if (current != null && widget.canWrite && current.employmentStatus != 'ARCHIVED')
+            IconButton(tooltip: 'Edit employee', onPressed: _edit, icon: const Icon(Icons.edit_outlined)),
+          if (current != null && widget.canWrite)
+            IconButton(
+              tooltip: current.employmentStatus == 'ARCHIVED' ? 'Restore employee' : 'Archive employee',
+              onPressed: _archiveOrRestore,
+              icon: Icon(current.employmentStatus == 'ARCHIVED' ? Icons.unarchive_outlined : Icons.archive_outlined),
+            ),
+        ],
+      ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -190,7 +283,7 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                     padding: const EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
+                      children: [
                         Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
@@ -198,9 +291,9 @@ class _EmployeeProfilePageState extends State<EmployeeProfilePage> {
                     ),
                   ),
                 )
-              : _employee == null
+              : current == null
                   ? const Center(child: Text('No employee profile found.'))
-                  : _ProfileDetails(employee: _employee!),
+                  : _ProfileDetails(employee: current),
     );
   }
 }
