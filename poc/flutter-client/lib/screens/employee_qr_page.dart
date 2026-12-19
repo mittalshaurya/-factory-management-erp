@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
@@ -108,9 +109,20 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
                             Text(widget.employee.fullName, style: Theme.of(context).textTheme.titleLarge),
                             Text(widget.employee.employeeCode),
                             const SizedBox(height: 16),
-                            if (qr != null)
-                              SelectableText(qr.qrPayload, textAlign: TextAlign.center)
-                            else
+                            if (qr != null) ...[
+                              Container(
+                                color: Colors.white,
+                                padding: const EdgeInsets.all(12),
+                                child: QrImageView(
+                                  data: qr.qrPayload,
+                                  version: QrVersions.auto,
+                                  size: 220,
+                                  gapless: true,
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              const Text('Opaque identifier only. Employee access is verified by the ERP API.'),
+                            ] else
                               const Text('No active QR is currently issued.'),
                           ],
                         ),

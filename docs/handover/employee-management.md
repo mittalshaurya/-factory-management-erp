@@ -17,7 +17,7 @@ Included:
 - Role and department attributes, with server-side permission checks.
 - Attendance statuses: Present, Absent, Paid Leave and Half Day; monthly register, employee self-history and correction.
 - Effective-dated daily-rate history and attendance-based monthly wage preview.
-- Employee QR issue, view/reprint, reissue, revoke and resolve using an opaque payload.
+- Employee QR issue, on-screen QR rendering, view/reprint, reissue, revoke and resolve using an opaque payload.
 - Employee profile PDF and QR print flow.
 - Admin summary: active/archived employees, enabled accounts and today's attendance.
 

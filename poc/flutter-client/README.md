@@ -11,7 +11,7 @@ The current POC now connects to the existing Spring Boot API and includes:
 - Permission-aware home navigation and employee self-profile.
 - Employee directory search, active/archived view, employee create/edit, effective-dated daily-wage input, archive and restore.
 - Account administration for creating EMPLOYEE logins, enabling/disabling accounts and resetting passwords. The current API deliberately blocks creating additional ADMIN accounts, so the POC does not offer that choice.
-- Employee QR issue, reissue, revoke and print. Scanned payloads are resolved through the API; the app does not treat a QR string as authorisation.
+- Employee QR issue, on-screen QR rendering, reissue, revoke and print. Scanned payloads are resolved through the API; the app does not treat a QR string as authorisation.
 - Employee profile PDF generation in memory with the server-issued opaque QR payload.
 - Separate Windows USB HID and Android camera scanner input paths.
 - The existing encrypted SQLite smoke test, using only a synthetic verification row.
