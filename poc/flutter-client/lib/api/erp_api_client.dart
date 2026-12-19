@@ -110,6 +110,175 @@ class ErpApiClient {
     return EmployeeProfile.fromJson(_asObject(result));
   }
 
+  Future<List<DepartmentOption>> listDepartments() async {
+    final Object? result = await _send('GET', '/api/departments');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The department response was invalid.');
+    return result.map((value) => DepartmentOption.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<EmployeeProfile> createEmployee({
+    required String fullName,
+    required String designation,
+    required String departmentCode,
+    required DateTime joiningDate,
+    String? address,
+    String? phone,
+    String? email,
+    double? dailyWage,
+    DateTime? dailyRateEffectiveFrom,
+  }) async {
+    final Map<String, Object?> body = <String, Object?>{
+      'fullName': fullName.trim(),
+      'designation': designation.trim(),
+      'departmentCode': departmentCode,
+      'joiningDate': _dateOnly(joiningDate),
+      if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (dailyWage != null) 'dailyWage': dailyWage,
+      if (dailyRateEffectiveFrom != null) 'dailyRateEffectiveFrom': _dateOnly(dailyRateEffectiveFrom),
+    };
+    final Object? result = await _send('POST', '/api/employees', body: body, includeCsrf: true);
+    return EmployeeProfile.fromJson(_asObject(result));
+  }
+
+  Future<EmployeeProfile> updateEmployee({
+    required String employeeId,
+    required String fullName,
+    required String designation,
+    required String departmentCode,
+    required DateTime joiningDate,
+    String? address,
+    String? phone,
+    String? email,
+    double? dailyWage,
+    DateTime? dailyRateEffectiveFrom,
+  }) async {
+    final Map<String, Object?> body = <String, Object?>{
+      'fullName': fullName.trim(),
+      'designation': designation.trim(),
+      'departmentCode': departmentCode,
+      'joiningDate': _dateOnly(joiningDate),
+      if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (dailyWage != null) 'dailyWage': dailyWage,
+      if (dailyRateEffectiveFrom != null) 'dailyRateEffectiveFrom': _dateOnly(dailyRateEffectiveFrom),
+    };
+    final Object? result = await _send(
+      'PUT',
+      '/api/employees/' + Uri.encodeComponent(employeeId),
+      body: body,
+      includeCsrf: true,
+    );
+    return EmployeeProfile.fromJson(_asObject(result));
+  }
+
+  Future<void> archiveEmployee(String employeeId, {String? reason}) async {
+    await _send(
+      'POST',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/archive',
+      body: reason == null || reason.trim().isEmpty ? null : <String, Object?>{'reason': reason.trim()},
+      includeCsrf: true,
+    );
+  }
+
+  Future<EmployeeProfile> restoreEmployee(String employeeId, {String? reason}) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/restore',
+      body: reason == null || reason.trim().isEmpty ? null : <String, Object?>{'reason': reason.trim()},
+      includeCsrf: true,
+    );
+    return EmployeeProfile.fromJson(_asObject(result));
+  }
+
+  Future<List<AccountView>> listAccounts() async {
+    final Object? result = await _send('GET', '/api/accounts');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The account response was invalid.');
+    return result.map((value) => AccountView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<AccountView> createEmployeeAccount({
+    required String employeeId,
+    required String username,
+    required String initialPassword,
+  }) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/accounts',
+      body: <String, Object?>{
+        'employeeId': employeeId,
+        'username': username.trim(),
+        'roleCode': 'EMPLOYEE',
+        'initialPassword': initialPassword,
+      },
+      includeCsrf: true,
+    );
+    return AccountView.fromJson(_asObject(result));
+  }
+
+  Future<AccountView> setAccountEnabled(String accountId, bool enabled) async {
+    final Object? result = await _send(
+      'PATCH',
+      '/api/accounts/' + Uri.encodeComponent(accountId) + '/enabled',
+      body: <String, Object?>{'enabled': enabled},
+      includeCsrf: true,
+    );
+    return AccountView.fromJson(_asObject(result));
+  }
+
+  Future<AccountView> resetAccountPassword({
+    required String accountId,
+    required String newPassword,
+  }) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/accounts/' + Uri.encodeComponent(accountId) + '/reset-password',
+      body: <String, Object?>{'newPassword': newPassword},
+      includeCsrf: true,
+    );
+    return AccountView.fromJson(_asObject(result));
+  }
+
+  Future<EmployeeQr> issueEmployeeQr(String employeeId) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/qr',
+      includeCsrf: true,
+    );
+    return EmployeeQr.fromJson(_asObject(result));
+  }
+
+  Future<EmployeeQr> getEmployeeQr(String employeeId) async {
+    final Object? result = await _send(
+      'GET',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/qr',
+    );
+    return EmployeeQr.fromJson(_asObject(result));
+  }
+
+  Future<void> revokeEmployeeQr(String employeeId) async {
+    await _send(
+      'DELETE',
+      '/api/employees/' + Uri.encodeComponent(employeeId) + '/qr',
+      includeCsrf: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> resolveQr(String payload) async {
+    final Object? result = await _send(
+      'GET',
+      '/api/qr/' + Uri.encodeComponent(payload),
+    );
+    return _asObject(result);
+  }
+
+  static String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+
   Future<void> logout() async {
     try {
       await _send('POST', '/api/auth/logout', includeCsrf: true);
