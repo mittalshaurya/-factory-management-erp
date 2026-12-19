@@ -45,7 +45,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : _error != null
               ? Center(
                   child: Padding(
@@ -61,13 +61,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                   ),
                 )
               : summary == null
-                  ? const Center(child: Text(tr(context, 'No summary is available.')))
+                  ? Center(child: Text(tr(context, 'No summary is available.')))
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(
                         padding: const EdgeInsets.all(20),
                         children: <Widget>[
-                          Text('As of ${_date(summary.asOfDate)}', style: Theme.of(context).textTheme.bodySmall),
+                          Text('${tr(context, 'As of')} ${_date(summary.asOfDate)}', style: Theme.of(context).textTheme.bodySmall),
                           const SizedBox(height: 12),
                           Wrap(
                             spacing: 12,

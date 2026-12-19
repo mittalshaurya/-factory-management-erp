@@ -52,7 +52,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                 Card(
                   child: ListTile(
                     leading: Icon(android ? Icons.camera_alt_outlined : Icons.usb),
-                    title: Text(android ? 'Android phone camera' : 'External USB handheld scanner'),
+                    title: Text(android ? tr(context, 'Android phone camera') : tr(context, 'External USB handheld scanner')),
                     subtitle: Text(android
                         ? 'Camera capture is a separate Android scanning path.'
                         : 'Windows input uses a focused text field and USB HID keyboard-wedge input.'),
@@ -79,7 +79,7 @@ class _ScannerToolsPageState extends State<ScannerToolsPage> {
                 Expanded(
                   flex: 2,
                   child: _scans.isEmpty
-                      ? const Center(child: Text(tr(context, 'No scans in this session.')))
+                      ? Center(child: Text(tr(context, 'No scans in this session.')))
                       : ListView.separated(
                           itemCount: _scans.length,
                           separatorBuilder: (_, __) => const Divider(height: 1),

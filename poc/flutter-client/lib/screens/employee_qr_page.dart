@@ -94,7 +94,7 @@ class _EmployeeQrPageState extends State<EmployeeQrPage> {
     return Scaffold(
       appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(tr(context, 'Employee QR'))),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),

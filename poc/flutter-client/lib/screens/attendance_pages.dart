@@ -108,11 +108,11 @@ class _AttendanceRegisterPageState extends State<AttendanceRegisterPage> {
       ],
     ),
     body: _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? Center(child: CircularProgressIndicator())
         : _error != null
             ? _ErrorPanel(message: _error!, onRetry: _load)
             : _records.isEmpty
-                ? const Center(child: Text(tr(context, 'No attendance records for this month.')))
+                ? Center(child: Text(tr(context, 'No attendance records for this month.')))
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
@@ -198,11 +198,11 @@ class _MyAttendancePageState extends State<MyAttendancePage> {
       ],
     ),
     body: _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? Center(child: CircularProgressIndicator())
         : _error != null
             ? _ErrorPanel(message: _error!, onRetry: _load)
             : _records.isEmpty
-                ? const Center(child: Text(tr(context, 'No attendance entries for this month.')))
+                ? Center(child: Text(tr(context, 'No attendance entries for this month.')))
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.separated(
@@ -312,7 +312,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
                 DropdownButtonFormField<String>(
                   value: _employeeId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Employee'),
+                  decoration: InputDecoration(labelText: tr(context, 'Employee')),
                   items: widget.employees.map((employee) => DropdownMenuItem<String>(
                     value: employee.id,
                     child: Text('${employee.employeeCode} · ${employee.fullName}'),
@@ -334,7 +334,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
               const SizedBox(height: 12),
               DropdownButtonFormField<AttendanceStatus>(
                 value: _status,
-                decoration: const InputDecoration(labelText: tr(context, 'Attendance status')),
+                decoration: InputDecoration(labelText: tr(context, 'Attendance status')),
                 items: AttendanceStatus.values.map((status) => DropdownMenuItem<AttendanceStatus>(
                   value: status,
                   child: Text(tr(context, status.label)),
@@ -347,7 +347,7 @@ class _AttendanceEditDialogState extends State<AttendanceEditDialog> {
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
-                decoration: const InputDecoration(labelText: tr(context, 'Note (optional)'), border: OutlineInputBorder()),
+                decoration: InputDecoration(labelText: tr(context, 'Note (optional)'), border: OutlineInputBorder()),
               ),
               if (!_editing)
                 Text(tr(context, 'Only past and current dates on or after the employee joining date are accepted. The API checks this again.')),
@@ -483,7 +483,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(actions: <Widget>[const LanguageMenuButton()], title: Text(tr(context, 'Daily-wage preview'))),
     body: _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? Center(child: CircularProgressIndicator())
         : Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 680),
@@ -493,7 +493,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
                   DropdownButtonFormField<String>(
                     value: _employeeId,
                     isExpanded: true,
-                    decoration: const InputDecoration(labelText: 'Employee', border: OutlineInputBorder()),
+                    decoration: InputDecoration(labelText: tr(context, 'Employee'), border: OutlineInputBorder()),
                     items: _employees.map((employee) => DropdownMenuItem<String>(
                       value: employee.id,
                       child: Text('${employee.employeeCode} · ${employee.fullName}'),
@@ -528,7 +528,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text('Estimated payable amount', style: Theme.of(context).textTheme.titleMedium),
+                            Text(tr(context, 'Estimated payable amount'), style: Theme.of(context).textTheme.titleMedium),
                             const SizedBox(height: 8),
                             Text('₹${_preview!.totalAmount.toStringAsFixed(2)}', style: Theme.of(context).textTheme.headlineMedium),
                             const SizedBox(height: 16),
@@ -547,7 +547,7 @@ class _WagePreviewPageState extends State<WagePreviewPage> {
                       'This is a preview only; it does not process payments or statutory payroll.',
                     ),
                   ] else
-                    const Center(child: Text(tr(context, 'Select an employee to calculate a wage preview.'))),
+                    Center(child: Text(tr(context, 'Select an employee to calculate a wage preview.'))),
                   if (_calculating) const Padding(
                     padding: EdgeInsets.all(16),
                     child: Center(child: CircularProgressIndicator()),
