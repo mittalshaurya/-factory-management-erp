@@ -39,6 +39,11 @@ void main() {
             builder: (context, _) => MaterialApp(
               locale: controller.locale,
               supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+              localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
               home: Builder(
                 builder: (context) => Scaffold(
                   appBar: AppBar(actions: const <Widget>[LanguageMenuButton()]),
