@@ -253,13 +253,13 @@ class SalesCustomerIntegrationTest {
     }
 
     private static String stringValue(String json, String field) {
-        Matcher matcher = Pattern.compile("\\\""+Pattern.quote(field)+"\\\"\\\\s*:\\\\s*\\\"([^\\\"]+)\\\"").matcher(json);
+        Matcher matcher = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]+)\"").matcher(json);
         if (!matcher.find()) throw new IllegalStateException("Missing JSON string field: " + field);
         return matcher.group(1);
     }
 
     private static long longValue(String json, String field) {
-        Matcher matcher = Pattern.compile("\\\""+Pattern.quote(field)+"\\\"\\\\s*:\\\\s*(\\\\d+)").matcher(json);
+        Matcher matcher = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*(\\d+)").matcher(json);
         if (!matcher.find()) throw new IllegalStateException("Missing JSON number field: " + field);
         return Long.parseLong(matcher.group(1));
     }
