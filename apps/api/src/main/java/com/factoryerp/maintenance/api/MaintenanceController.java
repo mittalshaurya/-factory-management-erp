@@ -62,5 +62,5 @@ public class MaintenanceController {
             @NotBlank @Size(max = 120) String machineReference,
             @NotBlank @Size(max = 2000) String problemDescription) {}
     public record AssignTechnicianRequest(@NotNull UUID technicianEmployeeId) {}
-    public record MachineTestRequest(boolean operational, @Size(max = 2000) String note) {}
+    public record MachineTestRequest(@NotNull Boolean operational, @Size(max = 2000) String note) {}
 }
