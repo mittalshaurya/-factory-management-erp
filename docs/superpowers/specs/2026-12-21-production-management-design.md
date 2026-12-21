@@ -69,9 +69,9 @@ Implemented secured REST resources:
 - `/api/production/corrugated-wip/movements/{movementId}/reverse` (audited, linked reversal; original movement remains intact)
 - `/api/production/job-cards/{id}/bundles`
 - `/api/production/job-cards/{id}/rework`
-- `/api/production/reports/daily-output` (not yet implemented)
+- `/api/production/reports/daily-output?date=YYYY-MM-DD` (actual-date stage records and totals grouped by stage and unit)
 
-A Job Card completion endpoint remains deferred until the owning Quality module exposes a stable clearance contract; Production will not write Quality outcomes.
+A Job Card completion endpoint remains deferred until the owning Quality module exposes a stable clearance contract; Production will not write Quality outcomes. Daily report totals are kept separate by unit; no sheet-to-box conversion is inferred.
 
 All writes must validate ownership, stage routing, unit consistency, quantity bounds and permission checks on the server. The database is reachable only by the backend.
 
