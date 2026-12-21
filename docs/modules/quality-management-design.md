@@ -1,0 +1,145 @@
+# Quality Management — Module Design and Handover
+
+**Status:** Module selected for independent development on `feature/quality-management`. Factory form inventory and operating rules are approved; persistence schema and implementation are proposals until separately authorised.
+**Project:** Factory Management Software / Factory ERP
+**Requirements source:** Notion — Factory Management Software — Requirements & Decisions (latest relevant sections dated 2026-12-13 and 2026-12-14)
+**Repository baseline:** `feature/employee-user-management-java` at the time this module branch was created
+**Module boundary:** Quality owns its reports, inspections, special-attention follow-up, instrument register and calibration records. It does not own Job Cards, production events, warehouse stock or dispatch allocation.
+
+## 1. Goal
+
+Digitise the factory's existing Quality records without replacing the paper/Excel forms with one universal checklist. Every Quality form remains a distinct form type, with its own header fields, parameters, source specifications, test methods, observations and print layout.
+
+Reports must be stored and retrievable by report date and Job Card/reference. The signed-in Quality Inspector is the report recorder; server identity and timestamp are authoritative. The digital report must preserve the physical form's information and support a printout faithful to the source layout.
+
+## 2. Included form types
+
+1. **Board Line Inspection Report**
+   - Header: Date, Job Card No., Inspector Name, Time, Shift (source form pre-labelled DAY), Batch No., Job Name.
+   - Parameters: C/B flute temperature; pre-heater 1 and 2 temperatures; hot-plate temperature; boiler pressure at boiler and fluting; board size; reel size; cutting size; flap size; C/B flute; board thickness; moisture; paper combination; pasting defects; viscosity; sheet weight; GSM; BS.
+   - Source examples retained verbatim: `95° C ± 10`, `75° C ± 10`, `80° C ± 10`, `120° C ± 10`, `9 KG`, `7 KG`, `8% (±2)`, and `VISUAL` where printed.
+   - Five independent observation slots per applicable parameter.
+
+2. **Jali Inspection Report**
+   - Header: Date, Job Card No., Shift, Time, Inspector Name, Job Name.
+   - Parameters: required length, width and height; Jali thickness; board moisture; Jali weight; Jali BS; paper combination; proper creasing; delamination; bubbles; line out; board cutting; artwork.
+   - Preserve source wording and methods, including `±3 mm`, `±1`, `AS PER STD.`, `AS PER REQ.`, measuring tape, gauge meter, moisture meter, weight machine, BS machine and visual inspection.
+   - Five independent observation slots per applicable parameter.
+
+3. **Printing & Folder Gluer Inspection Report**
+   - Header: Date, Job Card No., Shift, Time, Inspector Name, Batch No., Job Name.
+   - Parameters: required length/width/height; printing thickness; board moisture; box weight; box BS; box colour; colour batch number; colour viscosity; glue viscosity; proper creasing; delamination; bubbles; line out; board cutting; artwork; miss print.
+   - Preserve source methods and specification text. The printed serial number repeats; internal field codes must be unique.
+   - Five independent observation slots per applicable parameter.
+
+4. **Folder Gluer Inspection Report**
+   - One logical form represented in Sheet2 of both the Jali and Printing workbooks, pending confirmation of any real process difference.
+   - Preserve six separate dimension fields: required and observed length, required and observed width, required and observed height.
+   - Retain other source parameters, methods, specifications, remarks and five observation slots.
+
+5. **Glue Inspection Report**
+   - Header/attribution: Date, Prepared By, Auth. By. `Auth. By` is an attribution field, not a routine approval gate.
+   - Time-series columns: Starch, CASTIC (source spelling), BOREX (source spelling), Water, Time, Tank Viscosity, JEL POINT (source spelling), Tank Temperature, Corrugation Viscosity, Panel Temperature, Item Name, Production.
+   - Preserve the source's hourly rows from 9–10 AM through 8–9 PM.
+   - Units are missing in the workbook for some values. Do not invent units or silently normalise suspected spellings.
+
+6. **Instrument Calibration Register**
+   - Fields: instrument name, manufacturer, instrument location, certificate number, calibration date, due date, review date and reviewer.
+   - Each physical instrument receives a unique system identity even when names repeat.
+   - The uploaded workbook contains historical sample dates. Never treat them as current calibration status without checking the live physical register/certificates.
+
+## 3. Approved Quality workflow and business rules
+
+### Routine reports
+- The Quality Inspector creates and submits the report.
+- Reports are automatically visible to Admin on the system dashboard.
+- Routine reports do not require an in-charge approval and do not generate an immediate alert.
+- Printed Incharge Signature placeholders remain form content only; they do not create a digital approval gate.
+- Reports remain searchable by date and Job Card/reference.
+
+### Five observations and special attention
+- One bundle contains 25 boxes. Inspection reporting is job-level, not one report per box.
+- The existing production inspection approach records five observations at different points in the job. Exact observation timing/interval and the full sampling frequency are not yet specified; do not invent them.
+- Preserve five individual values for each applicable inspection parameter. An average may be calculated and displayed, but it must never hide an individual out-of-tolerance observation.
+- If any observation fails its applicable tolerance, mark the job/report for special attention. Do not infer tolerances where the form says `AS PER STD.`, `AS PER REQ.` or `AS PER SPECS`.
+- The inspector performs the secondary inspection, records the secondary report and makes the operational decision. Keep this decision distinct from the original report.
+- Admin reviews the inspector's decision before final disposition for flagged cases. Admin retains ultimate system-wide authority to overrule; record the original decision, review, override reason, actor, time and resulting state.
+- A flagged case records its reason, secondary-inspection details, current follow-up status and final disposition. The monthly follow-up must be able to count flagged jobs that passed after secondary inspection, failed, and remained unattended, with their reasons.
+- Identify the affected production quantity/range through traceability. If it cannot be reliably identified, hold the full Job Card as the safe default until a disposition is recorded.
+- Prevent ordinary release of the affected quantity to finished stock until disposition is recorded. The eventual stock-release link will be connected in the final integration work.
+- The exact critical/minor severity matrix and numerical thresholds must be supplied/approved; do not invent them.
+
+### Instrument calibration
+- Show the instrument and its recorded calibration status where relevant to an inspection.
+- The rule for blocking use of an overdue instrument is not approved yet. Do not automatically block an inspection solely because a stored due date has passed until the calibration rule is approved and current instrument data are verified.
+
+## 4. Separation and integration contract
+
+This module is being developed independently because other chats are assigned Stock/Warehouse, Employee, and Sales.
+
+Quality owns:
+- Quality form definitions/catalogue and source-faithful labels.
+- Quality report records and their observation values.
+- Glue Inspection time-series entries.
+- Instrument and calibration records.
+- Special-attention cases, secondary inspection records, Admin review/override evidence and monthly flagged-case outcomes.
+
+Integration points to defer to the final integration chat:
+- Job Card identity and Production batch/quantity/range references. Until Production is integrated, keep a stable external reference value; do not create a foreign key against an unfinished module.
+- Employee/Account identity for Inspector, reviewer and Admin. Use the authenticated principal in API operations; do not create another employee/account model.
+- Finished-stock release hold/disposition event. Quality determines the hold/disposition; Warehouse/Stock owns inventory movement and release posting.
+- Dashboard/report aggregation outside the Quality module.
+
+## 5. Proposed API surface (subject to implementation review)
+
+- `GET /api/quality/forms` — list the six form definitions.
+- `POST /api/quality/reports` — submit a report for a supported form type.
+- `GET /api/quality/reports?from=&to=&jobRef=` — search reports by date range and Job Card/reference.
+- `GET /api/quality/reports/{id}` — view report and observations.
+- `POST /api/quality/reports/{id}/special-attention` — record a confirmed deviation and flag case.
+- `POST /api/quality/special-attention/{id}/secondary-inspection` — record Inspector's secondary report and decision.
+- `POST /api/quality/special-attention/{id}/admin-review` — Admin accepts, overrules or returns for further inspection with an auditable reason.
+- `GET/POST /api/quality/instruments` and `GET/POST /api/quality/instruments/{id}/calibrations` — manage unique instruments and calibration events.
+
+These routes are a proposal and must be implemented with server-side role/permission checks and audit events. They are not yet deployed.
+
+## 6. Proposed persistence concepts — approval required before migration
+
+Likely domain concepts include form type/version definitions, Quality report headers, parameter definitions, individual observation values, Glue Inspection time-series rows, instruments, calibration events, special-attention cases, secondary-inspection records and Admin reviews.
+
+The exact PostgreSQL table design, V2 migration, new permission codes and constraints have not been created. The user must approve creating the module's database schema/migration before persistence code is added. The existing V1 Employee migration must not be modified, and Flyway remains disabled by default for local environments.
+
+## 7. Permissions and audit proposal
+
+Suggested Quality permission codes (not yet added to the database):
+- `quality:read`
+- `quality:report`
+- `quality:special-attention:review`
+- `quality:instruments:manage`
+
+The backend must enforce permissions for every route. Quality Inspector may submit and maintain permitted Quality records; Admin has system-wide access and override authority. Routine report submission is not gated by a second approver. All special-attention decisions and overrides are audited with actor, timestamp, affected record, reason and before/after state. Exact employee-role assignments continue to use the central access-control model.
+
+## 8. Verification plan
+
+- Unit tests: all six form types are present and distinct; parameter codes are unique; source labels/specifications are preserved; five-sample layouts remain on the correct forms; Glue and Calibration keep their own structures; Folder Gluer dimensions remain separate.
+- API integration tests: permissions, Inspector attribution, report retrieval by date/job reference, report persistence, individual observations, audit events, special-attention state transitions, Admin override and invalid-input handling.
+- PostgreSQL migration tests run only against a disposable CI database. Do not apply the module migration to the user's local database without explicit approval.
+- Print-layout comparison against each supplied factory workbook/form is a later verification task; do not claim print fidelity until compared.
+- No real factory calibration list, tolerances, units, shift lists or production quantity records are to be fabricated for tests.
+
+## 9. Open factory inputs (not blockers for catalogue work)
+
+1. Exact five-observation timing/interval during the job.
+2. Effective job-specific tolerance source and critical/minor severity matrix.
+3. Glue Inspection units and confirmation of CASTIC, BOREX and JEL POINT terminology.
+4. Whether additional shifts exist beyond the pre-labelled DAY source templates.
+5. Current physical instrument list and calibration certificates.
+6. Whether overdue calibration blocks a given inspection.
+7. Exact print paper size/printer profile and the physical sign-off meaning, if any, of obsolete signature placeholders.
+
+## 10. Current branch status
+
+- Branch created: `feature/quality-management`, based on `feature/employee-user-management-java`.
+- Initial failing acceptance test added: `apps/api/src/test/java/com/factoryerp/quality/catalog/QualityFormCatalogTest.java`.
+- Quality implementation has not yet been added. The test should remain red until the catalogue classes are implemented.
+- No database migration, API, production UI, local database change or deployment has been performed.
