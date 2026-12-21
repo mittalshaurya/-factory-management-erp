@@ -11,9 +11,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/quality/glue-inspections")
@@ -31,6 +34,12 @@ public class GlueInspectionController {
             @AuthenticationPrincipal ErpPrincipal principal) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(inspections.submit(submission, principal.getAccountId()));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('quality:read')")
+    public List<GlueInspectionView> list(@RequestParam(required = false) LocalDate reportDate) {
+        return inspections.list(reportDate);
     }
 
     @GetMapping("/{id}")
