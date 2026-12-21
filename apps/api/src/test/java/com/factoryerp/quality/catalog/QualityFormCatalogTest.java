@@ -55,7 +55,7 @@ class QualityFormCatalogTest {
                 && p.label().equals("CASTIC")));
         assertTrue(glue.parameters().stream().anyMatch(p -> p.code().equals("borax_source_label")
                 && p.label().equals("BOREX")));
-        assertTrue(calibration.headerFields().stream().anyMatch(p -> p.code().equals("certificate_number")));
+        assertTrue(calibration.parameters().stream().anyMatch(p -> p.code().equals("certificate_number")));
     }
 
     @Test
