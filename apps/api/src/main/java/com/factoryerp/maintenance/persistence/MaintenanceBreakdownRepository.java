@@ -9,4 +9,5 @@ public interface MaintenanceBreakdownRepository extends JpaRepository<Maintenanc
     List<MaintenanceBreakdownRecord> findTop200ByOrderByReportedAtDesc();
     List<MaintenanceBreakdownRecord> findTop200ByStatusOrderByReportedAtDesc(BreakdownStatus status);
     List<MaintenanceBreakdownRecord> findTop200ByMachineReferenceOrderByReportedAtDesc(String machineReference);
+    List<MaintenanceBreakdownRecord> findTop200ByStatusAndMachineReferenceOrderByReportedAtDesc(BreakdownStatus status, String machineReference);
 }
