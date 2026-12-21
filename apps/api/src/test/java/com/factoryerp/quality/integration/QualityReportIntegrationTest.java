@@ -236,9 +236,9 @@ class QualityReportIntegrationTest {
                                   "reason": "Admin reviewed the secondary inspection"
                                 }
                                 """.formatted(secondaryId)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("PASSED"))
-                .andExpect(jsonPath("$.outcomeReason").value("Admin reviewed the secondary inspection"));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.resultingStatus").value("PASSED"))
+                .andExpect(jsonPath("$.reason").value("Admin reviewed the secondary inspection"));
     }
 
     @Test
@@ -380,7 +380,20 @@ class QualityReportIntegrationTest {
                                 """))
                 .andExpect(status().isCreated());
 
+        // Inspector can see the attention queue and record secondary inspections,
+        // but cannot read Admin-only review detail or create an Admin disposition.
         mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isOk());
+        String arbitraryCaseId = UUID.randomUUID().toString();
+        mockMvc.perform(get("/api/quality/special-attention/" + arbitraryCaseId
+                        + "/secondary-inspections/latest").session(session))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/quality/special-attention/" + arbitraryCaseId + "/admin-reviews")
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"action":"MARK_UNATTENDED","reason":"Inspector must not perform Admin disposition"}
+                                """))
                 .andExpect(status().isForbidden());
     }
 
