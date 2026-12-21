@@ -618,12 +618,19 @@ class _LocationsTabState extends State<_LocationsTab> {
     }
   }
 
+  String? _parentOf(String locationId) {
+    for (final location in _locations) {
+      if (location.id == locationId) return location.parentId;
+    }
+    return null;
+  }
+
   bool _isDescendantOf(String candidateId, String ancestorId) {
-    String? cursor = _locations.where((location) => location.id == candidateId).firstOrNull?.parentId;
+    String? cursor = _parentOf(candidateId);
     final visited = <String>{};
     while (cursor != null && visited.add(cursor)) {
       if (cursor == ancestorId) return true;
-      cursor = _locations.where((location) => location.id == cursor).firstOrNull?.parentId;
+      cursor = _parentOf(cursor);
     }
     return false;
   }
