@@ -1,0 +1,76 @@
+import 'package:factory_employee_client_poc/api/erp_api_client.dart';
+import 'package:factory_employee_client_poc/screens/quality_management_pages.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _MemoryStore implements SecureValueStore {
+  @override
+  Future<String?> read(String key) async => null;
+  @override
+  Future<void> write(String key, String value) async {}
+  @override
+  Future<void> delete(String key) async {}
+}
+
+class _QualityApi extends ErpApiClient {
+  _QualityApi() : super(secureStore: _MemoryStore());
+
+  @override
+  Future<List<Map<String, dynamic>>> listQualityReports({
+    DateTime? reportDate,
+    String? status,
+    String? jobCardReference,
+  }) async => <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> listQualityInstruments() async =>
+      <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> listQualitySpecialAttention({
+    String? status,
+  }) async => <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> listGlueInspections({
+    DateTime? reportDate,
+  }) async => <Map<String, dynamic>>[];
+}
+
+void main() {
+  testWidgets('Quality Inspector sees operational tabs without Admin review access',
+      (tester) async {
+    final api = _QualityApi();
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:report'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Instruments'), findsOneWidget);
+    expect(find.text('Special attention'), findsOneWidget);
+    expect(find.text('Glue inspection'), findsOneWidget);
+    expect(find.text('Your account has no Quality permissions.'), findsNothing);
+  });
+
+  testWidgets('account without Quality permissions sees no module data tabs',
+      (tester) async {
+    final api = _QualityApi();
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(api: api, permissions: <String>{}),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Your account has no Quality permissions.'), findsOneWidget);
+    expect(find.text('Reports'), findsNothing);
+    expect(find.text('Special attention'), findsNothing);
+    expect(find.text('Glue inspection'), findsNothing);
+  });
+}
