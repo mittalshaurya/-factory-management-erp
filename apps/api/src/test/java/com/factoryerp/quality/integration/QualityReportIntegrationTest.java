@@ -91,7 +91,7 @@ class QualityReportIntegrationTest {
                   "shiftLabel": "DAY",
                   "reportTime": "10:30",
                   "observations": [
-                    {"parameterCode":"board_size","observationSlot":1,"valueText":"100 x 200 x 300"},
+                    {"parameterCode":"board_size","observationSlot":1,"valueText":"100 x 200 x 300","observedAt":"2026-12-21T10:30:00Z"},
                     {"parameterCode":"board_size","observationSlot":2,"valueText":"101 x 200 x 300"},
                     {"parameterCode":"board_size","observationSlot":3,"valueText":"100 x 201 x 300"},
                     {"parameterCode":"board_size","observationSlot":4,"valueText":"100 x 200 x 301"},
@@ -110,6 +110,7 @@ class QualityReportIntegrationTest {
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
                 .andExpect(jsonPath("$.inspectorAccountId").value(admin.getId().toString()))
                 .andExpect(jsonPath("$.observations.length()").value(5))
+                .andExpect(jsonPath("$.observations[0].observedAt").value("2026-12-21T10:30:00Z"))
                 .andReturn();
 
         String reportId = com.jayway.jsonpath.JsonPath.read(
