@@ -18,7 +18,7 @@ public class QualitySpecialAttentionController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('quality:special-attention:review')")
+    @PreAuthorize("hasAnyAuthority('quality:report', 'quality:special-attention:review')")
     public List<QualitySpecialAttentionView> list(@RequestParam(required = false) String status) {
         return reports.listSpecialAttention(status);
     }
