@@ -4,7 +4,6 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 
 import java.sql.DriverManager;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,7 +23,7 @@ class MaintenanceMigrationTest {
                 .load();
 
         var first = flyway.migrate();
-        assertEquals(2, first.migrationsExecuted());
+        assertEquals(2, first.migrationsExecuted);
 
         try (var connection = DriverManager.getConnection(url, username, password);
              var statement = connection.createStatement()) {
@@ -74,6 +73,6 @@ class MaintenanceMigrationTest {
         }
 
         var second = flyway.migrate();
-        assertEquals(0, second.migrationsExecuted(), "A second migration run must be a no-op");
+        assertEquals(0, second.migrationsExecuted, "A second migration run must be a no-op");
     }
 }
