@@ -5,5 +5,6 @@ public enum QualityAdminReviewAction {
     ACCEPT_FAIL,
     OVERRIDE_PASS,
     OVERRIDE_FAIL,
-    RETURN_FOR_REVIEW
+    RETURN_FOR_REVIEW,
+    MARK_UNATTENDED
 }
