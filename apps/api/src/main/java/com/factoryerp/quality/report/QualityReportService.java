@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -313,24 +314,9 @@ public class QualityReportService {
                 JOIN quality_reports r ON r.id = c.report_id
                 """;
         if (status == null || status.isBlank()) {
-            return jdbc.query(sql + " ORDER BY c.flagged_at DESC", (rs, row) ->
-                    new QualitySpecialAttentionView(
-                            rs.getObject("case_id", UUID.class),
-                            rs.getObject("report_id", UUID.class),
-                            rs.getString("job_card_reference"),
-                            rs.getDate("report_date").toLocalDate(),
-                            rs.getString("form_type"),
-                            rs.getTimestamp("flagged_at").toInstant(),
-                            rs.getString("flagged_reason"),
-                            rs.getBigDecimal("affected_quantity"),
-                            rs.getString("status"),
-                            rs.getString("outcome_reason")));
-        }
-        if (!List.of("OPEN", "SECONDARY_RECORDED", "PASSED", "FAILED", "UNATTENDED").contains(status)) {
-            throw new IllegalArgumentException("Unsupported special-attention status.");
-        }
-        return jdbc.query(sql + " WHERE c.status = ? ORDER BY c.flagged_at DESC", (rs, row) ->
-                new QualitySpecialAttentionView(
+            return jdbc.query(sql + " ORDER BY c.flagged_at DESC", (rs, row) -> {
+                BigDecimal affectedQuantity = rs.getBigDecimal("affected_quantity");
+                return new QualitySpecialAttentionView(
                         rs.getObject("case_id", UUID.class),
                         rs.getObject("report_id", UUID.class),
                         rs.getString("job_card_reference"),
@@ -338,9 +324,30 @@ public class QualityReportService {
                         rs.getString("form_type"),
                         rs.getTimestamp("flagged_at").toInstant(),
                         rs.getString("flagged_reason"),
-                        rs.getBigDecimal("affected_quantity"),
+                        affectedQuantity,
+                        affectedQuantity == null ? "WHOLE_JOB_CARD" : "AFFECTED_QUANTITY",
                         rs.getString("status"),
-                        rs.getString("outcome_reason")), status);
+                        rs.getString("outcome_reason"));
+            });
+        }
+        if (!List.of("OPEN", "SECONDARY_RECORDED", "PASSED", "FAILED", "UNATTENDED").contains(status)) {
+            throw new IllegalArgumentException("Unsupported special-attention status.");
+        }
+        return jdbc.query(sql + " WHERE c.status = ? ORDER BY c.flagged_at DESC", (rs, row) -> {
+            BigDecimal affectedQuantity = rs.getBigDecimal("affected_quantity");
+            return new QualitySpecialAttentionView(
+                    rs.getObject("case_id", UUID.class),
+                    rs.getObject("report_id", UUID.class),
+                    rs.getString("job_card_reference"),
+                    rs.getDate("report_date").toLocalDate(),
+                    rs.getString("form_type"),
+                    rs.getTimestamp("flagged_at").toInstant(),
+                    rs.getString("flagged_reason"),
+                    affectedQuantity,
+                    affectedQuantity == null ? "WHOLE_JOB_CARD" : "AFFECTED_QUANTITY",
+                    rs.getString("status"),
+                    rs.getString("outcome_reason"));
+        }, status);
     }
 
     @Transactional(readOnly = true)
