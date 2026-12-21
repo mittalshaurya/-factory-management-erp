@@ -412,7 +412,7 @@ class ErpApiClient {
 
   Future<Map<String, dynamic>> recordQualityAdminReview({
     required String caseId,
-    required String secondaryInspectionId,
+    String? secondaryInspectionId,
     required String action,
     required String reason,
   }) async {
@@ -420,7 +420,7 @@ class ErpApiClient {
       'POST',
       '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/admin-reviews',
       body: <String, Object?>{
-        'secondaryInspectionId': secondaryInspectionId,
+        if (secondaryInspectionId != null) 'secondaryInspectionId': secondaryInspectionId,
         'action': action,
         'reason': reason,
       },
