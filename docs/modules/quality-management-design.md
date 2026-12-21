@@ -103,11 +103,24 @@ Integration points to defer to the final integration chat:
 
 These routes are a proposal and must be implemented with server-side role/permission checks and audit events. They are not yet deployed.
 
-## 6. Proposed persistence concepts — approval required before migration
+## 6. PostgreSQL persistence schema — approved for branch implementation
 
-Likely domain concepts include form type/version definitions, Quality report headers, parameter definitions, individual observation values, Glue Inspection time-series rows, instruments, calibration events, special-attention cases, secondary-inspection records and Admin reviews.
+Shaurya approved creation of a dedicated Quality V2 migration on 2026-12-21. The migration is additive and is confined to `feature/quality-management`; it has not been applied to any local or production database.
 
-The exact PostgreSQL table design, V2 migration, new permission codes and constraints have not been created. The user must approve creating the module's database schema/migration before persistence code is added. The existing V1 Employee migration must not be modified, and Flyway remains disabled by default for local environments.
+Migration: `apps/api/src/main/resources/db/migration/V2__quality_management.sql`.
+
+It creates nine tables:
+- `quality_reports` — job-level report header, external Job Card reference, Inspector account attribution and report state.
+- `quality_observations` — separate observation slots 1–5 for each parameter; text and numeric observations are both supported, with source specification/method snapshots.
+- `glue_inspection_reports` and `glue_inspection_entries` — separate time-series form and up to 12 source rows; units remain unspecified.
+- `quality_instruments` and `instrument_calibrations` — stable instrument identity and historical certificate/date records.
+- `quality_special_attention_cases` — one traceable case per flagged job-level report, including affected quantity reference, follow-up state and final reason.
+- `quality_secondary_inspections` — Inspector's secondary report and recommendation.
+- `quality_admin_reviews` — separate Admin review/override record with actor, reason, previous and resulting states.
+
+Four Quality permissions are inserted: `quality:read`, `quality:report`, `quality:special-attention:review`, and `quality:instruments:manage`. They are assigned to the existing ADMIN role only. They are not granted to every EMPLOYEE account; a Quality Inspector role/permission assignment must be designed against the approved employee access workflow before Inspector routes are enabled.
+
+No foreign keys are created to unfinished Job Card, Production, Warehouse, Stock or Sales modules. The existing V1 Employee migration is unchanged. Flyway remains disabled by default for local environments, and the user's local database has not been accessed.
 
 ## 7. Permissions and audit proposal
 
@@ -142,5 +155,6 @@ The backend must enforce permissions for every route. Quality Inspector may subm
 - Branch created: `feature/quality-management`, based on `feature/employee-user-management-java`.
 - Acceptance tests: `apps/api/src/test/java/com/factoryerp/quality/catalog/QualityFormCatalogTest.java`.
 - Implemented source-faithful immutable form catalogue under `apps/api/src/main/java/com/factoryerp/quality/catalog/`. It currently describes the six forms only; no report persistence or tolerance evaluation is implemented.
-- Quality-only CI workflow: `.github/workflows/quality-module-ci.yml`; first run #1 is the verification gate for this catalogue commit.
-- No database migration, report API, production UI, local database change or deployment has been performed.
+- Quality-only CI workflow: `.github/workflows/quality-module-ci.yml`; catalogue-only run #1 passed. V2 schema and migration-test verification are queued in runs #3 and #4.
+- Approved V2 migration added at `apps/api/src/main/resources/db/migration/V2__quality_management.sql`; migration test updated to verify both V1 and V2, the nine Quality tables and the four new permissions.
+- No report API, production UI, local database change or deployment has been performed.
