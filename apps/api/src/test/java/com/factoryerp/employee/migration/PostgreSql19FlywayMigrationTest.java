@@ -46,8 +46,8 @@ class PostgreSql19FlywayMigrationTest {
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(8, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(8, scalarInt(connection,
+            assertEquals(12, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(12, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertTrue(scalarBoolean(connection,
                     "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
