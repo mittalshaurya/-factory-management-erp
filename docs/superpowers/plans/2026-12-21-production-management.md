@@ -37,19 +37,19 @@ Implement the approved Production workflow as an independently testable Java/Spr
 - [x] Map lifecycle conflicts to HTTP 409 and missing records to HTTP 404.
 - [x] Add disposable PostgreSQL integration tests for migration, WIP transaction semantics, daily output and permission denial.
 - [x] Keep Production permissions Admin-only until role mapping is approved.
-- [ ] Verify the corrected CI run #43 executes all PostgreSQL-dependent tests (previous CI skipped them because of mismatched environment variable names).
+- [x] Verify CI run #92 executes all PostgreSQL-dependent tests (26 tests passed, zero failures/errors/skips).
 
 ### Phase 4 — documents and handover
 - [x] Add an independent Production CI workflow.
-- [x] Verify the first Production workflow and PR workflow runs passed; record the PostgreSQL test skip gap.
+- [x] Verify Production CI run #92 passed all 26 domain, service, migration and Employee regression tests.
 - [x] Add a handover note with external references, integration contracts and open factory inputs.
 - [ ] Update canonical Notion requirements page after the corrected PostgreSQL CI run is verified.
 
 ## Verification required
 
-- Java 25 / Maven compile and test.
-- PostgreSQL 19 disposable Flyway migration including V1, V4 and V5.
-- Production WIP integration tests for receipt, issue, reversal, duplicate prevention, rollback and audit.
+- Java 25 / Maven compile and test (verified by CI run #92).
+- PostgreSQL 19 disposable Flyway migration including V1, V4 and V5 (verified by CI run #92).
+- Production WIP integration tests for receipt, issue, reversal, duplicate prevention, rollback, audit, daily output and permission denial (verified by CI run #92).
 - Permission-denial and audit assertions.
 - Confirmation that Flyway remains disabled by default and no local/production database was touched.
 - Review that no Sales, Stock, Quality, Maintenance or shared client navigation files were changed.
