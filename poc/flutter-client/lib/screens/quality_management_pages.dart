@@ -474,7 +474,7 @@ class _SecondaryDialogState extends State<_SecondaryDialog> {
               ],
               onChanged: (v) => setState(() => decision = v ?? 'FURTHER_REVIEW'),
             ),
-            TextField(controller: reason, decoration: InputDecoration(labelText: tr(context, 'Reason'))),
+            TextField(controller: reason, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: tr(context, 'Reason'))),
           ]),
         ),
         actions: [
@@ -522,7 +522,7 @@ class _AdminReviewDialogState extends State<_AdminReviewDialog> {
               ],
               onChanged: (v) => setState(() => action = v ?? 'ACCEPT_PASS'),
             ),
-            TextField(controller: reason, maxLines: 3, decoration: InputDecoration(labelText: tr(context, 'Reason (required)'))),
+            TextField(controller: reason, onChanged: (_) => setState(() {}), maxLines: 3, decoration: InputDecoration(labelText: tr(context, 'Reason (required)'))),
           ]),
         ),
         actions: [
@@ -669,7 +669,7 @@ class _InstrumentDialogState extends State<_InstrumentDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: Text(tr(context, 'Register instrument')),
         content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: name, decoration: InputDecoration(labelText: tr(context, 'Instrument name'))),
+          TextField(controller: name, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: tr(context, 'Instrument name'))),
           TextField(controller: manufacturer, decoration: InputDecoration(labelText: tr(context, 'Manufacturer'))),
           TextField(controller: location, decoration: InputDecoration(labelText: tr(context, 'Instrument location'))),
         ])),
@@ -708,7 +708,7 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
   Widget build(BuildContext context) => AlertDialog(
         title: Text(tr(context, 'Record calibration')),
         content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: certificate, decoration: InputDecoration(labelText: tr(context, 'Certificate number'))),
+          TextField(controller: certificate, onChanged: (_) => setState(() {}), decoration: InputDecoration(labelText: tr(context, 'Certificate number'))),
           ListTile(
             title: Text('Calibration date: ' + calibration.toIso8601String().substring(0, 10)),
             trailing: const Icon(Icons.calendar_month),
