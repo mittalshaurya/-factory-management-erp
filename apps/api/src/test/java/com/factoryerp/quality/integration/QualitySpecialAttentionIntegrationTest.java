@@ -127,6 +127,14 @@ class QualitySpecialAttentionIntegrationTest {
         mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
+                                {"secondaryInspectionId":"%s","action":"ACCEPT_PASS",
+                                 "reason":"This must not silently contradict the Inspector recommendation"}
+                                """.formatted(secondaryId)))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                                 {"secondaryInspectionId":"%s","action":"OVERRIDE_PASS",
                                  "reason":"Admin reviewed the evidence and accepted the job"}
                                 """.formatted(secondaryId)))
