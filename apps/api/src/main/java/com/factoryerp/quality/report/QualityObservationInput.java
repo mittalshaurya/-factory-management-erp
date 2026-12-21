@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 
 public record QualityObservationInput(
         @NotBlank @Size(max = 100) String parameterCode,
@@ -14,5 +15,6 @@ public record QualityObservationInput(
         String valueText,
         BigDecimal valueNumeric,
         QualityDeviationStatus deviationStatus,
-        String deviationNote
+        String deviationNote,
+        Instant observedAt
 ) { }
