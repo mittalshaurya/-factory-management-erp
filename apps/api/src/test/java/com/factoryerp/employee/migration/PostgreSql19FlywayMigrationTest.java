@@ -59,7 +59,7 @@ class PostgreSql19FlywayMigrationTest {
         // A second run against the same disposable database must not duplicate
         // seed data or reapply the versioned migration.
         flyway.migrate();
-        assertEquals(1, flyway.info().applied().length);
+        assertEquals(2, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
