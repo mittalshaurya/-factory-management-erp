@@ -46,8 +46,8 @@ class PostgreSql19FlywayMigrationTest {
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(10, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(10, scalarInt(connection,
+            assertEquals(12, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(12, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertEquals(0, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE'"));
@@ -65,6 +65,16 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection,
                     "SELECT to_regclass('public.storage_locations') IS NOT NULL"));
             assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.suppliers') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.purchase_orders') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.purchase_order_lines') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.goods_receipts') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.goods_receipt_lines') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection,
                     "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' "
                             + "AND indexname = 'uq_item_single_base_conversion')"));
         }
@@ -72,7 +82,7 @@ class PostgreSql19FlywayMigrationTest {
         // A second run against the same disposable database must not duplicate
         // seed data or reapply either versioned migration.
         flyway.migrate();
-        assertEquals(2, flyway.info().applied().length);
+        assertEquals(4, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
