@@ -248,6 +248,28 @@ public class QualityReportService {
     }
 
     @Transactional(readOnly = true)
+    public QualitySpecialAttentionMonthlySummary monthlySpecialAttention(int year, int month) {
+        if (year < 2000 || year > 2200 || month < 1 || month > 12) {
+            throw new IllegalArgumentException("A valid year and month are required.");
+        }
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) AS total,
+                       COUNT(*) FILTER (WHERE status = 'OPEN') AS open,
+                       COUNT(*) FILTER (WHERE status = 'SECONDARY_RECORDED') AS secondary_recorded,
+                       COUNT(*) FILTER (WHERE status = 'PASSED') AS passed,
+                       COUNT(*) FILTER (WHERE status = 'FAILED') AS failed,
+                       COUNT(*) FILTER (WHERE status = 'UNATTENDED') AS unattended
+                FROM quality_special_attention_cases
+                WHERE flagged_at >= make_date(?, ?, 1)
+                  AND flagged_at < (make_date(?, ?, 1) + INTERVAL '1 month')
+                """, (rs, row) -> new QualitySpecialAttentionMonthlySummary(
+                year, month, rs.getLong("total"), rs.getLong("open"),
+                rs.getLong("secondary_recorded"), rs.getLong("passed"),
+                rs.getLong("failed"), rs.getLong("unattended")),
+                year, month, year, month);
+    }
+
+    @Transactional(readOnly = true)
     public List<QualitySpecialAttentionView> listSpecialAttention(String status) {
         String sql = """
                 SELECT c.id AS case_id, r.id AS report_id, r.job_card_reference,
