@@ -100,9 +100,6 @@ public class QualityReportService {
         }
         List<Map.Entry<Integer, Instant>> orderedSampleTimes = sampleTimes.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey()).toList();
-        if (sampleTimes.size() != 5) {
-            throw new IllegalArgumentException("Each of the five sample slots must have a recorded observation time.");
-        }
         Instant previousSampleTime = null;
         for (Map.Entry<Integer, Instant> sampleTime : orderedSampleTimes) {
             if (previousSampleTime != null && !sampleTime.getValue().isAfter(previousSampleTime)) {
