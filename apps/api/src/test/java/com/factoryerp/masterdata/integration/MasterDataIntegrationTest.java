@@ -1,7 +1,5 @@
 package com.factoryerp.masterdata.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -22,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -63,7 +63,6 @@ class MasterDataIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
-    @Autowired private ObjectMapper objectMapper;
 
     @Test
     void adminCanReadUnitsOfMeasure() throws Exception {
@@ -108,7 +107,7 @@ class MasterDataIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + unitCode + "\",\"name\":\"Test unit\",\"decimalPlaces\":2}"))
                 .andExpect(status().isCreated()).andReturn();
-        JsonNode unit = objectMapper.readTree(unitResult.getResponse().getContentAsString());
+        String unitId = responseId(unitResult.getResponse().getContentAsString());
 
         String itemCode = "ITEM" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         MvcResult itemResult = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
@@ -116,9 +115,9 @@ class MasterDataIntegrationTest {
                         .content("{\"code\":\"" + itemCode + "\",\"name\":\"Test item\",\"baseUnitId\":\""
                                 + unit.get("id").asText() + "\",\"category\":\"Raw material\"}"))
                 .andExpect(status().isCreated()).andReturn();
-        JsonNode item = objectMapper.readTree(itemResult.getResponse().getContentAsString());
+        String itemId = responseId(itemResult.getResponse().getContentAsString());
 
-        mockMvc.perform(get("/api/masters/items/" + item.get("id").asText() + "/conversions").session(admin))
+        mockMvc.perform(get("/api/masters/items/" + itemId + "/conversions").session(admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)))
                 .andExpect(jsonPath("$[0].baseUnit").value(true))
@@ -133,19 +132,27 @@ class MasterDataIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"P" + suffix + "\",\"name\":\"Parent\",\"locationType\":\"AREA\"}"))
                 .andExpect(status().isCreated()).andReturn();
-        JsonNode parent = objectMapper.readTree(parentResult.getResponse().getContentAsString());
+        String parentId = responseId(parentResult.getResponse().getContentAsString());
         MvcResult childResult = mockMvc.perform(post("/api/masters/locations").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"C" + suffix + "\",\"name\":\"Child\",\"locationType\":\"RACK\",\"parentId\":\""
-                                + parent.get("id").asText() + "\"}"))
+                                + parentId + "\"}"))
                 .andExpect(status().isCreated()).andReturn();
-        JsonNode child = objectMapper.readTree(childResult.getResponse().getContentAsString());
+        String childId = responseId(childResult.getResponse().getContentAsString());
 
-        mockMvc.perform(put("/api/masters/locations/" + parent.get("id").asText()).session(admin).with(csrf())
+        mockMvc.perform(put("/api/masters/locations/" + parentId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"P" + suffix + "\",\"name\":\"Parent\",\"locationType\":\"AREA\",\"parentId\":\""
-                                + child.get("id").asText() + "\"}"))
+                                + childId + "\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    private static String responseId(String json) {
+        Matcher matcher = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
+        if (!matcher.find()) {
+            throw new AssertionError("Expected an id in API response: " + json);
+        }
+        return matcher.group(1);
     }
 
     private MockHttpSession session(String roleCode) throws Exception {
