@@ -2,11 +2,12 @@ package com.factoryerp.quality.report;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
 
 public record QualityAdminReviewSubmission(
         @NotNull UUID secondaryInspectionId,
         @NotNull QualityAdminReviewAction action,
-        @NotBlank String reason
+        @NotBlank @Size(max = 1000) String reason
 ) { }
