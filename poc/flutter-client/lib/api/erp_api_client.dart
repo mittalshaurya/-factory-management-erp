@@ -349,6 +349,134 @@ class ErpApiClient {
     return AdminDashboardSummary.fromJson(_asObject(result));
   }
 
+
+  Future<List<Map<String, dynamic>>> listQualityForms() async {
+    return _asObjectList(await _send('GET', '/api/quality/forms'));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityReports({
+    DateTime? reportDate,
+    String? status,
+    String? jobCardReference,
+  }) async {
+    final Map<String, String> query = <String, String>{
+      if (reportDate != null) 'reportDate': _dateOnly(reportDate),
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (jobCardReference != null && jobCardReference.trim().isNotEmpty)
+        'jobCardReference': jobCardReference.trim(),
+    };
+    final String suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    return _asObjectList(await _send('GET', '/api/quality/reports' + suffix));
+  }
+
+  Future<Map<String, dynamic>> submitQualityReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/reports', body: body, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualitySpecialAttention({String? status}) async {
+    final String suffix = status == null || status.isEmpty
+        ? ''
+        : '?status=' + Uri.encodeQueryComponent(status);
+    return _asObjectList(await _send('GET', '/api/quality/special-attention' + suffix));
+  }
+
+  Future<Map<String, dynamic>> getQualitySpecialAttentionMonthly(int year, int month) async {
+    final Object? result = await _send('GET', '/api/quality/special-attention/monthly?year=' + year.toString() + '&month=' + month.toString());
+    return _asObject(result);
+  }
+
+  Future<Map<String, dynamic>> recordQualitySecondaryInspection({
+    required String caseId,
+    required Map<String, Object?> reportDetails,
+    required String inspectorDecision,
+    required String decisionReason,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/secondary-inspections',
+      body: <String, Object?>{
+        'reportDetails': reportDetails,
+        'inspectorDecision': inspectorDecision,
+        'decisionReason': decisionReason,
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<Map<String, dynamic>> recordQualityAdminReview({
+    required String caseId,
+    required String secondaryInspectionId,
+    required String action,
+    required String reason,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/admin-reviews',
+      body: <String, Object?>{
+        'secondaryInspectionId': secondaryInspectionId,
+        'action': action,
+        'reason': reason,
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityInstruments() async {
+    return _asObjectList(await _send('GET', '/api/quality/instruments'));
+  }
+
+  Future<Map<String, dynamic>> createQualityInstrument({
+    required String instrumentName,
+    String? manufacturer,
+    String? instrumentLocation,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/instruments',
+      body: <String, Object?>{
+        'instrumentName': instrumentName.trim(),
+        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
+        if (instrumentLocation != null && instrumentLocation.trim().isNotEmpty) 'instrumentLocation': instrumentLocation.trim(),
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<Map<String, dynamic>> addQualityCalibration({
+    required String instrumentId,
+    required String certificateNumber,
+    required DateTime calibrationDate,
+    required DateTime dueDate,
+    DateTime? reviewDate,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/instruments/' + Uri.encodeComponent(instrumentId) + '/calibrations',
+      body: <String, Object?>{
+        'certificateNumber': certificateNumber.trim(),
+        'calibrationDate': _dateOnly(calibrationDate),
+        'dueDate': _dateOnly(dueDate),
+        if (reviewDate != null) 'reviewDate': _dateOnly(reviewDate),
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<Map<String, dynamic>> submitGlueInspection(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/glue-inspections', body: body, includeCsrf: true));
+  }
+
+  Future<Map<String, dynamic>> getGlueInspection(String reportId) async {
+    return _asObject(await _send('GET', '/api/quality/glue-inspections/' + Uri.encodeComponent(reportId)));
+  }
+
+  static List<Map<String, dynamic>> _asObjectList(Object? value) {
+    if (value is List) {
+      return value.map((item) => _asObject(item)).toList(growable: false);
+    }
+    throw const ApiException(null, 'The factory API list response was invalid.');
+  }
+
   static String _monthOnly(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}';
