@@ -168,7 +168,8 @@ public class QualityReportService {
                 detailsJson, submission.inspectorDecision().name(), submission.decisionReason().trim());
         int updated = jdbc.update("""
                 UPDATE quality_special_attention_cases
-                SET status = 'SECONDARY_RECORDED', updated_at = CURRENT_TIMESTAMP, version = version + 1
+                SET status = 'SECONDARY_RECORDED', outcome_reason = NULL, closed_at = NULL,
+                    updated_at = CURRENT_TIMESTAMP, version = version + 1
                 WHERE id = ? AND status = 'OPEN'
                 """, caseId);
         if (updated != 1) throw new ConflictException("The special-attention case changed during review.");
@@ -223,12 +224,14 @@ public class QualityReportService {
                 submission.action().name(), submission.reason().trim(), previousStatus,
                 resultingStatus, Timestamp.from(reviewedAt));
         Timestamp closedAt = "OPEN".equals(resultingStatus) ? null : Timestamp.from(reviewedAt);
-        jdbc.update("""
+        int updated = jdbc.update("""
                 UPDATE quality_special_attention_cases
                 SET status = ?, outcome_reason = ?, closed_at = ?,
                     updated_at = CURRENT_TIMESTAMP, version = version + 1
-                WHERE id = ?
+                WHERE id = ? AND status = 'SECONDARY_RECORDED'
                 """, resultingStatus, submission.reason().trim(), closedAt, caseId);
+        if (updated != 1) throw new ConflictException("The special-attention case changed during Admin review.");
+        if (updated != 1) throw new ConflictException("The special-attention case changed during Admin review.");
         audit.record(adminAccountId, "QUALITY_ADMIN_REVIEW_RECORDED",
                 "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.reason(), 
                 Map.of("status", previousStatus),
