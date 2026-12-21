@@ -10,6 +10,9 @@ on:
     paths:
       - 'apps/api/**'
       - '.github/workflows/production-management-ci.yml'
+concurrency:
+  group: production-management-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   production-api:
     runs-on: ubuntu-latest
