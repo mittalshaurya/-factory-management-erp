@@ -17,7 +17,7 @@
 - Bundles enforce 25 boxes per bundle.
 - Rework records preserve original Job Card, defect/hold reference, quantity, pass number and external Quality disposition reference.
 - Service writes record audit events. Production lifecycle conflicts map to HTTP 409; missing Job Cards/movements map to HTTP 404; invalid request values map to HTTP 400.
-- REST API: create/list Job Cards, mark material readiness, receive/issue/read/reverse corrugated WIP, create/list stage runs, create/list bundles and create/list rework.
+- REST API: create/list Job Cards, mark material readiness, receive/issue/read/reverse corrugated WIP, create/list stage runs, create/list bundles, create/list rework and read daily output by actual operation date (totals grouped by stage and unit).
 - Production permissions are seeded to ADMIN only. No employee/inspector/operator permissions were silently granted.
 
 ## Verification status
@@ -32,14 +32,14 @@
 ## Known limitations / next engineering work
 
 1. Confirm the corrected CI run executes the Flyway migration and Spring Boot integration suites with zero skips for the PostgreSQL-dependent tests.
-2. Add API-level tests for Production permission denial and response mappings; the current service integration test covers WIP balance, linked reversal, duplicate reversal rejection, consumed-receipt rejection and audit event creation.
+2. Confirm the authenticated API permission-denial test passes and add further response-mapping tests if CI exposes gaps; service integration tests cover WIP reversal, consumed-receipt rejection and audit creation, plus daily output date handling.
 3. Stage routing checks that a preceding stage exists but does not yet model quantity lineage across partial stage runs or audited bypass exceptions.
 4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
 5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
 6. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
 7. Add Flutter Windows/Android Production screens only after API verification and after the separate module branches are integrated under the agreed integration process.
 8. Resolve migration ordering when merging module branches: this branch adds V4 and V5 while parallel branches independently used migration versions. Do not merge blindly; reconcile versions in the integration branch.
-9. Schedule entries, daily output report and detailed job costing are not implemented in this increment.
+9. Schedule entries and detailed job costing are not implemented in this increment.
 
 ## Files
 
