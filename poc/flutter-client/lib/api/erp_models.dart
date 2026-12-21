@@ -134,7 +134,7 @@ class ItemUnitConversion {
   factory ItemUnitConversion.fromJson(Map<String, dynamic> json) {
     final Object? factor = json['factorToBase'];
     final String factorText = factor is String ? factor : factor?.toString() ?? '';
-    if (factorText.isEmpty || double.tryParse(factorText) == null || double.parse(factorText) <= 0) {
+    if (!_isPositiveDecimalText(factorText)) {
       throw const FormatException('The unit conversion response has no valid positive factor.');
     }
     return ItemUnitConversion(
@@ -408,6 +408,15 @@ class AdminDashboardSummary {
       attendanceToday: Map<AttendanceStatus, int>.unmodifiable(counts),
     );
   }
+}
+
+bool _isPositiveDecimalText(String value) {
+  final parts = value.split('.');
+  if (parts.length > 2 || parts.first.isEmpty) return false;
+  bool digitsOnly(String part) => part.isNotEmpty && part.runes.every((rune) => rune >= 48 && rune <= 57);
+  if (!digitsOnly(parts.first)) return false;
+  if (parts.length == 2 && (!digitsOnly(parts[1]) || parts[1].length > 6)) return false;
+  return value.runes.any((rune) => rune >= 49 && rune <= 57);
 }
 
 int _intValue(Object? value) {
