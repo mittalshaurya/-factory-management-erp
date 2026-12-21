@@ -37,7 +37,7 @@ Production does not own customer orders, raw-material/finished-goods stock balan
 - Stage output is recorded at Job Card/stage/actual-date level, not at individual-box level by default.
 - Pallet transfer is a physical-handling reference and must not split the combined WIP balance into pallet stock ledgers.
 - A WIP issue is posted atomically with the corresponding balance reduction; an ordinary issue cannot make WIP negative.
-- A correction to a posted WIP issue is a linked reversal/adjustment with reason and audit history. The original posting is never deleted or overwritten.
+- A correction to a posted WIP movement is a linked reversal/adjustment with reason and audit history. The original posting is never deleted or overwritten. Reversals are blocked after Printing/Slotting is recorded because the combined WIP model does not attribute downstream consumption to individual receipts.
 - Rework has a traceable link to the original Job Card and relevant defect/hold reference. Quality records the inspection outcome for each pass/fail.
 - Standard routing is Corrugation → combined Printing/Slotting → Pasting/Gluing → Bundling → Quality handoff. Bypasses require an explicit audited exception.
 - Production must not silently change a box-specification snapshot after production has relied on it. Sales amendments are versioned and flagged for Production review.
