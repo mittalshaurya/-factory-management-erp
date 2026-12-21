@@ -11,5 +11,7 @@ public record QualityObservationInput(
         @NotBlank String parameterCode,
         @NotNull @Min(1) @Max(5) Integer observationSlot,
         String valueText,
-        BigDecimal valueNumeric
+        BigDecimal valueNumeric,
+        QualityDeviationStatus deviationStatus,
+        String deviationNote
 ) { }
