@@ -88,13 +88,15 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> dailyOutput(java.time.LocalDate date){return stages.findByOperationDateOrderByStageAscMachineReferenceAsc(date);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
   findJob(jobId);
+  if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.PASTING_GLUING))throw new ConflictException("Pasting/Gluing must be recorded before bundling");
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
   audit.record(actor,"BUNDLES_RECORDED","PRODUCTION_BUNDLE",b.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"bundleCount",bundleCount,"totalBoxes",b.getTotalBoxes()));
   return b;
  }
  @Transactional(readOnly=true) public java.util.List<ProductionBundle> bundleHistory(UUID jobId){return bundles.findByJobCardIdOrderByBundledAtDesc(jobId);}
  @Transactional public ProductionReworkRecord recordRework(UUID jobId,String defect,String hold,BigDecimal quantity,String unit,int pass,String disposition,UUID actor){
-  findJob(jobId);
+  ProductionJobCard job=findJob(jobId);
+  if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Rework unit must match Job Card unit");
   ProductionReworkRecord r=reworks.save(new ProductionReworkRecord(jobId,defect,hold,quantity,unit,pass,disposition,actor));
   audit.record(actor,"REWORK_RECORDED","PRODUCTION_REWORK",r.getId(),defect,Map.of(),Map.of("jobCardId",jobId.toString(),"quantity",quantity,"pass",pass));
   return r;
