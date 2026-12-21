@@ -65,10 +65,10 @@ class QualityReportIntegrationTest {
     void removeQualityReportFixturesBeforeEmployeeIntegrationTests() {
         jdbc.update("""
                 DELETE FROM quality_special_attention_cases
-                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?))
-                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001");
-        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?)",
-                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001");
+                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?))
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001");
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?)",
+                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001");
     }
 
     @Test
