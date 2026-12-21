@@ -36,6 +36,7 @@ public class ProductionService {
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
   ProductionJobCard job=findJob(jobId);
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
+  if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.CORRUGATION))throw new ConflictException("Corrugation stage must be recorded before WIP receipt");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
   CorrugatedWipBalance balance=lockedBalance(jobId);
   BigDecimal before=balance.getAvailableQuantity(); balance.receive(quantity);
@@ -44,6 +45,7 @@ public class ProductionService {
  }
  @Transactional public void issueWip(UUID jobId,BigDecimal quantity,String unit,String destinationMachine,String shift,String reason,UUID actor){
   ProductionJobCard job=findJob(jobId);
+  if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
   CorrugatedWipBalance balance=lockedBalance(jobId);
   if(quantity==null||quantity.signum()<=0)throw new IllegalArgumentException("Issued WIP quantity must be positive");
@@ -58,6 +60,9 @@ public class ProductionService {
   if(!original.getMovementType().equals("CORRUGATION_RECEIPT")&&!original.getMovementType().equals("PRINTING_SLOTTING_ISSUE"))
    throw new ConflictException("Only original WIP receipts and issues can be reversed");
   if(movements.existsByReversalOfMovementId(movementId))throw new ConflictException("This WIP movement has already been reversed");
+  if(original.getMovementType().equals("PRINTING_SLOTTING_ISSUE")
+      && stages.existsByJobCardIdAndStage(original.getJobCardId(),ProductionStage.PRINTING_SLOTTING))
+   throw new ConflictException("Printing/Slotting has been recorded; the WIP issue can no longer be reversed");
   CorrugatedWipBalance balance=lockedBalance(original.getJobCardId());
   BigDecimal before=balance.getAvailableQuantity();
   if(original.getMovementType().equals("CORRUGATION_RECEIPT")) {
