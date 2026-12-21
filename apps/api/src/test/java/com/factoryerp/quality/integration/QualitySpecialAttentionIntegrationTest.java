@@ -137,6 +137,13 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].jobCardReference").value("QC-REVIEW-001"))
                 .andExpect(jsonPath("$[0].status").value("PASSED"));
+
+        mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.passed").value(1))
+                .andExpect(jsonPath("$.failed").value(0))
+                .andExpect(jsonPath("$.unattended").value(0));
     }
 
     private MockHttpSession login(String username) throws Exception {
