@@ -40,6 +40,20 @@ public class ProductionController {
   ProductionStageRecord x=service.recordStage(id,r.stage(),r.operationDate(),r.machineReference(),r.shiftReference(),r.inputQuantity(),r.outputQuantity(),r.wastageQuantity(),r.unit(),actor(auth,"production:stage:record"));
   return new StageView(x.getId(),x.getStage(),x.getOperationDate(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit());
  }
+ @GetMapping("/reports/daily-output") public DailyOutputView dailyOutput(@RequestParam LocalDate date,Authentication auth){
+  actor(auth,"production:read");
+  List<ProductionStageRecord> records=service.dailyOutput(date);
+  java.util.Map<String,DailyTotals> totals=new java.util.LinkedHashMap<>();
+  for(ProductionStageRecord x:records){
+   String key=x.getStage().name()+"|"+x.getUnit();
+   DailyTotals old=totals.get(key);
+   totals.put(key,old==null
+    ?new DailyTotals(x.getStage(),x.getUnit(),x.getInputQuantity(),x.getOutputQuantity(),x.getWastageQuantity())
+    :new DailyTotals(x.getStage(),x.getUnit(),old.input().add(x.getInputQuantity()),old.output().add(x.getOutputQuantity()),old.wastage().add(x.getWastageQuantity())));
+  }
+  List<DailyOutputRow> rows=records.stream().map(x->new DailyOutputRow(x.getId(),x.getJobCardId(),x.getStage(),x.getOperationDate(),x.getMachineReference(),x.getShiftReference(),x.getOperatorAccountId(),x.getInputQuantity(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit())).toList();
+  return new DailyOutputView(date,rows,List.copyOf(totals.values()));
+ }
  @GetMapping("/job-cards/{id}/stage-runs") public List<StageView> stages(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.stageHistory(id).stream().map(x->new StageView(x.getId(),x.getStage(),x.getOperationDate(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit())).toList();}
  @PostMapping("/job-cards/{id}/bundles") @ResponseStatus(HttpStatus.CREATED) public BundleView bundles(@PathVariable UUID id,@Valid @RequestBody BundleInput r,Authentication auth){ProductionBundle b=service.recordBundles(id,r.bundleCount(),actor(auth,"production:stage:record"));return new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes());}
  @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
@@ -54,6 +68,9 @@ public class ProductionController {
  public record ReworkInput(@NotBlank String defectReference,String qualityHoldReference,@NotNull @DecimalMin("0.001") BigDecimal affectedQuantity,@NotBlank String unit,@Min(1) int passNumber,String qualityDispositionReference){}
  public record JobCardView(UUID id,String jobCardNumber,String salesOrderReference,String specificationVersion,BigDecimal plannedQuantity,String quantityUnit,boolean materialReady,String status){static JobCardView of(ProductionJobCard j){return new JobCardView(j.getId(),j.getJobCardNumber(),j.getSalesOrderReference(),j.getSpecificationVersion(),j.getPlannedQuantity(),j.getQuantityUnit(),j.isMaterialReady(),j.getStatus());}}
  public record StageView(UUID id,ProductionStage stage,LocalDate operationDate,BigDecimal outputQuantity,BigDecimal wastageQuantity,String unit){}
+ public record DailyOutputRow(UUID stageRecordId,UUID jobCardId,ProductionStage stage,LocalDate operationDate,String machineReference,String shiftReference,UUID operatorAccountId,BigDecimal inputQuantity,BigDecimal outputQuantity,BigDecimal wastageQuantity,String unit){}
+ public record DailyTotals(ProductionStage stage,String unit,BigDecimal input,BigDecimal output,BigDecimal wastage){}
+ public record DailyOutputView(LocalDate operationDate,List<DailyOutputRow> records,List<DailyTotals> totals){}
  public record WipView(UUID jobCardId,BigDecimal availableQuantity,List<CorrugatedWipMovement> movements){}
  public record WipMovementView(UUID id,UUID jobCardId,String movementType,BigDecimal quantity,String unit,UUID reversalOfMovementId,String reason){static WipMovementView of(CorrugatedWipMovement x){return new WipMovementView(x.getId(),x.getJobCardId(),x.getMovementType(),x.getQuantity(),x.getUnit(),x.getReversalOfMovementId(),x.getReason());}}
  public record BundleView(UUID id,int bundleCount,int totalBoxes){}
