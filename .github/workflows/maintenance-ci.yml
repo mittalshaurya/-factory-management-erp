@@ -10,6 +10,7 @@ on:
       - "apps/api/src/main/java/com/factoryerp/common/ApiExceptionHandler.java"
       - "apps/api/src/main/resources/db/migration/**"
       - "apps/api/src/test/java/com/factoryerp/maintenance/**"
+      - "apps/api/src/test/java/com/factoryerp/employee/migration/**"
       - "apps/api/pom.xml"
       - ".github/workflows/maintenance-ci.yml"
   pull_request:
@@ -56,4 +57,4 @@ jobs:
           ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_maintenance_test
           ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
           ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
-        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml -Dtest=MaintenanceBreakdownTest,MaintenanceMigrationTest test
+        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
