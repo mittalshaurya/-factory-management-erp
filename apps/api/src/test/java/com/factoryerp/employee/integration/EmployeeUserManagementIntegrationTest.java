@@ -21,6 +21,8 @@ import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.common.FactoryBusinessDate;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -67,6 +69,18 @@ class EmployeeUserManagementIntegrationTest {
         registry.add("spring.flyway.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @BeforeAll
+    static void migrateDisposableDatabase() {
+        Flyway.configure()
+                .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
     }
 
     @Autowired private MockMvc mockMvc;
