@@ -344,6 +344,148 @@ class ErpApiClient {
     return WagePreview.fromJson(_asObject(result));
   }
 
+
+  Future<List<UnitOfMeasure>> listUnits() async {
+    final Object? result = await _send('GET', '/api/masters/units');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
+    return result.map((value) => UnitOfMeasure.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<UnitOfMeasure> createUnit({
+    required String code,
+    required String name,
+    required int decimalPlaces,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/units',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(), 'decimalPlaces': decimalPlaces},
+      includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<UnitOfMeasure> updateUnit({
+    required String id,
+    required String code,
+    required String name,
+    required int decimalPlaces,
+    required bool active,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/units/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(),
+        'decimalPlaces': decimalPlaces, 'active': active}, includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemMaster>> listItems() async {
+    final Object? result = await _send('GET', '/api/masters/items');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item list response was invalid.');
+    return result.map((value) => ItemMaster.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemMaster> createItem({
+    required String code,
+    required String name,
+    required String baseUnitId,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/items',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<ItemMaster> updateItem({
+    required String id,
+    required String code,
+    required String name,
+    required String baseUnitId,
+    required bool active,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/items/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        'active': active,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemUnitConversion>> listItemConversions(String itemId) async {
+    final Object? result = await _send('GET',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item conversion response was invalid.');
+    return result.map((value) => ItemUnitConversion.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemUnitConversion> addItemConversion({
+    required String itemId,
+    required String unitId,
+    required double factorToBase,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions',
+      body: <String, Object?>{'unitId': unitId, 'factorToBase': factorToBase},
+      includeCsrf: true);
+    return ItemUnitConversion.fromJson(_asObject(result));
+  }
+
+  Future<List<StorageLocation>> listLocations() async {
+    final Object? result = await _send('GET', '/api/masters/locations');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The storage-location response was invalid.');
+    return result.map((value) => StorageLocation.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<StorageLocation> createLocation({
+    required String code,
+    required String name,
+    required String locationType,
+    String? parentId,
+    String? description,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/locations',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        if (parentId != null) 'parentId': parentId,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
+  Future<StorageLocation> updateLocation({
+    required String id,
+    required String code,
+    required String name,
+    required String locationType,
+    required String? parentId,
+    required bool active,
+    String? description,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/locations/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        'parentId': parentId,
+        'active': active,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
   Future<List<UnitOfMeasure>> listUnits() async {
     final Object? result = await _send('GET', '/api/masters/units');
     if (result is! List<dynamic>) throw const ApiException(null, 'The units response was invalid.');
@@ -457,141 +599,7 @@ class ErpApiClient {
     required String factorToBase,
   }) async {
     final String factor = factorToBase.trim();
-    if (!RegExp(r'^\\d+(?:\\.\\d{1,6})? async {
-    final Object? result = await _send('GET', '/api/admin/dashboard/summary');
-    return AdminDashboardSummary.fromJson(_asObject(result));
-  }
-
-  static String _monthOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}';
-
-  static String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}-'
-      '${value.day.toString().padLeft(2, '0')}';
-
-  Future<void> logout() async {
-    try {
-      await _send('POST', '/api/auth/logout', includeCsrf: true);
-    } finally {
-      await clearSession();
-    }
-  }
-
-  Future<void> clearSession() async {
-    _cookies.clear();
-    _csrfToken = null;
-    await _secureStore.delete(_sessionStorageKey);
-  }
-
-  void close() => _httpClient.close(force: true);
-
-  Future<void> _fetchCsrfToken() async {
-    final Object? result = await _send('GET', '/api/auth/csrf');
-    final Object? token = _asObject(result)['token'];
-    if (token is! String || token.isEmpty) throw const ApiException(null, 'The API did not provide a CSRF token. Check the API version.');
-    _csrfToken = token;
-    await _persistSession();
-  }
-
-  Future<Object?> _send(String method, String path, {Map<String, Object?>? body, bool includeCsrf = false}) async {
-    final Uri? base = _baseUri;
-    if (base == null) throw const ApiException(null, 'The factory API address is not set.');
-    if (includeCsrf && (_csrfToken == null || _csrfToken!.isEmpty)) {
-      throw const ApiException(null, 'The session security token is missing. Sign in again.');
-    }
-    final Uri uri = base.resolve(path.replaceFirst(RegExp(r'^/'), ''));
-    try {
-      final HttpClientRequest request = await _httpClient.openUrl(method, uri).timeout(const Duration(seconds: 15));
-      request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-      if (_cookies.isNotEmpty) {
-        request.headers.set(HttpHeaders.cookieHeader, _cookies.entries.map((entry) => '${entry.key}=${entry.value}').join('; '));
-      }
-      if (includeCsrf) request.headers.set('X-XSRF-TOKEN', _csrfToken!);
-      if (body != null) {
-        request.headers.contentType = ContentType.json;
-        request.write(jsonEncode(body));
-      }
-      final HttpClientResponse response = await request.close().timeout(const Duration(seconds: 15));
-      for (final Cookie cookie in response.cookies) {
-        if (_isSupportedCookie(cookie.name)) {
-          _cookies[cookie.name] = cookie.value;
-          if (cookie.name == 'XSRF-TOKEN' && _csrfToken == null) _csrfToken = cookie.value;
-        }
-      }
-      final String responseText = await response.transform(utf8.decoder).join();
-      await _persistSession();
-      Object? decoded;
-      if (responseText.isNotEmpty) {
-        try {
-          decoded = jsonDecode(responseText);
-        } on FormatException {
-          decoded = null;
-        }
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw ApiException(response.statusCode, _messageForStatus(response.statusCode));
-      }
-      return decoded;
-    } on SocketException {
-      throw const ApiException(null, 'Could not reach the factory API. Check the server address and network.');
-    } on HandshakeException {
-      throw const ApiException(null, 'The secure connection to the factory API could not be verified.');
-    } on TimeoutException {
-      throw const ApiException(null, 'The factory API did not respond within 15 seconds.');
-    }
-  }
-
-  Future<void> _persistSession() async {
-    if (_cookies.isEmpty && _csrfToken == null) {
-      await _secureStore.delete(_sessionStorageKey);
-      return;
-    }
-    await _secureStore.write(_sessionStorageKey, jsonEncode(<String, Object?>{'cookies': _cookies, 'csrfToken': _csrfToken}));
-  }
-
-  static bool _isSupportedCookie(String name) => name == 'JSESSIONID' || name == 'XSRF-TOKEN';
-
-  static Map<String, dynamic> _asObject(Object? value) {
-    if (value is Map) return Map<String, dynamic>.from(value);
-    throw const ApiException(null, 'The factory API response was invalid.');
-  }
-
-  static Uri _parseBaseUrl(String value) {
-    final Uri? parsed = Uri.tryParse(value.trim());
-    if (parsed == null || !parsed.hasAuthority || parsed.host.isEmpty || parsed.userInfo.isNotEmpty ||
-        parsed.query.isNotEmpty || parsed.fragment.isNotEmpty || (parsed.scheme != 'http' && parsed.scheme != 'https')) {
-      throw const ApiException(null, 'Enter a valid API address, including http:// or https://.');
-    }
-    final bool loopback = parsed.host == 'localhost' || parsed.host == '::1' ||
-        (InternetAddress.tryParse(parsed.host)?.isLoopback ?? false);
-    if (parsed.scheme == 'http' && !loopback) {
-      throw const ApiException(null, 'Use HTTPS for a network API address. Plain HTTP is allowed only for a local development server.');
-    }
-    final String path = parsed.path.endsWith('/') ? parsed.path : '${parsed.path}/';
-    return parsed.replace(path: path);
-  }
-
-  static String _messageForStatus(int code) => switch (code) {
-    400 => 'The API rejected the supplied information. Check the fields.',
-    401 => 'Your session is invalid or expired. Sign in again.',
-    403 => 'Your account does not have permission to perform this action.',
-    404 => 'The requested record or API route was not found.',
-    409 => 'The request conflicts with the current record. Refresh and review it.',
-    422 => 'The API could not validate the supplied information.',
-    _ => 'The factory API returned an error (HTTP $code).',
-  };
-}
-
-class ApiException implements Exception {
-  const ApiException(this.statusCode, this.message);
-  final int? statusCode;
-  final String message;
-  @override
-  String toString() => message;
-}
-).hasMatch(factor) || double.tryParse(factor) == null || double.parse(factor) <= 0) {
+    if (!_isPositiveUnitFactor(factor)) {
       throw const ApiException(null, 'Enter a positive conversion factor with no more than six decimal places.');
     }
     final Object? result = await _send(
@@ -659,6 +667,15 @@ class ApiException implements Exception {
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
+  }
+
+  static bool _isPositiveUnitFactor(String value) {
+    final parts = value.split('.');
+    if (parts.length > 2 || parts.first.isEmpty) return false;
+    bool digitsOnly(String part) => part.isNotEmpty && part.runes.every((rune) => rune >= 48 && rune <= 57);
+    if (!digitsOnly(parts.first)) return false;
+    if (parts.length == 2 && (!digitsOnly(parts[1]) || parts[1].length > 6)) return false;
+    return value.runes.any((rune) => rune >= 49 && rune <= 57);
   }
 
   static String _monthOnly(DateTime value) =>
