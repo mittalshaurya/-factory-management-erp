@@ -9,10 +9,10 @@
 - Additive PostgreSQL V4 migration creates Job Cards, combined corrugated WIP balance and movement ledger, stage records, bundle records, rework records and Admin-only Production permissions.
 - V5 adds a self-reference and unique partial index so each original WIP movement can have at most one linked reversal; a database check ensures only REVERSAL movements carry that reference.
 - Job Cards preserve external Sales Order references, specification version/snapshot, planned quantity/unit and material-readiness state.
-- A zero WIP balance is created in the Job Card transaction. This removes the concurrent first-receipt insert race for Job Cards created through the service.
+- A zero WIP balance is created in the Job Card transaction. This removes the concurrent first-receipt insert race for Job Cards created through the service. WIP receipts require a recorded Corrugation stage; issues require a material-ready Job Card.
 - Production stage records are dated by actual operation date and retain machine, shift, authenticated operator, input/output/wastage and unit.
 - Corrugated WIP uses one combined balance per Job Card. Receipts and printing/slotting issues create separate movement rows; issue and reversal operations use a pessimistic row lock and reject negative balances.
-- WIP reversals are append-only, reasoned and audited. A receipt reversal is rejected if some of that receipt has already been consumed; an issue reversal restores the issued quantity. An original movement cannot be reversed twice or a reversal reversed again.
+- WIP reversals are append-only, reasoned and audited. A receipt reversal is rejected if its quantity is unavailable; all WIP reversals are blocked after Printing/Slotting is recorded because combined WIP does not attribute downstream consumption to individual receipts. An original movement cannot be reversed twice or a reversal reversed again.
 - Stage routing checks for the preceding standard stage record. Printing/slotting is a combined stage and gluing follows directly.
 - Bundles enforce 25 boxes per bundle, reject integer-overflowing counts and cannot be recorded before Pasting/Gluing is recorded.
 - Rework records preserve original Job Card, defect/hold reference, quantity, pass number and external Quality disposition reference; rework units must match the Job Card unit.
