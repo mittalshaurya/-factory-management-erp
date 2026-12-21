@@ -24,8 +24,8 @@
 
 - GitHub Actions Production Management CI runs #10 and #11 passed the unit-test stage; all 8 ProductionRulesTest cases passed, but the PostgreSQL tests were skipped because the workflow used mismatched environment-variable names.
 - Run [#19](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50765034598) passed against disposable PostgreSQL 19: Flyway applied V1, V4 and V5; the migration test passed; all 6 Employee integration tests and all 8 ProductionRulesTest cases passed (20 tests total, zero skipped).
-- The first Production service integration run exposed a test-startup ordering issue: its Spring context queried roles before the disposable schema had been migrated. The Production integration test now explicitly migrates the disposable schema in `@BeforeAll` before Spring context startup.
-- Latest run [#61](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50766526169) is queued and must verify the WIP reversal, daily output and permission-denial integration tests before those are claimed as passing.
+- The first Production service integration run exposed a test-startup ordering issue: its Spring context queried roles before the disposable schema had been migrated. The Production integration test now explicitly migrates the disposable schema in `@BeforeAll` before Spring context startup and cleans its fixture tables/accounts after each test to avoid cross-suite foreign-key interference.
+- Latest run [#66](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50766843219) is queued and must verify the WIP reversal, daily output and permission-denial integration tests before those are claimed as passing.
 - The workflow now uses actions/checkout@v5 and actions/setup-java@v5. Flyway remains disabled by default in the application; no local or production database was touched.
 - No local or production database was touched. Application Flyway remains disabled by default.
 
