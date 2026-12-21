@@ -46,9 +46,18 @@ class PostgreSql19FlywayMigrationTest {
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(8, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(8, scalarInt(connection,
-                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:read')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:write')"));
+            assertEquals(1, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code = 'sales:read'"));
+            assertEquals(1, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code = 'sales:write'"));
+            assertEquals(0, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'sales:%'"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT to_regclass('public.sales_customers') IS NOT NULL"));
             assertTrue(scalarBoolean(connection,
                     "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection,
@@ -59,7 +68,8 @@ class PostgreSql19FlywayMigrationTest {
         // A second run against the same disposable database must not duplicate
         // seed data or reapply the versioned migration.
         flyway.migrate();
-        assertEquals(1, flyway.info().applied().length);
+        assertTrue(flyway.info().applied().length >= 2,
+                "Expected the employee and Sales migrations (plus any integrated earlier module migrations).");
         assertEquals(0, flyway.info().pending().length);
     }
 
