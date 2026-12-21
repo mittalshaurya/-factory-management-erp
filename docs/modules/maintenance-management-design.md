@@ -1,6 +1,6 @@
 # Repairs & Maintenance — Module Design and Handover
 
-**Status:** Approved department scope; independent domain slice in progress. Persistence schema, REST routes, role grants and client screens are not yet implemented.
+**Status:** Breakdown persistence and secured API slice implemented on the feature branch; Java 25/PostgreSQL CI verification pending. Preventive maintenance, parts posting and client screens remain deferred.
 **Branch:** `feature/maintenance-management-java`
 **Base:** `feature/employee-user-management-java`
 **Requirements source:** Notion — Factory Management Software — Requirements & Decisions.
@@ -51,7 +51,7 @@ This branch implements only the standalone breakdown lifecycle as a pure Java do
 - Preserve an ordered, immutable event history for every transition.
 - Calculate downtime from report time to closure, or to a supplied observation time while still open.
 
-The component deliberately has no JPA annotations, repository, migration or API controller. This keeps the lifecycle testable without inventing a database schema or depending on unfinished Employee, Machine or Warehouse tables.
+The original pure Java lifecycle remains independently testable. The approved persistence slice now stores breakdown state and append-only event history in Maintenance-owned tables. Machine identity remains an opaque reference; technician identity references the shared Employee table, and event actors reference shared User Accounts.
 
 ## 4. Deferred work and integration gates
 
@@ -80,29 +80,33 @@ Use an opaque machine reference in the Maintenance boundary until the Master Dat
 
 Service plans, schedules, due dates and service history are in scope, but their recurrence basis and maintenance-form fields are not yet confirmed. Keep them as design work until the user approves the required fields and schedule behaviour. Do not assume a time interval, running-hours meter or automatic machine lockout.
 
-## 5. Proposed API surface (not implemented)
+## 5. Implemented API surface
 
 Routes are proposals only and must be reconciled with the shared API/security conventions before implementation:
 
-- `POST /api/maintenance/breakdowns` — report a breakdown.
-- `GET /api/maintenance/breakdowns?status=&machineRef=&from=&to=` — search breakdowns.
+- `POST /api/maintenance/breakdowns` — report a breakdown; reporter comes from the authenticated account.
+- `GET /api/maintenance/breakdowns?status=&machineReference=` — list recent records, optionally filtered by status or machine.
 - `GET /api/maintenance/breakdowns/{id}` — view details and event history.
-- `POST /api/maintenance/breakdowns/{id}/assignment` — assign a technician.
-- `POST /api/maintenance/breakdowns/{id}/repair-start` — start repair.
-- `POST /api/maintenance/breakdowns/{id}/machine-test` — record operational / not-operational test outcome.
+- `POST /api/maintenance/breakdowns/{id}/assignment` — assign an active employee in the Maintenance department.
+- `POST /api/maintenance/breakdowns/{id}/repair-start` — assigned technician starts repair.
+- `POST /api/maintenance/breakdowns/{id}/machine-test` — assigned technician records an explicit pass/fail outcome.
 - Future: service plans, preventive schedule, service history and spare-parts usage linked to Warehouse.
 
 The server must derive the reporter/acting technician from the authenticated identity, validate all state transitions and emit shared audit events.
 
-## 6. Proposed permissions (not added)
+## 6. Permissions and access
 
-Candidate permission names for review: `maintenance:read`, `maintenance:report`, `maintenance:assign`, `maintenance:work`, `maintenance:plan`. These are not seeded or granted in this branch. Role-to-permission mapping must use the shared Employee/User access-control model; Admin retains the approved system-wide access.
+V2 seeds `maintenance:read`, `maintenance:report`, `maintenance:assign` and `maintenance:work`, and grants them to the existing ADMIN role. No EMPLOYEE role grants are added. The endpoints enforce these authorities server-side with method security. Department/technician role grants remain a user decision before non-Admin staff can use the APIs. `maintenance:plan` is deferred until preventive-maintenance functionality is designed.
 
 ## 7. Database and migration status
 
-No Maintenance tables, JPA entities, Flyway migration, permission seed or local database changes have been created. The exact schema requires explicit approval before persistence code is added. The user's existing Flyway setting remains disabled by default; no local migration has been run.
+Shaurya approved the Maintenance schema on 2026-12-21. Additive `V2__maintenance_management.sql` creates `maintenance_breakdowns` and `maintenance_breakdown_events`, indexes, status/time constraints and the four permission codes. It references existing `user_accounts` and `employees`; it does not create employee, account, machine or stock tables. `MaintenanceBreakdownRecord` and `MaintenanceBreakdownEvent` persist the lifecycle and immutable event trail. Flyway remains disabled by default (`ERP_FLYWAY_ENABLED=false`); this migration has not been applied to the user's local database.
 
-## 8. Verification plan
+## 8. Verification
+
+The dedicated Java 25 Maintenance CI workflow runs the domain tests and a disposable PostgreSQL 19 migration test. The migration test applies V1 and V2, verifies both Maintenance tables, four Admin grants, zero Employee grants and the lifecycle constraints, then confirms a second migrate is a no-op. Check the latest Actions run before claiming it passed.
+
+
 
 - Unit tests for valid transitions, failed/repeated machine tests, assigned-technician enforcement, monotonic event times, immutable event history and downtime.
 - Later disposable-PostgreSQL integration tests for the approved migration, transactional transitions, audit history and uniqueness/concurrency rules.
@@ -113,6 +117,8 @@ No Maintenance tables, JPA entities, Flyway migration, permission seed or local 
 ## 9. Current checkpoint
 
 - Created `feature/maintenance-management-java` from `feature/employee-user-management-java`; no other module branch is modified.
-- The first domain slice is intentionally independent of database persistence and all unfinished cross-module interfaces.
-- The next hard gate is approval of the Maintenance persistence schema before JPA entities, Flyway migration or persistent endpoints are added.
+- V2 schema, JPA persistence records, repository, transactional service and permission-protected breakdown endpoints are now present.
+- Technician assignment requires an active employee in the MAINTENANCE department; only the assigned technician can start repair or record a test.
+- Admin is granted the new permissions. EMPLOYEE grants remain intentionally absent pending an approved role mapping.
+- The latest CI result must be checked; migration and JUnit are not yet claimed green.
 - Warehouse consumption and machine-master integration remain explicit later dependencies, not assumed implementations.
