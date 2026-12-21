@@ -403,6 +403,13 @@ class ErpApiClient {
     ));
   }
 
+  Future<Map<String, dynamic>> getLatestQualitySecondaryInspection(String caseId) async {
+    return _asObject(await _send(
+      'GET',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/secondary-inspections/latest',
+    ));
+  }
+
   Future<Map<String, dynamic>> recordQualityAdminReview({
     required String caseId,
     required String secondaryInspectionId,
