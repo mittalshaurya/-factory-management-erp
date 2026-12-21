@@ -1,0 +1,90 @@
+package com.factoryerp.quality.catalog;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class QualityFormCatalogTest {
+
+    @Test
+    void exposesSixDistinctFactoryFormTypes() {
+        Map<QualityFormType, QualityFormDefinition> forms = QualityFormCatalog.all().stream()
+                .collect(Collectors.toMap(QualityFormDefinition::type, Function.identity()));
+
+        assertEquals(6, forms.size());
+        assertEquals(Set.of(
+                QualityFormType.BOARD_LINE_INSPECTION,
+                QualityFormType.JALI_INSPECTION,
+                QualityFormType.PRINTING_FOLDER_GLUER_INSPECTION,
+                QualityFormType.FOLDER_GLUER_INSPECTION,
+                QualityFormType.GLUE_INSPECTION,
+                QualityFormType.INSTRUMENT_CALIBRATION
+        ), forms.keySet());
+    }
+
+    @Test
+    void productionInspectionFormsRetainFiveIndependentObservations() {
+        for (QualityFormType type : Set.of(
+                QualityFormType.BOARD_LINE_INSPECTION,
+                QualityFormType.JALI_INSPECTION,
+                QualityFormType.PRINTING_FOLDER_GLUER_INSPECTION,
+                QualityFormType.FOLDER_GLUER_INSPECTION
+        )) {
+            QualityFormDefinition form = QualityFormCatalog.get(type);
+            assertEquals(5, form.observationSlots(), type.name());
+            assertTrue(form.jobCardRequired(), type.name());
+        }
+    }
+
+    @Test
+    void glueInspectionAndCalibrationKeepTheirOwnNonSamplingStructures() {
+        QualityFormDefinition glue = QualityFormCatalog.get(QualityFormType.GLUE_INSPECTION);
+        QualityFormDefinition calibration = QualityFormCatalog.get(QualityFormType.INSTRUMENT_CALIBRATION);
+
+        assertEquals(0, glue.observationSlots());
+        assertEquals(0, calibration.observationSlots());
+        assertTrue(glue.timeSeries());
+        assertFalse(calibration.jobCardRequired());
+        assertTrue(glue.parameters().stream().anyMatch(p -> p.code().equals("caustic_source_label")
+                && p.label().equals("CASTIC")));
+        assertTrue(glue.parameters().stream().anyMatch(p -> p.code().equals("borax_source_label")
+                && p.label().equals("BOREX")));
+        assertTrue(calibration.headerFields().stream().anyMatch(p -> p.code().equals("certificate_number")));
+    }
+
+    @Test
+    void keepsRequiredAndObservedDimensionsSeparateOnFolderGluerForm() {
+        QualityFormDefinition form = QualityFormCatalog.get(QualityFormType.FOLDER_GLUER_INSPECTION);
+        Set<String> codes = form.parameters().stream().map(QualityFieldDefinition::code).collect(Collectors.toSet());
+
+        assertTrue(codes.containsAll(Set.of(
+                "required_length", "observed_length",
+                "required_width", "observed_width",
+                "required_height", "observed_height"
+        )));
+    }
+
+    @Test
+    void allFieldCodesAreUniqueWithinEachFormAndSourceSpecificationsArePreserved() {
+        for (QualityFormDefinition form : QualityFormCatalog.all()) {
+            Set<String> codes = new HashSet<>();
+            form.headerFields().forEach(field -> assertTrue(codes.add(field.code()),
+                    () -> form.type() + " duplicate header code " + field.code()));
+            form.parameters().forEach(field -> assertTrue(codes.add(field.code()),
+                    () -> form.type() + " duplicate parameter code " + field.code()));
+        }
+
+        assertEquals("95° C ± 10", QualityFormCatalog.get(QualityFormType.BOARD_LINE_INSPECTION)
+                .parameters().stream().filter(p -> p.code().equals("cb_flute_temperature"))
+                .findFirst().orElseThrow().sourceSpecification());
+        assertEquals("AS PER STD.; 8.0 (±2%)", QualityFormCatalog.get(QualityFormType.JALI_INSPECTION)
+                .parameters().stream().filter(p -> p.code().equals("board_moisture"))
+                .findFirst().orElseThrow().sourceSpecification());
+    }
+}
