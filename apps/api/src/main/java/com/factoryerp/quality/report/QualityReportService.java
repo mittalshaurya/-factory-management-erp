@@ -133,6 +133,46 @@ public class QualityReportService {
     }
 
     @Transactional(readOnly = true)
+    public List<QualitySpecialAttentionView> listSpecialAttention(String status) {
+        String sql = """
+                SELECT c.id AS case_id, r.id AS report_id, r.job_card_reference,
+                       r.report_date, r.form_type, c.flagged_at, c.flagged_reason,
+                       c.affected_quantity, c.status, c.outcome_reason
+                FROM quality_special_attention_cases c
+                JOIN quality_reports r ON r.id = c.report_id
+                """;
+        if (status == null || status.isBlank()) {
+            return jdbc.query(sql + " ORDER BY c.flagged_at DESC", (rs, row) ->
+                    new QualitySpecialAttentionView(
+                            rs.getObject("case_id", UUID.class),
+                            rs.getObject("report_id", UUID.class),
+                            rs.getString("job_card_reference"),
+                            rs.getDate("report_date").toLocalDate(),
+                            rs.getString("form_type"),
+                            rs.getTimestamp("flagged_at").toInstant(),
+                            rs.getString("flagged_reason"),
+                            rs.getBigDecimal("affected_quantity"),
+                            rs.getString("status"),
+                            rs.getString("outcome_reason")));
+        }
+        if (!List.of("OPEN", "SECONDARY_RECORDED", "PASSED", "FAILED", "UNATTENDED").contains(status)) {
+            throw new IllegalArgumentException("Unsupported special-attention status.");
+        }
+        return jdbc.query(sql + " WHERE c.status = ? ORDER BY c.flagged_at DESC", (rs, row) ->
+                new QualitySpecialAttentionView(
+                        rs.getObject("case_id", UUID.class),
+                        rs.getObject("report_id", UUID.class),
+                        rs.getString("job_card_reference"),
+                        rs.getDate("report_date").toLocalDate(),
+                        rs.getString("form_type"),
+                        rs.getTimestamp("flagged_at").toInstant(),
+                        rs.getString("flagged_reason"),
+                        rs.getBigDecimal("affected_quantity"),
+                        rs.getString("status"),
+                        rs.getString("outcome_reason")), status);
+    }
+
+    @Transactional(readOnly = true)
     public QualityReportView get(UUID reportId) {
         List<QualityReportView> reports = jdbc.query(REPORT_SELECT + " WHERE id = ?",
                 (rs, row) -> new QualityReportView(
