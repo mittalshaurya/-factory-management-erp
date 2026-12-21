@@ -1,7 +1,7 @@
 # Production Management — Implementation Plan
 
 **Date:** 2026-12-21  
-**Status:** Design-first plan; persistence implementation awaits explicit schema approval.  
+**Status:** Initial backend implementation complete; verification and integration hardening in progress.  
 **Branch:** `feature/production-management-java`
 
 ## Goal
@@ -15,33 +15,38 @@ Implement the approved Production workflow as an independently testable Java/Spr
 - [x] Confirm the production workflow and adopted Production/WIP decisions.
 - [x] Inspect the shared Employee/User backend base and parallel branch ancestry.
 - [x] Create an isolated Production feature branch from the common Employee/User baseline.
-- [x] Record module design and implementation plan.
+- [x] Create and update the module design and implementation plan.
 - [x] Obtain explicit approval for the additive Production PostgreSQL schema and persistence layer.
 
-### Phase 2 — schema and persistence (after approval)
-- [x] Add the additive Production migration without editing Employee/User tables or other modules' migrations.
+### Phase 2 — schema and persistence
+- [x] Add the additive Production V4 migration without editing Employee/User tables or other modules' migrations.
 - [x] Keep Sales Order, Quality, Warehouse readiness and unfinished master-data identifiers as external references.
 - [x] Add JPA entities/repositories with database constraints for non-negative WIP, unique job references and valid operation/unit relationships.
-- [ ] Add service/API for reversible linked WIP correction records; do not delete posted movements.
-- [ ] Keep Flyway disabled by default in local environments.
+- [x] Initialize combined WIP balance in the Job Card transaction to prevent first-receipt insert races.
+- [x] Add V5 linked, unique WIP reversal reference while preserving original movement rows.
+- [x] Keep Flyway disabled by default in local environments.
 
 ### Phase 3 — test-first domain and API
-- [x] Write domain unit tests for stage routing, stage-date independence, WIP arithmetic, no-negative issues, bundle size 25, quantity reconciliation and completion-gate predicate.
+- [x] Add domain unit tests for stage routing, WIP arithmetic, bundle size 25, quantity reconciliation and completion-gate predicate.
 - [x] Implement domain rules, entities, repositories, services and initial REST endpoints.
 - [x] Add REST endpoints with Bean Validation and permission checks.
-- [ ] Add disposable PostgreSQL integration tests for migration, constraints, transaction rollback, queries and audit events.
-- [x] Do not assign Production permissions to all Employee users; keep module permissions Admin-only until role mapping is approved.
+- [x] Add atomic linked WIP reversal endpoint with audit trail and no double reversal.
+- [x] Map lifecycle conflicts to HTTP 409 and missing records to HTTP 404.
+- [x] Add disposable PostgreSQL integration tests for migration and WIP transaction semantics.
+- [x] Keep Production permissions Admin-only until role mapping is approved.
+- [ ] Verify the corrected CI run executes all PostgreSQL-dependent tests (previous CI skipped them because of mismatched environment variable names).
 
 ### Phase 4 — documents and handover
 - [x] Add an independent Production CI workflow.
-- [x] Record exact tests/build results and any unavailable checks (CI run lookup currently returned no runs; no pass is claimed).
+- [x] Verify the first Production workflow and PR workflow runs passed; record the PostgreSQL test skip gap.
 - [x] Add a handover note with external references, integration contracts and open factory inputs.
-- [ ] Update the canonical Notion requirements page with the completed module branch and evidence after implementation is verified.
+- [ ] Update canonical Notion requirements page after the corrected PostgreSQL CI run is verified.
 
 ## Verification required
 
 - Java 25 / Maven compile and test.
-- Focused domain tests and disposable PostgreSQL/Flyway integration tests.
+- PostgreSQL 19 disposable Flyway migration including V1, V4 and V5.
+- Production WIP integration tests for receipt, issue, reversal, duplicate prevention, rollback and audit.
 - Permission-denial and audit assertions.
 - Confirmation that Flyway remains disabled by default and no local/production database was touched.
 - Review that no Sales, Stock, Quality, Maintenance or shared client navigation files were changed.
