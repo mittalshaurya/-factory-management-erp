@@ -51,137 +51,6 @@ class EmployeeProfile {
   }
 }
 
-class UnitOfMeasure {
-  const UnitOfMeasure({
-    required this.id,
-    required this.code,
-    required this.name,
-    required this.decimalPlaces,
-    required this.active,
-  });
-
-  final String id;
-  final String code;
-  final String name;
-  final int decimalPlaces;
-  final bool active;
-
-  factory UnitOfMeasure.fromJson(Map<String, dynamic> json) => UnitOfMeasure(
-    id: _requiredString(json, 'id'),
-    code: _requiredString(json, 'code'),
-    name: _requiredString(json, 'name'),
-    decimalPlaces: _intValue(json['decimalPlaces']),
-    active: json['active'] == true,
-  );
-}
-
-class ItemMaster {
-  const ItemMaster({
-    required this.id,
-    required this.code,
-    required this.name,
-    required this.baseUnitId,
-    required this.active,
-    this.category,
-    this.baseUnitCode,
-    this.baseUnitName,
-    this.specificationNotes,
-  });
-
-  final String id;
-  final String code;
-  final String name;
-  final String baseUnitId;
-  final String? baseUnitCode;
-  final String? baseUnitName;
-  final String? category;
-  final String? specificationNotes;
-  final bool active;
-
-  factory ItemMaster.fromJson(Map<String, dynamic> json) => ItemMaster(
-    id: _requiredString(json, 'id'),
-    code: _requiredString(json, 'code'),
-    name: _requiredString(json, 'name'),
-    baseUnitId: _requiredString(json, 'baseUnitId'),
-    baseUnitCode: json['baseUnitCode'] as String?,
-    baseUnitName: json['baseUnitName'] as String?,
-    category: json['category'] as String?,
-    specificationNotes: json['specificationNotes'] as String?,
-    active: json['active'] == true,
-  );
-}
-
-class ItemUnitConversion {
-  const ItemUnitConversion({
-    required this.id,
-    required this.itemId,
-    required this.unitId,
-    required this.baseUnit,
-    required this.factorToBase,
-    this.unitCode,
-    this.unitName,
-  });
-
-  final String id;
-  final String itemId;
-  final String unitId;
-  final String? unitCode;
-  final String? unitName;
-  final bool baseUnit;
-  /// Kept as text to avoid introducing binary floating-point rounding into NUMERIC(20,6).
-  final String factorToBase;
-
-  factory ItemUnitConversion.fromJson(Map<String, dynamic> json) {
-    final Object? factor = json['factorToBase'];
-    final String factorText = factor is String ? factor : factor?.toString() ?? '';
-    if (!_isPositiveDecimalText(factorText)) {
-      throw const FormatException('The unit conversion response has no valid positive factor.');
-    }
-    return ItemUnitConversion(
-      id: _requiredString(json, 'id'),
-      itemId: _requiredString(json, 'itemId'),
-      unitId: _requiredString(json, 'unitId'),
-      unitCode: json['unitCode'] as String?,
-      unitName: json['unitName'] as String?,
-      baseUnit: json['baseUnit'] == true,
-      factorToBase: factorText,
-    );
-  }
-}
-
-class StorageLocation {
-  const StorageLocation({
-    required this.id,
-    required this.code,
-    required this.name,
-    required this.locationType,
-    required this.active,
-    this.parentId,
-    this.parentCode,
-    this.description,
-  });
-
-  final String id;
-  final String code;
-  final String name;
-  final String locationType;
-  final String? parentId;
-  final String? parentCode;
-  final String? description;
-  final bool active;
-
-  factory StorageLocation.fromJson(Map<String, dynamic> json) => StorageLocation(
-    id: _requiredString(json, 'id'),
-    code: _requiredString(json, 'code'),
-    name: _requiredString(json, 'name'),
-    locationType: _requiredString(json, 'locationType'),
-    parentId: json['parentId'] as String?,
-    parentCode: json['parentCode'] as String?,
-    description: json['description'] as String?,
-    active: json['active'] == true,
-  );
-}
-
 String _requiredString(Map<String, dynamic> json, String key) {
   final Object? value = json[key];
   if (value is String && value.isNotEmpty) return value;
@@ -410,17 +279,162 @@ class AdminDashboardSummary {
   }
 }
 
-bool _isPositiveDecimalText(String value) {
-  final parts = value.split('.');
-  if (parts.length > 2 || parts.first.isEmpty) return false;
-  bool digitsOnly(String part) => part.isNotEmpty && part.runes.every((rune) => rune >= 48 && rune <= 57);
-  if (!digitsOnly(parts.first)) return false;
-  if (parts.length == 2 && (!digitsOnly(parts[1]) || parts[1].length > 6)) return false;
-  return value.runes.any((rune) => rune >= 49 && rune <= 57);
-}
-
 int _intValue(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
+}
+
+
+class UnitOfMeasure {
+  const UnitOfMeasure({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.decimalPlaces,
+    required this.active,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final int decimalPlaces;
+  final bool active;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory UnitOfMeasure.fromJson(Map<String, dynamic> json) => UnitOfMeasure(
+    id: _requiredString(json, 'id'),
+    code: _requiredString(json, 'code'),
+    name: _requiredString(json, 'name'),
+    decimalPlaces: _intValue(json['decimalPlaces']),
+    active: json['active'] == true,
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
+  );
+}
+
+class ItemMaster {
+  const ItemMaster({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.baseUnitId,
+    required this.baseUnitCode,
+    required this.baseUnitName,
+    required this.active,
+    required this.createdAt,
+    required this.updatedAt,
+    this.category,
+    this.specificationNotes,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final String? category;
+  final String baseUnitId;
+  final String baseUnitCode;
+  final String baseUnitName;
+  final String? specificationNotes;
+  final bool active;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory ItemMaster.fromJson(Map<String, dynamic> json) => ItemMaster(
+    id: _requiredString(json, 'id'),
+    code: _requiredString(json, 'code'),
+    name: _requiredString(json, 'name'),
+    category: json['category'] as String?,
+    baseUnitId: _requiredString(json, 'baseUnitId'),
+    baseUnitCode: _requiredString(json, 'baseUnitCode'),
+    baseUnitName: _requiredString(json, 'baseUnitName'),
+    specificationNotes: json['specificationNotes'] as String?,
+    active: json['active'] == true,
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
+  );
+}
+
+class ItemUnitConversion {
+  const ItemUnitConversion({
+    required this.id,
+    required this.itemId,
+    required this.unitId,
+    required this.unitCode,
+    required this.unitName,
+    required this.factorToBase,
+    required this.baseUnit,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String itemId;
+  final String unitId;
+  final String unitCode;
+  final String unitName;
+  final double factorToBase;
+  final bool baseUnit;
+  final DateTime createdAt;
+
+  factory ItemUnitConversion.fromJson(Map<String, dynamic> json) {
+    final Object? rawFactor = json['factorToBase'];
+    final double? factor = rawFactor is num
+        ? rawFactor.toDouble()
+        : double.tryParse(rawFactor?.toString() ?? '');
+    if (factor == null) {
+      throw const FormatException('The item conversion response has no valid factor.');
+    }
+    return ItemUnitConversion(
+      id: _requiredString(json, 'id'),
+      itemId: _requiredString(json, 'itemId'),
+      unitId: _requiredString(json, 'unitId'),
+      unitCode: _requiredString(json, 'unitCode'),
+      unitName: _requiredString(json, 'unitName'),
+      factorToBase: factor,
+      baseUnit: json['baseUnit'] == true,
+      createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    );
+  }
+}
+
+class StorageLocation {
+  const StorageLocation({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.locationType,
+    required this.active,
+    required this.createdAt,
+    required this.updatedAt,
+    this.parentId,
+    this.parentCode,
+    this.description,
+  });
+
+  final String id;
+  final String code;
+  final String name;
+  final String locationType;
+  final String? parentId;
+  final String? parentCode;
+  final String? description;
+  final bool active;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+
+  factory StorageLocation.fromJson(Map<String, dynamic> json) => StorageLocation(
+    id: _requiredString(json, 'id'),
+    code: _requiredString(json, 'code'),
+    name: _requiredString(json, 'name'),
+    locationType: _requiredString(json, 'locationType'),
+    parentId: json['parentId'] as String?,
+    parentCode: json['parentCode'] as String?,
+    description: json['description'] as String?,
+    active: json['active'] == true,
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
+  );
 }
