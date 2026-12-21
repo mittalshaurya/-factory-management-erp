@@ -259,6 +259,24 @@ class QualityReportIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void ordinaryEmployeeRoleCannotReadQualityRecordsOrForms() throws Exception {
+        String username = "quality-employee-" + UUID.randomUUID().toString().substring(0, 8);
+        Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
+        UserAccount employee = accounts.saveAndFlush(new UserAccount(
+                null, employeeRole, username, passwordEncoder.encode(PASSWORD)));
+        employee.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(employee);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(get("/api/quality/forms").session(session))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/quality/reports").session(session))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isForbidden());
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
