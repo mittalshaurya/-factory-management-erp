@@ -45,6 +45,10 @@ public class QualityReportService {
     @Transactional
     public QualityReportView submit(QualityReportSubmission submission, UUID inspectorAccountId) {
         QualityFormDefinition definition = QualityFormCatalog.get(submission.formType());
+        if (!definition.jobCardRequired() || definition.timeSeries() || definition.observationSlots() != 5) {
+            throw new IllegalArgumentException(
+                    "This endpoint accepts only the four job-level inspection forms. Use the dedicated Glue Inspection or Calibration workflow.");
+        }
         Map<String, QualityFieldDefinition> allowedParameters = definition.parameters().stream()
                 .collect(Collectors.toMap(QualityFieldDefinition::code, Function.identity()));
 
