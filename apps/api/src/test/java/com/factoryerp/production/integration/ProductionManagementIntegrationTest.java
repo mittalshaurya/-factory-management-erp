@@ -32,6 +32,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -119,5 +120,25 @@ class ProductionManagementIntegrationTest {
 
         mockMvc.perform(get("/api/production/job-cards").session(session))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void dailyOutputUsesTheActualOperationDateAndKeepsUnitsSeparate() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-report-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        var job = production.createJobCard("P-REPORT-" + UUID.randomUUID(), "SO-REPORT-1", "SPEC-1",
+                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+        production.confirmMaterialReady(job.getId(), actorId);
+        LocalDate operationDate = LocalDate.of(2026, 12, 20);
+        production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
+                operationDate, "CORR-1", "DAY", new BigDecimal("100"), new BigDecimal("95"),
+                new BigDecimal("5"), "SHEETS", actorId);
+
+        var report = production.dailyOutput(operationDate);
+        assertEquals(1, report.size());
+        assertEquals(operationDate, report.getFirst().getOperationDate());
+        assertEquals(new BigDecimal("95"), report.getFirst().getOutputQuantity());
+        assertEquals("SHEETS", report.getFirst().getUnit());
     }
 }
