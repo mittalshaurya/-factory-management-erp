@@ -179,6 +179,19 @@ public class QualityReportService {
         return secondaryInspection(inspectionId);
     }
 
+    @Transactional(readOnly = true)
+    public QualitySecondaryInspectionView latestSecondaryInspection(UUID caseId) {
+        caseStatus(caseId);
+        List<UUID> ids = jdbc.query("""
+                SELECT id FROM quality_secondary_inspections
+                WHERE case_id = ?
+                ORDER BY inspected_at DESC, created_at DESC
+                LIMIT 1
+                """, (rs, row) -> rs.getObject("id", UUID.class), caseId);
+        if (ids.isEmpty()) throw new NotFoundException("Secondary inspection not found.");
+        return secondaryInspection(ids.getFirst());
+    }
+
     @Transactional
     public QualityAdminReviewView recordAdminReview(
             UUID caseId, QualityAdminReviewSubmission submission, UUID adminAccountId) {
