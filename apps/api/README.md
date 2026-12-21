@@ -6,6 +6,18 @@ Java 25 / Spring Boot 4.2.0 secured REST API for the local-first Factory ERP.
 
 Employee & User Management: employee master, individual accounts, role/department permissions, archive/restore, attendance, daily-wage preview, QR identifiers and auditable actions.
 
+## Purchases module
+
+Purchases Management is being developed independently on the `feature/purchase-management-java` branch.
+
+- `/api/purchases/suppliers` — supplier create/list/detail/update and active/inactive control.
+- `/api/purchases/orders` — purchase-order create/list/detail with categorised line items.
+- `/api/purchases/receipts` — goods-receipt create/list/detail, with cumulative received and outstanding quantities.
+
+All Purchases endpoints require an authenticated account and the corresponding `purchases:read` or `purchases:write` permission. The initial migration grants these permissions to ADMIN only; department-role grants remain an open access-matrix decision. Purchases stores received-goods records only. It does not post stock balances or Warehouse movements.
+
+See `docs/modules/purchase-management-design.md` and `docs/handover/purchase-management.md` for scope and handover status.
+
 ## Configuration
 
 Use environment variables; never put database or user passwords in this file or in source code.
@@ -22,7 +34,7 @@ Safe local defaults:
 - `ERP_JPA_DDL_AUTO=none`
 - `ERP_BOOTSTRAP_ADMIN_ENABLED=false`
 
-Migrations are deliberately disabled by default. Redgate's current compatibility matrix lists PostgreSQL 12–18, and its PostgreSQL driver page identifies 18 as the verified version; PostgreSQL 19 is not listed. Verify Flyway/PostgreSQL 19 compatibility before enabling migrations or applying them to a database. Do not use Hibernate `update` or `create`.
+Migrations are deliberately disabled by default. Verify Flyway/PostgreSQL 19 compatibility before enabling migrations or applying them to a non-disposable database. Do not use Hibernate `update` or `create`.
 
 ## Build
 
