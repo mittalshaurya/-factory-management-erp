@@ -26,7 +26,7 @@ class QualityManagementPage extends StatelessWidget {
           body: TabBarView(children: <Widget>[
             _ReportsTab(api: api),
             _AttentionTab(api: api, canRecordSecondary: permissions.contains('quality:report'), canAdminReview: permissions.contains('quality:special-attention:review')),
-            _InstrumentsTab(api: api),
+            _InstrumentsTab(api: api, canManage: permissions.contains('quality:instruments:manage')),
             _GlueTab(api: api),
           ]),
         ),
@@ -536,8 +536,9 @@ class _AdminReviewDialogState extends State<_AdminReviewDialog> {
 }
 
 class _InstrumentsTab extends StatefulWidget {
-  const _InstrumentsTab({required this.api});
+  const _InstrumentsTab({required this.api, required this.canManage});
   final ErpApiClient api;
+  final bool canManage;
   @override
   State<_InstrumentsTab> createState() => _InstrumentsTabState();
 }
@@ -561,36 +562,188 @@ class _InstrumentsTabState extends State<_InstrumentsTab> {
     }
   }
 
+  Future<void> createInstrument() async {
+    final draft = await showDialog<_InstrumentDraft>(context: context, builder: (_) => const _InstrumentDialog());
+    if (draft == null) return;
+    try {
+      await widget.api.createQualityInstrument(
+        instrumentName: draft.name,
+        manufacturer: draft.manufacturer,
+        instrumentLocation: draft.location,
+      );
+      await load();
+    } on ApiException catch (e) {
+      if (mounted) _message(e.message);
+    }
+  }
+
+  Future<void> addCalibration(Map<String, dynamic> instrument) async {
+    final draft = await showDialog<_CalibrationDraft>(context: context, builder: (_) => const _CalibrationDialog());
+    if (draft == null) return;
+    try {
+      await widget.api.addQualityCalibration(
+        instrumentId: instrument['id'].toString(),
+        certificateNumber: draft.certificate,
+        calibrationDate: draft.calibrationDate,
+        dueDate: draft.dueDate,
+        reviewDate: draft.reviewDate,
+      );
+      await load();
+    } on ApiException catch (e) {
+      if (mounted) _message(e.message);
+    }
+  }
+
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
   @override
-  Widget build(BuildContext context) => loading
-      ? const Center(child: CircularProgressIndicator())
-      : error != null
-          ? _ErrorPanel(message: error!, retry: load)
-          : instruments.isEmpty
-              ? Center(child: Text(tr(context, 'No instruments registered.')))
-              : RefreshIndicator(
-                  onRefresh: load,
-                  child: ListView.builder(
-                    itemCount: instruments.length,
-                    itemBuilder: (context, index) {
-                      final item = instruments[index];
-                      final calibrations = item['calibrations'] as List<dynamic>? ?? const [];
-                      return ExpansionTile(
-                        leading: const Icon(Icons.straighten),
-                        title: Text(item['instrumentName'].toString()),
-                        subtitle: Text((item['manufacturer'] ?? '').toString() + ' · ' + (item['instrumentLocation'] ?? '').toString()),
-                        children: [
-                          for (final raw in calibrations)
-                            ListTile(
-                              dense: true,
-                              title: Text('Certificate ' + raw['certificateNumber'].toString()),
-                              subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString()),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                );
+  Widget build(BuildContext context) => Scaffold(
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? _ErrorPanel(message: error!, retry: load)
+                : instruments.isEmpty
+                    ? Center(child: Text(tr(context, 'No instruments registered.')))
+                    : RefreshIndicator(
+                        onRefresh: load,
+                        child: ListView.builder(
+                          itemCount: instruments.length,
+                          itemBuilder: (context, index) {
+                            final item = instruments[index];
+                            final calibrations = item['calibrations'] as List<dynamic>? ?? const [];
+                            return ExpansionTile(
+                              leading: const Icon(Icons.straighten),
+                              title: Text(item['instrumentName'].toString()),
+                              subtitle: Text((item['manufacturer'] ?? '').toString() + ' · ' + (item['instrumentLocation'] ?? '').toString()),
+                              children: [
+                                for (final raw in calibrations)
+                                  ListTile(
+                                    dense: true,
+                                    title: Text('Certificate ' + raw['certificateNumber'].toString()),
+                                    subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString()),
+                                  ),
+                                if (widget.canManage)
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: TextButton.icon(
+                                      onPressed: () => addCalibration(item),
+                                      icon: const Icon(Icons.add),
+                                      label: Text(tr(context, 'Add calibration')),
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+        floatingActionButton: widget.canManage
+            ? FloatingActionButton.extended(
+                onPressed: loading ? null : createInstrument,
+                icon: const Icon(Icons.add),
+                label: Text(tr(context, 'Register instrument')),
+              )
+            : null,
+      );
+}
+
+class _InstrumentDraft {
+  const _InstrumentDraft(this.name, this.manufacturer, this.location);
+  final String name;
+  final String manufacturer;
+  final String location;
+}
+
+class _InstrumentDialog extends StatefulWidget {
+  const _InstrumentDialog();
+  @override
+  State<_InstrumentDialog> createState() => _InstrumentDialogState();
+}
+
+class _InstrumentDialogState extends State<_InstrumentDialog> {
+  final name = TextEditingController();
+  final manufacturer = TextEditingController();
+  final location = TextEditingController();
+  @override
+  void dispose() { name.dispose(); manufacturer.dispose(); location.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(tr(context, 'Register instrument')),
+        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: name, decoration: InputDecoration(labelText: tr(context, 'Instrument name'))),
+          TextField(controller: manufacturer, decoration: InputDecoration(labelText: tr(context, 'Manufacturer'))),
+          TextField(controller: location, decoration: InputDecoration(labelText: tr(context, 'Instrument location'))),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+          FilledButton(
+            onPressed: name.text.trim().isEmpty ? null : () => Navigator.pop(context, _InstrumentDraft(name.text.trim(), manufacturer.text.trim(), location.text.trim())),
+            child: Text(tr(context, 'Save')),
+          ),
+        ],
+      );
+}
+
+class _CalibrationDraft {
+  const _CalibrationDraft(this.certificate, this.calibrationDate, this.dueDate, this.reviewDate);
+  final String certificate;
+  final DateTime calibrationDate;
+  final DateTime dueDate;
+  final DateTime? reviewDate;
+}
+
+class _CalibrationDialog extends StatefulWidget {
+  const _CalibrationDialog();
+  @override
+  State<_CalibrationDialog> createState() => _CalibrationDialogState();
+}
+
+class _CalibrationDialogState extends State<_CalibrationDialog> {
+  final certificate = TextEditingController();
+  DateTime calibration = DateTime.now();
+  DateTime due = DateTime.now().add(const Duration(days: 365));
+  DateTime? review;
+  @override
+  void dispose() { certificate.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(tr(context, 'Record calibration')),
+        content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: certificate, decoration: InputDecoration(labelText: tr(context, 'Certificate number'))),
+          ListTile(
+            title: Text('Calibration date: ' + calibration.toIso8601String().substring(0, 10)),
+            trailing: const Icon(Icons.calendar_month),
+            onTap: () async {
+              final d = await showDatePicker(context: context, initialDate: calibration, firstDate: DateTime(2000), lastDate: DateTime(2200));
+              if (d != null) setState(() => calibration = d);
+            },
+          ),
+          ListTile(
+            title: Text('Due date: ' + due.toIso8601String().substring(0, 10)),
+            trailing: const Icon(Icons.event),
+            onTap: () async {
+              final d = await showDatePicker(context: context, initialDate: due, firstDate: DateTime(2000), lastDate: DateTime(2200));
+              if (d != null) setState(() => due = d);
+            },
+          ),
+          ListTile(
+            title: Text(review == null ? tr(context, 'Review date (optional)') : 'Review date: ' + review!.toIso8601String().substring(0, 10)),
+            trailing: const Icon(Icons.rate_review_outlined),
+            onTap: () async {
+              final d = await showDatePicker(context: context, initialDate: review ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2200));
+              if (d != null) setState(() => review = d);
+            },
+          ),
+        ])),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+          FilledButton(
+            onPressed: certificate.text.trim().isEmpty || due.isBefore(calibration) || (review != null && review!.isBefore(calibration))
+                ? null
+                : () => Navigator.pop(context, _CalibrationDraft(certificate.text.trim(), calibration, due, review)),
+            child: Text(tr(context, 'Save')),
+          ),
+        ],
+      );
 }
 
 class _GlueTab extends StatefulWidget {
