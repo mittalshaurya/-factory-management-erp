@@ -61,7 +61,7 @@ class ProductionManagementIntegrationTest {
         String jobNumber = "P-IT-" + UUID.randomUUID();
         var job = production.createJobCard(jobNumber, "SO-IT-1", "SPEC-1",
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
-        assertEquals(BigDecimal.ZERO, production.currentWip(job.getId()));
+        assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
         production.confirmMaterialReady(job.getId(), actorId);
         production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
                 "PALLET-TEST", "Initial receipt", actorId);
