@@ -31,7 +31,7 @@ class MaintenanceMigrationTest {
                 .load();
 
         var first = flyway.migrate();
-        assertEquals(2, first.migrationsExecuted);
+        assertEquals(3, first.migrationsExecuted);
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection,
@@ -80,11 +80,22 @@ class MaintenanceMigrationTest {
                     """));
 
             assertTrue(indexExists(connection, "ix_maintenance_events_breakdown_time"));
+
+            assertEquals(2, scalarInt(connection, """
+                    SELECT count(*) FROM role_permissions
+                    WHERE role_code = 'MAINTENANCE_TECHNICIAN'
+                      AND permission_code IN ('maintenance:read', 'maintenance:work')
+                    """));
+            assertEquals(0, scalarInt(connection, """
+                    SELECT count(*) FROM role_permissions
+                    WHERE role_code = 'MAINTENANCE_TECHNICIAN'
+                      AND permission_code IN ('maintenance:report', 'maintenance:assign')
+                    """));
         }
 
         var second = flyway.migrate();
         assertEquals(0, second.migrationsExecuted, "A second migration run must be a no-op.");
-        assertEquals(2, flyway.info().applied().length);
+        assertEquals(3, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
