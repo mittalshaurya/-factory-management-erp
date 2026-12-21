@@ -32,7 +32,7 @@
 ## Known limitations / next engineering work
 
 1. Confirm the corrected CI run executes the Flyway migration and Spring Boot integration suites with zero skips for the PostgreSQL-dependent tests.
-2. Confirm the authenticated API permission-denial test passes and add further response-mapping tests if CI exposes gaps; service integration tests cover WIP reversal, consumed-receipt rejection and audit creation, plus daily output date handling.
+2. Confirm the authenticated API permission-denial and daily output integration tests pass; add further response-mapping tests if CI exposes gaps.
 3. Stage routing checks that a preceding stage exists but does not yet model quantity lineage across partial stage runs or audited bypass exceptions.
 4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
 5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
