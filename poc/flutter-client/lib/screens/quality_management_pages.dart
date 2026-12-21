@@ -150,7 +150,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
   final jobCard = TextEditingController();
   final jobName = TextEditingController();
   final batch = TextEditingController();
-  final shift = TextEditingController(text: 'DAY');
+  final shift = TextEditingController();
   final reportTime = TextEditingController();
   final values = <String, TextEditingController>{};
   final deviations = <String, String>{};
@@ -297,6 +297,8 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         onChanged: saving ? null : (v) {
                           setState(() {
                             selected = forms.firstWhere((f) => f['type'] == v);
+                            // Only the source Board Line form is pre-labelled DAY.
+                            shift.text = v == 'BOARD_LINE_INSPECTION' ? 'DAY' : '';
                             resetFields();
                           });
                         },
