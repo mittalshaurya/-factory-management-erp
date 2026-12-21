@@ -23,6 +23,12 @@ public class QualitySpecialAttentionWorkflowController {
         this.reports = reports;
     }
 
+    @GetMapping("/secondary-inspections/latest")
+    @PreAuthorize("hasAuthority('quality:special-attention:review')")
+    public QualitySecondaryInspectionView latestSecondaryInspection(@PathVariable UUID caseId) {
+        return reports.latestSecondaryInspection(caseId);
+    }
+
     @PostMapping("/secondary-inspections")
     @PreAuthorize("hasAuthority('quality:report')")
     public ResponseEntity<QualitySecondaryInspectionView> recordSecondaryInspection(
