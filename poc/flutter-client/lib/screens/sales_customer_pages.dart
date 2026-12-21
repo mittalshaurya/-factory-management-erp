@@ -41,6 +41,14 @@ class _SalesCustomerSectionPageState extends State<SalesCustomerSectionPage> {
   }
 
   @override
+  void didUpdateWidget(covariant SalesCustomerSectionPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.category != widget.category || oldWidget.api != widget.api) {
+      _load();
+    }
+  }
+
+  @override
   void dispose() {
     _search.dispose();
     super.dispose();
