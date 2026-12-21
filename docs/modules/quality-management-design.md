@@ -121,7 +121,7 @@ It creates nine tables:
 - `quality_secondary_inspections` — Inspector's secondary report and recommendation.
 - `quality_admin_reviews` — separate Admin review/override record with actor, reason, previous and resulting states.
 
-Four Quality permissions are inserted: `quality:read`, `quality:report`, `quality:special-attention:review`, and `quality:instruments:manage`. They are assigned to the existing ADMIN role only. They are not granted to every EMPLOYEE account; a Quality Inspector role/permission assignment must be designed against the approved employee access workflow before Inspector routes are enabled.
+Four Quality permissions are inserted: `quality:read`, `quality:report`, `quality:special-attention:review`, and `quality:instruments:manage`. All four are assigned to ADMIN. The dedicated `QUALITY_INSPECTOR` role receives only `quality:read` and `quality:report`; ordinary EMPLOYEE accounts receive no Quality permissions. This role mapping was explicitly approved on 2026-12-21.
 
 No foreign keys are created to unfinished Job Card, Production, Warehouse, Stock or Sales modules. The existing V1 Employee migration is unchanged. Flyway remains disabled by default for local environments, and the user's local database has not been accessed.
 
@@ -133,7 +133,7 @@ Quality permission codes added by V2 (currently assigned to the existing ADMIN r
 - `quality:special-attention:review`
 - `quality:instruments:manage`
 
-The backend enforces permissions for every route. V2 grants all four Quality permissions to ADMIN only. This is intentionally conservative: do not grant them to all EMPLOYEE accounts. Quality Inspector role/permission assignment remains an explicit access-control decision before Inspector accounts can use report submission or secondary-inspection endpoints. Admin has system-wide access and override authority. Routine report submission is not gated by a second approver. Special-attention decisions and overrides are written to dedicated review history and the central audit log with actor, timestamp, affected record, reason and before/after state. An Admin ACCEPT action must agree with the secondary inspector recommendation; a conflicting decision must use the explicit OVERRIDE action and provide a reason. When affected quantity is unknown, the case API reports hold scope as WHOLE_JOB_CARD; a known quantity is reported as AFFECTED_QUANTITY. Warehouse enforcement remains deferred to final module integration.
+The backend enforces permissions for every route. V2 grants all four Quality permissions to ADMIN and grants only `quality:read` plus `quality:report` to `QUALITY_INSPECTOR`. Ordinary EMPLOYEE accounts receive no Quality permissions. The dedicated role mapping was approved on 2026-12-21. Admin has system-wide access and override authority. Routine report submission is not gated by a second approver. Special-attention decisions and overrides are written to dedicated review history and the central audit log with actor, timestamp, affected record, reason and before/after state. An Admin ACCEPT action must agree with the secondary inspector recommendation; a conflicting decision must use the explicit OVERRIDE action and provide a reason. When affected quantity is unknown, the case API reports hold scope as WHOLE_JOB_CARD; a known quantity is reported as AFFECTED_QUANTITY. Warehouse enforcement remains deferred to final module integration.
 
 ## 8. Verification plan
 
@@ -164,7 +164,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 - Glue Inspection: separate 12-row hourly report API; it is not forced into the five-observation job-report structure.
 - Calibration: instrument register, calibration certificate history, due/review dates and account attribution. No overdue-calibration blocking rule is implemented.
 - Flutter POC: standalone Quality module screen at `poc/flutter-client/lib/screens/quality_management_pages.dart`, with report, special-attention, instrument and Glue tabs. API methods are in `poc/flutter-client/lib/api/erp_api_client.dart`. It is deliberately not wired into `HomePage`; cross-module navigation remains for the separate final integration chat.
-- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Recent CI attempts were repeatedly cancelled by newer branch commits while the module was being built. The latest full Quality verification is pending; do not claim the full suite passes until a non-cancelled run completes.
+- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Run #149 is currently in progress for commit `4bc101b3ad2f33463d5cd02525a872664faadd79`; do not claim the full suite passes until it completes.
 - Flutter CI includes `feature/quality-management`; an earlier Android/Windows POC run passed analysis, tests and debug builds, while the latest UI changes are awaiting a fresh non-cancelled run.
 - Inspector role mapping remains unresolved. V2 grants Quality permissions to ADMIN only; do not grant Quality permissions to all employees or add a new role without an approved role-mapping decision.
 - No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
