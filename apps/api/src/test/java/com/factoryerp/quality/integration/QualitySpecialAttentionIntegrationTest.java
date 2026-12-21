@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -244,9 +245,10 @@ class QualitySpecialAttentionIntegrationTest {
 
         MvcResult queue = mockMvc.perform(get("/api/quality/special-attention").session(session))
                 .andExpect(status().isOk()).andReturn();
-        String caseId = com.jayway.jsonpath.JsonPath.read(
+        List<String> matchingCaseIds = com.jayway.jsonpath.JsonPath.read(
                 queue.getResponse().getContentAsString(),
-                "$[?(@.jobCardReference == 'QC-UNATTENDED-001')].caseId[0]");
+                "$[?(@.jobCardReference == 'QC-UNATTENDED-001')].caseId");
+        String caseId = matchingCaseIds.getFirst();
 
         MvcResult secondary = mockMvc.perform(post(
                         "/api/quality/special-attention/" + caseId + "/secondary-inspections")
