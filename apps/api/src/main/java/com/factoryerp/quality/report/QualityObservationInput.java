@@ -4,11 +4,12 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 
 public record QualityObservationInput(
-        @NotBlank String parameterCode,
+        @NotBlank @Size(max = 100) String parameterCode,
         @NotNull @Min(1) @Max(5) Integer observationSlot,
         String valueText,
         BigDecimal valueNumeric,
