@@ -428,13 +428,16 @@ class _AttentionTabState extends State<_AttentionTab> {
 
   Future<void> recordAdminReview(Map<String, dynamic> item) async {
     try {
-      final secondary = await widget.api.getLatestQualitySecondaryInspection(item['caseId'].toString());
-      if (!mounted) return;
       final draft = await showDialog<_AdminReviewDraft>(context: context, builder: (_) => const _AdminReviewDialog());
       if (draft == null) return;
+      String? secondaryInspectionId;
+      if (draft.action != 'MARK_UNATTENDED') {
+        final secondary = await widget.api.getLatestQualitySecondaryInspection(item['caseId'].toString());
+        secondaryInspectionId = secondary['id'].toString();
+      }
       await widget.api.recordQualityAdminReview(
         caseId: item['caseId'].toString(),
-        secondaryInspectionId: secondary['id'].toString(),
+        secondaryInspectionId: secondaryInspectionId,
         action: draft.action,
         reason: draft.reason,
       );
@@ -494,7 +497,7 @@ class _AttentionTabState extends State<_AttentionTab> {
                                 Chip(label: Text(status)),
                                 if (status == 'OPEN' && widget.canRecordSecondary)
                                   TextButton(onPressed: () => recordSecondary(item), child: Text(tr(context, 'Secondary inspect'))),
-                                if (status == 'SECONDARY_RECORDED' && widget.canAdminReview)
+                                if ((status == 'SECONDARY_RECORDED' || status == 'OPEN') && widget.canAdminReview)
                                   TextButton(onPressed: () => recordAdminReview(item), child: Text(tr(context, 'Admin review'))),
                               ],
                             ),
@@ -587,6 +590,7 @@ class _AdminReviewDialogState extends State<_AdminReviewDialog> {
                 DropdownMenuItem(value: 'OVERRIDE_PASS', child: Text('Override to pass')),
                 DropdownMenuItem(value: 'OVERRIDE_FAIL', child: Text('Override to fail')),
                 DropdownMenuItem(value: 'RETURN_FOR_REVIEW', child: Text('Return for review')),
+                DropdownMenuItem(value: 'MARK_UNATTENDED', child: Text('Mark unattended')),
               ],
               onChanged: (v) => setState(() => action = v ?? 'ACCEPT_PASS'),
             ),
