@@ -9,6 +9,7 @@ import 'admin_pages.dart';
 import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
+import 'master_data_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -24,6 +25,8 @@ class HomePage extends StatelessWidget {
     final bool canReadAttendance = account.hasPermission('attendance:read');
     final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
     final bool canPreviewWages = account.hasPermission('wage:preview') && canReadEmployees;
+    final bool canReadMasterData = account.hasPermission('master:read');
+    final bool canWriteMasterData = account.hasPermission('master:write');
     return Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Factory ERP')),
@@ -110,6 +113,17 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
+              if (canReadMasterData) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Masters & Warehouse'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.inventory_2_outlined,
+                  title: tr(context, 'Master Data & Warehouse Foundation'),
+                  subtitle: tr(context, 'Manage units, item masters, unit conversions and storage locations.'),
+                  onTap: () => _open(context, MasterDataPage(api: auth.api, canWrite: canWriteMasterData)),
+                ),
+              ],
               if (canManageAccounts) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
