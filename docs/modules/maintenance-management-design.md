@@ -45,7 +45,7 @@ The detailed preventive-maintenance cadence, meter-reading rules, required field
 This branch implements only the standalone breakdown lifecycle as a pure Java domain component:
 
 - Report a breakdown against an opaque machine reference.
-- Assign/reassign a technician before repair starts.
+- Assign a technician once. Reassignment is disabled until its operating rule is approved.
 - Permit only the assigned technician to start repair.
 - Record a machine test. A failed test keeps the breakdown open; a passing test closes it.
 - Preserve an ordered, immutable event history for every transition.
