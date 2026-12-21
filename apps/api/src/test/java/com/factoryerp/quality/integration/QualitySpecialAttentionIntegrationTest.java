@@ -167,6 +167,53 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(jsonPath("$.unattended").value(0));
     }
 
+    @Test
+    void adminCanExplicitlyCloseAnUnattendedCaseWithoutASecondaryInspection() throws Exception {
+        String username = "unattended-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        String reportBody = """
+                {
+                  "formType":"JALI_INSPECTION",
+                  "reportDate":"2026-12-21",
+                  "jobCardReference":"QC-REVIEW-001",
+                  "observations":[
+                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100","deviationStatus":"FAIL"},
+                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100"},
+                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100"},
+                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100"},
+                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100"}
+                  ]
+                }
+                """;
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(reportBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("FLAGGED"));
+
+        MvcResult queue = mockMvc.perform(get("/api/quality/special-attention?status=OPEN").session(session))
+                .andExpect(status().isOk()).andReturn();
+        String caseId = com.jayway.jsonpath.JsonPath.read(
+                queue.getResponse().getContentAsString(), "$[0].caseId");
+
+        mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"action":"MARK_UNATTENDED","reason":"Admin recorded that no secondary inspection was completed"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.resultingStatus").value("UNATTENDED"));
+
+        mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unattended").value(1));
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
