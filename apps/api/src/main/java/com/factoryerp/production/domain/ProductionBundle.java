@@ -12,6 +12,6 @@ public class ProductionBundle {
  @Column(name="recorded_by",nullable=false) private UUID recordedBy;
  @Column(name="bundled_at",nullable=false,updatable=false) private Instant bundledAt=Instant.now();
  protected ProductionBundle(){}
- public ProductionBundle(UUID job,int bundles,UUID actor){if(job==null||actor==null||bundles<=0)throw new IllegalArgumentException("Job, actor and positive bundle count are required");jobCardId=job;bundleCount=bundles;totalBoxes=Math.multiplyExact(bundles,25);recordedBy=actor;}
+ public ProductionBundle(UUID job,int bundles,UUID actor){if(job==null||actor==null||bundles<=0||bundles>Integer.MAX_VALUE/25)throw new IllegalArgumentException("Job, actor and supported positive bundle count are required");jobCardId=job;bundleCount=bundles;totalBoxes=Math.multiplyExact(bundles,25);recordedBy=actor;}
  public UUID getId(){return id;} public UUID getJobCardId(){return jobCardId;} public int getBundleCount(){return bundleCount;} public int getTotalBoxes(){return totalBoxes;} public Instant getBundledAt(){return bundledAt;}
 }
