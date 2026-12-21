@@ -60,9 +60,8 @@ public class ProductionService {
   if(!original.getMovementType().equals("CORRUGATION_RECEIPT")&&!original.getMovementType().equals("PRINTING_SLOTTING_ISSUE"))
    throw new ConflictException("Only original WIP receipts and issues can be reversed");
   if(movements.existsByReversalOfMovementId(movementId))throw new ConflictException("This WIP movement has already been reversed");
-  if(original.getMovementType().equals("PRINTING_SLOTTING_ISSUE")
-      && stages.existsByJobCardIdAndStage(original.getJobCardId(),ProductionStage.PRINTING_SLOTTING))
-   throw new ConflictException("Printing/Slotting has been recorded; the WIP issue can no longer be reversed");
+  if(stages.existsByJobCardIdAndStage(original.getJobCardId(),ProductionStage.PRINTING_SLOTTING))
+   throw new ConflictException("Printing/Slotting has been recorded; posted WIP movements can no longer be reversed safely");
   CorrugatedWipBalance balance=lockedBalance(original.getJobCardId());
   BigDecimal before=balance.getAvailableQuantity();
   if(original.getMovementType().equals("CORRUGATION_RECEIPT")) {
