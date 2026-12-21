@@ -8,8 +8,6 @@ import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +23,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.hamcrest.Matchers.hasItems;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -59,7 +59,6 @@ class SalesCustomerIntegrationTest {
     @Autowired private EmployeeRepository employees;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
-    @Autowired private ObjectMapper objectMapper;
 
     @Test
     void adminCanCreateSearchUpdateAndDeactivateParasAndOthersCustomers() throws Exception {
@@ -81,8 +80,8 @@ class SalesCustomerIntegrationTest {
                 .andExpect(jsonPath("$.active").value(true))
                 .andReturn();
 
-        JsonNode paras = objectMapper.readTree(parasCreated.getResponse().getContentAsString());
-        String parasId = paras.get("id").asText();
+        String parasJson = parasCreated.getResponse().getContentAsString();
+        String parasId = stringValue(parasJson, "id");
 
         mockMvc.perform(post("/api/sales/customers")
                         .session(session).with(csrf())
@@ -103,7 +102,7 @@ class SalesCustomerIntegrationTest {
                 .andExpect(jsonPath("$[0].name").value(parasName));
 
         String updatedName = parasName + " Updated";
-        long initialVersion = paras.get("version").asLong();
+        long initialVersion = longValue(parasJson, "version");
         MvcResult updatedResult = mockMvc.perform(put("/api/sales/customers/{id}", parasId)
                         .session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -113,8 +112,7 @@ class SalesCustomerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value(updatedName))
                 .andReturn();
-        long updatedVersion = objectMapper.readTree(updatedResult.getResponse().getContentAsString())
-                .get("version").asLong();
+        long updatedVersion = longValue(updatedResult.getResponse().getContentAsString(), "version");
 
         mockMvc.perform(patch("/api/sales/customers/{id}/active", parasId)
                         .session(session).with(csrf())
@@ -171,9 +169,9 @@ class SalesCustomerIntegrationTest {
                                 """.formatted(name)))
                 .andExpect(status().isOk())
                 .andReturn();
-        JsonNode customer = objectMapper.readTree(created.getResponse().getContentAsString());
-        String id = customer.get("id").asText();
-        long staleVersion = customer.get("version").asLong();
+        String createdJson = created.getResponse().getContentAsString();
+        String id = stringValue(createdJson, "id");
+        long staleVersion = longValue(createdJson, "version");
 
         mockMvc.perform(put("/api/sales/customers/{id}", id)
                         .session(session).with(csrf())
@@ -252,6 +250,18 @@ class SalesCustomerIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         return (MockHttpSession) result.getRequest().getSession(false);
+    }
+
+    private static String stringValue(String json, String field) {
+        Matcher matcher = Pattern.compile("\\\""+Pattern.quote(field)+"\\\"\\\\s*:\\\\s*\\\"([^\\\"]+)\\\"").matcher(json);
+        if (!matcher.find()) throw new IllegalStateException("Missing JSON string field: " + field);
+        return matcher.group(1);
+    }
+
+    private static long longValue(String json, String field) {
+        Matcher matcher = Pattern.compile("\\\""+Pattern.quote(field)+"\\\"\\\\s*:\\\\s*(\\\\d+)").matcher(json);
+        if (!matcher.find()) throw new IllegalStateException("Missing JSON number field: " + field);
+        return Long.parseLong(matcher.group(1));
     }
 
     private record Fixture(UserAccount admin, UserAccount salesEmployee) {}
