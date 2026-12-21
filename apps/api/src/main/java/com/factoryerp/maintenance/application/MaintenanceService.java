@@ -94,9 +94,10 @@ public class MaintenanceService {
         String type = operational ? BreakdownEventType.MACHINE_TEST_PASSED.name()
                 : BreakdownEventType.MACHINE_TEST_FAILED.name();
         record.addEvent(new MaintenanceBreakdownEvent(record, type, account, note, now));
+        String auditNote = note == null ? null : note.substring(0, Math.min(note.length(), 500));
         audit.record(actor.getAccountId(), operational ? "MAINTENANCE_MACHINE_TEST_PASSED"
                         : "MAINTENANCE_MACHINE_TEST_FAILED", "MAINTENANCE_BREAKDOWN",
-                record.getId(), note, Map.of("status", before.name()),
+                record.getId(), auditNote, Map.of("status", before.name()),
                 Map.of("status", record.getStatus().name()));
         return view(record);
     }
@@ -109,8 +110,11 @@ public class MaintenanceService {
     @Transactional(readOnly = true)
     public List<BreakdownView> list(BreakdownStatus status, String machineReference) {
         List<MaintenanceBreakdownRecord> records;
-        if (status != null) records = breakdowns.findTop200ByStatusOrderByReportedAtDesc(status);
-        else if (machineReference != null && !machineReference.isBlank())
+        boolean hasMachine = machineReference != null && !machineReference.isBlank();
+        if (status != null && hasMachine)
+            records = breakdowns.findTop200ByStatusAndMachineReferenceOrderByReportedAtDesc(status, machineReference.strip());
+        else if (status != null) records = breakdowns.findTop200ByStatusOrderByReportedAtDesc(status);
+        else if (hasMachine)
             records = breakdowns.findTop200ByMachineReferenceOrderByReportedAtDesc(machineReference.strip());
         else records = breakdowns.findTop200ByOrderByReportedAtDesc();
         return records.stream().map(this::view).toList();
