@@ -242,7 +242,7 @@ public class QualityReportService {
             Map<String, Object> details;
             try {
                 details = objectMapper.readValue(rs.getString("report_details"), new TypeReference<>() {});
-            } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+            } catch (JacksonException exception) {
                 throw new IllegalStateException("Stored secondary inspection details could not be read.", exception);
             }
             return new QualitySecondaryInspectionView(
