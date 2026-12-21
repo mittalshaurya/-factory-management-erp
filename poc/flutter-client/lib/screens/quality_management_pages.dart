@@ -154,6 +154,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
   final reportTime = TextEditingController();
   final values = <String, TextEditingController>{};
   final deviations = <String, String>{};
+  final sampleTimes = <int, DateTime?>{};
   List<Map<String, dynamic>> forms = const [];
   Map<String, dynamic>? selected;
   DateTime reportDate = DateTime.now();
@@ -184,6 +185,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
     for (final c in values.values) { c.dispose(); }
     values.clear();
     deviations.clear();
+    sampleTimes.clear();
     final params = selected?['parameters'] as List<dynamic>? ?? const [];
     for (final raw in params) {
       final field = Map<String, dynamic>.from(raw as Map);
@@ -295,7 +297,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         title: Text('Report date: ' + dateOnly(reportDate)),
                         trailing: IconButton(icon: const Icon(Icons.calendar_month), onPressed: saving ? null : () async {
                           final d = await showDatePicker(context: context, initialDate: reportDate, firstDate: DateTime(2000), lastDate: DateTime(2200));
-                          if (d != null) setState(() => reportDate = d);
+                          if (d != null) setState(() { reportDate = d; sampleTimes.clear(); });
                         }),
                       ),
                       TextFormField(controller: jobCard, decoration: InputDecoration(labelText: tr(context, 'Job Card No.')), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Required') : null),
@@ -308,6 +310,33 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         ),
                       ]),
                       const SizedBox(height: 12),
+                      Text(tr(context, 'Sample times (optional)'), style: Theme.of(context).textTheme.titleMedium),
+                      for (int slot = 1; slot <= 5; slot++)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('Sample ' + slot.toString()),
+                          subtitle: Text(sampleTimes[slot] == null
+                              ? tr(context, 'Time not recorded')
+                              : sampleTimes[slot]!.toLocal().toString()),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.schedule),
+                            onPressed: saving ? null : () async {
+                              final time = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.now(),
+                              );
+                              if (time != null) {
+                                setState(() {
+                                  sampleTimes[slot] = DateTime(
+                                    reportDate.year, reportDate.month, reportDate.day,
+                                    time.hour, time.minute,
+                                  );
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                      const SizedBox(height: 8),
                       Text(tr(context, 'Five separate observations for every parameter'), style: Theme.of(context).textTheme.titleMedium),
                       for (final raw in (selected?['parameters'] as List<dynamic>? ?? const []))
                         _ParameterEditor(
