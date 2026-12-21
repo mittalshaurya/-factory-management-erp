@@ -16,7 +16,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class MaintenanceMigrationTest {
 
     @Test
-    void appliesMaintenanceSchemaWithOwnershipConstraintsAndIsIdempotent() throws Exception {
+    void appliesMaintenanceSchemaAndTechnicianRoleWithOwnershipConstraintsAndIsIdempotent() throws Exception {
         String url = System.getenv("ERP_MIGRATION_TEST_DB_URL");
         String username = System.getenv("ERP_MIGRATION_TEST_DB_USERNAME");
         String password = System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD");
@@ -63,7 +63,7 @@ class MaintenanceMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(2, flyway.info().applied().length);
+        assertEquals(3, flyway.info().applied().length)
         assertEquals(0, flyway.info().pending().length);
     }
 
