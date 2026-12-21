@@ -14,6 +14,7 @@ class AdminDashboardPage extends StatefulWidget {
 
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
   AdminDashboardSummary? _summary;
+  AdminDashboardActivityFeed? _activityFeed;
   bool _loading = true;
   String? _error;
 
@@ -24,7 +25,13 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     setState(() { _loading = true; _error = null; });
     try {
       final value = await widget.api.getAdminDashboardSummary();
-      if (mounted) setState(() => _summary = value);
+      final activity = await widget.api.getAdminDashboardActivity();
+      if (mounted) {
+        setState(() {
+          _summary = value;
+          _activityFeed = activity;
+        });
+      }
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -96,6 +103,37 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             'Attendance counts are for the factory business date. This summary is read from the secured API.',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
+                          const SizedBox(height: 24),
+                          Text(tr(context, 'Recent activity'), style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 8),
+                          if ((_activityFeed?.items ?? const <AdminDashboardActivity>[]).isEmpty)
+                            Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(tr(context, 'No recent activity.')),
+                              ),
+                            )
+                          else
+                            ..._activityFeed!.items.map((event) => Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.history),
+                                title: Text(event.action.replaceAll('_', ' ')),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text('${event.entityType} · ${_shortId(event.entityId)}'),
+                                    if (event.actor != null) Text('${tr(context, 'By')}: ${event.actor}'),
+                                    if (event.reason != null && event.reason!.trim().isNotEmpty)
+                                      Text('${tr(context, 'Reason')}: ${event.reason}'),
+                                  ],
+                                ),
+                                trailing: Text(
+                                  _dateTime(event.occurredAt),
+                                  textAlign: TextAlign.end,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            )),
                         ],
                       ),
                     ),
@@ -104,6 +142,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
 
   String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/'
       '${value.month.toString().padLeft(2, '0')}/${value.year}';
+
+  String _dateTime(DateTime value) => '${_date(value.toLocal())} '
+      '${value.toLocal().hour.toString().padLeft(2, '0')}:'
+      '${value.toLocal().minute.toString().padLeft(2, '0')}';
+
+  String _shortId(String value) => value.length <= 8 ? value : value.substring(0, 8);
 }
 
 class _SummaryCard extends StatelessWidget {
