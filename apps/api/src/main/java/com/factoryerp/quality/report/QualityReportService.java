@@ -207,6 +207,18 @@ public class QualityReportService {
         if (inspectionCount == null || inspectionCount == 0) {
             throw new IllegalArgumentException("The secondary inspection does not belong to this case.");
         }
+        String inspectorDecision = jdbc.queryForObject("""
+                SELECT inspector_decision FROM quality_secondary_inspections
+                WHERE id = ? AND case_id = ?
+                """, String.class, submission.secondaryInspectionId(), caseId);
+        if (submission.action() == QualityAdminReviewAction.ACCEPT_PASS
+                && !"RECOMMEND_PASS".equals(inspectorDecision)) {
+            throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
+        }
+        if (submission.action() == QualityAdminReviewAction.ACCEPT_FAIL
+                && !"RECOMMEND_FAIL".equals(inspectorDecision)) {
+            throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
+        }
 
         String resultingStatus = switch (submission.action()) {
             case ACCEPT_PASS, OVERRIDE_PASS -> "PASSED";
