@@ -1,0 +1,112 @@
+package com.factoryerp.quality.integration;
+
+import com.factoryerp.security.Role;
+import com.factoryerp.security.RoleRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
+@SpringBootTest
+@AutoConfigureMockMvc
+class QualityReportIntegrationTest {
+    private static final String PASSWORD = "Quality-Integration-Password-25!";
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private RoleRepository roles;
+    @Autowired private UserAccountRepository accounts;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @Test
+    void adminCanSubmitAndRetrieveAReportWithFiveIndependentObservations() throws Exception {
+        String username = "quality-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+
+        MockHttpSession session = login(username);
+        String body = """
+                {
+                  "formType": "BOARD_LINE_INSPECTION",
+                  "reportDate": "2026-12-21",
+                  "jobCardReference": "QC-JOB-001",
+                  "jobName": "Test carton",
+                  "batchReference": "BATCH-001",
+                  "shiftLabel": "DAY",
+                  "reportTime": "10:30",
+                  "observations": [
+                    {"parameterCode":"board_size","observationSlot":1,"valueText":"100 x 200 x 300"},
+                    {"parameterCode":"board_size","observationSlot":2,"valueText":"101 x 200 x 300"},
+                    {"parameterCode":"board_size","observationSlot":3,"valueText":"100 x 201 x 300"},
+                    {"parameterCode":"board_size","observationSlot":4,"valueText":"100 x 200 x 301"},
+                    {"parameterCode":"board_size","observationSlot":5,"valueText":"100 x 200 x 300"}
+                  ]
+                }
+                """;
+
+        MvcResult created = mockMvc.perform(post("/api/quality/reports")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.formType").value("BOARD_LINE_INSPECTION"))
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.inspectorAccountId").value(admin.getId().toString()))
+                .andExpect(jsonPath("$.observations.length()").value(5))
+                .andReturn();
+
+        String reportId = com.jayway.jsonpath.JsonPath.read(
+                created.getResponse().getContentAsString(), "$.id");
+        assertNotNull(reportId);
+
+        mockMvc.perform(get("/api/quality/reports/" + reportId).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.jobCardReference").value("QC-JOB-001"))
+                .andExpect(jsonPath("$.observations.length()").value(5))
+                .andExpect(jsonPath("$.observations[0].observationSlot").value(1))
+                .andExpect(jsonPath("$.observations[4].observationSlot").value(5));
+    }
+
+    private MockHttpSession login(String username) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+}
