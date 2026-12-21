@@ -38,11 +38,11 @@ class MaintenanceMigrationTest {
                     "SELECT current_setting('server_version_num')::integer / 10000"));
             assertTrue(tableExists(connection, "maintenance_breakdowns"));
             assertTrue(tableExists(connection, "maintenance_breakdown_events"));
-            assertTrue(constraintExists(connection, "ck_maintenance_assignment_state"));
-            assertTrue(constraintExists(connection, "ck_maintenance_repair_start_state"));
-            assertTrue(constraintExists(connection, "uq_maintenance_breakdown_event_sequence"));
+            assertTrue(constraintExists(connection, "ck_maintenance_repair_start"));
+            assertTrue(constraintExists(connection, "ck_maintenance_closed_at"));
+            assertTrue(constraintExists(connection, "ck_maintenance_repair_order"));
             assertTrue(indexExists(connection, "ix_maintenance_breakdowns_status_reported"));
-            assertTrue(indexExists(connection, "ix_maintenance_events_breakdown_sequence"));
+            assertTrue(indexExists(connection, "ix_maintenance_events_breakdown_time"));
             assertEquals(3, scalarInt(connection,
                     "SELECT COUNT(*) FROM information_schema.table_constraints "
                             + "WHERE constraint_name IN "
