@@ -1,6 +1,6 @@
 # Production Management — Design Proposal
 
-**Status:** Backend implementation in progress. Shaurya explicitly approved the additive Production PostgreSQL schema, migration, entities and APIs on 2026-12-21. The implementation is isolated on the feature branch and verified in disposable PostgreSQL 19 CI; local/production databases remain untouched.
+**Status:** Backend implementation in progress. Shaurya explicitly approved the additive Production PostgreSQL schema, migration, entities and APIs on 2026-12-21. The implementation is isolated on the feature branch and configured for disposable PostgreSQL 19 CI verification; local/production databases remain untouched.
 
 **Implementation branch:** `feature/production-management-java`  
 **Base:** `feature/employee-user-management-java` at `7f374200faa262ad8c46b185b00a94e896a1ca3f`  
