@@ -90,18 +90,21 @@ Integration points to defer to the final integration chat:
 - Finished-stock release hold/disposition event. Quality determines the hold/disposition; Warehouse/Stock owns inventory movement and release posting.
 - Dashboard/report aggregation outside the Quality module.
 
-## 5. Proposed API surface (subject to implementation review)
+## 5. Implemented API surface (Quality branch)
 
-- `GET /api/quality/forms` — list the six form definitions.
-- `POST /api/quality/reports` — submit a report for a supported form type.
-- `GET /api/quality/reports?from=&to=&jobRef=` — search reports by date range and Job Card/reference.
-- `GET /api/quality/reports/{id}` — view report and observations.
-- `POST /api/quality/reports/{id}/special-attention` — record a confirmed deviation and flag case.
-- `POST /api/quality/special-attention/{id}/secondary-inspection` — record Inspector's secondary report and decision.
-- `POST /api/quality/special-attention/{id}/admin-review` — Admin accepts, overrules or returns for further inspection with an auditable reason.
-- `GET/POST /api/quality/instruments` and `GET/POST /api/quality/instruments/{id}/calibrations` — manage unique instruments and calibration events.
+- `GET /api/quality/forms` — list the six source-faithful form definitions.
+- `POST /api/quality/reports` — submit one of the four job-level inspection forms with five independent observations per parameter.
+- `GET /api/quality/reports?reportDate=&status=&jobCardReference=` — report history and daily filtering.
+- `GET /api/quality/reports/{id}` — retrieve a report and its observations.
+- `GET /api/quality/special-attention?status=` — queue and case history for Quality reporting and Admin review permissions.
+- `GET /api/quality/special-attention/monthly?year=&month=` — monthly totals using the factory's Asia/Kolkata business calendar.
+- `GET /api/quality/special-attention/{caseId}/secondary-inspections/latest` — retrieve the latest secondary inspection.
+- `POST /api/quality/special-attention/{caseId}/secondary-inspections` — record the secondary inspection and recommendation.
+- `POST /api/quality/special-attention/{caseId}/admin-reviews` — accept, override, return for review, or manually mark unattended with a required reason.
+- `GET/POST /api/quality/glue-inspections` and `GET /api/quality/glue-inspections/{id}` — separate twelve-row Glue Inspection history.
+- `GET/POST /api/quality/instruments` and `GET/POST /api/quality/instruments/{id}/calibrations` — instrument register and calibration history.
 
-These routes are a proposal and must be implemented with server-side role/permission checks and audit events. They are not yet deployed.
+All routes have server-side permission checks. Quality report observations may include optional actual sample timestamps; no sampling interval is prescribed. Admin ACCEPT actions must agree with the secondary Inspector recommendation. Conflicting decisions require an explicit OVERRIDE action. MARK_UNATTENDED is a manual Admin action with a reason; no automatic elapsed-time threshold is invented.
 
 ## 6. PostgreSQL persistence schema — approved for branch implementation
 
@@ -135,9 +138,10 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 ## 8. Verification plan
 
 - Unit tests: all six form types are present and distinct; parameter codes are unique; source labels/specifications are preserved; five-sample layouts remain on the correct forms; Glue and Calibration keep their own structures; Folder Gluer dimensions remain separate.
-- API integration tests: Admin authentication/permission, account attribution, report persistence and retrieval, five independent observation slots, failed-observation flagging, special-attention queue, secondary inspection, Admin override, monthly outcome totals, Glue 12-row persistence, instrument registration and calibration history. Additional tests for negative authorization, duplicate slot handling, invalid calibration dates and all form endpoints remain to be added.
-- PostgreSQL migration tests run only against a disposable CI database. Do not apply the module migration to the user's local database without explicit approval.
-- Print-layout comparison against each supplied factory workbook/form is a later verification task; do not claim print fidelity until compared.
+- API integration tests cover Admin report submission/retrieval, five observations, optional sample timestamps, failed-observation flagging, non-Quality account denial, duplicate observation slots, rejection of Glue forms from the job-report endpoint, secondary inspection, explicit Admin override, manual unattended disposition, whole-Job-Card hold when affected quantity is unknown, IST month boundaries, twelve-row Glue history, instrument registration and invalid calibration dates.
+- PostgreSQL migration tests run only against a disposable PostgreSQL 19 CI database. Do not apply the module migration to the user's local database.
+- Flutter CI analyzes and tests the client POC and builds Android/Windows debug targets. The Quality page remains a standalone module screen until final navigation integration.
+- Print-layout comparison against each supplied factory workbook/form is still pending; do not claim print fidelity until compared.
 - No real factory calibration list, tolerances, units, shift lists or production quantity records are to be fabricated for tests.
 
 ## 9. Open factory inputs (not blockers for catalogue work)
@@ -160,7 +164,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 - Glue Inspection: separate 12-row hourly report API; it is not forced into the five-observation job-report structure.
 - Calibration: instrument register, calibration certificate history, due/review dates and account attribution. No overdue-calibration blocking rule is implemented.
 - Flutter POC: standalone Quality module screen at `poc/flutter-client/lib/screens/quality_management_pages.dart`, with report, special-attention, instrument and Glue tabs. API methods are in `poc/flutter-client/lib/api/erp_api_client.dart`. It is deliberately not wired into `HomePage`; cross-module navigation remains for the separate final integration chat.
-- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. The last complete passing run before report APIs was run #5; run #61 exposed the missing Jackson dependency/legacy package issue. The Jackson 3 mapper and JSON starter dependency have since been corrected; latest full verification is pending in the newest run. Do not claim the full suite passes until that run completes.
-- Flutter CI now also includes `feature/quality-management`; the newest Android/Windows POC verification run is still in progress.
+- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Recent CI attempts were repeatedly cancelled by newer branch commits while the module was being built. The latest full Quality verification is pending; do not claim the full suite passes until a non-cancelled run completes.
+- Flutter CI includes `feature/quality-management`; an earlier Android/Windows POC run passed analysis, tests and debug builds, while the latest UI changes are awaiting a fresh non-cancelled run.
 - Inspector role mapping remains unresolved. V2 grants Quality permissions to ADMIN only; do not grant Quality permissions to all employees or add a new role without an approved role-mapping decision.
 - No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
