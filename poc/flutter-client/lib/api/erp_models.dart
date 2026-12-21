@@ -284,3 +284,54 @@ int _intValue(Object? value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
+
+
+class AdminDashboardActivity {
+  const AdminDashboardActivity({
+    required this.id,
+    required this.action,
+    required this.entityType,
+    required this.entityId,
+    required this.occurredAt,
+    this.actor,
+    this.reason,
+  });
+
+  final String id;
+  final String action;
+  final String entityType;
+  final String entityId;
+  final String? actor;
+  final String? reason;
+  final DateTime occurredAt;
+
+  factory AdminDashboardActivity.fromJson(Map<String, dynamic> json) => AdminDashboardActivity(
+    id: _requiredString(json, 'id'),
+    action: _requiredString(json, 'action'),
+    entityType: _requiredString(json, 'entityType'),
+    entityId: _requiredString(json, 'entityId'),
+    actor: json['actor'] as String?,
+    reason: json['reason'] as String?,
+    occurredAt: DateTime.parse(_requiredString(json, 'occurredAt')),
+  );
+}
+
+class AdminDashboardActivityFeed {
+  const AdminDashboardActivityFeed({required this.limit, required this.items});
+
+  final int limit;
+  final List<AdminDashboardActivity> items;
+
+  factory AdminDashboardActivityFeed.fromJson(Map<String, dynamic> json) {
+    final Object? rawItems = json['items'];
+    if (rawItems is! List<dynamic>) {
+      throw const FormatException('The Admin activity response has no valid items list.');
+    }
+    return AdminDashboardActivityFeed(
+      limit: _intValue(json['limit']),
+      items: rawItems
+          .map((value) => AdminDashboardActivity.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+    );
+  }
+}
