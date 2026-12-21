@@ -1,0 +1,589 @@
+import 'package:flutter/material.dart';
+
+import '../api/erp_api_client.dart';
+import '../app_localization.dart';
+
+/// Standalone Quality module POC. Final HomePage navigation is deferred to
+/// the separate cross-module integration pass.
+class QualityManagementPage extends StatelessWidget {
+  const QualityManagementPage({required this.api, super.key});
+  final ErpApiClient api;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+        length: 4,
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(tr(context, 'Quality Management')),
+            bottom: TabBar(isScrollable: true, tabs: <Widget>[
+              Tab(text: tr(context, 'Reports')),
+              Tab(text: tr(context, 'Special attention')),
+              Tab(text: tr(context, 'Instruments')),
+              Tab(text: tr(context, 'Glue inspection')),
+            ]),
+          ),
+          body: TabBarView(children: <Widget>[
+            _ReportsTab(api: api),
+            _AttentionTab(api: api),
+            _InstrumentsTab(api: api),
+            _GlueTab(api: api),
+          ]),
+        ),
+      );
+}
+
+class _ReportsTab extends StatefulWidget {
+  const _ReportsTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_ReportsTab> createState() => _ReportsTabState();
+}
+
+class _ReportsTabState extends State<_ReportsTab> {
+  bool loading = true;
+  String? error;
+  List<Map<String, dynamic>> reports = const [];
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listQualityReports();
+      if (mounted) setState(() => reports = result);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> create() async {
+    final saved = await showDialog<bool>(context: context, builder: (_) => _NewReportDialog(api: widget.api));
+    if (saved == true) await load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? _ErrorPanel(message: error!, retry: load)
+                : reports.isEmpty
+                    ? Center(child: Text(tr(context, 'No Quality reports found.')))
+                    : RefreshIndicator(
+                        onRefresh: load,
+                        child: ListView.builder(
+                          itemCount: reports.length,
+                          itemBuilder: (context, index) {
+                            final item = reports[index];
+                            final observations = item['observations'] as List<dynamic>? ?? const [];
+                            return ListTile(
+                              leading: Icon(item['status'] == 'FLAGGED' ? Icons.warning_amber : Icons.fact_check_outlined),
+                              title: Text(item['jobCardReference'].toString()),
+                              subtitle: Text(item['formType'].toString() + ' · ' + item['reportDate'].toString() + ' · ' + observations.length.toString() + ' observations'),
+                              trailing: Chip(label: Text(item['status'].toString())),
+                              onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+                                title: Text(item['jobCardReference'].toString()),
+                                content: SizedBox(width: 600, child: ListView(
+                                  shrinkWrap: true,
+                                  children: observations.map((raw) {
+                                    final row = Map<String, dynamic>.from(raw as Map);
+                                    return ListTile(
+                                      dense: true,
+                                      title: Text(row['parameterLabel'].toString() + ' · Sample ' + row['observationSlot'].toString()),
+                                      subtitle: Text(row['valueText']?.toString() ?? row['valueNumeric']?.toString() ?? ''),
+                                      trailing: Text(row['deviationStatus']?.toString() ?? ''),
+                                    );
+                                  }).toList(),
+                                )),
+                                actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                              )),
+                            );
+                          },
+                        ),
+                      ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: loading ? null : create,
+          icon: const Icon(Icons.add),
+          label: Text(tr(context, 'New inspection')),
+        ),
+      );
+}
+
+class _NewReportDialog extends StatefulWidget {
+  const _NewReportDialog({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_NewReportDialog> createState() => _NewReportDialogState();
+}
+
+class _NewReportDialogState extends State<_NewReportDialog> {
+  final formKey = GlobalKey<FormState>();
+  final jobCard = TextEditingController();
+  final jobName = TextEditingController();
+  final batch = TextEditingController();
+  final shift = TextEditingController(text: 'DAY');
+  final reportTime = TextEditingController();
+  final values = <String, TextEditingController>{};
+  final deviations = <String, String>{};
+  List<Map<String, dynamic>> forms = const [];
+  Map<String, dynamic>? selected;
+  DateTime reportDate = DateTime.now();
+  bool loading = true;
+  bool saving = false;
+  String? error;
+
+  @override
+  void initState() { super.initState(); loadForms(); }
+
+  Future<void> loadForms() async {
+    try {
+      final all = await widget.api.listQualityForms();
+      final eligible = all.where((f) => f['jobCardRequired'] == true && f['observationSlots'] == 5).toList();
+      if (!mounted) return;
+      setState(() {
+        forms = eligible;
+        selected = eligible.isEmpty ? null : eligible.first;
+        loading = false;
+      });
+      resetFields();
+    } on ApiException catch (e) {
+      if (mounted) setState(() { error = e.message; loading = false; });
+    }
+  }
+
+  void resetFields() {
+    for (final c in values.values) { c.dispose(); }
+    values.clear();
+    deviations.clear();
+    final params = selected?['parameters'] as List<dynamic>? ?? const [];
+    for (final raw in params) {
+      final field = Map<String, dynamic>.from(raw as Map);
+      final code = field['code'].toString();
+      for (int slot = 1; slot <= 5; slot++) {
+        final key = code + ':' + slot.toString();
+        values[key] = TextEditingController();
+        deviations[key] = 'NOT_ASSESSED';
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    jobCard.dispose(); jobName.dispose(); batch.dispose(); shift.dispose(); reportTime.dispose();
+    for (final c in values.values) { c.dispose(); }
+    super.dispose();
+  }
+
+  String dateOnly(DateTime d) => d.year.toString().padLeft(4, '0') + '-' +
+      d.month.toString().padLeft(2, '0') + '-' + d.day.toString().padLeft(2, '0');
+
+  Future<void> submit() async {
+    if (!formKey.currentState!.validate() || selected == null) return;
+    final observations = <Map<String, Object?>>[];
+    final params = selected!['parameters'] as List<dynamic>? ?? const [];
+    for (final raw in params) {
+      final field = Map<String, dynamic>.from(raw as Map);
+      final code = field['code'].toString();
+      for (int slot = 1; slot <= 5; slot++) {
+        final key = code + ':' + slot.toString();
+        observations.add(<String, Object?>{
+          'parameterCode': code,
+          'observationSlot': slot,
+          'valueText': values[key]!.text.trim(),
+          'deviationStatus': deviations[key],
+        });
+      }
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      await widget.api.submitQualityReport(<String, Object?>{
+        'formType': selected!['type'],
+        'reportDate': dateOnly(reportDate),
+        'jobCardReference': jobCard.text.trim(),
+        if (jobName.text.trim().isNotEmpty) 'jobName': jobName.text.trim(),
+        if (batch.text.trim().isNotEmpty) 'batchReference': batch.text.trim(),
+        if (shift.text.trim().isNotEmpty) 'shiftLabel': shift.text.trim(),
+        if (reportTime.text.trim().isNotEmpty) 'reportTime': reportTime.text.trim(),
+        'observations': observations,
+      });
+      if (mounted) Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        child: SizedBox(
+          width: 900, height: 760,
+          child: loading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(children: [
+                      Expanded(child: Text(tr(context, 'New Quality inspection'), style: Theme.of(context).textTheme.titleLarge)),
+                      IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+                    ]),
+                  ),
+                  Expanded(child: Form(
+                    key: formKey,
+                    child: ListView(padding: const EdgeInsets.symmetric(horizontal: 20), children: [
+                      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      DropdownButtonFormField<String>(
+                        value: selected?['type']?.toString(),
+                        decoration: InputDecoration(labelText: tr(context, 'Inspection form')),
+                        items: forms.map((f) => DropdownMenuItem(value: f['type'].toString(), child: Text(f['displayName'].toString()))).toList(),
+                        onChanged: saving ? null : (v) {
+                          setState(() {
+                            selected = forms.firstWhere((f) => f['type'] == v);
+                            resetFields();
+                          });
+                        },
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text('Report date: ' + dateOnly(reportDate)),
+                        trailing: IconButton(icon: const Icon(Icons.calendar_month), onPressed: saving ? null : () async {
+                          final d = await showDatePicker(context: context, initialDate: reportDate, firstDate: DateTime(2000), lastDate: DateTime(2200));
+                          if (d != null) setState(() => reportDate = d);
+                        }),
+                      ),
+                      TextFormField(controller: jobCard, decoration: InputDecoration(labelText: tr(context, 'Job Card No.')), validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Required') : null),
+                      TextFormField(controller: jobName, decoration: InputDecoration(labelText: tr(context, 'Job name'))),
+                      TextFormField(controller: batch, decoration: InputDecoration(labelText: tr(context, 'Batch No.'))),
+                      Row(children: [
+                        Expanded(child: TextFormField(controller: shift, decoration: InputDecoration(labelText: tr(context, 'Shift')))),
+                        const SizedBox(width: 12),
+                        Expanded(child: TextFormField(controller: reportTime, decoration: InputDecoration(labelText: tr(context, 'Time'))),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      Text(tr(context, 'Five separate observations for every parameter'), style: Theme.of(context).textTheme.titleMedium),
+                      for (final raw in (selected?['parameters'] as List<dynamic>? ?? const []))
+                        _ParameterEditor(
+                          field: Map<String, dynamic>.from(raw as Map),
+                          controllers: values,
+                          deviations: deviations,
+                          enabled: !saving,
+                          onChanged: (key, value) => setState(() => deviations[key] = value),
+                        ),
+                    ]),
+                  )),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                      TextButton(onPressed: saving ? null : () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+                      const SizedBox(width: 8),
+                      FilledButton(onPressed: saving ? null : submit, child: Text(saving ? tr(context, 'Submitting…') : tr(context, 'Submit report'))),
+                    ]),
+                  ),
+                ]),
+        ),
+      );
+}
+
+class _ParameterEditor extends StatelessWidget {
+  const _ParameterEditor({required this.field, required this.controllers, required this.deviations, required this.enabled, required this.onChanged});
+  final Map<String, dynamic> field;
+  final Map<String, TextEditingController> controllers;
+  final Map<String, String> deviations;
+  final bool enabled;
+  final void Function(String, String) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final code = field['code'].toString();
+    final specification = field['sourceSpecification']?.toString() ?? '';
+    final method = field['testMethod']?.toString() ?? '';
+    return Card(child: ExpansionTile(
+      title: Text(field['label'].toString()),
+      subtitle: Text([if (specification.isNotEmpty) specification, if (method.isNotEmpty) method].join(' · ')),
+      children: [
+        for (int slot = 1; slot <= 5; slot++)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+            child: Row(children: [
+              SizedBox(width: 24, child: Text(slot.toString())),
+              Expanded(child: TextFormField(
+                controller: controllers[code + ':' + slot.toString()],
+                enabled: enabled,
+                decoration: InputDecoration(labelText: 'Observation ' + slot.toString()),
+                validator: (v) => v == null || v.trim().isEmpty ? 'Enter observation ' + slot.toString() : null,
+              )),
+              const SizedBox(width: 8),
+              SizedBox(width: 145, child: DropdownButtonFormField<String>(
+                value: deviations[code + ':' + slot.toString()] ?? 'NOT_ASSESSED',
+                decoration: const InputDecoration(labelText: 'Assessment'),
+                items: const [
+                  DropdownMenuItem(value: 'NOT_ASSESSED', child: Text('Not assessed')),
+                  DropdownMenuItem(value: 'PASS', child: Text('Pass')),
+                  DropdownMenuItem(value: 'FAIL', child: Text('Fail')),
+                  DropdownMenuItem(value: 'NOT_APPLICABLE', child: Text('N/A')),
+                ],
+                onChanged: enabled ? (v) => onChanged(code + ':' + slot.toString(), v ?? 'NOT_ASSESSED') : null,
+              )),
+            ]),
+          ),
+      ],
+    ));
+  }
+}
+
+class _AttentionTab extends StatefulWidget {
+  const _AttentionTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_AttentionTab> createState() => _AttentionTabState();
+}
+
+class _AttentionTabState extends State<_AttentionTab> {
+  bool loading = true;
+  String? error;
+  List<Map<String, dynamic>> cases = const [];
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listQualitySpecialAttention();
+      if (mounted) setState(() => cases = result);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => loading
+      ? const Center(child: CircularProgressIndicator())
+      : error != null
+          ? _ErrorPanel(message: error!, retry: load)
+          : cases.isEmpty
+              ? Center(child: Text(tr(context, 'No special-attention cases.')))
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: ListView.builder(
+                    itemCount: cases.length,
+                    itemBuilder: (context, index) {
+                      final item = cases[index];
+                      return ListTile(
+                        leading: const Icon(Icons.warning_amber, color: Colors.orange),
+                        title: Text(item['jobCardReference'].toString()),
+                        subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
+                        isThreeLine: true,
+                        trailing: Chip(label: Text(item['status'].toString())),
+                      );
+                    },
+                  ),
+                );
+}
+
+class _InstrumentsTab extends StatefulWidget {
+  const _InstrumentsTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_InstrumentsTab> createState() => _InstrumentsTabState();
+}
+
+class _InstrumentsTabState extends State<_InstrumentsTab> {
+  bool loading = true;
+  String? error;
+  List<Map<String, dynamic>> instruments = const [];
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listQualityInstruments();
+      if (mounted) setState(() => instruments = result);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => loading
+      ? const Center(child: CircularProgressIndicator())
+      : error != null
+          ? _ErrorPanel(message: error!, retry: load)
+          : instruments.isEmpty
+              ? Center(child: Text(tr(context, 'No instruments registered.')))
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: ListView.builder(
+                    itemCount: instruments.length,
+                    itemBuilder: (context, index) {
+                      final item = instruments[index];
+                      final calibrations = item['calibrations'] as List<dynamic>? ?? const [];
+                      return ExpansionTile(
+                        leading: const Icon(Icons.straighten),
+                        title: Text(item['instrumentName'].toString()),
+                        subtitle: Text((item['manufacturer'] ?? '').toString() + ' · ' + (item['instrumentLocation'] ?? '').toString()),
+                        children: [
+                          for (final raw in calibrations)
+                            ListTile(
+                              dense: true,
+                              title: Text('Certificate ' + raw['certificateNumber'].toString()),
+                              subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString()),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+}
+
+class _GlueTab extends StatefulWidget {
+  const _GlueTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_GlueTab> createState() => _GlueTabState();
+}
+
+class _GlueTabState extends State<_GlueTab> {
+  bool saving = false;
+  String? message;
+  static const times = <String>[
+    '9-10 AM', '10-11 AM', '11-12 AM', '12-1 PM', '1-2 PM', '2-3 PM',
+    '3-4 PM', '4-5 PM', '5-6 PM', '6-7 PM', '7-8 PM', '8-9 PM',
+  ];
+
+  Future<void> create() async {
+    final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _GlueDialog());
+    if (body == null) return;
+    setState(() { saving = true; message = null; });
+    try {
+      final result = await widget.api.submitGlueInspection(body);
+      if (mounted) setState(() => message = 'Glue Inspection saved: ' + result['id'].toString());
+    } on ApiException catch (e) {
+      if (mounted) setState(() => message = e.message);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.science_outlined, size: 48),
+          const SizedBox(height: 12),
+          Text(tr(context, 'Glue Inspection is a separate hourly form with twelve rows.')),
+          const SizedBox(height: 16),
+          FilledButton.icon(onPressed: saving ? null : create, icon: const Icon(Icons.add), label: Text(saving ? tr(context, 'Saving…') : tr(context, 'New Glue Inspection'))),
+          if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(message!)),
+        ]),
+      ));
+}
+
+class _GlueDialog extends StatefulWidget {
+  const _GlueDialog();
+  @override
+  State<_GlueDialog> createState() => _GlueDialogState();
+}
+
+class _GlueDialogState extends State<_GlueDialog> {
+  final authBy = TextEditingController();
+  final controllers = <String, TextEditingController>{};
+  static const times = <String>[
+    '9-10 AM', '10-11 AM', '11-12 AM', '12-1 PM', '1-2 PM', '2-3 PM',
+    '3-4 PM', '4-5 PM', '5-6 PM', '6-7 PM', '7-8 PM', '8-9 PM',
+  ];
+  static const fields = <String>[
+    'starchValue', 'casticValue', 'borexValue', 'waterValue', 'tankViscosity',
+    'jelPointValue', 'tankTemperature', 'corrugationViscosity', 'panelTemperature',
+    'itemName', 'productionValue',
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    for (int row = 1; row <= 12; row++) {
+      for (final field in fields) {
+        controllers[row.toString() + ':' + field] = TextEditingController();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    authBy.dispose();
+    for (final c in controllers.values) { c.dispose(); }
+    super.dispose();
+  }
+
+  String dateOnly(DateTime d) => d.year.toString().padLeft(4, '0') + '-' +
+      d.month.toString().padLeft(2, '0') + '-' + d.day.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+        child: SizedBox(
+          width: 850, height: 740,
+          child: Column(children: [
+            Padding(padding: const EdgeInsets.all(16), child: Row(children: [
+              Expanded(child: Text(tr(context, 'Glue Inspection'), style: Theme.of(context).textTheme.titleLarge)),
+              IconButton(onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            ])),
+            Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: TextField(controller: authBy, decoration: InputDecoration(labelText: tr(context, 'Auth. By (attribution only)')))),
+            Expanded(child: ListView(children: [
+              for (int row = 1; row <= 12; row++)
+                ExpansionTile(
+                  title: Text('Row ' + row.toString() + ' · ' + times[row - 1]),
+                  children: [
+                    for (final field in fields)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                        child: TextField(controller: controllers[row.toString() + ':' + field], decoration: InputDecoration(labelText: field)),
+                      ),
+                  ],
+                ),
+            ])),
+            Padding(padding: const EdgeInsets.all(16), child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+              FilledButton(onPressed: () {
+                final entries = <Map<String, Object?>>[];
+                for (int row = 1; row <= 12; row++) {
+                  final entry = <String, Object?>{'rowNumber': row, 'timeLabel': times[row - 1]};
+                  for (final field in fields) {
+                    final value = controllers[row.toString() + ':' + field]!.text.trim();
+                    if (value.isNotEmpty) entry[field] = value;
+                  }
+                  entries.add(entry);
+                }
+                Navigator.pop(context, <String, Object?>{
+                  'reportDate': dateOnly(DateTime.now()),
+                  if (authBy.text.trim().isNotEmpty) 'authorisedByLabel': authBy.text.trim(),
+                  'entries': entries,
+                });
+              }, child: Text(tr(context, 'Submit report'))),
+            ])),
+          ]),
+        ),
+      );
+}
+
+class _ErrorPanel extends StatelessWidget {
+  const _ErrorPanel({required this.message, required this.retry});
+  final String message;
+  final VoidCallback retry;
+  @override
+  Widget build(BuildContext context) => Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(message, textAlign: TextAlign.center),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
+        ]),
+      ));
+}
