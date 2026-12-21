@@ -71,13 +71,16 @@ class ProductionManagementIntegrationTest {
 
         CorrugatedWipMovement issue = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
                 .filter(m -> m.getMovementType().equals("PRINTING_SLOTTING_ISSUE")).findFirst().orElseThrow();
+        CorrugatedWipMovement receipt = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
+                .filter(m -> m.getMovementType().equals("CORRUGATION_RECEIPT")).findFirst().orElseThrow();
+        assertThrows(ConflictException.class,
+                () -> production.reverseWipMovement(receipt.getId(), "Cannot remove consumed sheets", actorId));
+        assertEquals(new BigDecimal("70.000"), production.currentWip(job.getId()));
         CorrugatedWipMovement issueReversal = production.reverseWipMovement(issue.getId(),
                 "Wrong quantity entered", actorId);
         assertEquals(issue.getId(), issueReversal.getReversalOfMovementId());
         assertEquals(new BigDecimal("100.000"), production.currentWip(job.getId()));
 
-        CorrugatedWipMovement receipt = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
-                .filter(m -> m.getMovementType().equals("CORRUGATION_RECEIPT")).findFirst().orElseThrow();
         CorrugatedWipMovement receiptReversal = production.reverseWipMovement(receipt.getId(),
                 "Receipt duplicated", actorId);
         assertEquals(receipt.getId(), receiptReversal.getReversalOfMovementId());
