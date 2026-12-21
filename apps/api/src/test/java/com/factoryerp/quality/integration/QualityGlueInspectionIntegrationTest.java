@@ -68,7 +68,6 @@ class QualityGlueInspectionIntegrationTest {
                 WHERE glue_report_id IN (SELECT id FROM glue_inspection_reports WHERE prepared_by_account_id = ?)
                 """, fixtureAccountId);
         jdbc.update("DELETE FROM glue_inspection_reports WHERE prepared_by_account_id = ?", fixtureAccountId);
-        jdbc.update("DELETE FROM user_accounts WHERE id = ?", fixtureAccountId);
     }
 
     @Test
