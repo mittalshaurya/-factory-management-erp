@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/employee-user-management-java
+      - feature/sales-customer-management-java
   pull_request:
 jobs:
   test:
