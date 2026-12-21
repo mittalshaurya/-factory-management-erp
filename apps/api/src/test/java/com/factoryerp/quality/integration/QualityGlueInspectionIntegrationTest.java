@@ -81,7 +81,7 @@ class QualityGlueInspectionIntegrationTest {
         fixtureAccountId = admin.getId();
         MockHttpSession session = login(username);
 
-        String[] times = {"9-10 AM", "10-11 AM", "11-12 AM", "12-1 PM", "1-2 PM", "2-3 PM",
+        String[] times = {"9-10 AM", "10-11 AM", "11 AM-12 PM", "12-1 PM", "1-2 PM", "2-3 PM",
                 "3-4 PM", "4-5 PM", "5-6 PM", "6-7 PM", "7-8 PM", "8-9 PM"};
         String entries = IntStream.range(0, times.length)
                 .mapToObj(i -> "{\"rowNumber\":" + (i + 1) + ",\"timeLabel\":\"" + times[i]
