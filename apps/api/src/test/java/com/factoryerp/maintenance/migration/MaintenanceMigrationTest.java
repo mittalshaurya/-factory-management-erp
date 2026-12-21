@@ -55,7 +55,11 @@ class MaintenanceMigrationTest {
             assertEquals(0, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' "
                             + "AND permission_code LIKE 'maintenance:%'"));
-            assertEquals(2, flyway.info().applied().length);
+
+            assertEquals(2, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN'"));
+
+            assertEquals(3, flyway.info().applied().length);
         }
 
         flyway.migrate();
