@@ -25,6 +25,7 @@ void main() {
     late AppLocaleController localeController;
 
     setUp(() async {
+      localeController = AppLocaleController();
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((request) async {
         final response = request.response;
@@ -37,7 +38,7 @@ void main() {
           response.cookies.add(Cookie('JSESSIONID', 'session-cookie')..path = '/');
           response.write(jsonEncode(<String, Object?>{
             'accountId': 'account-1',
-            'employeeId': null,
+            'employeeId': 'employee-1',
             'username': 'admin',
             'role': 'ADMIN',
             'permissions': <String>['master:read'],
@@ -56,7 +57,6 @@ void main() {
       await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:${server.port}');
       await api.setBaseUrl('http://127.0.0.1:${server.port}');
       await api.login(username: 'admin', password: 'not-a-real-password');
-      localeController = AppLocaleController();
     });
 
     tearDown(() async {
