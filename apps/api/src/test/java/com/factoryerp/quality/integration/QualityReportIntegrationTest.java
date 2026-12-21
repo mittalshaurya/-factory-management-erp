@@ -5,12 +5,14 @@ import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -35,8 +37,7 @@ class QualityReportIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        // Spring context initialization precedes JUnit lifecycle callbacks. Migrate
-        // here so the schema exists before Hibernate builds repositories.
+        // Migrate here so the schema exists before Hibernate builds repositories.
         Flyway.configure()
                 .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
                         System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
@@ -57,6 +58,12 @@ class QualityReportIntegrationTest {
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JdbcTemplate jdbc;
+
+    @AfterEach
+    void removeQualityReportFixturesBeforeEmployeeIntegrationTests() {
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference = ?", "QC-JOB-001");
+    }
 
     @Test
     void adminCanSubmitAndRetrieveAReportWithFiveIndependentObservations() throws Exception {
