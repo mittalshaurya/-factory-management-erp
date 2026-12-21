@@ -3,116 +3,283 @@ package com.factoryerp.purchases.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
-import com.factoryerp.purchases.domain.Supplier;
+import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.UnitOfMeasure;
+import com.factoryerp.masterdata.repository.ItemRepository;
+import com.factoryerp.masterdata.repository.ItemUnitConversionRepository;
+import com.factoryerp.masterdata.repository.UnitOfMeasureRepository;
+import com.factoryerp.purchases.domain.*;
+import com.factoryerp.purchases.repository.GoodsReceiptLineRepository;
+import com.factoryerp.purchases.repository.GoodsReceiptRepository;
+import com.factoryerp.purchases.repository.PurchaseOrderRepository;
 import com.factoryerp.purchases.repository.SupplierRepository;
+import jakarta.persistence.EntityManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.UUID;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
 
 @Service
 public class PurchaseService {
     private final SupplierRepository suppliers;
+    private final PurchaseOrderRepository orders;
+    private final GoodsReceiptRepository receipts;
+    private final GoodsReceiptLineRepository receiptLines;
+    private final ItemRepository items;
+    private final UnitOfMeasureRepository units;
+    private final ItemUnitConversionRepository conversions;
     private final AuditService audit;
+    private final EntityManager entityManager;
 
-    public PurchaseService(SupplierRepository suppliers, AuditService audit) {
+    public PurchaseService(SupplierRepository suppliers, PurchaseOrderRepository orders,
+                           GoodsReceiptRepository receipts, GoodsReceiptLineRepository receiptLines,
+                           ItemRepository items, UnitOfMeasureRepository units,
+                           ItemUnitConversionRepository conversions, AuditService audit,
+                           EntityManager entityManager) {
         this.suppliers = suppliers;
+        this.orders = orders;
+        this.receipts = receipts;
+        this.receiptLines = receiptLines;
+        this.items = items;
+        this.units = units;
+        this.conversions = conversions;
         this.audit = audit;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
-    public List<SupplierView> listSuppliers() {
-        return suppliers.findAllByOrderByCodeAsc().stream().map(this::supplierView).toList();
+    public List<PurchaseOrderView> listOrders() {
+        return orders.findAllByOrderByOrderDateDescCreatedAtDesc().stream().map(this::orderView).toList();
     }
 
     @Transactional(readOnly = true)
-    public SupplierView getSupplier(UUID id) {
-        return supplierView(findSupplier(id));
+    public PurchaseOrderView getOrder(UUID id) {
+        return orderView(findOrder(id));
     }
 
     @Transactional
-    public SupplierView createSupplier(SupplierRequest input, UUID actorId) {
-        String code = normalizeCode(input.code());
-        if (suppliers.findByCodeIgnoreCase(code).isPresent()) {
-            throw new ConflictException("A supplier with this code already exists.");
-        }
-        Supplier supplier = suppliers.saveAndFlush(new Supplier(
-                code,
-                requiredText(input.name(), 180, "Supplier name"),
-                optionalText(input.contactPerson(), 150),
-                optionalText(input.phone(), 30),
-                optionalText(input.email(), 254),
-                optionalText(input.address(), 4000),
-                optionalText(input.notes(), 20000),
-                input.active() == null || input.active()
-        ));
-        audit.record(actorId, "PURCHASE_SUPPLIER_CREATED", "SUPPLIER", supplier.getId(),
-                "Supplier master created", null, supplierSnapshot(supplier));
-        return supplierView(supplier);
-    }
-
-    @Transactional
-    public SupplierView updateSupplier(UUID id, SupplierRequest input, UUID actorId) {
-        Supplier supplier = findSupplier(id);
-        String code = normalizeCode(input.code());
-        suppliers.findByCodeIgnoreCase(code)
-                .filter(existing -> !existing.getId().equals(id))
-                .ifPresent(existing -> { throw new ConflictException("A supplier with this code already exists."); });
-
-        Map<String, Object> before = supplierSnapshot(supplier);
-        boolean active = input.active() == null ? supplier.isActive() : input.active();
-        supplier.update(
-                code,
-                requiredText(input.name(), 180, "Supplier name"),
-                optionalText(input.contactPerson(), 150),
-                optionalText(input.phone(), 30),
-                optionalText(input.email(), 254),
-                optionalText(input.address(), 4000),
-                optionalText(input.notes(), 20000),
-                active
-        );
-        audit.record(actorId, "PURCHASE_SUPPLIER_UPDATED", "SUPPLIER", id,
-                active ? "Supplier master updated" : "Supplier deactivated",
-                before, supplierSnapshot(supplier));
-        return supplierView(supplier);
-    }
-
-    private Supplier findSupplier(UUID id) {
-        return suppliers.findById(id)
+    public PurchaseOrderView createOrder(PurchaseOrderRequest input, UUID actorId) {
+        Supplier supplier = suppliers.findById(input.supplierId())
                 .orElseThrow(() -> new NotFoundException("Supplier not found."));
+        if (!supplier.isActive()) {
+            throw new ConflictException("A new purchase order must use an active supplier.");
+        }
+        LocalDate orderDate = Objects.requireNonNull(input.orderDate(), "Order date is required.");
+        if (input.expectedDeliveryDate() != null && input.expectedDeliveryDate().isBefore(orderDate)) {
+            throw new IllegalArgumentException("Expected delivery date cannot be before the order date.");
+        }
+        if (input.lines() == null || input.lines().isEmpty()) {
+            throw new IllegalArgumentException("A purchase order must contain at least one line.");
+        }
+        if (input.lines().size() > 500) {
+            throw new IllegalArgumentException("A purchase order cannot contain more than 500 lines.");
+        }
+
+        PurchaseOrder order = new PurchaseOrder(
+                nextDocumentNumber("purchase_order_number_seq", "PO", orderDate),
+                supplier, orderDate, input.expectedDeliveryDate(), optionalText(input.notes(), 20000));
+
+        int lineNumber = 1;
+        for (PurchaseOrderLineRequest line : input.lines()) {
+            if (line.category() == null) {
+                throw new IllegalArgumentException("Purchase line category is required.");
+            }
+            UnitOfMeasure unit = requireActiveUnit(line.unitId());
+            Item item = line.itemId() == null ? null : requireCompatibleItem(line.itemId(), unit);
+            order.addLine(lineNumber++, line.category(), item,
+                    requiredText(line.description(), 300, "Purchase line description"),
+                    unit, positiveQuantity(line.orderedQuantity(), "Ordered quantity"));
+        }
+
+        order = orders.saveAndFlush(order);
+        audit.record(actorId, "PURCHASE_ORDER_CREATED", "PURCHASE_ORDER", order.getId(),
+                "Purchase order created", null, orderSnapshot(order));
+        return orderView(order);
     }
 
-    private SupplierView supplierView(Supplier supplier) {
-        return new SupplierView(supplier.getId(), supplier.getCode(), supplier.getName(),
-                supplier.getContactPerson(), supplier.getPhone(), supplier.getEmail(),
-                supplier.getAddress(), supplier.getNotes(), supplier.isActive(),
-                supplier.getCreatedAt(), supplier.getUpdatedAt(), supplier.getVersion());
+    @Transactional(readOnly = true)
+    public List<GoodsReceiptView> listReceipts(UUID purchaseOrderId) {
+        List<GoodsReceipt> found;
+        if (purchaseOrderId == null) {
+            found = receipts.findAllByOrderByReceiptDateDescCreatedAtDesc();
+        } else {
+            findOrder(purchaseOrderId);
+            found = receipts.findAllByPurchaseOrder_IdOrderByReceiptDateDescCreatedAtDesc(purchaseOrderId);
+        }
+        return found.stream().map(this::receiptView).toList();
     }
 
-    private static Map<String, Object> supplierSnapshot(Supplier supplier) {
+    @Transactional(readOnly = true)
+    public GoodsReceiptView getReceipt(UUID id) {
+        GoodsReceipt receipt = receipts.findById(id)
+                .orElseThrow(() -> new NotFoundException("Goods receipt not found."));
+        return receiptView(receipt);
+    }
+
+    @Transactional
+    public GoodsReceiptView createReceipt(GoodsReceiptRequest input, UUID actorId) {
+        PurchaseOrder order = findOrder(input.purchaseOrderId());
+        LocalDate receiptDate = Objects.requireNonNull(input.receiptDate(), "Receipt date is required.");
+        if (receiptDate.isBefore(order.getOrderDate())) {
+            throw new IllegalArgumentException("Receipt date cannot be before the purchase order date.");
+        }
+        if (input.lines() == null || input.lines().isEmpty()) {
+            throw new IllegalArgumentException("A goods receipt must contain at least one line.");
+        }
+        if (input.lines().size() > 500) {
+            throw new IllegalArgumentException("A goods receipt cannot contain more than 500 lines.");
+        }
+
+        Map<UUID, PurchaseOrderLine> orderLines = new HashMap<>();
+        for (PurchaseOrderLine line : order.getLines()) {
+            orderLines.put(line.getId(), line);
+        }
+
+        GoodsReceipt receipt = new GoodsReceipt(
+                nextDocumentNumber("goods_receipt_number_seq", "GR", receiptDate),
+                order, receiptDate, optionalText(input.supplierDocumentNumber(), 80),
+                optionalText(input.notes(), 20000));
+
+        Set<UUID> usedLines = new HashSet<>();
+        for (GoodsReceiptLineRequest line : input.lines()) {
+            UUID lineId = Objects.requireNonNull(line.purchaseOrderLineId(), "Purchase order line is required.");
+            PurchaseOrderLine orderLine = orderLines.get(lineId);
+            if (orderLine == null) {
+                throw new ConflictException("Every goods-receipt line must belong to the selected purchase order.");
+            }
+            if (!usedLines.add(lineId)) {
+                throw new ConflictException("A purchase order line can appear only once in a goods receipt.");
+            }
+            receipt.addLine(orderLine, positiveQuantity(line.receivedQuantity(), "Received quantity"));
+        }
+
+        receipt = receipts.saveAndFlush(receipt);
+        audit.record(actorId, "PURCHASE_GOODS_RECEIPT_CREATED", "GOODS_RECEIPT", receipt.getId(),
+                "Goods receipt recorded", null, receiptSnapshot(receipt));
+        return receiptView(receipt);
+    }
+
+    private PurchaseOrder findOrder(UUID id) {
+        return orders.findById(id)
+                .orElseThrow(() -> new NotFoundException("Purchase order not found."));
+    }
+
+    private UnitOfMeasure requireActiveUnit(UUID id) {
+        if (id == null) {
+            throw new IllegalArgumentException("Unit of measure is required.");
+        }
+        UnitOfMeasure unit = units.findById(id)
+                .orElseThrow(() -> new NotFoundException("Unit of measure not found."));
+        if (!unit.isActive()) {
+            throw new ConflictException("An active unit of measure is required.");
+        }
+        return unit;
+    }
+
+    private Item requireCompatibleItem(UUID id, UnitOfMeasure unit) {
+        Item item = items.findById(id).orElseThrow(() -> new NotFoundException("Item not found."));
+        if (!item.isActive()) {
+            throw new ConflictException("An active item is required on a new purchase order.");
+        }
+        if (!conversions.existsByItem_IdAndUnit_Id(id, unit.getId())) {
+            throw new ConflictException("The selected unit has no conversion defined for this item.");
+        }
+        return item;
+    }
+
+    private PurchaseOrderView orderView(PurchaseOrder order) {
+        Map<UUID, BigDecimal> received = new HashMap<>();
+        for (GoodsReceiptLineRepository.ReceivedQuantitySummary summary
+                : receiptLines.summarizeByPurchaseOrderId(order.getId())) {
+            received.put(summary.getLineId(), summary.getTotalReceived());
+        }
+        List<PurchaseOrderLineView> lines = order.getLines().stream().map(line -> {
+            BigDecimal total = received.getOrDefault(line.getId(), BigDecimal.ZERO);
+            BigDecimal outstanding = line.getOrderedQuantity().subtract(total);
+            Item item = line.getItem();
+            UnitOfMeasure unit = line.getUnit();
+            return new PurchaseOrderLineView(line.getId(), line.getLineNumber(), line.getCategory(),
+                    item == null ? null : item.getId(), item == null ? null : item.getCode(),
+                    item == null ? null : item.getName(), line.getDescription(),
+                    unit.getId(), unit.getCode(), unit.getName(), line.getOrderedQuantity(),
+                    total, outstanding, outstanding.signum() < 0);
+        }).toList();
+        return new PurchaseOrderView(order.getId(), order.getOrderNumber(),
+                order.getSupplier().getId(), order.getSupplier().getCode(), order.getSupplier().getName(),
+                order.getOrderDate(), order.getExpectedDeliveryDate(), order.getNotes(), lines,
+                order.getCreatedAt(), order.getUpdatedAt(), order.getVersion());
+    }
+
+    private GoodsReceiptView receiptView(GoodsReceipt receipt) {
+        List<GoodsReceiptLineView> lines = receipt.getLines().stream().map(line -> {
+            PurchaseOrderLine orderLine = line.getPurchaseOrderLine();
+            BigDecimal total = receiptLines.totalReceivedForLine(orderLine.getId());
+            BigDecimal outstanding = orderLine.getOrderedQuantity().subtract(total);
+            return new GoodsReceiptLineView(line.getId(), orderLine.getId(), orderLine.getLineNumber(),
+                    orderLine.getDescription(), orderLine.getUnit().getCode(), line.getReceivedQuantity(),
+                    total, outstanding, outstanding.signum() < 0);
+        }).toList();
+        return new GoodsReceiptView(receipt.getId(), receipt.getReceiptNumber(),
+                receipt.getPurchaseOrder().getId(), receipt.getPurchaseOrder().getOrderNumber(),
+                receipt.getReceiptDate(), receipt.getSupplierDocumentNumber(), receipt.getStage(),
+                receipt.getNotes(), lines, receipt.getCreatedAt());
+    }
+
+    private String nextDocumentNumber(String sequence, String prefix, LocalDate date) {
+        if (!sequence.matches("[a-z_]+")) {
+            throw new IllegalArgumentException("Invalid document sequence.");
+        }
+        Number next = (Number) entityManager.createNativeQuery("select nextval('" + sequence + "')")
+                .getSingleResult();
+        return String.format(Locale.ROOT, "%s-%04d-%06d", prefix, date.getYear(), next.longValue());
+    }
+
+    private static Map<String, Object> orderSnapshot(PurchaseOrder order) {
         Map<String, Object> snapshot = new LinkedHashMap<>();
-        snapshot.put("id", supplier.getId());
-        snapshot.put("code", supplier.getCode());
-        snapshot.put("name", supplier.getName());
-        snapshot.put("contactPerson", supplier.getContactPerson());
-        snapshot.put("phone", supplier.getPhone());
-        snapshot.put("email", supplier.getEmail());
-        snapshot.put("address", supplier.getAddress());
-        snapshot.put("notes", supplier.getNotes());
-        snapshot.put("active", supplier.isActive());
+        snapshot.put("id", order.getId());
+        snapshot.put("orderNumber", order.getOrderNumber());
+        snapshot.put("supplierId", order.getSupplier().getId());
+        snapshot.put("supplierCode", order.getSupplier().getCode());
+        snapshot.put("orderDate", order.getOrderDate());
+        snapshot.put("expectedDeliveryDate", order.getExpectedDeliveryDate());
+        snapshot.put("lineCount", order.getLines().size());
+        snapshot.put("lines", order.getLines().stream().map(line -> Map.of(
+                "lineNumber", line.getLineNumber(),
+                "category", line.getCategory().name(),
+                "description", line.getDescription(),
+                "unitId", line.getUnit().getId(),
+                "quantity", line.getOrderedQuantity()
+        )).toList());
         return snapshot;
     }
 
-    private static String normalizeCode(String value) {
-        String code = requiredText(value, 40, "Supplier code").toUpperCase(Locale.ROOT);
-        if (!code.matches("[A-Z0-9][A-Z0-9._/-]*")) {
-            throw new IllegalArgumentException("Supplier codes may contain letters, numbers, dot, underscore, slash and hyphen only.");
+    private static Map<String, Object> receiptSnapshot(GoodsReceipt receipt) {
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("id", receipt.getId());
+        snapshot.put("receiptNumber", receipt.getReceiptNumber());
+        snapshot.put("purchaseOrderId", receipt.getPurchaseOrder().getId());
+        snapshot.put("purchaseOrderNumber", receipt.getPurchaseOrder().getOrderNumber());
+        snapshot.put("receiptDate", receipt.getReceiptDate());
+        snapshot.put("stage", receipt.getStage());
+        snapshot.put("lineCount", receipt.getLines().size());
+        snapshot.put("lines", receipt.getLines().stream().map(line -> Map.of(
+                "purchaseOrderLineId", line.getPurchaseOrderLine().getId(),
+                "receivedQuantity", line.getReceivedQuantity()
+        )).toList());
+        return snapshot;
+    }
+
+    private static BigDecimal positiveQuantity(BigDecimal value, String label) {
+        if (value == null || value.signum() <= 0) {
+            throw new IllegalArgumentException(label + " must be greater than zero.");
         }
-        return code;
+        if (value.scale() > 6) {
+            throw new IllegalArgumentException(label + " must not have more than six decimal places.");
+        }
+        return value;
     }
 
     private static String requiredText(String value, int maxLength, String label) {
@@ -137,10 +304,25 @@ public class PurchaseService {
         return trimmed;
     }
 
-    public record SupplierRequest(String code, String name, String contactPerson, String phone,
-                                  String email, String address, String notes, Boolean active) {}
-
-    public record SupplierView(UUID id, String code, String name, String contactPerson,
-                               String phone, String email, String address, String notes,
-                               boolean active, Instant createdAt, Instant updatedAt, long version) {}
+    public record PurchaseOrderRequest(UUID supplierId, LocalDate orderDate, LocalDate expectedDeliveryDate,
+                                       String notes, List<PurchaseOrderLineRequest> lines) {}
+    public record PurchaseOrderLineRequest(PurchaseLineCategory category, UUID itemId, String description,
+                                           UUID unitId, BigDecimal orderedQuantity) {}
+    public record PurchaseOrderView(UUID id, String orderNumber, UUID supplierId, String supplierCode,
+                                    String supplierName, LocalDate orderDate, LocalDate expectedDeliveryDate,
+                                    String notes, List<PurchaseOrderLineView> lines,
+                                    Instant createdAt, Instant updatedAt, long version) {}
+    public record PurchaseOrderLineView(UUID id, int lineNumber, PurchaseLineCategory category,
+                                        UUID itemId, String itemCode, String itemName, String description,
+                                        UUID unitId, String unitCode, String unitName, BigDecimal orderedQuantity,
+                                        BigDecimal receivedQuantity, BigDecimal outstandingQuantity, boolean overReceived) {}
+    public record GoodsReceiptRequest(UUID purchaseOrderId, LocalDate receiptDate, String supplierDocumentNumber,
+                                      String notes, List<GoodsReceiptLineRequest> lines) {}
+    public record GoodsReceiptLineRequest(UUID purchaseOrderLineId, BigDecimal receivedQuantity) {}
+    public record GoodsReceiptView(UUID id, String receiptNumber, UUID purchaseOrderId, String purchaseOrderNumber,
+                                   LocalDate receiptDate, String supplierDocumentNumber, GoodsReceiptStage stage,
+                                   String notes, List<GoodsReceiptLineView> lines, Instant createdAt) {}
+    public record GoodsReceiptLineView(UUID id, UUID purchaseOrderLineId, int lineNumber, String description,
+                                       String unitCode, BigDecimal receivedQuantity, BigDecimal cumulativeReceivedQuantity,
+                                       BigDecimal outstandingQuantity, boolean overReceived) {}
 }
