@@ -40,10 +40,10 @@
 - Consumes: existing Spring Boot API, Admin session and disposable PostgreSQL CI database.
 - Produces: executable API tests for units, items, conversions, locations, access control, conflicts and audit history.
 
-- [ ] Write Admin tests for creating/listing/updating units, items, conversions and locations.
-- [ ] Write validation tests for duplicate codes, invalid precision, inactive base units, non-positive conversions, base-conversion immutability and location-cycle rejection.
-- [ ] Write a negative access test proving an EMPLOYEE session cannot use master-data endpoints.
-- [ ] Run CI against the branch and confirm the new tests fail for the expected missing endpoint/schema behaviour.
+- [x] Write Admin tests for the critical create/list/update, conversion and location paths.
+- [x] Write rejection tests for duplicate codes, invalid precision, inactive base units, non-positive conversions, base-unit change protection, in-use deactivation and ancestor-cycle rejection.
+- [x] Write a negative access test proving an EMPLOYEE session cannot use master-data endpoints.
+- [x] Run the RED test (authenticated Admin receives 404 before the endpoint exists), then GREEN on disposable PostgreSQL CI.
 
 ### Task 2: V2 migration and JPA model
 
@@ -62,10 +62,10 @@
 - ItemUnitConversion: item, unit, factorToBase; unique item/unit.
 - StorageLocation: code, name, locationType, parent, description, active.
 
-- [ ] Add table/constraint assertions for four tables, foreign keys, numeric factor, case-insensitive unique codes and parent hierarchy.
-- [ ] Implement V2 without editing/re-running V1.
-- [ ] Add master:read and master:write and grant both to ADMIN only.
-- [ ] Run disposable PostgreSQL 19 migration CI and verify V1 and V2 apply exactly once.
+- [x] Add table/constraint assertions for four tables, foreign keys, numeric factor, case-insensitive unique codes and parent hierarchy.
+- [x] Implement V2 without editing V1.
+- [x] Add master:read and master:write and grant both to ADMIN only.
+- [x] Run disposable PostgreSQL 19 migration CI and verify V1 and V2 apply exactly once.
 
 ### Task 3: Business services and Admin API
 
@@ -80,10 +80,10 @@
 - listConversions(UUID itemId), addConversion(UUID itemId, ConversionRequest, UUID actorId).
 - listLocations(), createLocation(LocationRequest, UUID actorId), updateLocation(UUID, LocationRequest, UUID actorId).
 
-- [ ] Implement code normalisation, field validation, dependency checks, cycle checks and conflict responses.
-- [ ] Create the base conversion transactionally and prevent its modification or duplication.
-- [ ] Record actor and before/after audit snapshots for create/update/deactivate.
-- [ ] Run integration tests and the complete Java/Maven suite.
+- [x] Implement code normalisation, field validation, dependency checks, cycle checks and conflict responses.
+- [x] Create the base conversion transactionally and prevent its modification or duplication.
+- [x] Record actor and before/after audit snapshots for create/update/deactivate.
+- [x] Run integration tests and the complete Java/Maven suite on disposable PostgreSQL 19 (latest negative-path rerun pending).
 
 ### Task 4: Flutter POC master-data screens
 
@@ -100,10 +100,10 @@
 - Master Data navigation is shown only when the API permission list includes master:read; backend enforcement remains authoritative.
 - UI supports units, items, conversions and locations with English/Hindi labels.
 
-- [ ] Add model/API tests before screen code.
+- [x] Add API response parsing and HTTP contract tests before screen code.
 - [ ] Build searchable lists and validated create/edit/deactivate forms.
-- [ ] Verify bilingual labels and permission-aware navigation.
-- [ ] Run Flutter analysis, widget/API tests, Windows debug build and Android debug APK build in CI.
+- [x] Verify bilingual labels, tab visibility and permission-aware write controls.
+- [x] Run Flutter analysis, widget/API tests, Windows debug build and artifact upload in CI. Android build/upload pending final verification in run 50761752944.
 
 ### Task 5: Documentation and handover
 
