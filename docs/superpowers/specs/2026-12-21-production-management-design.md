@@ -63,12 +63,15 @@ Cross-module values (Sales Order, Quality report/disposition, Warehouse material
 
 Implemented secured REST resources:
 - `/api/production/job-cards`
-- `/api/production/job-cards/{id}/schedule`
+- `/api/production/job-cards/{id}/schedule` (not yet implemented)
 - `/api/production/job-cards/{id}/stage-runs`
-- `/api/production/job-cards/{id}/corrugated-wip` (current balance and immutable movement history)\n- `/api/production/corrugated-wip/movements/{movementId}/reverse` (audited, linked reversal; original movement remains intact)
+- `/api/production/job-cards/{id}/corrugated-wip` (current balance and immutable movement history)
+- `/api/production/corrugated-wip/movements/{movementId}/reverse` (audited, linked reversal; original movement remains intact)
 - `/api/production/job-cards/{id}/bundles`
 - `/api/production/job-cards/{id}/rework`
-- `/api/production/reports/daily-output` (not yet implemented)\n\nA Job Card completion endpoint remains deferred until the owning Quality module exposes a stable clearance contract; Production will not write Quality outcomes.
+- `/api/production/reports/daily-output` (not yet implemented)
+
+A Job Card completion endpoint remains deferred until the owning Quality module exposes a stable clearance contract; Production will not write Quality outcomes.
 
 All writes must validate ownership, stage routing, unit consistency, quantity bounds and permission checks on the server. The database is reachable only by the backend.
 
@@ -110,6 +113,6 @@ Do not grant these to every Employee account. Initial seeding should keep access
 - Detailed stage-bypass approval and rework routing rules beyond the adopted baseline.
 - Exact integration contracts with the still-independent Sales, Stock, Quality and Maintenance branches.
 
-## 9. Implementation gate
+## 9. Implementation authorization and safety
 
-The approved workflow supports this module design, but the existing project record does not yet approve the Production PostgreSQL persistence schema. Do not create a migration, persistent JPA entities or production endpoints until Shaurya explicitly approves the schema work. After approval, implement test-first on this branch and use disposable PostgreSQL CI only; never apply a migration to the user's local or production database without separate explicit approval.
+Shaurya approved the additive Production PostgreSQL schema, migration, persistent entities and secured REST endpoints. The current branch includes the initial implementation and linked WIP reversal support. CI uses a disposable PostgreSQL 19 service only. Flyway remains disabled by default in application configuration; never apply a migration to the user's local or production database without separate explicit approval and a verified backup. Completion remains blocked on a stable Quality clearance integration contract.
