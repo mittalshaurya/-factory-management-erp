@@ -6,8 +6,9 @@ import '../app_localization.dart';
 /// Standalone Quality module POC. Final HomePage navigation is deferred to
 /// the separate cross-module integration pass.
 class QualityManagementPage extends StatelessWidget {
-  const QualityManagementPage({required this.api, super.key});
+  const QualityManagementPage({required this.api, required this.permissions, super.key});
   final ErpApiClient api;
+  final Set<String> permissions;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -24,7 +25,7 @@ class QualityManagementPage extends StatelessWidget {
           ),
           body: TabBarView(children: <Widget>[
             _ReportsTab(api: api),
-            _AttentionTab(api: api),
+            _AttentionTab(api: api, canRecordSecondary: permissions.contains('quality:report'), canAdminReview: permissions.contains('quality:special-attention:review')),
             _InstrumentsTab(api: api),
             _GlueTab(api: api),
           ]),
@@ -336,8 +337,10 @@ class _ParameterEditor extends StatelessWidget {
 }
 
 class _AttentionTab extends StatefulWidget {
-  const _AttentionTab({required this.api});
+  const _AttentionTab({required this.api, required this.canRecordSecondary, required this.canAdminReview});
   final ErpApiClient api;
+  final bool canRecordSecondary;
+  final bool canAdminReview;
   @override
   State<_AttentionTab> createState() => _AttentionTabState();
 }
@@ -361,6 +364,42 @@ class _AttentionTabState extends State<_AttentionTab> {
     }
   }
 
+  Future<void> recordSecondary(Map<String, dynamic> item) async {
+    final draft = await showDialog<_SecondaryDraft>(context: context, builder: (_) => const _SecondaryDialog());
+    if (draft == null) return;
+    try {
+      await widget.api.recordQualitySecondaryInspection(
+        caseId: item['caseId'].toString(),
+        reportDetails: <String, Object?>{'findings': draft.findings},
+        inspectorDecision: draft.decision,
+        decisionReason: draft.reason,
+      );
+      await load();
+    } on ApiException catch (e) {
+      if (mounted) _message(e.message);
+    }
+  }
+
+  Future<void> recordAdminReview(Map<String, dynamic> item) async {
+    try {
+      final secondary = await widget.api.getLatestQualitySecondaryInspection(item['caseId'].toString());
+      if (!mounted) return;
+      final draft = await showDialog<_AdminReviewDraft>(context: context, builder: (_) => const _AdminReviewDialog());
+      if (draft == null) return;
+      await widget.api.recordQualityAdminReview(
+        caseId: item['caseId'].toString(),
+        secondaryInspectionId: secondary['id'].toString(),
+        action: draft.action,
+        reason: draft.reason,
+      );
+      await load();
+    } on ApiException catch (e) {
+      if (mounted) _message(e.message);
+    }
+  }
+
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
   @override
   Widget build(BuildContext context) => loading
       ? const Center(child: CircularProgressIndicator())
@@ -374,16 +413,126 @@ class _AttentionTabState extends State<_AttentionTab> {
                     itemCount: cases.length,
                     itemBuilder: (context, index) {
                       final item = cases[index];
+                      final status = item['status'].toString();
                       return ListTile(
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: Text(item['jobCardReference'].toString()),
                         subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
                         isThreeLine: true,
-                        trailing: Chip(label: Text(item['status'].toString())),
+                        trailing: SizedBox(
+                          width: 170,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Chip(label: Text(status)),
+                              if (status == 'OPEN' && widget.canRecordSecondary)
+                                TextButton(onPressed: () => recordSecondary(item), child: Text(tr(context, 'Secondary inspect'))),
+                              if (status == 'SECONDARY_RECORDED' && widget.canAdminReview)
+                                TextButton(onPressed: () => recordAdminReview(item), child: Text(tr(context, 'Admin review'))),
+                            ],
+                          ),
+                        ),
                       );
                     },
                   ),
                 );
+}
+
+class _SecondaryDraft {
+  const _SecondaryDraft(this.findings, this.decision, this.reason);
+  final String findings;
+  final String decision;
+  final String reason;
+}
+
+class _SecondaryDialog extends StatefulWidget {
+  const _SecondaryDialog();
+  @override
+  State<_SecondaryDialog> createState() => _SecondaryDialogState();
+}
+
+class _SecondaryDialogState extends State<_SecondaryDialog> {
+  final findings = TextEditingController();
+  final reason = TextEditingController();
+  String decision = 'FURTHER_REVIEW';
+  @override
+  void dispose() { findings.dispose(); reason.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(tr(context, 'Secondary inspection')),
+        content: SizedBox(
+          width: 460,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: findings, maxLines: 3, decoration: InputDecoration(labelText: tr(context, 'Inspection findings'))),
+            DropdownButtonFormField<String>(
+              value: decision,
+              decoration: InputDecoration(labelText: tr(context, 'Inspector recommendation')),
+              items: const [
+                DropdownMenuItem(value: 'RECOMMEND_PASS', child: Text('Recommend pass')),
+                DropdownMenuItem(value: 'RECOMMEND_FAIL', child: Text('Recommend fail')),
+                DropdownMenuItem(value: 'FURTHER_REVIEW', child: Text('Further review')),
+              ],
+              onChanged: (v) => setState(() => decision = v ?? 'FURTHER_REVIEW'),
+            ),
+            TextField(controller: reason, decoration: InputDecoration(labelText: tr(context, 'Reason'))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+          FilledButton(
+            onPressed: reason.text.trim().isEmpty ? null : () => Navigator.pop(context, _SecondaryDraft(findings.text.trim(), decision, reason.text.trim())),
+            child: Text(tr(context, 'Record inspection')),
+          ),
+        ],
+      );
+}
+
+class _AdminReviewDraft {
+  const _AdminReviewDraft(this.action, this.reason);
+  final String action;
+  final String reason;
+}
+
+class _AdminReviewDialog extends StatefulWidget {
+  const _AdminReviewDialog();
+  @override
+  State<_AdminReviewDialog> createState() => _AdminReviewDialogState();
+}
+
+class _AdminReviewDialogState extends State<_AdminReviewDialog> {
+  final reason = TextEditingController();
+  String action = 'ACCEPT_PASS';
+  @override
+  void dispose() { reason.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(tr(context, 'Admin Quality decision')),
+        content: SizedBox(
+          width: 460,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            DropdownButtonFormField<String>(
+              value: action,
+              decoration: InputDecoration(labelText: tr(context, 'Decision')),
+              items: const [
+                DropdownMenuItem(value: 'ACCEPT_PASS', child: Text('Accept pass')),
+                DropdownMenuItem(value: 'ACCEPT_FAIL', child: Text('Accept fail')),
+                DropdownMenuItem(value: 'OVERRIDE_PASS', child: Text('Override to pass')),
+                DropdownMenuItem(value: 'OVERRIDE_FAIL', child: Text('Override to fail')),
+                DropdownMenuItem(value: 'RETURN_FOR_REVIEW', child: Text('Return for review')),
+              ],
+              onChanged: (v) => setState(() => action = v ?? 'ACCEPT_PASS'),
+            ),
+            TextField(controller: reason, maxLines: 3, decoration: InputDecoration(labelText: tr(context, 'Reason (required)'))),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
+          FilledButton(
+            onPressed: reason.text.trim().isEmpty ? null : () => Navigator.pop(context, _AdminReviewDraft(action, reason.text.trim())),
+            child: Text(tr(context, 'Record decision')),
+          ),
+        ],
+      );
 }
 
 class _InstrumentsTab extends StatefulWidget {
