@@ -188,13 +188,11 @@ class _NewReportDialogState extends State<_NewReportDialog> {
     for (final raw in params) {
       final field = Map<String, dynamic>.from(raw as Map);
       final code = field['code'].toString();
-      final entered = <String>[];
       var groupTouched = false;
       for (int slot = 1; slot <= 5; slot++) {
         final key = code + ':' + slot.toString();
         final value = values[key]!.text.trim();
         final assessment = deviations[key] ?? 'NOT_ASSESSED';
-        entered.add(value);
         if (value.isNotEmpty || assessment != 'NOT_ASSESSED') groupTouched = true;
       }
       if (!groupTouched) continue;
