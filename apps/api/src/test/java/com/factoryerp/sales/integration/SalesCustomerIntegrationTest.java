@@ -103,21 +103,25 @@ class SalesCustomerIntegrationTest {
                 .andExpect(jsonPath("$[0].name").value(parasName));
 
         String updatedName = parasName + " Updated";
-        mockMvc.perform(put("/api/sales/customers/{id}", parasId)
+        long initialVersion = paras.get("version").asLong();
+        MvcResult updatedResult = mockMvc.perform(put("/api/sales/customers/{id}", parasId)
                         .session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name":"%s","category":"PARAS"}
-                                """.formatted(updatedName)))
+                                {"name":"%s","category":"PARAS","version":%d}
+                                """.formatted(updatedName, initialVersion)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value(updatedName));
+                .andExpect(jsonPath("$.name").value(updatedName))
+                .andReturn();
+        long updatedVersion = objectMapper.readTree(updatedResult.getResponse().getContentAsString())
+                .get("version").asLong();
 
         mockMvc.perform(patch("/api/sales/customers/{id}/active", parasId)
                         .session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"active":false,"reason":"Integration test deactivation"}
-                                """))
+                                {"active":false,"reason":"Integration test deactivation","version":%d}
+                                """.formatted(updatedVersion)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(false));
 
