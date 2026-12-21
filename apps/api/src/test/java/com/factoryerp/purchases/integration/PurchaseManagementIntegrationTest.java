@@ -1,7 +1,5 @@
 package com.factoryerp.purchases.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -22,6 +20,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -57,7 +57,6 @@ class PurchaseManagementIntegrationTest {
     }
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private ObjectMapper objectMapper;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
@@ -134,9 +133,9 @@ class PurchaseManagementIntegrationTest {
         MockHttpSession admin = session("ADMIN");
         String supplierId = createSupplier(admin);
         String unitId = createUnit(admin);
-        JsonNode order = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 100);
-        String orderId = order.path("id").asText();
-        String lineId = order.path("lines").get(0).path("id").asText();
+        String[] order = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 100);
+        String orderId = order[0];
+        String lineId = order[1];
 
         createReceipt(admin, orderId, lineId, 40);
         mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
@@ -157,12 +156,12 @@ class PurchaseManagementIntegrationTest {
         MockHttpSession admin = session("ADMIN");
         String supplierId = createSupplier(admin);
         String unitId = createUnit(admin);
-        JsonNode first = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 20);
-        JsonNode second = createSingleLineOrder(admin, supplierId, unitId, "PAPER_OR_OTHER_DIRECT_COST", 30);
+        String[] first = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 20);
+        String[] second = createSingleLineOrder(admin, supplierId, unitId, "PAPER_OR_OTHER_DIRECT_COST", 30);
 
         mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(receiptBody(first.path("id").asText(), second.path("lines").get(0).path("id").asText(), 5)))
+                        .content(receiptBody(first[0], second[1], 5)))
                 .andExpect(status().isConflict());
     }
 
@@ -172,7 +171,7 @@ class PurchaseManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + code + "\",\"name\":\"Test supplier\"}"))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+        return jsonString(result.getResponse().getContentAsString(), "id");
     }
 
     private String createUnit(MockHttpSession admin) throws Exception {
@@ -193,7 +192,7 @@ class PurchaseManagementIntegrationTest {
         return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
     }
 
-    private JsonNode createSingleLineOrder(MockHttpSession admin, String supplierId, String unitId,
+    private String[] createSingleLineOrder(MockHttpSession admin, String supplierId, String unitId,
                                            String category, int quantity) throws Exception {
         String body = "{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-21\",\"lines\":["
                 + "{\"category\":\"" + category + "\",\"description\":\"Test purchase line\","
@@ -201,13 +200,25 @@ class PurchaseManagementIntegrationTest {
         MvcResult result = mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString());
+        Matcher matcher = Pattern.compile("\\\"id\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"").matcher(result.getResponse().getContentAsString());
+        String[] ids = new String[2];
+        if (!matcher.find()) throw new IllegalStateException("Purchase order response did not contain an ID.");
+        ids[0] = matcher.group(1);
+        if (!matcher.find()) throw new IllegalStateException("Purchase order response did not contain a line ID.");
+        ids[1] = matcher.group(1);
+        return ids;
     }
 
     private void createReceipt(MockHttpSession admin, String orderId, String lineId, int quantity) throws Exception {
         mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(receiptBody(orderId, lineId, quantity)))
                 .andExpect(status().isCreated());
+    }
+
+    private String jsonString(String json, String key) {
+        Matcher matcher = Pattern.compile("\\\"" + Pattern.quote(key) + "\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"").matcher(json);
+        if (!matcher.find()) throw new IllegalStateException("Response did not contain field: " + key);
+        return matcher.group(1);
     }
 
     private String receiptBody(String orderId, String lineId, int quantity) {
