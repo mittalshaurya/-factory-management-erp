@@ -6,4 +6,5 @@ import java.util.UUID;
 public interface CorrugatedWipMovementRepository extends JpaRepository<CorrugatedWipMovement,UUID> {
  List<CorrugatedWipMovement> findByJobCardIdOrderByOccurredAtDesc(UUID jobCardId);
  boolean existsByReversalOfMovementId(UUID movementId);
+ List<CorrugatedWipMovement> findByJobCardIdAndMovementType(UUID jobCardId,String movementType);
 }
