@@ -63,7 +63,7 @@ class QualitySpecialAttentionIntegrationTest {
         jdbc.update("""
                 DELETE FROM quality_admin_reviews
                 WHERE case_id IN (SELECT id FROM quality_special_attention_cases
-                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference = 'QC-REVIEW-001'))
+                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')))
                 """);
         jdbc.update("""
                 DELETE FROM quality_secondary_inspections
@@ -212,6 +212,66 @@ class QualitySpecialAttentionIntegrationTest {
         mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unattended").value(1));
+    }
+
+    @Test
+    void adminCanMarkAnUnresolvedCaseUnattendedWithAnAuditedReason() throws Exception {
+        String username = "attention-unattended-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"JALI_INSPECTION",
+                                  "reportDate":"2026-12-21",
+                                  "jobCardReference":"QC-UNATTENDED-001",
+                                  "observations":[
+                                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100","deviationStatus":"FAIL"},
+                                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100"},
+                                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100"},
+                                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100"},
+                                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
+        MvcResult queue = mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isOk()).andReturn();
+        String caseId = com.jayway.jsonpath.JsonPath.read(
+                queue.getResponse().getContentAsString(),
+                "$[?(@.jobCardReference == 'QC-UNATTENDED-001')].caseId[0]");
+
+        MvcResult secondary = mockMvc.perform(post(
+                        "/api/quality/special-attention/" + caseId + "/secondary-inspections")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDetails":{"note":"Secondary review recorded"},
+                                 "inspectorDecision":"FURTHER_REVIEW","decisionReason":"Further follow-up needed"}
+                                """))
+                .andExpect(status().isCreated()).andReturn();
+        String secondaryId = com.jayway.jsonpath.JsonPath.read(
+                secondary.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"secondaryInspectionId":"%s","action":"MARK_UNATTENDED",
+                                 "reason":"Admin confirmed the follow-up remained unresolved"}
+                                """.formatted(secondaryId)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.resultingStatus").value("UNATTENDED"));
+
+        mockMvc.perform(get("/api/quality/special-attention?status=UNATTENDED").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].jobCardReference").value("QC-UNATTENDED-001"))
+                .andExpect(jsonPath("$[0].outcomeReason").value("Admin confirmed the follow-up remained unresolved"));
     }
 
     private MockHttpSession login(String username) throws Exception {
