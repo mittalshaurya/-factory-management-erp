@@ -1,0 +1,90 @@
+package com.factoryerp.production.integration;
+
+import com.factoryerp.audit.AuditEventRepository;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.production.domain.CorrugatedWipMovement;
+import com.factoryerp.production.repository.CorrugatedWipMovementRepository;
+import com.factoryerp.production.repository.CorrugatedWipBalanceRepository;
+import com.factoryerp.production.repository.ProductionJobCardRepository;
+import com.factoryerp.production.repository.ProductionBundleRepository;
+import com.factoryerp.production.repository.ProductionReworkRepository;
+import com.factoryerp.production.repository.ProductionStageRecordRepository;
+import com.factoryerp.production.service.ProductionService;
+import com.factoryerp.security.Role;
+import com.factoryerp.security.RoleRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
+@SpringBootTest
+class ProductionManagementIntegrationTest {
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @Autowired private ProductionService production;
+    @Autowired private ProductionJobCardRepository jobs;
+    @Autowired private CorrugatedWipBalanceRepository balances;
+    @Autowired private CorrugatedWipMovementRepository movements;
+    @Autowired private ProductionStageRecordRepository stages;
+    @Autowired private ProductionBundleRepository bundles;
+    @Autowired private ProductionReworkRepository reworks;
+    @Autowired private AuditEventRepository audits;
+    @Autowired private UserAccountRepository accounts;
+    @Autowired private RoleRepository roles;
+    @Autowired private PasswordEncoder passwordEncoder;
+
+    @Test
+    void jobCardInitializesWipAndCorrectionsAreLinkedAtomicAndAudited() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+
+        String jobNumber = "P-IT-" + UUID.randomUUID();
+        var job = production.createJobCard(jobNumber, "SO-IT-1", "SPEC-1",
+                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
+        assertEquals(BigDecimal.ZERO, production.currentWip(job.getId()));
+        production.confirmMaterialReady(job.getId(), actorId);
+        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
+                "PALLET-TEST", "Initial receipt", actorId);
+        production.issueWip(job.getId(), new BigDecimal("30"), "SHEETS",
+                "PRINTER-1", "DAY", "Printing issue", actorId);
+        assertEquals(new BigDecimal("70.000"), production.currentWip(job.getId()));
+
+        CorrugatedWipMovement issue = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
+                .filter(m -> m.getMovementType().equals("PRINTING_SLOTTING_ISSUE")).findFirst().orElseThrow();
+        CorrugatedWipMovement issueReversal = production.reverseWipMovement(issue.getId(),
+                "Wrong quantity entered", actorId);
+        assertEquals(issue.getId(), issueReversal.getReversalOfMovementId());
+        assertEquals(new BigDecimal("100.000"), production.currentWip(job.getId()));
+
+        CorrugatedWipMovement receipt = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
+                .filter(m -> m.getMovementType().equals("CORRUGATION_RECEIPT")).findFirst().orElseThrow();
+        CorrugatedWipMovement receiptReversal = production.reverseWipMovement(receipt.getId(),
+                "Receipt duplicated", actorId);
+        assertEquals(receipt.getId(), receiptReversal.getReversalOfMovementId());
+        assertEquals(BigDecimal.ZERO.setScale(3), production.currentWip(job.getId()));
+        assertThrows(ConflictException.class,
+                () -> production.reverseWipMovement(issue.getId(), "Duplicate correction", actorId));
+        assertEquals(4, movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).size());
+        assertTrue(audits.findAll().stream().anyMatch(a -> a.getAction().equals("WIP_REVERSAL")));
+    }
+}
