@@ -68,4 +68,42 @@ void main() {
     expect(qr.employeeId, 'employee-2');
     expect(qr.qrPayload, 'opaque-test-value');
   });
+
+  test('parses safe Admin dashboard activity without audit snapshots', () {
+    final feed = AdminDashboardActivityFeed.fromJson(<String, dynamic>{
+      'limit': 20,
+      'items': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'id': 'event-1',
+          'action': 'EMPLOYEE_UPDATED',
+          'entityType': 'EMPLOYEE',
+          'entityId': 'entity-12345678',
+          'actor': 'admin.user',
+          'reason': 'Profile correction',
+          'occurredAt': '2026-12-21T08:30:00Z',
+          // The API must not send these to the activity feed. Extra fields are ignored
+          // defensively by the client model even if a server regression occurs.
+          'beforeData': <String, dynamic>{'phone': 'private'},
+          'afterData': <String, dynamic>{'phone': 'private'},
+        },
+      ],
+    });
+
+    expect(feed.limit, 20);
+    expect(feed.items, hasLength(1));
+    expect(feed.items.single.action, 'EMPLOYEE_UPDATED');
+    expect(feed.items.single.entityType, 'EMPLOYEE');
+    expect(feed.items.single.entityId, 'entity-12345678');
+    expect(feed.items.single.actor, 'admin.user');
+    expect(feed.items.single.reason, 'Profile correction');
+    expect(feed.items.single.occurredAt.toUtc(), DateTime.utc(2026, 12, 21, 8, 30));
+  });
+
+  test('rejects an invalid Admin activity payload', () {
+    expect(
+      () => AdminDashboardActivityFeed.fromJson(<String, dynamic>{'limit': 20}),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
 }
