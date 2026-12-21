@@ -230,6 +230,35 @@ class QualityReportIntegrationTest {
                 .andExpect(jsonPath("$.outcomeReason").value("Admin reviewed the secondary inspection"));
     }
 
+    @Test
+    void jobInspectionEndpointRejectsGlueTimeSeriesForms() throws Exception {
+        String username = "quality-form-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"GLUE_INSPECTION",
+                                  "reportDate":"2026-12-21",
+                                  "jobCardReference":"QC-NOT-A-JOB-001",
+                                  "observations":[
+                                    {"parameterCode":"starch","observationSlot":1,"valueText":"sample"},
+                                    {"parameterCode":"starch","observationSlot":2,"valueText":"sample"},
+                                    {"parameterCode":"starch","observationSlot":3,"valueText":"sample"},
+                                    {"parameterCode":"starch","observationSlot":4,"valueText":"sample"},
+                                    {"parameterCode":"starch","observationSlot":5,"valueText":"sample"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
