@@ -183,7 +183,7 @@ class ProductionManagementIntegrationTest {
         var report = production.dailyOutput(operationDate);
         assertEquals(1, report.size());
         assertEquals(operationDate, report.getFirst().getOperationDate());
-        assertEquals(new BigDecimal("95"), report.getFirst().getOutputQuantity());
+        assertEquals(0, new BigDecimal("95").compareTo(report.getFirst().getOutputQuantity()));
         assertEquals("SHEETS", report.getFirst().getUnit());
     }
 
