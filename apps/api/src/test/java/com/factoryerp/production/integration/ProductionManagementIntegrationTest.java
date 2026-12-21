@@ -19,6 +19,7 @@ import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -84,6 +85,20 @@ class ProductionManagementIntegrationTest {
     @Autowired private DepartmentRepository departments;
     @Autowired private RoleRepository roles;
     @Autowired private PasswordEncoder passwordEncoder;
+
+
+    @AfterEach
+    void cleanDisposableProductionFixtures() {
+        audits.deleteAllInBatch();
+        reworks.deleteAllInBatch();
+        bundles.deleteAllInBatch();
+        stages.deleteAllInBatch();
+        movements.deleteAllInBatch();
+        balances.deleteAllInBatch();
+        jobs.deleteAllInBatch();
+        accounts.deleteAllInBatch();
+        employees.deleteAllInBatch();
+    }
 
     @Test
     void jobCardInitializesWipAndCorrectionsAreLinkedAtomicAndAudited() {
