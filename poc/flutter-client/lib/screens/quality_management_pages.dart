@@ -391,6 +391,7 @@ class _AttentionTabState extends State<_AttentionTab> {
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> cases = const [];
+  Map<String, dynamic>? monthly;
   @override
   void initState() { super.initState(); load(); }
 
@@ -398,7 +399,10 @@ class _AttentionTabState extends State<_AttentionTab> {
     setState(() { loading = true; error = null; });
     try {
       final result = await widget.api.listQualitySpecialAttention();
-      if (mounted) setState(() => cases = result);
+      final summary = widget.canAdminReview
+          ? await widget.api.getQualitySpecialAttentionMonthly(DateTime.now().year, DateTime.now().month)
+          : null;
+      if (mounted) setState(() { cases = result; monthly = summary; });
     } on ApiException catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
@@ -451,12 +455,30 @@ class _AttentionTabState extends State<_AttentionTab> {
               ? Center(child: Text(tr(context, 'No special-attention cases.')))
               : RefreshIndicator(
                   onRefresh: load,
-                  child: ListView.builder(
-                    itemCount: cases.length,
-                    itemBuilder: (context, index) {
-                      final item = cases[index];
+                  child: ListView(
+                    children: [
+                      if (monthly != null)
+                        Card(
+                          margin: const EdgeInsets.all(12),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(tr(context, 'This month'), style: Theme.of(context).textTheme.titleMedium),
+                              const SizedBox(height: 8),
+                              Wrap(spacing: 16, runSpacing: 8, children: [
+                                Text('Total: ${monthly!['total']}'),
+                                Text('Open: ${monthly!['open']}'),
+                                Text('Secondary: ${monthly!['secondaryRecorded']}'),
+                                Text('Passed: ${monthly!['passed']}'),
+                                Text('Failed: ${monthly!['failed']}'),
+                                Text('Unattended: ${monthly!['unattended']}'),
+                              ]),
+                            ]),
+                          ),
+                        ),
+                      for (final item in cases)
                       final status = item['status'].toString();
-                      return ListTile(
+                      ListTile(
                         leading: const Icon(Icons.warning_amber, color: Colors.orange),
                         title: Text(item['jobCardReference'].toString()),
                         subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
@@ -474,8 +496,8 @@ class _AttentionTabState extends State<_AttentionTab> {
                             ],
                           ),
                         ),
-                      );
-                    },
+                      ),
+                    ],
                   ),
                 );
 }
