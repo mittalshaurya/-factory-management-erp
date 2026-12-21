@@ -16,26 +16,26 @@ Implement the approved Production workflow as an independently testable Java/Spr
 - [x] Inspect the shared Employee/User backend base and parallel branch ancestry.
 - [x] Create an isolated Production feature branch from the common Employee/User baseline.
 - [x] Record module design and implementation plan.
-- [ ] Obtain explicit approval for the additive Production PostgreSQL schema and persistence layer.
+- [x] Obtain explicit approval for the additive Production PostgreSQL schema and persistence layer.
 
 ### Phase 2 — schema and persistence (after approval)
-- [ ] Add the additive Production migration without editing Employee/User tables or other modules' migrations.
-- [ ] Keep Sales Order, Quality, Warehouse readiness and unfinished master-data identifiers as external references.
-- [ ] Add JPA entities/repositories with database constraints for non-negative WIP, unique job references and valid operation/unit relationships.
-- [ ] Add reversible linked WIP correction records; do not delete posted movements.
+- [x] Add the additive Production migration without editing Employee/User tables or other modules' migrations.
+- [x] Keep Sales Order, Quality, Warehouse readiness and unfinished master-data identifiers as external references.
+- [x] Add JPA entities/repositories with database constraints for non-negative WIP, unique job references and valid operation/unit relationships.
+- [ ] Add service/API for reversible linked WIP correction records; do not delete posted movements.
 - [ ] Keep Flyway disabled by default in local environments.
 
 ### Phase 3 — test-first domain and API
-- [ ] Write failing unit tests for stage routing, stage-date independence, WIP arithmetic, no-negative issues, atomic reversals, bundle size 25, quantity reconciliation and Job Card completion gates.
-- [ ] Implement service/domain logic to pass those tests.
-- [ ] Add secured REST endpoints with Bean Validation and permission checks.
+- [x] Write domain unit tests for stage routing, stage-date independence, WIP arithmetic, no-negative issues, bundle size 25, quantity reconciliation and completion-gate predicate.
+- [x] Implement domain rules, entities, repositories, services and initial REST endpoints.
+- [x] Add REST endpoints with Bean Validation and permission checks.
 - [ ] Add disposable PostgreSQL integration tests for migration, constraints, transaction rollback, queries and audit events.
-- [ ] Do not assign Production permissions to all Employee users; keep module permissions Admin-only until role mapping is approved.
+- [x] Do not assign Production permissions to all Employee users; keep module permissions Admin-only until role mapping is approved.
 
 ### Phase 4 — documents and handover
-- [ ] Add an independent Production CI workflow.
-- [ ] Record exact tests/build results and any unavailable checks.
-- [ ] Add a handover note with external references, integration contracts and open factory inputs.
+- [x] Add an independent Production CI workflow.
+- [x] Record exact tests/build results and any unavailable checks (CI run lookup currently returned no runs; no pass is claimed).
+- [x] Add a handover note with external references, integration contracts and open factory inputs.
 - [ ] Update the canonical Notion requirements page with the completed module branch and evidence after implementation is verified.
 
 ## Verification required
