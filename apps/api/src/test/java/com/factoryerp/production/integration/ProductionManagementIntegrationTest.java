@@ -1,6 +1,10 @@
 package com.factoryerp.production.integration;
 
 import com.factoryerp.audit.AuditEventRepository;
+import com.factoryerp.employee.domain.Employee;
+import com.factoryerp.employee.domain.Department;
+import com.factoryerp.employee.repository.EmployeeRepository;
+import com.factoryerp.employee.repository.DepartmentRepository;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.production.domain.CorrugatedWipMovement;
 import com.factoryerp.production.repository.CorrugatedWipMovementRepository;
@@ -76,6 +80,8 @@ class ProductionManagementIntegrationTest {
     @Autowired private ProductionReworkRepository reworks;
     @Autowired private AuditEventRepository audits;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private EmployeeRepository employees;
+    @Autowired private DepartmentRepository departments;
     @Autowired private RoleRepository roles;
     @Autowired private PasswordEncoder passwordEncoder;
 
@@ -122,8 +128,13 @@ class ProductionManagementIntegrationTest {
     void employeeWithoutProductionPermissionCannotReadProductionJobCards() throws Exception {
         Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
         String password = "Production-Read-Test-25!";
-        String username = "production-no-access-" + UUID.randomUUID();
-        UserAccount employee = new UserAccount(null, employeeRole, username, passwordEncoder.encode(password));
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        String username = "production-no-access-" + suffix;
+        Department department = departments.findByCodeAndActiveTrue("PRODUCTION").orElseThrow();
+        Employee employeeRecord = employees.saveAndFlush(new Employee(
+                "PR-" + suffix, "Production Permission Test " + suffix, "Test address",
+                null, null, "Operator", department, LocalDate.of(2020, 1, 1)));
+        UserAccount employee = new UserAccount(employeeRecord, employeeRole, username, passwordEncoder.encode(password));
         employee.changePassword(passwordEncoder.encode(password));
         accounts.saveAndFlush(employee);
 
