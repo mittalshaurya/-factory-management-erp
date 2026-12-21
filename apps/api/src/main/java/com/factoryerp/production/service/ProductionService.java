@@ -52,7 +52,10 @@ public class ProductionService {
   ProductionJobCard job=jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
   if(!job.isMaterialReady())throw new IllegalStateException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
+  ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
+  if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new IllegalStateException("Previous production stage must be recorded first");
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
+  job.markInProgress();
   ProductionStageRecord record=stages.save(new ProductionStageRecord(jobId,stage,date,machine,shift,actor,input,output,waste,unit));
   audit.record(actor,"STAGE_RECORDED","PRODUCTION_STAGE",record.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"stage",stage.name(),"operationDate",date.toString(),"output",output,"wastage",waste));
   return record;
