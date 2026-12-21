@@ -349,6 +349,15 @@ class ErpApiClient {
     return AdminDashboardSummary.fromJson(_asObject(result));
   }
 
+  Future<AdminDashboardActivityFeed> getAdminDashboardActivity({int limit = 20}) async {
+    final int boundedLimit = limit.clamp(1, 50);
+    final Object? result = await _send(
+      'GET',
+      '/api/admin/dashboard/activity?limit=$boundedLimit',
+    );
+    return AdminDashboardActivityFeed.fromJson(_asObject(result));
+  }
+
   static String _monthOnly(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}';
