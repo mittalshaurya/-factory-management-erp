@@ -473,6 +473,11 @@ class ErpApiClient {
     return _asObject(await _send('POST', '/api/quality/glue-inspections', body: body, includeCsrf: true));
   }
 
+  Future<List<Map<String, dynamic>>> listGlueInspections({DateTime? reportDate}) async {
+    final String suffix = reportDate == null ? '' : '?reportDate=' + _dateOnly(reportDate);
+    return _asObjectList(await _send('GET', '/api/quality/glue-inspections' + suffix));
+  }
+
   Future<Map<String, dynamic>> getGlueInspection(String reportId) async {
     return _asObject(await _send('GET', '/api/quality/glue-inspections/' + Uri.encodeComponent(reportId)));
   }
