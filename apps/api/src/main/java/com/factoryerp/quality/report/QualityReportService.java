@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -307,6 +308,31 @@ public class QualityReportService {
                         rs.getBigDecimal("affected_quantity"),
                         rs.getString("status"),
                         rs.getString("outcome_reason")), status);
+    }
+
+    @Transactional(readOnly = true)
+    public List<QualityReportView> list(LocalDate reportDate, String status, String jobCardReference) {
+        StringBuilder sql = new StringBuilder("SELECT id FROM quality_reports WHERE 1 = 1");
+        List<Object> arguments = new ArrayList<>();
+        if (reportDate != null) {
+            sql.append(" AND report_date = ?");
+            arguments.add(reportDate);
+        }
+        if (status != null && !status.isBlank()) {
+            if (!List.of("DRAFT", "SUBMITTED", "FLAGGED", "WITHDRAWN").contains(status)) {
+                throw new IllegalArgumentException("Unsupported Quality report status.");
+            }
+            sql.append(" AND status = ?");
+            arguments.add(status);
+        }
+        if (jobCardReference != null && !jobCardReference.isBlank()) {
+            sql.append(" AND job_card_reference ILIKE ?");
+            arguments.add("%" + jobCardReference.trim() + "%");
+        }
+        sql.append(" ORDER BY report_date DESC, created_at DESC");
+        List<UUID> ids = jdbc.query(sql.toString(),
+                (rs, row) -> rs.getObject("id", UUID.class), arguments.toArray());
+        return ids.stream().map(this::get).toList();
     }
 
     @Transactional(readOnly = true)
