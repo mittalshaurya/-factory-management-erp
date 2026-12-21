@@ -215,10 +215,18 @@ class ProductionManagementIntegrationTest {
                 new BigDecimal("100"), BigDecimal.ZERO, "SHEETS", actorId);
         production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
                 "PALLET-TEST", "Initial receipt", actorId);
+        assertThrows(ConflictException.class, () -> production.recordStage(job.getId(),
+                com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
+                LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", BigDecimal.ONE,
+                BigDecimal.ONE, BigDecimal.ZERO, "SHEETS", actorId));
         production.issueWip(job.getId(), new BigDecimal("20"), "SHEETS",
                 "PRINTER-1", "DAY", "Printing issue", actorId);
         CorrugatedWipMovement issue = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
                 .filter(m -> m.getMovementType().equals("PRINTING_SLOTTING_ISSUE")).findFirst().orElseThrow();
+        assertThrows(ConflictException.class, () -> production.recordStage(job.getId(),
+                com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
+                LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", new BigDecimal("21"),
+                new BigDecimal("20"), BigDecimal.ONE, "SHEETS", actorId));
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
                 LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", new BigDecimal("20"),
                 new BigDecimal("19"), BigDecimal.ONE, "SHEETS", actorId);
