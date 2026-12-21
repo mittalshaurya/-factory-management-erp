@@ -120,6 +120,16 @@ The Flutter client POC workflow now runs source analysis, widget/POC tests, plat
 
 Open the latest Flutter client POC workflow run in the repository's Actions tab, then download the artifact from that run. These are unsigned/debug POC builds for testing only, not production installers or release-signed apps. Extract the Windows build folder intact before launching the executable; install the Android APK only on a test phone.
 
+## Latest verified CI checkpoint
+
+Verified on 2026-12-21 for branch commit [7f374200faa262ad8c46b185b00a94e896a1ca3f](https://github.com/mittalshaurya/-factory-management-erp/commit/7f374200faa262ad8c46b185b00a94e896a1ca3f):
+
+- [Employee API CI run 50643970628](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50643970628): passed.
+- [Flutter client POC run 50643970624](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50643970624): Windows and Android jobs both passed dependency resolution, analysis, widget/POC tests and debug builds; both artifacts uploaded.
+- Artifacts: `factory-employee-client-poc-windows-debug` and `factory-employee-client-poc-android-debug`. GitHub showed both unexpired, with expiry on 2026-12-27.
+
+These are unsigned/debug proof-of-concept builds, not production installers or signed releases. The CI result does not claim live-factory, target-hardware, printer or physical-scanner validation.
+
 ## Not yet verified
 
 - Persistence of the selected English/Hindi language across app restarts; user-entered data and server-originated error text are intentionally not translated.
