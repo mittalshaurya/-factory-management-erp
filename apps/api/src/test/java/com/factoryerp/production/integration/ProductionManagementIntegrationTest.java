@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -101,5 +100,24 @@ class ProductionManagementIntegrationTest {
                 () -> production.reverseWipMovement(issue.getId(), "Duplicate correction", actorId));
         assertEquals(4, movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).size());
         assertTrue(audits.findAll().stream().anyMatch(a -> a.getAction().equals("WIP_REVERSAL")));
+    }
+
+    @Test
+    void employeeWithoutProductionPermissionCannotReadProductionJobCards() throws Exception {
+        Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
+        String password = "Production-Read-Test-25!";
+        String username = "production-no-access-" + UUID.randomUUID();
+        UserAccount employee = new UserAccount(null, employeeRole, username, passwordEncoder.encode(password));
+        employee.changePassword(passwordEncoder.encode(password));
+        accounts.saveAndFlush(employee);
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"username\\":\\"" + username + "\\",\\"password\\":\\"" + password + "\\"}"))
+                .andExpect(status().isOk()).andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(get("/api/production/job-cards").session(session))
+                .andExpect(status().isForbidden());
     }
 }
