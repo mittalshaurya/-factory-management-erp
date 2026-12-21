@@ -181,7 +181,7 @@ CREATE TABLE quality_admin_reviews (
     case_id UUID NOT NULL REFERENCES quality_special_attention_cases(id),
     admin_account_id UUID NOT NULL REFERENCES user_accounts(id),
     secondary_inspection_id UUID REFERENCES quality_secondary_inspections(id),
-    action VARCHAR(32) NOT NULL CHECK (action IN ('ACCEPT_PASS', 'ACCEPT_FAIL', 'OVERRIDE_PASS', 'OVERRIDE_FAIL', 'RETURN_FOR_REVIEW')),
+    action VARCHAR(32) NOT NULL CHECK (action IN ('ACCEPT_PASS', 'ACCEPT_FAIL', 'OVERRIDE_PASS', 'OVERRIDE_FAIL', 'RETURN_FOR_REVIEW', 'MARK_UNATTENDED')),
     reason VARCHAR(1000) NOT NULL,
     previous_status VARCHAR(32) NOT NULL,
     resulting_status VARCHAR(32) NOT NULL,
