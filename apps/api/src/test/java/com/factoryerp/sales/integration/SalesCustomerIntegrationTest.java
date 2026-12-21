@@ -158,6 +158,46 @@ class SalesCustomerIntegrationTest {
     }
 
     @Test
+    void staleCustomerUpdateIsRejectedWithoutOverwritingTheNewerValue() throws Exception {
+        Fixture fixture = fixture();
+        MockHttpSession session = login(fixture.admin().getUsername());
+        String name = "Concurrent Customer " + UUID.randomUUID().toString().substring(0, 8);
+
+        MvcResult created = mockMvc.perform(post("/api/sales/customers")
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"%s","category":"OTHERS"}
+                                """.formatted(name)))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode customer = objectMapper.readTree(created.getResponse().getContentAsString());
+        String id = customer.get("id").asText();
+        long staleVersion = customer.get("version").asLong();
+
+        mockMvc.perform(put("/api/sales/customers/{id}", id)
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Newer Name","category":"OTHERS","version":%d}
+                                """.formatted(staleVersion)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/sales/customers/{id}", id)
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Stale Overwrite","category":"PARAS","version":%d}
+                                """.formatted(staleVersion)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/sales/customers/{id}", id).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Newer Name"))
+                .andExpect(jsonPath("$.category").value("OTHERS"));
+    }
+
+    @Test
     void rejectsBlankNamesAndUnknownCategories() throws Exception {
         Fixture fixture = fixture();
         MockHttpSession session = login(fixture.admin().getUsername());
