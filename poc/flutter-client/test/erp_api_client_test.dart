@@ -22,11 +22,13 @@ void main() {
     ErpApiClient? restartedApi;
     String? observedCookie;
     String? observedCsrfHeader;
+    String? observedActivityLimit;
 
     setUp(() async {
       storage = MemorySecureValueStore();
       observedCookie = null;
       observedCsrfHeader = null;
+      observedActivityLimit = null;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((HttpRequest request) async {
         final HttpResponse response = request.response;
@@ -48,6 +50,22 @@ void main() {
             'role': 'EMPLOYEE',
             'permissions': <String>['employee:self'],
             'passwordChangeRequired': false,
+          }));
+        } else if (request.method == 'GET' && request.uri.path == '/api/admin/dashboard/activity') {
+          observedActivityLimit = request.uri.queryParameters['limit'];
+          response.write(jsonEncode(<String, Object?>{
+            'limit': 50,
+            'items': <Map<String, Object?>>[
+              <String, Object?>{
+                'id': 'event-1',
+                'action': 'EMPLOYEE_UPDATED',
+                'entityType': 'EMPLOYEE',
+                'entityId': 'entity-1',
+                'actor': 'admin.user',
+                'reason': 'Correction recorded',
+                'occurredAt': '2026-12-21T08:30:00Z',
+              },
+            ],
           }));
         } else if (request.method == 'GET' && request.uri.path == '/api/auth/me') {
           observedCookie = request.headers.value(HttpHeaders.cookieHeader);
@@ -96,6 +114,15 @@ void main() {
       expect(restored.username, 'test.user');
       expect(storage.values.keys, contains('factory_erp_poc_api_session_v1'));
       expect(storage.values.values.join(), isNot(contains('never-log-this-password')));
+    });
+
+    test('loads the bounded Admin dashboard activity feed', () async {
+      final feed = await api.getAdminDashboardActivity(limit: 500);
+      expect(observedActivityLimit, '50');
+      expect(feed.limit, 50);
+      expect(feed.items, hasLength(1));
+      expect(feed.items.single.action, 'EMPLOYEE_UPDATED');
+      expect(feed.items.single.actor, 'admin.user');
     });
 
     test('requires HTTPS for non-loopback API addresses', () async {
