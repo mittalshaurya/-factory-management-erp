@@ -88,6 +88,14 @@ public class ProductionService {
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
   if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new ConflictException("Previous production stage must be recorded first");
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
+  if(stage==ProductionStage.PRINTING_SLOTTING){
+   lockedBalance(jobId);
+   BigDecimal alreadyProcessed=stages.findByJobCardIdOrderByOperationDateAsc(jobId).stream()
+    .filter(s->s.getStage()==ProductionStage.PRINTING_SLOTTING).map(ProductionStageRecord::getInputQuantity)
+    .reduce(BigDecimal.ZERO,BigDecimal::add);
+   if(alreadyProcessed.add(input).compareTo(activeWipIssueQuantity(jobId))>0)
+    throw new ConflictException("Printing/Slotting input exceeds the active corrugated WIP issued to production");
+  }
   job.markInProgress();
   ProductionStageRecord record=stages.save(new ProductionStageRecord(jobId,stage,date,machine,shift,actor,input,output,waste,unit));
   audit.record(actor,"STAGE_RECORDED","PRODUCTION_STAGE",record.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"stage",stage.name(),"operationDate",date.toString(),"output",output,"wastage",waste));
@@ -111,6 +119,15 @@ public class ProductionService {
   return r;
  }
  @Transactional(readOnly=true) public java.util.List<ProductionReworkRecord> reworkHistory(UUID jobId){return reworks.findByJobCardIdOrderByRecordedAtDesc(jobId);}
+
+ private BigDecimal activeWipIssueQuantity(UUID jobId){
+  java.util.Set<UUID> reversed=movements.findByJobCardIdOrderByOccurredAtDesc(jobId).stream()
+   .map(CorrugatedWipMovement::getReversalOfMovementId).filter(java.util.Objects::nonNull)
+   .collect(java.util.stream.Collectors.toSet());
+  return movements.findByJobCardIdAndMovementType(jobId,"PRINTING_SLOTTING_ISSUE").stream()
+   .filter(m->!reversed.contains(m.getId())).map(CorrugatedWipMovement::getQuantity)
+   .reduce(BigDecimal.ZERO,BigDecimal::add);
+ }
  private ProductionJobCard findJob(UUID jobId){return jobs.findById(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));}
  private CorrugatedWipBalance lockedBalance(UUID jobId){return balances.findLocked(jobId).orElseThrow(()->new ConflictException("Corrugated WIP balance is not initialized"));}
 }
