@@ -92,10 +92,10 @@ class QualityReportIntegrationTest {
                   "reportTime": "10:30",
                   "observations": [
                     {"parameterCode":"board_size","observationSlot":1,"valueText":"100 x 200 x 300","observedAt":"2026-12-21T10:30:00Z"},
-                    {"parameterCode":"board_size","observationSlot":2,"valueText":"101 x 200 x 300"},
-                    {"parameterCode":"board_size","observationSlot":3,"valueText":"100 x 201 x 300"},
-                    {"parameterCode":"board_size","observationSlot":4,"valueText":"100 x 200 x 301"},
-                    {"parameterCode":"board_size","observationSlot":5,"valueText":"100 x 200 x 300"}
+                    {"parameterCode":"board_size","observationSlot":2,"valueText":"101 x 200 x 300","observedAt":"2026-12-21T10:45:00Z"},
+                    {"parameterCode":"board_size","observationSlot":3,"valueText":"100 x 201 x 300","observedAt":"2026-12-21T11:00:00Z"},
+                    {"parameterCode":"board_size","observationSlot":4,"valueText":"100 x 200 x 301","observedAt":"2026-12-21T11:15:00Z"},
+                    {"parameterCode":"board_size","observationSlot":5,"valueText":"100 x 200 x 300","observedAt":"2026-12-21T11:30:00Z"}
                   ]
                 }
                 """;
@@ -141,11 +141,11 @@ class QualityReportIntegrationTest {
                   "reportDate": "2026-12-21",
                   "jobCardReference": "QC-FAIL-001",
                   "observations": [
-                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","deviationStatus":"FAIL","deviationNote":"Outside source tolerance"},
-                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm"}
+                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","observedAt":"2026-12-21T10:30:00Z","deviationStatus":"FAIL","deviationNote":"Outside source tolerance"},
+                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm","observedAt":"2026-12-21T10:45:00Z"},
+                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm","observedAt":"2026-12-21T11:00:00Z"},
+                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm","observedAt":"2026-12-21T11:15:00Z"},
+                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm","observedAt":"2026-12-21T11:30:00Z"}
                   ]
                 }
                 """;
@@ -180,11 +180,11 @@ class QualityReportIntegrationTest {
                   "reportDate": "2026-12-21",
                   "jobCardReference": "QC-REVIEW-001",
                   "observations": [
-                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","deviationStatus":"FAIL"},
-                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm"},
-                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm"}
+                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","observedAt":"2026-12-21T10:30:00Z","deviationStatus":"FAIL"},
+                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm","observedAt":"2026-12-21T10:45:00Z"},
+                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm","observedAt":"2026-12-21T11:00:00Z"},
+                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm","observedAt":"2026-12-21T11:15:00Z"},
+                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm","observedAt":"2026-12-21T11:30:00Z"}
                   ]
                 }
                 """;
@@ -249,11 +249,11 @@ class QualityReportIntegrationTest {
                                   "reportDate":"2026-12-21",
                                   "jobCardReference":"QC-NOT-A-JOB-001",
                                   "observations":[
-                                    {"parameterCode":"starch","observationSlot":1,"valueText":"sample"},
-                                    {"parameterCode":"starch","observationSlot":2,"valueText":"sample"},
-                                    {"parameterCode":"starch","observationSlot":3,"valueText":"sample"},
-                                    {"parameterCode":"starch","observationSlot":4,"valueText":"sample"},
-                                    {"parameterCode":"starch","observationSlot":5,"valueText":"sample"}
+                                    {"parameterCode":"starch","observationSlot":1,"valueText":"sample","observedAt":"2026-12-21T10:30:00Z"},
+                                    {"parameterCode":"starch","observationSlot":2,"valueText":"sample","observedAt":"2026-12-21T10:45:00Z"},
+                                    {"parameterCode":"starch","observationSlot":3,"valueText":"sample","observedAt":"2026-12-21T11:00:00Z"},
+                                    {"parameterCode":"starch","observationSlot":4,"valueText":"sample","observedAt":"2026-12-21T11:15:00Z"},
+                                    {"parameterCode":"starch","observationSlot":5,"valueText":"sample","observedAt":"2026-12-21T11:30:00Z"}
                                   ]
                                 }
                                 """))
@@ -278,11 +278,11 @@ class QualityReportIntegrationTest {
                                   "reportDate":"2026-12-21",
                                   "jobCardReference":"QC-DUP-001",
                                   "observations":[
-                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"A"},
-                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"B"},
-                                    {"parameterCode":"board_size","observationSlot":3,"valueText":"C"},
-                                    {"parameterCode":"board_size","observationSlot":4,"valueText":"D"},
-                                    {"parameterCode":"board_size","observationSlot":5,"valueText":"E"}
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"A","observedAt":"2026-12-21T10:30:00Z"},
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"B","observedAt":"2026-12-21T10:30:00Z"},
+                                    {"parameterCode":"board_size","observationSlot":3,"valueText":"C","observedAt":"2026-12-21T11:00:00Z"},
+                                    {"parameterCode":"board_size","observationSlot":4,"valueText":"D","observedAt":"2026-12-21T11:15:00Z"},
+                                    {"parameterCode":"board_size","observationSlot":5,"valueText":"E","observedAt":"2026-12-21T11:30:00Z"}
                                   ]
                                 }
                                 """))
