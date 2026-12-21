@@ -62,7 +62,7 @@ class QualityReportIntegrationTest {
 
     @AfterEach
     void removeQualityReportFixturesBeforeEmployeeIntegrationTests() {
-        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference = ?", "QC-JOB-001");
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?)", "QC-JOB-001", "QC-FAIL-001");
     }
 
     @Test
@@ -116,6 +116,45 @@ class QualityReportIntegrationTest {
                 .andExpect(jsonPath("$.observations.length()").value(5))
                 .andExpect(jsonPath("$.observations[0].observationSlot").value(1))
                 .andExpect(jsonPath("$.observations[4].observationSlot").value(5));
+    }
+
+    @Test
+    void failedObservationCreatesAnOpenSpecialAttentionCaseForAdmin() throws Exception {
+        String username = "quality-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        String body = """
+                {
+                  "formType": "JALI_INSPECTION",
+                  "reportDate": "2026-12-21",
+                  "jobCardReference": "QC-FAIL-001",
+                  "observations": [
+                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","deviationStatus":"FAIL","deviationNote":"Outside source tolerance"},
+                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm"}
+                  ]
+                }
+                """;
+
+        mockMvc.perform(post("/api/quality/reports")
+                        .session(session)
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("FLAGGED"));
+
+        mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].jobCardReference").value("QC-FAIL-001"))
+                .andExpect(jsonPath("$[0].status").value("OPEN"));
     }
 
     private MockHttpSession login(String username) throws Exception {
