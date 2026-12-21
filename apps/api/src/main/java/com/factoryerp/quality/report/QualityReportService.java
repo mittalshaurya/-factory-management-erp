@@ -2,6 +2,7 @@ package com.factoryerp.quality.report;
 
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.common.ConflictException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.core.JacksonException;
@@ -287,6 +288,10 @@ public class QualityReportService {
         if (year < 2000 || year > 2200 || month < 1 || month > 12) {
             throw new IllegalArgumentException("A valid year and month are required.");
         }
+        LocalDate firstDay = LocalDate.of(year, month, 1);
+        Timestamp monthStart = Timestamp.from(firstDay.atStartOfDay(FactoryBusinessDate.ZONE).toInstant());
+        Timestamp nextMonthStart = Timestamp.from(firstDay.plusMonths(1)
+                .atStartOfDay(FactoryBusinessDate.ZONE).toInstant());
         return jdbc.queryForObject("""
                 SELECT COUNT(*) AS total,
                        COUNT(*) FILTER (WHERE status = 'OPEN') AS open,
@@ -295,13 +300,12 @@ public class QualityReportService {
                        COUNT(*) FILTER (WHERE status = 'FAILED') AS failed,
                        COUNT(*) FILTER (WHERE status = 'UNATTENDED') AS unattended
                 FROM quality_special_attention_cases
-                WHERE flagged_at >= make_date(?, ?, 1)
-                  AND flagged_at < (make_date(?, ?, 1) + INTERVAL '1 month')
+                WHERE flagged_at >= ? AND flagged_at < ?
                 """, (rs, row) -> new QualitySpecialAttentionMonthlySummary(
                 year, month, rs.getLong("total"), rs.getLong("open"),
                 rs.getLong("secondary_recorded"), rs.getLong("passed"),
                 rs.getLong("failed"), rs.getLong("unattended")),
-                year, month, year, month);
+                monthStart, nextMonthStart);
     }
 
     @Transactional(readOnly = true)
