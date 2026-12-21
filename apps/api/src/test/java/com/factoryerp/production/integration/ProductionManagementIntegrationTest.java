@@ -159,7 +159,7 @@ class ProductionManagementIntegrationTest {
 
         MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"username\\":\\"" + username + "\\",\\"password\\":\\"" + password + "\\"}"))
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk()).andReturn();
         MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
 
@@ -173,7 +173,7 @@ class ProductionManagementIntegrationTest {
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-report-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
         var job = production.createJobCard("P-REPORT-" + UUID.randomUUID(), "SO-REPORT-1", "SPEC-1",
-                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         LocalDate operationDate = LocalDate.of(2026, 12, 20);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
@@ -193,7 +193,7 @@ class ProductionManagementIntegrationTest {
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-routing-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
         var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID(), "SO-ROUTE-1", "SPEC-1",
-                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
 
         assertThrows(ConflictException.class, () -> production.recordBundles(job.getId(), 1, actorId));
@@ -208,7 +208,7 @@ class ProductionManagementIntegrationTest {
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-consumed-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
         var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID(), "SO-CONSUMED-1", "SPEC-1",
-                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
