@@ -8,6 +8,8 @@ import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +44,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SalesCustomerIntegrationTest {
 
     private static final String TEST_PASSWORD = "Integration-Test-Password-25!";
+
+    @BeforeAll
+    static void migrateDisposableDatabaseBeforeSpringContextStarts() {
+        String url = System.getenv("ERP_MIGRATION_TEST_DB_URL");
+        String username = System.getenv("ERP_MIGRATION_TEST_DB_USERNAME");
+        String password = System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD");
+        if (url == null || url.isBlank() || username == null || username.isBlank() || password == null) {
+            throw new IllegalStateException("Sales integration tests require the disposable PostgreSQL CI database.");
+        }
+        Flyway.configure()
+                .dataSource(url, username, password)
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
+    }
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
