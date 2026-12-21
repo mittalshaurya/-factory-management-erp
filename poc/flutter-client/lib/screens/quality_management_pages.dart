@@ -476,27 +476,28 @@ class _AttentionTabState extends State<_AttentionTab> {
                             ]),
                           ),
                         ),
-                      for (final item in cases)
-                      final status = item['status'].toString();
-                      ListTile(
-                        leading: const Icon(Icons.warning_amber, color: Colors.orange),
-                        title: Text(item['jobCardReference'].toString()),
-                        subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
-                        isThreeLine: true,
-                        trailing: SizedBox(
-                          width: 170,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Chip(label: Text(status)),
-                              if (status == 'OPEN' && widget.canRecordSecondary)
-                                TextButton(onPressed: () => recordSecondary(item), child: Text(tr(context, 'Secondary inspect'))),
-                              if (status == 'SECONDARY_RECORDED' && widget.canAdminReview)
-                                TextButton(onPressed: () => recordAdminReview(item), child: Text(tr(context, 'Admin review'))),
-                            ],
+                      ...cases.map((item) {
+                        final status = item['status'].toString();
+                        return ListTile(
+                          leading: const Icon(Icons.warning_amber, color: Colors.orange),
+                          title: Text(item['jobCardReference'].toString()),
+                          subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
+                          isThreeLine: true,
+                          trailing: SizedBox(
+                            width: 170,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Chip(label: Text(status)),
+                                if (status == 'OPEN' && widget.canRecordSecondary)
+                                  TextButton(onPressed: () => recordSecondary(item), child: Text(tr(context, 'Secondary inspect'))),
+                                if (status == 'SECONDARY_RECORDED' && widget.canAdminReview)
+                                  TextButton(onPressed: () => recordAdminReview(item), child: Text(tr(context, 'Admin review'))),
+                              ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      }),
                     ],
                   ),
                 );
