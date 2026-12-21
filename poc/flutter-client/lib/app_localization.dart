@@ -239,6 +239,8 @@ const Map<String, String> _hindi = <String, String>{
   'Activate customer?': 'ग्राहक को सक्रिय करें?',
   'This changes the directory status only. Existing references remain intact.': 'इससे केवल सूची में स्थिति बदलेगी। मौजूदा संदर्भ सुरक्षित रहेंगे।',
   'All': 'सभी',
+  'Save': 'सहेजें',
+  'Active': 'सक्रिय',
   'Inactive': 'निष्क्रिय',
   'Activate': 'सक्रिय करें',
   'Deactivate': 'निष्क्रिय करें',
