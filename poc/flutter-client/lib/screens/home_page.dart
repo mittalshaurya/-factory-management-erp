@@ -9,6 +9,7 @@ import 'admin_pages.dart';
 import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
+import 'master_data_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -20,6 +21,8 @@ class HomePage extends StatelessWidget {
     final bool canReadEmployees = account.hasPermission('employee:read');
     final bool canWriteEmployees = account.hasPermission('employee:write');
     final bool canManageAccounts = account.hasPermission('accounts:manage');
+    final bool canReadMasterData = account.hasPermission('master:read');
+    final bool canWriteMasterData = account.hasPermission('master:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
     final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
@@ -110,16 +113,24 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
-              if (canManageAccounts) ...[
+              if (canManageAccounts || canReadMasterData) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                _HomeAction(
-                  icon: Icons.manage_accounts_outlined,
-                  title: tr(context, 'Account administration'),
-                  subtitle: tr(context, 'Create employee logins, disable or enable access, and reset passwords.'),
-                  onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
-                ),
+                if (canManageAccounts)
+                  _HomeAction(
+                    icon: Icons.manage_accounts_outlined,
+                    title: tr(context, 'Account administration'),
+                    subtitle: tr(context, 'Create employee logins, disable or enable access, and reset passwords.'),
+                    onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
+                  ),
+                if (canReadMasterData)
+                  _HomeAction(
+                    icon: Icons.inventory_2_outlined,
+                    title: tr(context, 'Master Data'),
+                    subtitle: tr(context, 'Manage units, item specifications and storage locations.'),
+                    onTap: () => _open(context, MasterDataHomePage(api: auth.api, canWrite: canWriteMasterData)),
+                  ),
               ],
               const SizedBox(height: 16),
               Text(tr(context, 'Proof-of-concept tools'), style: Theme.of(context).textTheme.titleMedium),
