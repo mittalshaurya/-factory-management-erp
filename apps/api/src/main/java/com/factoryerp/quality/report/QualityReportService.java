@@ -19,6 +19,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +83,30 @@ public class QualityReportService {
             for (int slot = 1; slot <= 5; slot++) {
                 if (!slots[slot]) throw new IllegalArgumentException("Each inspected parameter must contain observation slots 1 through 5.");
             }
+        }
+
+        Map<Integer, Instant> sampleTimes = new HashMap<>();
+        Set<Instant> distinctSampleTimes = new HashSet<>();
+        for (QualityObservationInput observation : submission.observations()) {
+            if (observation.observedAt() == null) continue;
+            Instant existing = sampleTimes.putIfAbsent(observation.observationSlot(), observation.observedAt());
+            if (existing != null && !existing.equals(observation.observedAt())) {
+                throw new IllegalArgumentException("All parameters in the same sample slot must use the same observation time.");
+            }
+            if (!distinctSampleTimes.add(observation.observedAt())
+                    && !sampleTimes.entrySet().stream().filter(entry -> entry.getKey() != observation.observationSlot())
+                    .anyMatch(entry -> entry.getValue().equals(observation.observedAt()))) {
+                throw new IllegalArgumentException("Sample observation times must be distinct.");
+            }
+        }
+        List<Map.Entry<Integer, Instant>> orderedSampleTimes = sampleTimes.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey()).toList();
+        Instant previousSampleTime = null;
+        for (Map.Entry<Integer, Instant> sampleTime : orderedSampleTimes) {
+            if (previousSampleTime != null && !sampleTime.getValue().isAfter(previousSampleTime)) {
+                throw new IllegalArgumentException("Sample observation times must be in increasing order.");
+            }
+            previousSampleTime = sampleTime.getValue();
         }
 
         List<QualityObservationInput> failed = submission.observations().stream()
