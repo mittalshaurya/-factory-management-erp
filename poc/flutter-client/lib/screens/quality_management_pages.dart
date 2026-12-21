@@ -451,9 +451,7 @@ class _AttentionTabState extends State<_AttentionTab> {
       ? const Center(child: CircularProgressIndicator())
       : error != null
           ? _ErrorPanel(message: error!, retry: load)
-          : cases.isEmpty
-              ? Center(child: Text(tr(context, 'No special-attention cases.')))
-              : RefreshIndicator(
+          : RefreshIndicator(
                   onRefresh: load,
                   child: ListView(
                     children: [
@@ -475,6 +473,11 @@ class _AttentionTabState extends State<_AttentionTab> {
                               ]),
                             ]),
                           ),
+                        ),
+                      if (cases.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Center(child: Text(tr(context, 'No special-attention cases.'))),
                         ),
                       ...cases.map((item) {
                         final status = item['status'].toString();
