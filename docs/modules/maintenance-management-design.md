@@ -104,7 +104,7 @@ Shaurya approved the Maintenance schema on 2026-12-21. Additive `V2__maintenance
 
 ## 8. Verification
 
-The dedicated Java 25 Maintenance CI workflow runs the domain tests and a disposable PostgreSQL 19 migration test. The migration test applies V1 and V2, verifies both Maintenance tables, four Admin grants, zero Employee grants and the lifecycle constraints, then confirms a second migrate is a no-op. Check the latest Actions run before claiming it passed.
+The dedicated Java 25 Maintenance CI workflow runs the full Maven backend test suite against a disposable PostgreSQL 19 service, including domain and V1+V2 migration tests. The migration test applies V1 and V2, verifies both Maintenance tables, four Admin grants, zero Employee grants and the lifecycle constraints, then confirms a second migrate is a no-op. Check the latest Actions run before claiming it passed.
 
 
 
@@ -120,5 +120,5 @@ The dedicated Java 25 Maintenance CI workflow runs the domain tests and a dispos
 - V2 schema, JPA persistence records, repository, transactional service and permission-protected breakdown endpoints are now present.
 - Technician assignment requires an active employee in the MAINTENANCE department; only the assigned technician can start repair or record a test.
 - Admin is granted the new permissions. EMPLOYEE grants remain intentionally absent pending an approved role mapping.
-- The latest CI result must be checked; migration and JUnit are not yet claimed green.
+- Latest CI run #20 is queued for commit 5e31045; migration and JUnit are not yet claimed green.
 - Warehouse consumption and machine-master integration remain explicit later dependencies, not assumed implementations.
