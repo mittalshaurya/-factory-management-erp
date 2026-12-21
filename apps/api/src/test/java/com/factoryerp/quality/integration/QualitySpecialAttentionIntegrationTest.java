@@ -250,23 +250,12 @@ class QualitySpecialAttentionIntegrationTest {
                 "$[?(@.jobCardReference == 'QC-UNATTENDED-001')].caseId");
         String caseId = matchingCaseIds.getFirst();
 
-        MvcResult secondary = mockMvc.perform(post(
-                        "/api/quality/special-attention/" + caseId + "/secondary-inspections")
-                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"reportDetails":{"note":"Secondary review recorded"},
-                                 "inspectorDecision":"FURTHER_REVIEW","decisionReason":"Further follow-up needed"}
-                                """))
-                .andExpect(status().isCreated()).andReturn();
-        String secondaryId = com.jayway.jsonpath.JsonPath.read(
-                secondary.getResponse().getContentAsString(), "$.id");
-
         mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"secondaryInspectionId":"%s","action":"MARK_UNATTENDED",
+                                {"action":"MARK_UNATTENDED",
                                  "reason":"Admin confirmed the follow-up remained unresolved"}
-                                """.formatted(secondaryId)))
+                                """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.resultingStatus").value("UNATTENDED"));
 
