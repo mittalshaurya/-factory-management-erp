@@ -56,6 +56,10 @@ public class MaintenanceService {
         if (technician.getEmploymentStatus() != EmploymentStatus.ACTIVE) {
             throw new IllegalArgumentException("Only an active employee can be assigned as technician.");
         }
+        if (technician.getDepartment() == null || !technician.getDepartment().isActive()
+                || !"MAINTENANCE".equals(technician.getDepartment().getCode())) {
+            throw new IllegalArgumentException("The assigned technician must belong to the active Maintenance department.");
+        }
         record.assign(technician);
         Instant now = Instant.now();
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
