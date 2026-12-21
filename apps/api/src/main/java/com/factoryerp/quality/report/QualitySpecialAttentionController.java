@@ -22,4 +22,11 @@ public class QualitySpecialAttentionController {
     public List<QualitySpecialAttentionView> list(@RequestParam(required = false) String status) {
         return reports.listSpecialAttention(status);
     }
+
+    @GetMapping("/monthly")
+    @PreAuthorize("hasAuthority('quality:special-attention:review')")
+    public QualitySpecialAttentionMonthlySummary monthly(
+            @RequestParam int year, @RequestParam int month) {
+        return reports.monthlySpecialAttention(year, month);
+    }
 }
