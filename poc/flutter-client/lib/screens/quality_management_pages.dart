@@ -188,15 +188,35 @@ class _NewReportDialogState extends State<_NewReportDialog> {
     for (final raw in params) {
       final field = Map<String, dynamic>.from(raw as Map);
       final code = field['code'].toString();
+      final entered = <String>[];
+      var groupTouched = false;
       for (int slot = 1; slot <= 5; slot++) {
         final key = code + ':' + slot.toString();
+        final value = values[key]!.text.trim();
+        final assessment = deviations[key] ?? 'NOT_ASSESSED';
+        entered.add(value);
+        if (value.isNotEmpty || assessment != 'NOT_ASSESSED') groupTouched = true;
+      }
+      if (!groupTouched) continue;
+      for (int slot = 1; slot <= 5; slot++) {
+        final key = code + ':' + slot.toString();
+        final value = values[key]!.text.trim();
+        final assessment = deviations[key] ?? 'NOT_ASSESSED';
+        if (value.isEmpty && assessment != 'NOT_APPLICABLE') {
+          setState(() => error = 'Complete all five observations for ' + field['label'].toString() + ', or mark an empty slot N/A.');
+          return;
+        }
         observations.add(<String, Object?>{
           'parameterCode': code,
           'observationSlot': slot,
-          'valueText': values[key]!.text.trim(),
-          'deviationStatus': deviations[key],
+          'valueText': value.isEmpty ? 'N/A' : value,
+          'deviationStatus': assessment,
         });
       }
+    }
+    if (observations.isEmpty) {
+      setState(() => error = 'Enter at least one complete parameter observation set.');
+      return;
     }
     setState(() { saving = true; error = null; });
     try {
@@ -315,7 +335,6 @@ class _ParameterEditor extends StatelessWidget {
                 controller: controllers[code + ':' + slot.toString()],
                 enabled: enabled,
                 decoration: InputDecoration(labelText: 'Observation ' + slot.toString()),
-                validator: (v) => v == null || v.trim().isEmpty ? 'Enter observation ' + slot.toString() : null,
               )),
               const SizedBox(width: 8),
               SizedBox(width: 145, child: DropdownButtonFormField<String>(
@@ -700,7 +719,7 @@ class _CalibrationDialog extends StatefulWidget {
 class _CalibrationDialogState extends State<_CalibrationDialog> {
   final certificate = TextEditingController();
   DateTime calibration = DateTime.now();
-  DateTime due = DateTime.now().add(const Duration(days: 365));
+  DateTime? due;
   DateTime? review;
   @override
   void dispose() { certificate.dispose(); super.dispose(); }
@@ -718,10 +737,10 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
             },
           ),
           ListTile(
-            title: Text('Due date: ' + due.toIso8601String().substring(0, 10)),
+            title: Text(due == null ? tr(context, 'Due date (required)') : 'Due date: ' + due!.toIso8601String().substring(0, 10)),
             trailing: const Icon(Icons.event),
             onTap: () async {
-              final d = await showDatePicker(context: context, initialDate: due, firstDate: DateTime(2000), lastDate: DateTime(2200));
+              final d = await showDatePicker(context: context, initialDate: due ?? calibration, firstDate: calibration, lastDate: DateTime(2200));
               if (d != null) setState(() => due = d);
             },
           ),
@@ -737,9 +756,9 @@ class _CalibrationDialogState extends State<_CalibrationDialog> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
           FilledButton(
-            onPressed: certificate.text.trim().isEmpty || due.isBefore(calibration) || (review != null && review!.isBefore(calibration))
+            onPressed: certificate.text.trim().isEmpty || due == null || due!.isBefore(calibration) || (review != null && review!.isBefore(calibration))
                 ? null
-                : () => Navigator.pop(context, _CalibrationDraft(certificate.text.trim(), calibration, due, review)),
+                : () => Navigator.pop(context, _CalibrationDraft(certificate.text.trim(), calibration, due!, review)),
             child: Text(tr(context, 'Save')),
           ),
         ],
@@ -794,7 +813,7 @@ class _GlueDialogState extends State<_GlueDialog> {
   final authBy = TextEditingController();
   final controllers = <String, TextEditingController>{};
   static const times = <String>[
-    '9-10 AM', '10-11 AM', '11-12 AM', '12-1 PM', '1-2 PM', '2-3 PM',
+    '9-10 AM', '10-11 AM', '11-12 PM', '12-1 PM', '1-2 PM', '2-3 PM',
     '3-4 PM', '4-5 PM', '5-6 PM', '6-7 PM', '7-8 PM', '8-9 PM',
   ];
   static const fields = <String>[
