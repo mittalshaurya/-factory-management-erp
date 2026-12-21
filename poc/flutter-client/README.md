@@ -14,13 +14,14 @@ The current POC now connects to the existing Spring Boot API and includes:
 - Employee QR issue, on-screen QR rendering, reissue, revoke and print. Scanned payloads are resolved through the API; the app does not treat a QR string as authorisation.
 - Employee profile PDF generation in memory with the server-issued opaque QR payload.
 - Separate Windows USB HID and Android camera scanner input paths.
+- Master Data & Warehouse Foundation screens for units of measure, item masters, item-specific unit conversions and hierarchical storage locations.
 - The existing encrypted SQLite smoke test, using only a synthetic verification row.
 
 All client work remains under poc/flutter-client/. The production client application and production dependency set are untouched and remain unapproved.
 
 ## Language selection
 
-The POC defaults to English and offers an in-app English/हिन्दी selector on the sign-in screen, forced-password-change screen, home navigation and Employee Management pages. Flutter's Material, Widgets and Cupertino components use the selected locale, and the POC translates the visible navigation, employee/account forms, validation prompts, attendance states, QR actions, scanner labels and dashboard copy.
+The POC defaults to English and offers an in-app English/हिन्दी selector on the sign-in screen, forced-password-change screen, home navigation, Employee Management pages and Master Data screens. Flutter's Material, Widgets and Cupertino components use the selected locale, and the POC translates the visible navigation, employee/account and master-data forms, validation prompts, attendance states, QR actions, scanner labels and dashboard copy.
 
 The selected language is currently held in memory and resets to English when the POC process restarts. Employee-entered names/designations/departments and API-originated error messages remain as supplied data. The generated employee PDF still uses a default font without full Devanagari glyph support; Hindi PDF output is not verified.
 
@@ -37,6 +38,19 @@ The POC now covers the approved first-release Employee & User Management slice a
 - Admin summary: active/archived employees, enabled accounts and today's attendance counts.
 
 The client navigation displays actions according to permissions returned by the signed-in account. Every API request remains authorised by Spring Security; hiding a screen is not a security boundary. Attendance uniqueness, permitted dates, employee status, wage-rate effective dates and correction audit records are enforced by the backend.
+
+## Master Data & Warehouse Foundation flows
+
+The disposable client POC exposes the Admin-only master-data endpoints through permission-aware screens:
+
+- Units of measure: list, create and update display name, decimal precision and active state.
+- Item masters: list, create and update item code/name, descriptive category, base unit and specification notes.
+- Item-specific unit conversions: view the fixed base-unit factor and add alternate-unit factors per item.
+- Storage locations: create and update a parent/child hierarchy; the client prevents selecting itself or a descendant as the parent.
+
+The screens appear only when the signed-in account includes `master:read`; edit controls additionally require `master:write`. These visibility checks are only a user-interface convenience; the backend enforces permissions on every request. No default factory units, item codes, conversion factors or actual location hierarchy are seeded by the POC.
+
+This increment is master-data setup only. It does **not** record opening stock, on-hand balances, goods receipts, receipt inspections, stock issues, transfers, reservations, stocktake or finished-box storage. Those workflows remain separate later modules and must use the approved Warehouse/Purchases/Quality/Dispatch ownership boundaries.
 
 ## Scanner direction
 
