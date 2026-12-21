@@ -109,6 +109,11 @@ class QualityGlueInspectionIntegrationTest {
         mockMvc.perform(get("/api/quality/glue-inspections/" + id).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries.length()").value(12));
+
+        mockMvc.perform(get("/api/quality/glue-inspections?reportDate=2026-12-21").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(id));
     }
 
     private MockHttpSession login(String username) throws Exception {
