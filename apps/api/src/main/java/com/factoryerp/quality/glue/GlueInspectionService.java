@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -71,6 +72,22 @@ public class GlueInspectionService {
                 "GLUE_INSPECTION_REPORT", reportId, "Glue Inspection submitted", null,
                 Map.of("reportDate", submission.reportDate().toString(), "entryCount", 12));
         return get(reportId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GlueInspectionView> list(LocalDate reportDate) {
+        List<UUID> ids;
+        if (reportDate == null) {
+            ids = jdbc.query("SELECT id FROM glue_inspection_reports ORDER BY report_date DESC, created_at DESC",
+                    (rs, row) -> rs.getObject("id", UUID.class));
+        } else {
+            ids = jdbc.query("""
+                    SELECT id FROM glue_inspection_reports
+                    WHERE report_date = ?
+                    ORDER BY created_at DESC
+                    """, (rs, row) -> rs.getObject("id", UUID.class), reportDate);
+        }
+        return ids.stream().map(this::get).toList();
     }
 
     @Transactional(readOnly = true)
