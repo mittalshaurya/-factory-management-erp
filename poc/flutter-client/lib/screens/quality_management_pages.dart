@@ -210,14 +210,11 @@ class _NewReportDialogState extends State<_NewReportDialog> {
 
   Future<void> submit() async {
     if (!formKey.currentState!.validate() || selected == null) return;
-    if (sampleTimes.length != 5) {
-      setState(() => error = tr(context, 'Record a time for each of the five sample points.'));
-      return;
-    }
-    final orderedTimes = List<DateTime>.generate(5, (index) => sampleTimes[index + 1]!);
+    final orderedTimes = sampleTimes.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
     for (int index = 1; index < orderedTimes.length; index++) {
-      if (!orderedTimes[index].isAfter(orderedTimes[index - 1])) {
-        setState(() => error = tr(context, 'Sample times must be distinct and chronological.'));
+      if (!orderedTimes[index].value!.isAfter(orderedTimes[index - 1].value!)) {
+        setState(() => error = tr(context, 'Recorded sample times must be distinct and chronological.'));
         return;
       }
     }
@@ -322,7 +319,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         ),
                       ]),
                       const SizedBox(height: 12),
-                      Text(tr(context, 'Sample times (required)'), style: Theme.of(context).textTheme.titleMedium),
+                      Text(tr(context, 'Sample times (optional)'), style: Theme.of(context).textTheme.titleMedium),
                       for (int slot = 1; slot <= 5; slot++)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
