@@ -11,7 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,43 +68,66 @@ public class QualityReportService {
             }
         }
 
-        UUID reportId = UUID.randomUUID();
+        List<QualityObservationInput> failed = submission.observations().stream()
+                .filter(observation -> observation.deviationStatus() == QualityDeviationStatus.FAIL)
+                .toList();
+        boolean flagged = !failed.isEmpty();
+        String reportStatus = flagged ? "FLAGGED" : "SUBMITTED";
         Instant submittedAt = Instant.now();
+        UUID reportId = UUID.randomUUID();
+
         jdbc.update("""
                 INSERT INTO quality_reports
                     (id, form_type, report_date, job_card_reference, job_name,
                      batch_reference, shift_label, report_time, inspector_account_id,
                      status, submitted_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'SUBMITTED', ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 reportId, submission.formType().name(), submission.reportDate(),
                 submission.jobCardReference().trim(), trimToNull(submission.jobName()),
                 trimToNull(submission.batchReference()), trimToNull(submission.shiftLabel()),
-                trimToNull(submission.reportTime()), inspectorAccountId, Timestamp.from(submittedAt));
+                trimToNull(submission.reportTime()), inspectorAccountId, reportStatus,
+                Timestamp.from(submittedAt));
 
-        List<QualityObservationView> savedObservations = new ArrayList<>();
         for (Map.Entry<String, List<QualityObservationInput>> entry : grouped.entrySet()) {
             QualityFieldDefinition field = allowedParameters.get(entry.getKey());
             for (QualityObservationInput observation : entry.getValue()) {
+                QualityDeviationStatus deviation = observation.deviationStatus() == null
+                        ? QualityDeviationStatus.NOT_ASSESSED : observation.deviationStatus();
                 jdbc.update("""
                         INSERT INTO quality_observations
                             (id, report_id, parameter_code, parameter_label, observation_slot,
-                             value_text, value_numeric, source_specification, test_method, deviation_status)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'NOT_ASSESSED')
+                             value_text, value_numeric, source_specification, test_method,
+                             deviation_status, deviation_note)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         UUID.randomUUID(), reportId, field.code(), field.label(),
                         observation.observationSlot(), trimToNull(observation.valueText()),
                         observation.valueNumeric(), emptyToNull(field.sourceSpecification()),
-                        emptyToNull(field.testMethod()));
+                        emptyToNull(field.testMethod()), deviation.name(), trimToNull(observation.deviationNote()));
             }
+        }
+
+        if (flagged) {
+            String reason = failed.stream()
+                    .map(observation -> observation.parameterCode() + " observation " + observation.observationSlot())
+                    .collect(Collectors.joining(", ", "Inspector flagged failed observations: ", "."));
+            jdbc.update("""
+                    INSERT INTO quality_special_attention_cases
+                        (id, report_id, flagged_reason, created_by_account_id)
+                    VALUES (?, ?, ?, ?)
+                    """, UUID.randomUUID(), reportId, reason, inspectorAccountId);
         }
 
         Map<String, Object> auditData = new LinkedHashMap<>();
         auditData.put("formType", submission.formType().name());
         auditData.put("jobCardReference", submission.jobCardReference().trim());
         auditData.put("observationCount", submission.observations().size());
-        audit.record(inspectorAccountId, "QUALITY_REPORT_SUBMITTED", "QUALITY_REPORT",
-                reportId, "Quality inspection report submitted", null, auditData);
+        auditData.put("status", reportStatus);
+        audit.record(inspectorAccountId, flagged ? "QUALITY_REPORT_FLAGGED" : "QUALITY_REPORT_SUBMITTED",
+                "QUALITY_REPORT", reportId,
+                flagged ? "Report submitted with failed observations" : "Quality inspection report submitted",
+                null, auditData);
 
         return get(reportId);
     }
