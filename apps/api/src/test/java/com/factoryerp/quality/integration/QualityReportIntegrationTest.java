@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -64,9 +65,10 @@ class QualityReportIntegrationTest {
     void removeQualityReportFixturesBeforeEmployeeIntegrationTests() {
         jdbc.update("""
                 DELETE FROM quality_special_attention_cases
-                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?))
-                """, "QC-JOB-001", "QC-FAIL-001");
-        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?)", "QC-JOB-001", "QC-FAIL-001");
+                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?))
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001");
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?)",
+                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001");
     }
 
     @Test
@@ -191,9 +193,10 @@ class QualityReportIntegrationTest {
 
         MvcResult queue = mockMvc.perform(get("/api/quality/special-attention").session(session))
                 .andExpect(status().isOk()).andReturn();
-        String caseId = com.jayway.jsonpath.JsonPath.read(
+        List<String> matchingCaseIds = com.jayway.jsonpath.JsonPath.read(
                 queue.getResponse().getContentAsString(),
-                "$[?(@.jobCardReference == 'QC-REVIEW-001')].caseId[0]");
+                "$[?(@.jobCardReference == 'QC-REVIEW-001')].caseId");
+        String caseId = matchingCaseIds.getFirst();
 
         MvcResult secondary = mockMvc.perform(post(
                         "/api/quality/special-attention/" + caseId + "/secondary-inspections")
