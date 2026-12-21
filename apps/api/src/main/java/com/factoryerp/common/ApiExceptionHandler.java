@@ -14,9 +14,10 @@ public class ApiExceptionHandler {
  ResponseEntity<ApiError> notFound(NotFoundException ex) {
   return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("NOT_FOUND", ex.getMessage(), Instant.now()));
  }
- @ExceptionHandler({ConflictException.class, DataIntegrityViolationException.class})
+ @ExceptionHandler({ConflictException.class, DataIntegrityViolationException.class, IllegalStateException.class})
  ResponseEntity<ApiError> conflict(Exception ex) {
-  return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("CONFLICT", "The requested change conflicts with existing data.", Instant.now()));
+  String message = ex instanceof IllegalStateException ? ex.getMessage() : "The requested change conflicts with existing data.";
+  return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError("CONFLICT", message, Instant.now()));
  }
  @ExceptionHandler(BadCredentialsException.class)
  ResponseEntity<ApiError> badCredentials() {
