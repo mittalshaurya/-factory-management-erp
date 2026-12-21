@@ -8,7 +8,6 @@ import com.factoryerp.purchases.repository.SupplierRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -65,7 +64,7 @@ public class PurchaseService {
                 .ifPresent(existing -> { throw new ConflictException("A supplier with this code already exists."); });
 
         Map<String, Object> before = supplierSnapshot(supplier);
-        boolean active = input.active() == null || input.active();
+        boolean active = input.active() == null ? supplier.isActive() : input.active();
         supplier.update(
                 code,
                 requiredText(input.name(), 180, "Supplier name"),
@@ -105,7 +104,6 @@ public class PurchaseService {
         snapshot.put("address", supplier.getAddress());
         snapshot.put("notes", supplier.getNotes());
         snapshot.put("active", supplier.isActive());
-        snapshot.put("updatedAt", supplier.getUpdatedAt() == null ? Instant.now() : supplier.getUpdatedAt());
         return snapshot;
     }
 
