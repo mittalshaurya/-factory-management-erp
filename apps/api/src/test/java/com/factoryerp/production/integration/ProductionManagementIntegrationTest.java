@@ -105,7 +105,7 @@ class ProductionManagementIntegrationTest {
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
 
-        String jobNumber = "P-IT-" + UUID.randomUUID();
+        String jobNumber = "P-IT-" + UUID.randomUUID().toString().substring(0, 12);
         var job = production.createJobCard(jobNumber, "SO-IT-1", "SPEC-1",
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
@@ -172,7 +172,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-report-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-REPORT-" + UUID.randomUUID(), "SO-REPORT-1", "SPEC-1",
+        var job = production.createJobCard("P-REPORT-" + UUID.randomUUID().toString().substring(0, 12), "SO-REPORT-1", "SPEC-1",
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         LocalDate operationDate = LocalDate.of(2026, 12, 20);
@@ -192,7 +192,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-routing-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID(), "SO-ROUTE-1", "SPEC-1",
+        var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID().toString().substring(0, 12), "SO-ROUTE-1", "SPEC-1",
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
 
@@ -207,7 +207,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-consumed-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID(), "SO-CONSUMED-1", "SPEC-1",
+        var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID().toString().substring(0, 12), "SO-CONSUMED-1", "SPEC-1",
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
