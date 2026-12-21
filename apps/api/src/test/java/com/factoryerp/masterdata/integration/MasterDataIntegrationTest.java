@@ -1,5 +1,7 @@
 package com.factoryerp.masterdata.integration;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -24,6 +26,8 @@ import java.util.UUID;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /** Runs only against the disposable PostgreSQL service supplied by CI. */
@@ -59,24 +63,100 @@ class MasterDataIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private ObjectMapper objectMapper;
 
     @Test
     void adminCanReadUnitsOfMeasure() throws Exception {
-        MockHttpSession session = adminSession();
-
-        mockMvc.perform(get("/api/masters/units").session(session))
+        mockMvc.perform(get("/api/masters/units").session(session("ADMIN")))
                 .andExpect(status().isOk());
     }
 
-    private MockHttpSession adminSession() throws Exception {
-        String username = "md-admin-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
-        UserAccount admin = new UserAccount(null, adminRole, username, passwordEncoder.encode(PASSWORD));
-        admin.changePassword(passwordEncoder.encode(PASSWORD));
-        accounts.saveAndFlush(admin);
+    @Test
+    void employeeCannotReadMasterDataEvenWhenLoggedIn() throws Exception {
+        mockMvc.perform(get("/api/masters/units").session(session("EMPLOYEE")))
+                .andExpect(status().isForbidden());
+    }
 
-        MvcResult result = mockMvc.perform(post("/api/auth/login")
-                        .with(csrf())
+    @Test
+    void adminCanCreateUnitAndCodeIsNormalised() throws Exception {
+        String code = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        mockMvc.perform(post("/api/masters/units").session(session("ADMIN")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\" " + code + " \",\"name\":\"Kilogram\",\"decimalPlaces\":3}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.code").value(code.toUpperCase()));
+    }
+
+    @Test
+    void duplicateUnitCodeIsRejectedWithoutCreatingAnotherRecord() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String code = "DUP" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String body = "{\"code\":\"" + code + "\",\"name\":\"Unit\",\"decimalPlaces\":2}";
+        mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body.toLowerCase()))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void itemCreationAddsExactlyOneBaseUnitConversion() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String unitCode = "U" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult unitResult = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + unitCode + "\",\"name\":\"Test unit\",\"decimalPlaces\":2}"))
+                .andExpect(status().isCreated()).andReturn();
+        JsonNode unit = objectMapper.readTree(unitResult.getResponse().getContentAsString());
+
+        String itemCode = "ITEM" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult itemResult = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + itemCode + "\",\"name\":\"Test item\",\"baseUnitId\":\""
+                                + unit.get("id").asText() + "\",\"category\":\"Raw material\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        JsonNode item = objectMapper.readTree(itemResult.getResponse().getContentAsString());
+
+        mockMvc.perform(get("/api/masters/items/" + item.get("id").asText() + "/conversions").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.hasSize(1)))
+                .andExpect(jsonPath("$[0].baseUnit").value(true))
+                .andExpect(jsonPath("$[0].factorToBase").value(1.0));
+    }
+
+    @Test
+    void locationAncestorCycleIsRejected() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult parentResult = mockMvc.perform(post("/api/masters/locations").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"P" + suffix + "\",\"name\":\"Parent\",\"locationType\":\"AREA\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        JsonNode parent = objectMapper.readTree(parentResult.getResponse().getContentAsString());
+        MvcResult childResult = mockMvc.perform(post("/api/masters/locations").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"C" + suffix + "\",\"name\":\"Child\",\"locationType\":\"RACK\",\"parentId\":\""
+                                + parent.get("id").asText() + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        JsonNode child = objectMapper.readTree(childResult.getResponse().getContentAsString());
+
+        mockMvc.perform(put("/api/masters/locations/" + parent.get("id").asText()).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"P" + suffix + "\",\"name\":\"Parent\",\"locationType\":\"AREA\",\"parentId\":\""
+                                + child.get("id").asText() + "\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    private MockHttpSession session(String roleCode) throws Exception {
+        String username = "md-" + roleCode.toLowerCase() + "-"
+                + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        Role role = roles.findByCode(roleCode).orElseThrow();
+        UserAccount account = new UserAccount(null, role, username, passwordEncoder.encode(PASSWORD));
+        account.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(account);
+
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isOk())
