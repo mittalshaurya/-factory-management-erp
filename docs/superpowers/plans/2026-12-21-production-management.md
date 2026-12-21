@@ -30,11 +30,12 @@ Implement the approved Production workflow as an independently testable Java/Spr
 - [x] Add domain unit tests for stage routing, WIP arithmetic, bundle size 25, quantity reconciliation and completion-gate predicate.
 - [x] Implement domain rules, entities, repositories, services and initial REST endpoints.
 - [x] Add REST endpoints with Bean Validation and permission checks.
+- [x] Add a daily output report by actual operation date, with totals grouped by stage and unit.
 - [x] Add atomic linked WIP reversal endpoint with audit trail and no double reversal.
 - [x] Map lifecycle conflicts to HTTP 409 and missing records to HTTP 404.
-- [x] Add disposable PostgreSQL integration tests for migration and WIP transaction semantics.
+- [x] Add disposable PostgreSQL integration tests for migration, WIP transaction semantics, daily output and permission denial.
 - [x] Keep Production permissions Admin-only until role mapping is approved.
-- [ ] Verify the corrected CI run executes all PostgreSQL-dependent tests (previous CI skipped them because of mismatched environment variable names).
+- [ ] Verify the corrected CI run #43 executes all PostgreSQL-dependent tests (previous CI skipped them because of mismatched environment variable names).
 
 ### Phase 4 — documents and handover
 - [x] Add an independent Production CI workflow.
