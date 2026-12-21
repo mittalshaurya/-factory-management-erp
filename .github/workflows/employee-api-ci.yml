@@ -31,9 +31,15 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - name: Apply migrations to disposable PostgreSQL 19 before Spring integration tests
+        env:
+          ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_migration_test
+          ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+          ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml -Dtest=PostgreSql19FlywayMigrationTest test
       - name: Compile and run unit and PostgreSQL 19 migration tests
         env:
           ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_migration_test
           ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
           ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
-        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml test
