@@ -38,17 +38,17 @@ void main() {
           }));
         } else if (request.method == 'GET' && request.uri.path == '/api/masters/units') {
           response.write(jsonEncode(<Object?>[
-            <String, Object?>{'id': 'unit-1', 'code': 'KG', 'name': 'Kilogram', 'decimalPlaces': 3, 'active': true},
+            <String, Object?>{'id': 'unit-1', 'code': 'KG', 'name': 'Kilogram', 'decimalPlaces': 3, 'active': true, 'createdAt': '2026-12-21T08:00:00Z', 'updatedAt': '2026-12-21T08:00:00Z'},
           ]));
         } else if (request.method == 'GET' && request.uri.path == '/api/masters/items') {
           response.write(jsonEncode(<Object?>[
             <String, Object?>{'id': 'item-1', 'code': 'RESIN-01', 'name': 'Resin',
-              'category': 'Raw material', 'baseUnitId': 'unit-1', 'baseUnitCode': 'KG', 'active': true},
+              'category': 'Raw material', 'baseUnitId': 'unit-1', 'baseUnitCode': 'KG', 'baseUnitName': 'Kilogram', 'active': true, 'createdAt': '2026-12-21T08:00:00Z', 'updatedAt': '2026-12-21T08:00:00Z'},
           ]));
         } else if (request.method == 'GET' && request.uri.path == '/api/masters/locations') {
           response.write(jsonEncode(<Object?>[
             <String, Object?>{'id': 'location-1', 'code': 'RM-AREA', 'name': 'Raw material area',
-              'locationType': 'AREA', 'active': true},
+              'locationType': 'AREA', 'active': true, 'createdAt': '2026-12-21T08:00:00Z', 'updatedAt': '2026-12-21T08:00:00Z'},
           ]));
         } else {
           response.statusCode = HttpStatus.notFound;
