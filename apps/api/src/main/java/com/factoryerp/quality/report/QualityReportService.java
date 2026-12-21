@@ -20,8 +20,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -86,16 +84,17 @@ public class QualityReportService {
         }
 
         Map<Integer, Instant> sampleTimes = new HashMap<>();
-        Set<Instant> distinctSampleTimes = new HashSet<>();
         for (QualityObservationInput observation : submission.observations()) {
-            if (observation.observedAt() == null) continue;
-            Instant existing = sampleTimes.putIfAbsent(observation.observationSlot(), observation.observedAt());
-            if (existing != null && !existing.equals(observation.observedAt())) {
+            Instant observedAt = observation.observedAt();
+            if (observedAt == null) continue;
+            int slot = observation.observationSlot();
+            Instant existing = sampleTimes.putIfAbsent(slot, observedAt);
+            if (existing != null && !existing.equals(observedAt)) {
                 throw new IllegalArgumentException("All parameters in the same sample slot must use the same observation time.");
             }
-            if (!distinctSampleTimes.add(observation.observedAt())
-                    && !sampleTimes.entrySet().stream().filter(entry -> entry.getKey() != observation.observationSlot())
-                    .anyMatch(entry -> entry.getValue().equals(observation.observedAt()))) {
+            boolean reusedByAnotherSlot = sampleTimes.entrySet().stream()
+                    .anyMatch(entry -> entry.getKey() != slot && entry.getValue().equals(observedAt));
+            if (reusedByAnotherSlot) {
                 throw new IllegalArgumentException("Sample observation times must be distinct.");
             }
         }
