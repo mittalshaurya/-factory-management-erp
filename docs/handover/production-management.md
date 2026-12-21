@@ -14,8 +14,8 @@
 - Corrugated WIP uses one combined balance per Job Card. Receipts and printing/slotting issues create separate movement rows; issue and reversal operations use a pessimistic row lock and reject negative balances.
 - WIP reversals are append-only, reasoned and audited. A receipt reversal is rejected if some of that receipt has already been consumed; an issue reversal restores the issued quantity. An original movement cannot be reversed twice or a reversal reversed again.
 - Stage routing checks for the preceding standard stage record. Printing/slotting is a combined stage and gluing follows directly.
-- Bundles enforce 25 boxes per bundle.
-- Rework records preserve original Job Card, defect/hold reference, quantity, pass number and external Quality disposition reference.
+- Bundles enforce 25 boxes per bundle, reject integer-overflowing counts and cannot be recorded before Pasting/Gluing is recorded.
+- Rework records preserve original Job Card, defect/hold reference, quantity, pass number and external Quality disposition reference; rework units must match the Job Card unit.
 - Service writes record audit events. Production lifecycle conflicts map to HTTP 409; missing Job Cards/movements map to HTTP 404; invalid request values map to HTTP 400.
 - REST API: create/list Job Cards, mark material readiness, receive/issue/read/reverse corrugated WIP, create/list stage runs, create/list bundles, create/list rework and read daily output by actual operation date (totals grouped by stage and unit).
 - Production permissions are seeded to ADMIN only. No employee/inspector/operator permissions were silently granted.
