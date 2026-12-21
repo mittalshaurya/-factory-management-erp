@@ -28,7 +28,7 @@ void main() {
     expect(unit.decimalPlaces, 3);
     expect(item.baseUnitId, 'unit-1');
     expect(item.specificationNotes, 'Supplier specification on file');
-    expect(conversion.factorToBase, 25.5);
+    expect(conversion.factorToBase, '25.5');
     expect(conversion.baseUnit, isFalse);
     expect(location.locationType, 'AREA');
     expect(location.parentId, isNull);
