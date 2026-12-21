@@ -85,6 +85,7 @@ public class ProductionService {
   return record;
  }
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> stageHistory(UUID jobId){return stages.findByJobCardIdOrderByOperationDateAsc(jobId);}
+ @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> dailyOutput(java.time.LocalDate date){return stages.findByOperationDateOrderByStageAscMachineReferenceAsc(date);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
   findJob(jobId);
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
