@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:factory_employee_client_poc/api/erp_api_client.dart';
+import 'package:factory_employee_client_poc/app_localization.dart';
 import 'package:factory_employee_client_poc/screens/master_data_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,7 @@ void main() {
   group('MasterDataPage', () {
     late HttpServer server;
     late ErpApiClient api;
+    late AppLocaleController localeController;
 
     setUp(() async {
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -56,6 +58,7 @@ void main() {
         }
         await response.close();
       });
+      localeController = AppLocaleController();
       api = ErpApiClient(secureStore: MemoryMasterDataWidgetStore());
       await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:${server.port}');
       await api.login(username: 'admin', password: 'test-only-password');
@@ -63,11 +66,17 @@ void main() {
 
     tearDown(() async {
       api.close();
+      localeController.dispose();
       await server.close(force: true);
     });
 
     testWidgets('shows the three master-data areas and hides editing for read-only users', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: MasterDataPage(api: api, canWrite: false)));
+      await tester.pumpWidget(MaterialApp(
+        home: AppLocaleScope(
+          controller: localeController,
+          child: MasterDataPage(api: api, canWrite: false),
+        ),
+      ));
       await tester.pumpAndSettle();
 
       expect(find.text('Kilogram'), findsOneWidget);
