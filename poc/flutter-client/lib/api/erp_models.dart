@@ -284,3 +284,43 @@ int _intValue(Object? value) {
   if (value is num) return value.toInt();
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
+
+class SalesCustomer {
+  const SalesCustomer({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.active,
+    required this.version,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final bool active;
+  final int version;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory SalesCustomer.fromJson(Map<String, dynamic> json) {
+    final Object? activeValue = json['active'];
+    final Object? versionValue = json['version'];
+    if (activeValue is! bool) {
+      throw const FormatException('The Sales customer response has an invalid active state.');
+    }
+    if (versionValue is! num) {
+      throw const FormatException('The Sales customer response has an invalid version.');
+    }
+    return SalesCustomer(
+      id: _requiredString(json, 'id'),
+      name: _requiredString(json, 'name'),
+      category: _requiredString(json, 'category'),
+      active: activeValue,
+      version: versionValue.toInt(),
+      createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+      updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    );
+  }
+}
