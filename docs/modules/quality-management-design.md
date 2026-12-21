@@ -1,6 +1,6 @@
 # Quality Management — Module Design and Handover
 
-**Status:** Module selected for independent development on `feature/quality-management`. Factory form inventory and operating rules are approved; persistence schema and implementation are proposals until separately authorised.
+**Status:** Quality module implemented independently on `feature/quality-management`; source form inventory and operating rules are approved, and the additive Quality V2 schema plus `QUALITY_INSPECTOR` role mapping are approved for this branch. The migration has not been applied to any local or production database.
 **Project:** Factory Management Software / Factory ERP
 **Requirements source:** Notion — Factory Management Software — Requirements & Decisions (latest relevant sections dated 2026-12-13 and 2026-12-14)
 **Repository baseline:** `feature/employee-user-management-java` at the time this module branch was created
@@ -127,7 +127,7 @@ No foreign keys are created to unfinished Job Card, Production, Warehouse, Stock
 
 ## 7. Permissions and audit proposal
 
-Quality permission codes added by V2 (currently assigned to the existing ADMIN role only):
+Quality permission codes added by V2:
 - `quality:read`
 - `quality:report`
 - `quality:special-attention:review`
@@ -164,7 +164,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 - Glue Inspection: separate 12-row hourly report API; it is not forced into the five-observation job-report structure.
 - Calibration: instrument register, calibration certificate history, due/review dates and account attribution. No overdue-calibration blocking rule is implemented.
 - Flutter POC: standalone Quality module screen at `poc/flutter-client/lib/screens/quality_management_pages.dart`, with report, special-attention, instrument and Glue tabs. API methods are in `poc/flutter-client/lib/api/erp_api_client.dart`. It is deliberately not wired into `HomePage`; cross-module navigation remains for the separate final integration chat.
-- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Run #149 exposed two test assertion mismatches (Admin review returns HTTP 201; Inspectors may read the special-attention queue but cannot perform Admin review). These assertions were corrected and expanded; run #151 is now in progress. Do not claim the full suite passes until it completes.
+- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Run #149 exposed two test assertion mismatches (Admin review returns HTTP 201; Inspectors may read the special-attention queue but cannot perform Admin review). These assertions were corrected. Latest run #50771764535 completed successfully on commit `8d2c25c2c7277db8297f5a74b574f8c946658f3c`, including PostgreSQL container startup and the full Maven test step.
 - Flutter CI includes `feature/quality-management`; an earlier Android/Windows POC run passed analysis, tests and debug builds, while the latest UI changes are awaiting a fresh non-cancelled run.
-- Inspector role mapping remains unresolved. V2 grants Quality permissions to ADMIN only; do not grant Quality permissions to all employees or add a new role without an approved role-mapping decision.
+- `QUALITY_INSPECTOR` role mapping is approved and implemented: read/report only. Admin retains review/override and instrument-management permissions.
 - No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
