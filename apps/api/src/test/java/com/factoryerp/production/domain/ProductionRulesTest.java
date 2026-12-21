@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProductionRulesTest {
@@ -56,5 +57,10 @@ class ProductionRulesTest {
         assertThrows(IllegalArgumentException.class,
                 () -> new ReworkReference(null, "DEFECT-1", new BigDecimal("25")));
         assertEquals("JOB-10", new ReworkReference("JOB-10", "DEFECT-1", new BigDecimal("25")).jobCardReference());
+    }
+
+    @Test void bundleCountCannotOverflowTheStoredBoxTotal() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new ProductionBundle(UUID.randomUUID(), 85_899_346, UUID.randomUUID()));
     }
 }
