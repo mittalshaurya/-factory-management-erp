@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/employee-user-management-java
+      - feature/master-data-warehouse-foundation
     paths:
       - "poc/flutter-client/**"
       - ".github/workflows/flutter-client-poc.yml"
