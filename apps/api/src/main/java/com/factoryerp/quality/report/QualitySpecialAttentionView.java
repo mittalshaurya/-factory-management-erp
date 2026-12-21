@@ -14,6 +14,7 @@ public record QualitySpecialAttentionView(
         Instant flaggedAt,
         String flaggedReason,
         BigDecimal affectedQuantity,
+        String holdScope,
         String status,
         String outcomeReason
 ) { }
