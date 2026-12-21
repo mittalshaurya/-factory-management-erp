@@ -11,31 +11,54 @@ class QualityManagementPage extends StatelessWidget {
   final Set<String> permissions;
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-        length: 4,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(tr(context, 'Quality Management')),
-            bottom: TabBar(isScrollable: true, tabs: <Widget>[
-              Tab(text: tr(context, 'Reports')),
-              Tab(text: tr(context, 'Special attention')),
-              Tab(text: tr(context, 'Instruments')),
-              Tab(text: tr(context, 'Glue inspection')),
-            ]),
-          ),
-          body: TabBarView(children: <Widget>[
-            _ReportsTab(api: api),
-            _AttentionTab(api: api, canRecordSecondary: permissions.contains('quality:report'), canAdminReview: permissions.contains('quality:special-attention:review')),
-            _InstrumentsTab(api: api, canManage: permissions.contains('quality:instruments:manage')),
-            _GlueTab(api: api),
-          ]),
-        ),
+  Widget build(BuildContext context) {
+    final canRead = permissions.contains('quality:read');
+    final canReport = permissions.contains('quality:report');
+    final canReview = permissions.contains('quality:special-attention:review');
+    final canManageInstruments = permissions.contains('quality:instruments:manage');
+    final tabs = <Widget>[];
+    final pages = <Widget>[];
+    if (canRead) {
+      tabs.add(Tab(text: tr(context, 'Reports')));
+      pages.add(_ReportsTab(api: api, canSubmit: canReport));
+      tabs.add(Tab(text: tr(context, 'Instruments')));
+      pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
+    }
+    if (canReport || canReview) {
+      tabs.add(Tab(text: tr(context, 'Special attention')));
+      pages.add(_AttentionTab(
+        api: api,
+        canRecordSecondary: canReport,
+        canAdminReview: canReview,
+      ));
+    }
+    if (canReport) {
+      tabs.add(Tab(text: tr(context, 'Glue inspection')));
+      pages.add(_GlueTab(api: api));
+    }
+    if (tabs.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(tr(context, 'Quality Management'))),
+        body: Center(child: Text(tr(context, 'Your account has no Quality permissions.'))),
       );
+    }
+    return DefaultTabController(
+      length: tabs.length,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(tr(context, 'Quality Management')),
+          bottom: TabBar(isScrollable: true, tabs: tabs),
+        ),
+        body: TabBarView(children: pages),
+      ),
+    );
+  }
 }
 
 class _ReportsTab extends StatefulWidget {
-  const _ReportsTab({required this.api});
+  const _ReportsTab({required this.api, required this.canSubmit});
   final ErpApiClient api;
+  final bool canSubmit;
   @override
   State<_ReportsTab> createState() => _ReportsTabState();
 }
@@ -105,11 +128,13 @@ class _ReportsTabState extends State<_ReportsTab> {
                           },
                         ),
                       ),
-        floatingActionButton: FloatingActionButton.extended(
-          onPressed: loading ? null : create,
-          icon: const Icon(Icons.add),
-          label: Text(tr(context, 'New inspection')),
-        ),
+        floatingActionButton: widget.canSubmit
+            ? FloatingActionButton.extended(
+                onPressed: loading ? null : create,
+                icon: const Icon(Icons.add),
+                label: Text(tr(context, 'New inspection')),
+              )
+            : null,
       );
 }
 
