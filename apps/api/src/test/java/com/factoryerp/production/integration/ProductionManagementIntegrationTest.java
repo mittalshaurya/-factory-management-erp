@@ -97,7 +97,6 @@ class ProductionManagementIntegrationTest {
         balances.deleteAllInBatch();
         jobs.deleteAllInBatch();
         accounts.deleteAllInBatch();
-        employees.deleteAllInBatch();
     }
 
     @Test
