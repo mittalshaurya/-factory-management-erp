@@ -236,6 +236,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
           'observationSlot': slot,
           'valueText': value.isEmpty ? 'N/A' : value,
           'deviationStatus': assessment,
+          if (sampleTimes[slot] != null) 'observedAt': sampleTimes[slot]!.toUtc().toIso8601String(),
         });
       }
     }
