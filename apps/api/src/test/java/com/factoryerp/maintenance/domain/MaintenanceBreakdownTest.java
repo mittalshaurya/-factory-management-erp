@@ -18,10 +18,12 @@ class MaintenanceBreakdownTest {
                 "MACHINE-EXT-001", "Motor stopped unexpectedly", "EMP-OP-01", REPORTED_AT);
     }
 
+    private MaintenanceBreakdown assigned() {
+        return reported().assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT);
+    }
+
     private MaintenanceBreakdown inProgress() {
-        return reported()
-                .assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT)
-                .startRepair("EMP-TECH-02", STARTED_AT);
+        return assigned().startRepair("EMP-TECH-02", STARTED_AT);
     }
 
     @Test
@@ -58,28 +60,28 @@ class MaintenanceBreakdownTest {
 
     @Test
     void onlyAssignedTechnicianMayStartRepairOrRecordTest() {
-        MaintenanceBreakdown assigned = reported()
-                .assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT);
-
         assertThrows(IllegalStateException.class,
-                () -> assigned.startRepair("EMP-TECH-OTHER", STARTED_AT));
+                () -> assigned().startRepair("EMP-TECH-OTHER", STARTED_AT));
         assertThrows(IllegalStateException.class,
                 () -> inProgress().recordMachineTest("EMP-TECH-OTHER", true, "", TESTED_AT));
     }
 
     @Test
-    void cannotCloseWithoutMachineTest() {
+    void technicianCannotBeReassignedUntilAnOperatingRuleIsApproved() {
         assertThrows(IllegalStateException.class,
-                () -> reported()
-                        .assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT)
-                        .startRepair("EMP-TECH-02", STARTED_AT)
-                        .recordMachineTest("EMP-TECH-02", true, "", STARTED_AT.minusSeconds(1)));
+                () -> assigned().assignTechnician(
+                        "EMP-TECH-OTHER", "EMP-SUPERVISOR-01", ASSIGNED_AT.plusSeconds(1)));
+    }
+
+    @Test
+    void cannotRecordMachineTestBeforeRepairStarts() {
+        assertThrows(IllegalStateException.class,
+                () -> assigned().recordMachineTest("EMP-TECH-02", true, "", STARTED_AT));
     }
 
     @Test
     void eventHistoryIsImmutableAndOrdered() {
-        MaintenanceBreakdown assigned = reported()
-                .assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT);
+        MaintenanceBreakdown assigned = assigned();
 
         assertThrows(UnsupportedOperationException.class,
                 () -> assigned.events().clear());
@@ -89,10 +91,8 @@ class MaintenanceBreakdownTest {
 
     @Test
     void rejectsOutOfOrderEventsAndMutationsAfterClosure() {
-        MaintenanceBreakdown assigned = reported()
-                .assignTechnician("EMP-TECH-02", "EMP-SUPERVISOR-01", ASSIGNED_AT);
         assertThrows(IllegalArgumentException.class,
-                () -> assigned.startRepair("EMP-TECH-02", REPORTED_AT));
+                () -> assigned().startRepair("EMP-TECH-02", REPORTED_AT));
 
         MaintenanceBreakdown closed = inProgress()
                 .recordMachineTest("EMP-TECH-02", true, "", TESTED_AT);
