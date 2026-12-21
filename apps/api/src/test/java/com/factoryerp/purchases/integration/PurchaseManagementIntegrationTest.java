@@ -1,5 +1,7 @@
 package com.factoryerp.purchases.integration;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -55,6 +57,7 @@ class PurchaseManagementIntegrationTest {
     }
 
     @Autowired private MockMvc mockMvc;
+    @Autowired private ObjectMapper objectMapper;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
@@ -99,6 +102,118 @@ class PurchaseManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + code.toLowerCase() + "\",\"name\":\"Supplier Duplicate\"}"))
                 .andExpect(status().isConflict());
+    }
+
+
+    @Test
+    void adminCanCreatePurchaseOrderWithBothLineCategories() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        String itemId = createItem(admin, unitId);
+
+        String body = "{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-21\","
+                + "\"expectedDeliveryDate\":\"2026-12-28\",\"notes\":\"Weekly procurement\",\"lines\":["
+                + "{\"category\":\"STANDARD_GOODS\",\"itemId\":\"" + itemId
+                + "\",\"description\":\"Corrugation adhesive\",\"unitId\":\"" + unitId
+                + "\",\"orderedQuantity\":120.5},"
+                + "{\"category\":\"PAPER_OR_OTHER_DIRECT_COST\",\"description\":\"Paper mill freight\","
+                + "\"unitId\":\"" + unitId + "\",\"orderedQuantity\":2.25}]}";
+
+        mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.orderNumber").isNotEmpty())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines", org.hamcrest.Matchers.hasSize(2)))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines[0].category").value("STANDARD_GOODS"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines[1].category").value("PAPER_OR_OTHER_DIRECT_COST"));
+    }
+
+    @Test
+    void partialReceiptsAccumulateAndOverReceiptRemainsVisible() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        JsonNode order = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 100);
+        String orderId = order.path("id").asText();
+        String lineId = order.path("lines").get(0).path("id").asText();
+
+        createReceipt(admin, orderId, lineId, 40);
+        mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(receiptBody(orderId, lineId, 70)))
+                .andExpect(status().isCreated())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.stage").value("RECEIVED"));
+
+        mockMvc.perform(get("/api/purchases/orders/" + orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines[0].receivedQuantity").value(110.0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines[0].outstandingQuantity").value(-10.0))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.lines[0].overReceived").value(true));
+    }
+
+    @Test
+    void receiptCannotReferencePurchaseOrderLineFromAnotherOrder() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        JsonNode first = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 20);
+        JsonNode second = createSingleLineOrder(admin, supplierId, unitId, "PAPER_OR_OTHER_DIRECT_COST", 30);
+
+        mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(receiptBody(first.path("id").asText(), second.path("lines").get(0).path("id").asText(), 5)))
+                .andExpect(status().isConflict());
+    }
+
+    private String createSupplier(MockHttpSession admin) throws Exception {
+        String code = "SUP" + UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        MvcResult result = mockMvc.perform(post("/api/purchases/suppliers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test supplier\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+    }
+
+    private String createUnit(MockHttpSession admin) throws Exception {
+        String code = "U" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult result = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test unit\",\"decimalPlaces\":3}"))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+    }
+
+    private String createItem(MockHttpSession admin, String unitId) throws Exception {
+        String code = "I" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test stock item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+    }
+
+    private JsonNode createSingleLineOrder(MockHttpSession admin, String supplierId, String unitId,
+                                           String category, int quantity) throws Exception {
+        String body = "{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-21\",\"lines\":["
+                + "{\"category\":\"" + category + "\",\"description\":\"Test purchase line\","
+                + "\"unitId\":\"" + unitId + "\",\"orderedQuantity\":" + quantity + "}]}";
+        MvcResult result = mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private void createReceipt(MockHttpSession admin, String orderId, String lineId, int quantity) throws Exception {
+        mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(receiptBody(orderId, lineId, quantity)))
+                .andExpect(status().isCreated());
+    }
+
+    private String receiptBody(String orderId, String lineId, int quantity) {
+        return "{\"purchaseOrderId\":\"" + orderId + "\",\"receiptDate\":\"2026-12-21\","
+                + "\"supplierDocumentNumber\":\"DC-TEST\",\"lines\":[{\"purchaseOrderLineId\":\""
+                + lineId + "\",\"receivedQuantity\":" + quantity + "}]}";
     }
 
     private MockHttpSession session(String roleCode) throws Exception {
