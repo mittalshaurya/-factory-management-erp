@@ -10,11 +10,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.ResponseEntity;
 
 import java.util.UUID;
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/quality/reports")
@@ -33,6 +36,15 @@ public class QualityReportController {
         if (principal == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reports.submit(submission, principal.getAccountId()));
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('quality:read')")
+    public List<QualityReportView> list(
+            @RequestParam(required = false) LocalDate reportDate,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String jobCardReference) {
+        return reports.list(reportDate, status, jobCardReference);
     }
 
     @GetMapping("/{id}")
