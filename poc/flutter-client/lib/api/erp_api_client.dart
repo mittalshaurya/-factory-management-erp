@@ -100,6 +100,75 @@ class ErpApiClient {
     return result.map((value) => EmployeeProfile.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<List<SalesCustomer>> listSalesCustomers({
+    required String category,
+    bool? active,
+    String query = '',
+  }) async {
+    final Map<String, String> parameters = <String, String>{'category': category};
+    if (active != null) parameters['active'] = active.toString();
+    if (query.trim().isNotEmpty) parameters['q'] = query.trim();
+    final String path = '/api/sales/customers?${Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', path);
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales customer response was invalid.');
+    }
+    return result
+        .map((value) => SalesCustomer.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
+  Future<SalesCustomer> createSalesCustomer({
+    required String name,
+    required String category,
+  }) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/sales/customers',
+      body: <String, Object?>{'name': name.trim(), 'category': category},
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
+  Future<SalesCustomer> updateSalesCustomer({
+    required String customerId,
+    required String name,
+    required String category,
+    required int version,
+  }) async {
+    final Object? result = await _send(
+      'PUT',
+      '/api/sales/customers/' + Uri.encodeComponent(customerId),
+      body: <String, Object?>{
+        'name': name.trim(),
+        'category': category,
+        'version': version,
+      },
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
+  Future<SalesCustomer> setSalesCustomerActive({
+    required String customerId,
+    required bool active,
+    required int version,
+    String? reason,
+  }) async {
+    final Object? result = await _send(
+      'PATCH',
+      '/api/sales/customers/' + Uri.encodeComponent(customerId) + '/active',
+      body: <String, Object?>{
+        'active': active,
+        'version': version,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
   Future<EmployeeProfile> getMyEmployeeProfile() async {
     final Object? result = await _send('GET', '/api/employees/me');
     return EmployeeProfile.fromJson(_asObject(result));
