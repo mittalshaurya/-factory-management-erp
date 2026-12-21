@@ -180,7 +180,7 @@ class PurchaseManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + code + "\",\"name\":\"Test unit\",\"decimalPlaces\":3}"))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+        return jsonString(result.getResponse().getContentAsString(), "id");
     }
 
     private String createItem(MockHttpSession admin, String unitId) throws Exception {
@@ -189,7 +189,7 @@ class PurchaseManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + code + "\",\"name\":\"Test stock item\",\"baseUnitId\":\"" + unitId + "\"}"))
                 .andExpect(status().isCreated()).andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).path("id").asText();
+        return jsonString(result.getResponse().getContentAsString(), "id");
     }
 
     private String[] createSingleLineOrder(MockHttpSession admin, String supplierId, String unitId,
