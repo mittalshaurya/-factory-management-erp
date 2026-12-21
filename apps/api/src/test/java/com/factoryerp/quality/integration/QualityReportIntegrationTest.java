@@ -260,6 +260,35 @@ class QualityReportIntegrationTest {
     }
 
     @Test
+    void reportSubmissionRejectsDuplicateObservationSlots() throws Exception {
+        String username = "quality-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/reports")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"BOARD_LINE_INSPECTION",
+                                  "reportDate":"2026-12-21",
+                                  "jobCardReference":"QC-DUP-001",
+                                  "observations":[
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"A"},
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"B"},
+                                    {"parameterCode":"board_size","observationSlot":3,"valueText":"C"},
+                                    {"parameterCode":"board_size","observationSlot":4,"valueText":"D"},
+                                    {"parameterCode":"board_size","observationSlot":5,"valueText":"E"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void ordinaryEmployeeRoleCannotReadQualityRecordsOrForms() throws Exception {
         String username = "quality-employee-" + UUID.randomUUID().toString().substring(0, 8);
         Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
