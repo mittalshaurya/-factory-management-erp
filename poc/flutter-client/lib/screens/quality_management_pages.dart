@@ -484,7 +484,7 @@ class _AttentionTabState extends State<_AttentionTab> {
                         return ListTile(
                           leading: const Icon(Icons.warning_amber, color: Colors.orange),
                           title: Text(item['jobCardReference'].toString()),
-                          subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString()),
+                          subtitle: Text(item['flaggedReason'].toString() + '\n' + item['formType'].toString() + ' · ' + item['reportDate'].toString() + ' · Hold: ' + item['holdScope'].toString()),
                           isThreeLine: true,
                           trailing: SizedBox(
                             width: 170,
