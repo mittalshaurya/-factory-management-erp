@@ -45,7 +45,7 @@ class PostgreSql19FlywayMigrationTest {
                     "SELECT current_setting('server_version_num')::integer / 10000"),
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
+            assertEquals(3, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
             assertEquals(12, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
             assertEquals(12, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
@@ -59,7 +59,7 @@ class PostgreSql19FlywayMigrationTest {
         // A second run against the same disposable database must not duplicate
         // seed data or reapply the versioned migration.
         flyway.migrate();
-        assertEquals(2, flyway.info().applied().length);
+        assertEquals(3, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
