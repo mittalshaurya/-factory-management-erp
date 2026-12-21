@@ -128,7 +128,7 @@ void main() {
       expect((await api.updateItem(itemId: 'item-1', code: 'RESIN-01', name: 'Resin', category: 'Raw material', baseUnitId: 'unit-1', active: false)).active, isFalse);
 
       expect((await api.listItemConversions('item-1')).single.baseUnit, isTrue);
-      expect((await api.addItemConversion(itemId: 'item-1', unitId: 'bag-1', factorToBase: 25.5)).factorToBase, 25.5);
+      expect((await api.addItemConversion(itemId: 'item-1', unitId: 'bag-1', factorToBase: '25.5')).factorToBase, 25.5);
 
       expect((await api.listLocations()).single.code, 'RM-AREA');
       expect((await api.createLocation(code: 'RACK-01', name: 'Rack 01', locationType: 'RACK', parentId: 'location-1')).id, 'location-2');
