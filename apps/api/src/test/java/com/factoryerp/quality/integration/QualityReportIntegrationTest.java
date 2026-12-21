@@ -66,9 +66,9 @@ class QualityReportIntegrationTest {
         jdbc.update("""
                 DELETE FROM quality_special_attention_cases
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?))
-                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001");
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
         jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?)",
-                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001");
+                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
     }
 
     @Test
@@ -333,6 +333,43 @@ class QualityReportIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/quality/reports").session(session))
                 .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void qualityInspectorCanReadAndSubmitReportsButCannotReviewCases() throws Exception {
+        String username = "quality-inspector-" + UUID.randomUUID().toString().substring(0, 8);
+        Role inspectorRole = roles.findByCode("QUALITY_INSPECTOR").orElseThrow();
+        UserAccount inspector = accounts.saveAndFlush(new UserAccount(
+                null, inspectorRole, username, passwordEncoder.encode(PASSWORD)));
+        inspector.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(inspector);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(get("/api/quality/forms").session(session))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/quality/reports").session(session))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"BOARD_LINE_INSPECTION",
+                                  "reportDate":"2026-12-21",
+                                  "jobCardReference":"QC-INSPECTOR-001",
+                                  "observations":[
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"A"},
+                                    {"parameterCode":"board_size","observationSlot":2,"valueText":"B"},
+                                    {"parameterCode":"board_size","observationSlot":3,"valueText":"C"},
+                                    {"parameterCode":"board_size","observationSlot":4,"valueText":"D"},
+                                    {"parameterCode":"board_size","observationSlot":5,"valueText":"E"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated());
+
         mockMvc.perform(get("/api/quality/special-attention").session(session))
                 .andExpect(status().isForbidden());
     }
