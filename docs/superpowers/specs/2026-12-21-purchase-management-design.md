@@ -98,4 +98,4 @@ All endpoints require authentication plus their specific `purchases:read` or `pu
 - Receipt lines must belong to the chosen PO; partial receipts accumulate correctly; actual over-receipt remains visible and flagged.
 - Every write has an audit event.
 - No Purchases workflow writes Warehouse stock balances or movements.
-- V1/V2 existing migrations and all existing Employee/Master Data tests remain green after V3.
+- V1/V2 existing migrations and all existing Employee/Master Data tests remain green after V4.

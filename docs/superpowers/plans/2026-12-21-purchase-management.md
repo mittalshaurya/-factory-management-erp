@@ -36,9 +36,9 @@
 **Files:**
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/domain/Supplier.java`
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/repository/SupplierRepository.java`
-- Create: `apps/api/src/main/java/com/factoryerp/purchases/service/PurchaseService.java`
+- Create: `apps/api/src/main/java/com/factoryerp/purchases/service/SupplierService.java` (supplier master)
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/controller/PurchaseController.java`
-- Create: `apps/api/src/main/resources/db/migration/V3__purchase_management.sql`
+- Create: `apps/api/src/main/resources/db/migration/V3__purchase_suppliers.sql`
 - Test: `apps/api/src/test/java/com/factoryerp/purchases/integration/PurchaseManagementIntegrationTest.java`
 
 **Interfaces:**
@@ -56,7 +56,7 @@
 **Files:**
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/domain/PurchaseOrder.java`
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/domain/PurchaseOrderLine.java`
-- Create/modify: Purchases repositories, service, controller and V3 migration.
+- Create/modify: Purchases repositories, order/receipt service, controller and V4 migration.
 - Modify: `apps/api/src/test/java/com/factoryerp/purchases/integration/PurchaseManagementIntegrationTest.java`
 
 **Interfaces:**
@@ -75,7 +75,7 @@
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/domain/GoodsReceipt.java`
 - Create: `apps/api/src/main/java/com/factoryerp/purchases/domain/GoodsReceiptLine.java`
 - Create: corresponding repositories.
-- Modify: Purchases service/controller and V3 migration.
+- Modify: Purchases service/controller and V4 migration.
 - Modify: `PurchaseManagementIntegrationTest.java`
 
 **Interfaces:**
