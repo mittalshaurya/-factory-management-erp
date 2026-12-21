@@ -63,7 +63,7 @@ class MaintenanceMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(3, flyway.info().applied().length)
+        assertEquals(3, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
