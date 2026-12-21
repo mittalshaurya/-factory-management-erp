@@ -112,13 +112,14 @@ public class QualityReportService {
                         INSERT INTO quality_observations
                             (id, report_id, parameter_code, parameter_label, observation_slot,
                              value_text, value_numeric, source_specification, test_method,
-                             deviation_status, deviation_note)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             deviation_status, deviation_note, observed_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         UUID.randomUUID(), reportId, field.code(), field.label(),
                         observation.observationSlot(), trimToNull(observation.valueText()),
                         observation.valueNumeric(), emptyToNull(field.sourceSpecification()),
-                        emptyToNull(field.testMethod()), deviation.name(), trimToNull(observation.deviationNote()));
+                        emptyToNull(field.testMethod()), deviation.name(), trimToNull(observation.deviationNote()),
+                        observation.observedAt() == null ? null : Timestamp.from(observation.observedAt()));
             }
         }
 
