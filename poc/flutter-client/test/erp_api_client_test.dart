@@ -22,11 +22,17 @@ void main() {
     ErpApiClient? restartedApi;
     String? observedCookie;
     String? observedCsrfHeader;
+    String? observedSalesQuery;
+    String? observedSalesBody;
+    String? observedSalesMethod;
 
     setUp(() async {
       storage = MemorySecureValueStore();
       observedCookie = null;
       observedCsrfHeader = null;
+      observedSalesQuery = null;
+      observedSalesBody = null;
+      observedSalesMethod = null;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((HttpRequest request) async {
         final HttpResponse response = request.response;
@@ -48,6 +54,47 @@ void main() {
             'role': 'EMPLOYEE',
             'permissions': <String>['employee:self'],
             'passwordChangeRequired': false,
+          }));
+        } else if (request.method == 'GET' && request.uri.path == '/api/sales/customers') {
+          observedSalesQuery = request.uri.query;
+          response.write(jsonEncode(<Map<String, Object?>>[
+            <String, Object?>{
+              'id': 'customer-1',
+              'name': 'Firozabad Traders',
+              'category': 'PARAS',
+              'active': true,
+              'version': 0,
+            },
+          ]));
+        } else if (request.method == 'POST' && request.uri.path == '/api/sales/customers') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
+            'id': 'customer-2',
+            'name': 'New Sales Customer',
+            'category': 'OTHERS',
+            'active': true,
+            'version': 0,
+          }));
+        } else if (request.method == 'PUT' && request.uri.path == '/api/sales/customers/customer-1') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
+            'id': 'customer-1',
+            'name': 'Updated Sales Customer',
+            'category': 'PARAS',
+            'active': true,
+            'version': 1,
+          }));
+        } else if (request.method == 'PATCH' && request.uri.path == '/api/sales/customers/customer-1/active') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
+            'id': 'customer-1',
+            'name': 'Updated Sales Customer',
+            'category': 'PARAS',
+            'active': false,
+            'version': 2,
           }));
         } else if (request.method == 'GET' && request.uri.path == '/api/auth/me') {
           observedCookie = request.headers.value(HttpHeaders.cookieHeader);
@@ -96,6 +143,46 @@ void main() {
       expect(restored.username, 'test.user');
       expect(storage.values.keys, contains('factory_erp_poc_api_session_v1'));
       expect(storage.values.values.join(), isNot(contains('never-log-this-password')));
+    });
+
+    test('Sales customer list and writes follow the backend contract', () async {
+      await api.login(username: 'test.user', password: 'test-password');
+
+      final customers = await api.listSalesCustomers(
+        category: 'PARAS',
+        active: true,
+        query: 'Firozabad Traders',
+      );
+      expect(customers.single.name, 'Firozabad Traders');
+      expect(observedSalesQuery, contains('category=PARAS'));
+      expect(observedSalesQuery, contains('active=true'));
+      expect(observedSalesQuery, contains('q=Firozabad'));
+
+      final created = await api.createSalesCustomer(name: ' New Sales Customer ', category: 'OTHERS');
+      expect(created.category, 'OTHERS');
+      expect(observedSalesMethod, 'POST');
+      expect(observedSalesBody, contains('"name":"New Sales Customer"'));
+      expect(observedSalesBody, contains('"category":"OTHERS"'));
+
+      final updated = await api.updateSalesCustomer(
+        customerId: 'customer-1',
+        name: 'Updated Sales Customer',
+        category: 'PARAS',
+        version: 0,
+      );
+      expect(updated.name, 'Updated Sales Customer');
+      expect(observedSalesMethod, 'PUT');
+      expect(observedSalesBody, contains('"version":0'));
+
+      final inactive = await api.setSalesCustomerActive(
+        customerId: 'customer-1',
+        active: false,
+        version: 1,
+        reason: 'Confirmed by Admin',
+      );
+      expect(inactive.active, isFalse);
+      expect(observedSalesMethod, 'PATCH');
+      expect(observedSalesBody, contains('"reason":"Confirmed by Admin"'));
     });
 
     test('requires HTTPS for non-loopback API addresses', () async {
