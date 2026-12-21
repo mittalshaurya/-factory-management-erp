@@ -3,8 +3,9 @@ package com.factoryerp.quality.report;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.common.ConflictException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 import com.factoryerp.quality.catalog.QualityFieldDefinition;
 import com.factoryerp.quality.catalog.QualityFormCatalog;
 import com.factoryerp.quality.catalog.QualityFormDefinition;
@@ -34,9 +35,9 @@ public class QualityReportService {
 
     private final JdbcTemplate jdbc;
     private final AuditService audit;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
 
-    public QualityReportService(JdbcTemplate jdbc, AuditService audit, ObjectMapper objectMapper) {
+    public QualityReportService(JdbcTemplate jdbc, AuditService audit, JsonMapper objectMapper) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.objectMapper = objectMapper;
@@ -155,7 +156,7 @@ public class QualityReportService {
         String detailsJson;
         try {
             detailsJson = objectMapper.writeValueAsString(submission.reportDetails());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalArgumentException("Secondary inspection details are not valid JSON.");
         }
         jdbc.update("""
