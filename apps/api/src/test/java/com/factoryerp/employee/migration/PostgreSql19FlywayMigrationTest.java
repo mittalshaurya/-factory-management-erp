@@ -46,20 +46,33 @@ class PostgreSql19FlywayMigrationTest {
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(8, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(8, scalarInt(connection,
+            assertEquals(12, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(12, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertTrue(scalarBoolean(connection,
                     "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection,
                     "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' "
                             + "AND indexname = 'uq_employee_active_qr')"));
+            assertEquals(9, scalarInt(connection,
+                    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' "
+                            + "AND table_name IN ('quality_reports', 'quality_observations', "
+                            + "'glue_inspection_reports', 'glue_inspection_entries', "
+                            + "'quality_instruments', 'instrument_calibrations', "
+                            + "'quality_special_attention_cases', 'quality_secondary_inspections', "
+                            + "'quality_admin_reviews')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:report')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:special-attention:review')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_quality_observation_slot')"));
         }
 
         // A second run against the same disposable database must not duplicate
         // seed data or reapply the versioned migration.
         flyway.migrate();
-        assertEquals(1, flyway.info().applied().length);
+        assertEquals(2, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 
