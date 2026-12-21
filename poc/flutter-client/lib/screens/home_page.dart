@@ -9,6 +9,7 @@ import 'admin_pages.dart';
 import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
+import 'sales_customer_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -17,6 +18,8 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AccountSummary account = auth.account!;
+    final bool canReadSales = account.hasPermission('sales:read');
+    final bool canWriteSales = account.hasPermission('sales:write');
     final bool canReadEmployees = account.hasPermission('employee:read');
     final bool canWriteEmployees = account.hasPermission('employee:write');
     final bool canManageAccounts = account.hasPermission('accounts:manage');
@@ -58,6 +61,27 @@ class HomePage extends StatelessWidget {
                   ),
                 ),
               ),
+              if (canReadSales) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Sales Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.storefront_outlined,
+                  title: tr(context, 'Paras customers'),
+                  subtitle: tr(context, 'Manage Paras customer records.'),
+                  onTap: () => _open(context, SalesCustomerSectionPage(
+                    api: auth.api, category: 'PARAS', canWrite: canWriteSales,
+                  )),
+                ),
+                _HomeAction(
+                  icon: Icons.business_outlined,
+                  title: tr(context, 'Others customers'),
+                  subtitle: tr(context, 'Manage Others customer records.'),
+                  onTap: () => _open(context, SalesCustomerSectionPage(
+                    api: auth.api, category: 'OTHERS', canWrite: canWriteSales,
+                  )),
+                ),
+              ],
               const SizedBox(height: 16),
               Text(tr(context, 'Employee & User Management'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
