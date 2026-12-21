@@ -62,15 +62,14 @@ public final class MaintenanceBreakdown {
     }
 
     /**
-     * Assignment may be changed while work has not started. Once repair starts,
-     * reassignment is intentionally deferred to an approved operational rule.
+     * Technician reassignment is not enabled until its operating rule is approved.
      */
     public MaintenanceBreakdown assignTechnician(
             String technicianReference,
             String assignedByReference,
             Instant assignedAt
     ) {
-        requireStatus(BreakdownStatus.REPORTED, BreakdownStatus.ASSIGNED);
+        requireStatus(BreakdownStatus.REPORTED);
         requireChronological(assignedAt);
         String technician = requireText(technicianReference, "technicianReference");
         BreakdownEvent event = new BreakdownEvent(
