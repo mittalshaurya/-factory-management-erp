@@ -1,6 +1,6 @@
 # Production Management — Design Proposal
 
-**Status:** Proposed module design. The operational workflow is based on approved Factory ERP decisions. No production database schema, migration, entity, API or client screen has been created yet; persistence implementation is gated on explicit schema approval.
+**Status:** Backend implementation in progress. Shaurya explicitly approved the additive Production PostgreSQL schema, migration, entities and APIs on 2026-12-21. The implementation is isolated on the feature branch and verified in disposable PostgreSQL 19 CI; local/production databases remain untouched.
 
 **Implementation branch:** `feature/production-management-java`  
 **Base:** `feature/employee-user-management-java` at `7f374200faa262ad8c46b185b00a94e896a1ca3f`  
@@ -44,14 +44,14 @@ Production does not own customer orders, raw-material/finished-goods stock balan
 - Warehouse is the authority for raw-material and finished-goods stock. Production's combined corrugated WIP is a production-process quantity and must be reconciled with Warehouse at the later integration boundary.
 - Existing system-wide employee ownership/edit-window/audit rules and Admin override authority remain in force; this module must not create an alternate correction policy.
 
-## 4. Proposed logical records (not yet an approved database schema)
+## 4. Implemented logical records and persistence
 
-The persistence design is expected to represent the following concepts. Exact columns, constraints, indexes and migration numbering will be proposed for approval before implementation.
+The additive schema currently represents these concepts. The V4 migration creates the initial tables; V5 adds a unique linked-reversal reference to WIP movements. Migration numbering must be reconciled when parallel module branches are integrated.
 
 | Logical record | Purpose |
 | --- | --- |
 | Production Job Card | Sales-order reference, job reference, specification snapshot/version, planned quantity, planned dates and lifecycle state |
-| Production Schedule Entry | Job, operation, machine reference, shift reference, planned sequence and planned window |
+| Production Schedule Entry | Not implemented; detailed scheduling remains a later scoped increment |
 | Production Stage Run | Job, stage, actual date/time, operator, machine, output quantity, wastage quantity, unit and completion evidence |
 | Corrugated WIP Movement | Job-linked corrugation receipts, physical storage transfers, printing/slotting issues and linked corrections |
 | Production Bundle | Job, bundling date/time, bundle count and the fixed 25-box rule |
@@ -59,16 +59,16 @@ The persistence design is expected to represent the following concepts. Exact co
 
 Cross-module values (Sales Order, Quality report/disposition, Warehouse material-readiness, machine master, shift master and employee master) are kept as references until their owning modules are integrated. The module must not create duplicate owner records or alter other modules' tables.
 
-## 5. API boundary proposal
+## 5. Implemented API boundary and deferred endpoints
 
-Initial secured REST resources, subject to schema and permission approval:
+Implemented secured REST resources:
 - `/api/production/job-cards`
 - `/api/production/job-cards/{id}/schedule`
 - `/api/production/job-cards/{id}/stage-runs`
-- `/api/production/job-cards/{id}/corrugated-wip`
+- `/api/production/job-cards/{id}/corrugated-wip` (current balance and immutable movement history)\n- `/api/production/corrugated-wip/movements/{movementId}/reverse` (audited, linked reversal; original movement remains intact)
 - `/api/production/job-cards/{id}/bundles`
 - `/api/production/job-cards/{id}/rework`
-- `/api/production/reports/daily-output`
+- `/api/production/reports/daily-output` (not yet implemented)\n\nA Job Card completion endpoint remains deferred until the owning Quality module exposes a stable clearance contract; Production will not write Quality outcomes.
 
 All writes must validate ownership, stage routing, unit consistency, quantity bounds and permission checks on the server. The database is reachable only by the backend.
 
