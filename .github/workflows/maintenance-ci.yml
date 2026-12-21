@@ -6,12 +6,18 @@ on:
       - feature/maintenance-management-java
     paths:
       - "apps/api/src/main/java/com/factoryerp/maintenance/**"
+      - "apps/api/src/main/java/com/factoryerp/employee/domain/EmployeeRepository.java"
+      - "apps/api/src/main/java/com/factoryerp/common/ApiExceptionHandler.java"
+      - "apps/api/src/main/resources/db/migration/**"
       - "apps/api/src/test/java/com/factoryerp/maintenance/**"
       - "apps/api/pom.xml"
       - ".github/workflows/maintenance-ci.yml"
   pull_request:
     paths:
       - "apps/api/src/main/java/com/factoryerp/maintenance/**"
+      - "apps/api/src/main/java/com/factoryerp/employee/domain/EmployeeRepository.java"
+      - "apps/api/src/main/java/com/factoryerp/common/ApiExceptionHandler.java"
+      - "apps/api/src/main/resources/db/migration/**"
       - "apps/api/src/test/java/com/factoryerp/maintenance/**"
       - "apps/api/pom.xml"
       - ".github/workflows/maintenance-ci.yml"
@@ -20,16 +26,34 @@ permissions:
   contents: read
 
 jobs:
-  maintenance-domain-tests:
+  maintenance-api-and-migration-tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_DB: factory_erp_maintenance_test
+          POSTGRES_USER: factoryerp_test
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U factoryerp_test -d factory_erp_maintenance_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
           cache: maven
-      - name: Run Maintenance domain tests
-        run: mvn -B -f apps/api/pom.xml -Dtest=MaintenanceBreakdownTest test
+      - name: Run Maintenance domain and PostgreSQL migration tests
+        env:
+          ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_maintenance_test
+          ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+          ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml -Dtest=MaintenanceBreakdownTest,MaintenanceMigrationTest test
