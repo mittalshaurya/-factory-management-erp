@@ -83,7 +83,6 @@ class _UnitsTabState extends State<_UnitsTab> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) {
-          String? error;
           return AlertDialog(
             title: Text(tr(context, existing == null ? 'Add unit' : 'Edit unit')),
             content: SizedBox(
@@ -125,7 +124,6 @@ class _UnitsTabState extends State<_UnitsTab> {
                         title: Text(tr(context, 'Active')),
                         onChanged: (value) => setDialogState(() => active = value ?? false),
                       ),
-                    if (error != null) Text(error, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   ],
                 ),
               ),
@@ -142,7 +140,6 @@ class _UnitsTabState extends State<_UnitsTab> {
                             decimalPlaces: int.parse(decimals.text), active: active);
                     if (dialogContext.mounted) Navigator.pop(dialogContext, result);
                   } catch (failure) {
-                    setDialogState(() {});
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure.toString())));
                   }
                 },
@@ -354,17 +351,20 @@ class _ItemsTabState extends State<_ItemsTab> {
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+        builder: (context, setDialogState) {
+          final conversionRows = conversions ?? <ItemUnitConversion>[];
+          final loadError = error;
+          return AlertDialog(
           title: Text('${tr(context, 'Unit conversions')}: ${item.code}'),
           content: SizedBox(
             width: 440,
-            child: error != null
-                ? Text(error)
+            child: loadError != null
+                ? Text(loadError)
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      if (conversions!.isEmpty) Text(tr(context, 'No conversions have been defined.')),
-                      ...conversions.map((conversion) => ListTile(
+                      if (conversionRows.isEmpty) Text(tr(context, 'No conversions have been defined.')),
+                      ...conversionRows.map((conversion) => ListTile(
                         dense: true,
                         title: Text('${conversion.unitName} · ${conversion.unitCode}'),
                         subtitle: Text(conversion.baseUnit
@@ -378,7 +378,7 @@ class _ItemsTabState extends State<_ItemsTab> {
             if (widget.canWrite && item.active)
               TextButton.icon(
                 onPressed: () async {
-                  await _addConversion(item, conversions ?? <ItemUnitConversion>[]);
+                  await _addConversion(item, conversionRows);
                   try {
                     conversions = await widget.api.listItemConversions(item.id);
                     error = null;
@@ -390,7 +390,8 @@ class _ItemsTabState extends State<_ItemsTab> {
               ),
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr(context, 'Close'))),
           ],
-        ),
+        );
+        },
       ),
     );
   }
@@ -405,7 +406,7 @@ class _ItemsTabState extends State<_ItemsTab> {
     final formKey = GlobalKey<FormState>();
     final factor = TextEditingController(text: '1');
     String? unitId = available.first.id;
-    final saved = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
