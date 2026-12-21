@@ -38,6 +38,20 @@ The POC now covers the approved first-release Employee & User Management slice a
 
 The client navigation displays actions according to permissions returned by the signed-in account. Every API request remains authorised by Spring Security; hiding a screen is not a security boundary. Attendance uniqueness, permitted dates, employee status, wage-rate effective dates and correction audit records are enforced by the backend.
 
+## Sales customer directory
+
+The Sales customer slice is now connected to the secured API in this POC:
+
+- Separate Paras and Others customer screens, opened independently from permission-aware navigation.
+- Search and Active / Inactive / All filtering within the selected section.
+- Customer create/edit and activate/deactivate actions for accounts with `sales:write`.
+- Read navigation is shown only to accounts with `sales:read`; the API enforces the permission on every request.
+- The UI uses only the approved initial customer fields: name, Paras/Others category and active state. It does not invent address, phone, GST, customer rates or credit terms.
+- The API audit history records customer create/update/activation-state changes. Deactivation preserves the record and its references; there is no hard-delete action.
+- Sales Orders, order amendments, box-specification linking and dispatch assignment remain out of this customer-directory increment pending the confirmed Sales order form and the required item/production/warehouse/dispatch contracts.
+
+These screens remain part of the disposable POC; the production client application is untouched.
+
 ## Scanner direction
 
 - **Windows:** external USB handheld 2D QR scanner, using USB HID keyboard-wedge mode. It sends the decoded value to the focused Flutter scan field. The intended suffix is Enter/CR after each scan; no global keystroke capture is used.
