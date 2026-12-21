@@ -61,6 +61,8 @@ class PostgreSql19FlywayMigrationTest {
                             + "'quality_instruments', 'instrument_calibrations', "
                             + "'quality_special_attention_cases', 'quality_secondary_inspections', "
                             + "'quality_admin_reviews')"));
+            assertEquals(0, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'quality:%'"));
             assertTrue(scalarBoolean(connection,
                     "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:report')"));
             assertTrue(scalarBoolean(connection,
