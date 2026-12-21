@@ -97,17 +97,17 @@ The POC creates only `EMPLOYEE` accounts because the API intentionally disallows
 
 ## Verification status
 
-The locale controller and fixed-copy translations have automated tests. The RED test commit intentionally failed analysis before the implementation existed; the follow-up green run must be confirmed on the latest branch head before calling the feature verified.
+The latest branch head is `7f374200faa262ad8c46b185b00a94e896a1ca3f` (`test(employee): import localization delegates in widget test`).
 
-When resuming, fetch the latest branch head and check the latest GitHub Actions runs before quoting verification. This document is a durable handover, not permission to claim a check succeeded merely because a workflow was started.
+- Employee API/backend CI run [50643970628](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50643970628) — completed successfully.
+- Flutter POC CI run [50643970624](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50643970624) — completed successfully.
+- Android job: Flutter dependency resolution, source analysis, widget/POC tests, Android debug APK build and artifact upload all succeeded.
+- Windows job: Flutter dependency resolution, source analysis, widget/POC tests, Windows debug build and artifact upload all succeeded.
+- The bilingual locale tests include default-English behavior, supported-language switching/fallback and a widget test that switches the visible Employee directory label to Hindi.
+- Uploaded debug artifacts: `factory-employee-client-poc-windows-debug` and `factory-employee-client-poc-android-debug`. Both were present and unexpired when checked on 2026-12-21; GitHub reports expiry on 2026-12-27.
+- Verification applies to the disposable Flutter POC and CI environment only. It does not establish a production installer, signed release, live factory deployment or hardware validation.
 
-Workflow `.github/workflows/flutter-client-poc.yml` runs:
-- Windows: Flutter 3.50.3 analysis, tests and debug build.
-- Android: Flutter 3.50.3 analysis, tests and debug APK build.
-- Debug artifacts expire after seven days.
-- Backend CI runs Java 25/Maven tests and disposable PostgreSQL tests.
-
-Physical scanner testing is intentionally excluded; the user explicitly asked to do coding only.
+Physical QR scanner testing is intentionally excluded; the user explicitly asked to do coding only.
 
 ## Known limitations and follow-up
 
