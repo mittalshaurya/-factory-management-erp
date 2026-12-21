@@ -37,7 +37,7 @@
 4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
 5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
 6. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
-7. Add Flutter Windows/Android Production screens only after API verification and after the separate module branches are integrated under the agreed integration process.
+7. Production Flutter screens remain gated by the existing Windows/Android client POC. Do not create the production Flutter project until physical QR scanner, printer, encrypted storage, offline recovery and installer checks pass on representative hardware; then integrate Production screens under the agreed shared-client process.
 8. Resolve migration ordering when merging module branches: this branch adds V4 and V5 while parallel branches independently used migration versions. Do not merge blindly; reconcile versions in the integration branch.
 9. Schedule entries and detailed job costing are not implemented in this increment.
 
