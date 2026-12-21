@@ -2,6 +2,9 @@ package com.factoryerp.quality.report;
 
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.ConflictException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.factoryerp.quality.catalog.QualityFieldDefinition;
 import com.factoryerp.quality.catalog.QualityFormCatalog;
 import com.factoryerp.quality.catalog.QualityFormDefinition;
@@ -29,10 +32,12 @@ public class QualityReportService {
 
     private final JdbcTemplate jdbc;
     private final AuditService audit;
+    private final ObjectMapper objectMapper;
 
-    public QualityReportService(JdbcTemplate jdbc, AuditService audit) {
+    public QualityReportService(JdbcTemplate jdbc, AuditService audit, ObjectMapper objectMapper) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.objectMapper = objectMapper;
     }
 
     @Transactional
@@ -130,6 +135,116 @@ public class QualityReportService {
                 null, auditData);
 
         return get(reportId);
+    }
+
+    @Transactional
+    public QualitySecondaryInspectionView recordSecondaryInspection(
+            UUID caseId, QualitySecondaryInspectionSubmission submission, UUID inspectorAccountId) {
+        String status = caseStatus(caseId);
+        if (!"OPEN".equals(status)) {
+            throw new ConflictException("A secondary inspection can only be recorded for an open case.");
+        }
+        UUID inspectionId = UUID.randomUUID();
+        Instant inspectedAt = Instant.now();
+        String detailsJson;
+        try {
+            detailsJson = objectMapper.writeValueAsString(submission.reportDetails());
+        } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+            throw new IllegalArgumentException("Secondary inspection details are not valid JSON.");
+        }
+        jdbc.update("""
+                INSERT INTO quality_secondary_inspections
+                    (id, case_id, inspector_account_id, inspected_at, report_details,
+                     inspector_decision, decision_reason)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
+                """, inspectionId, caseId, inspectorAccountId, Timestamp.from(inspectedAt),
+                detailsJson, submission.inspectorDecision().name(), submission.decisionReason().trim());
+        int updated = jdbc.update("""
+                UPDATE quality_special_attention_cases
+                SET status = 'SECONDARY_RECORDED', updated_at = CURRENT_TIMESTAMP, version = version + 1
+                WHERE id = ? AND status = 'OPEN'
+                """, caseId);
+        if (updated != 1) throw new ConflictException("The special-attention case changed during review.");
+        audit.record(inspectorAccountId, "QUALITY_SECONDARY_INSPECTION_RECORDED",
+                "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.decisionReason(), null,
+                Map.of("inspectionId", inspectionId.toString(),
+                        "decision", submission.inspectorDecision().name()));
+        return secondaryInspection(inspectionId);
+    }
+
+    @Transactional
+    public QualityAdminReviewView recordAdminReview(
+            UUID caseId, QualityAdminReviewSubmission submission, UUID adminAccountId) {
+        String previousStatus = caseStatus(caseId);
+        if (!"SECONDARY_RECORDED".equals(previousStatus)) {
+            throw new ConflictException("Admin review requires a recorded secondary inspection.");
+        }
+        Integer inspectionCount = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM quality_secondary_inspections
+                WHERE id = ? AND case_id = ?
+                """, Integer.class, submission.secondaryInspectionId(), caseId);
+        if (inspectionCount == null || inspectionCount == 0) {
+            throw new IllegalArgumentException("The secondary inspection does not belong to this case.");
+        }
+
+        String resultingStatus = switch (submission.action()) {
+            case ACCEPT_PASS, OVERRIDE_PASS -> "PASSED";
+            case ACCEPT_FAIL, OVERRIDE_FAIL -> "FAILED";
+            case RETURN_FOR_REVIEW -> "OPEN";
+        };
+        Instant reviewedAt = Instant.now();
+        UUID reviewId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO quality_admin_reviews
+                    (id, case_id, admin_account_id, secondary_inspection_id, action,
+                     reason, previous_status, resulting_status, reviewed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, reviewId, caseId, adminAccountId, submission.secondaryInspectionId(),
+                submission.action().name(), submission.reason().trim(), previousStatus,
+                resultingStatus, Timestamp.from(reviewedAt));
+        Timestamp closedAt = "OPEN".equals(resultingStatus) ? null : Timestamp.from(reviewedAt);
+        jdbc.update("""
+                UPDATE quality_special_attention_cases
+                SET status = ?, outcome_reason = ?, closed_at = ?,
+                    updated_at = CURRENT_TIMESTAMP, version = version + 1
+                WHERE id = ?
+                """, resultingStatus, submission.reason().trim(), closedAt, caseId);
+        audit.record(adminAccountId, "QUALITY_ADMIN_REVIEW_RECORDED",
+                "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.reason(), 
+                Map.of("status", previousStatus),
+                Map.of("status", resultingStatus, "action", submission.action().name()));
+        return new QualityAdminReviewView(reviewId, caseId, adminAccountId,
+                submission.secondaryInspectionId(), submission.action().name(),
+                submission.reason().trim(), previousStatus, resultingStatus, reviewedAt);
+    }
+
+    private String caseStatus(UUID caseId) {
+        List<String> statuses = jdbc.query(
+                "SELECT status FROM quality_special_attention_cases WHERE id = ?",
+                (rs, row) -> rs.getString("status"), caseId);
+        if (statuses.isEmpty()) throw new NotFoundException("Special-attention case not found.");
+        return statuses.getFirst();
+    }
+
+    private QualitySecondaryInspectionView secondaryInspection(UUID inspectionId) {
+        return jdbc.query("""
+                SELECT id, case_id, inspector_account_id, inspected_at, report_details,
+                       inspector_decision, decision_reason
+                FROM quality_secondary_inspections WHERE id = ?
+                """, (rs, row) -> {
+            Map<String, Object> details;
+            try {
+                details = objectMapper.readValue(rs.getString("report_details"), new TypeReference<>() {});
+            } catch (com.fasterxml.jackson.core.JsonProcessingException exception) {
+                throw new IllegalStateException("Stored secondary inspection details could not be read.", exception);
+            }
+            return new QualitySecondaryInspectionView(
+                    rs.getObject("id", UUID.class), rs.getObject("case_id", UUID.class),
+                    rs.getObject("inspector_account_id", UUID.class),
+                    rs.getTimestamp("inspected_at").toInstant(), details,
+                    rs.getString("inspector_decision"), rs.getString("decision_reason"));
+        }, inspectionId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Secondary inspection not found."));
     }
 
     @Transactional(readOnly = true)
