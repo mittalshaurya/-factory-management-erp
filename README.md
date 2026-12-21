@@ -4,7 +4,7 @@ Private, local-first factory management system for the Makhanpur, Firozabad plan
 
 ## Project status
 
-**Requirements, Java backend foundation and first module implementation in progress.** The approved direction is Java 25 + Spring Boot 4.2.0 + Maven for the secured backend API, PostgreSQL for the central database, and Flutter for installed Windows/Android clients. Employee & User Management is the first implementation module. No production application has been released.
+**Phase 1 completed at automated POC level; Phase 2 Master Data foundation verified; Supplier/Purchases module next.** The approved direction is Java 25 + Spring Boot 4.2.0 + Maven for the secured backend API, PostgreSQL for the central database, and Flutter for installed Windows/Android clients. Employee & User Management is the first implementation module. No production application has been released.
 
 ## What the system is for
 
@@ -36,9 +36,9 @@ The earlier Python/FastAPI proof-of-concept branch is retained as historical tes
 
 Employee & User Management retains the useful basic level of the existing employee system: employee records, individual accounts, roles/departments, archive/restore, basic attendance, daily-wage preview and QR handling. A printable employment document is gated on an approved company template. The legacy Aadhaar field and static contract wording are not carried forward by default.
 
-The initial relational schema and V1 Flyway migration are committed on the feature branch. Flyway remains disabled by default and the migration has not been applied to the user's PostgreSQL 19 database. Verify Flyway/PostgreSQL 19 compatibility and test the migration on a disposable database before enabling it. Hibernate schema auto-creation remains disabled.
+The Employee & User Management POC has passed its Java API CI plus Windows and Android analysis, test, debug-build and artifact-upload workflows. Remaining gates include production-client adoption, real-device/hardware checks, offline sync/recovery, approved contract template and Hindi PDF font support. The V1 migration remains disabled by default and has not been applied to the user's local database.
 
-## Repository structure
+## Current Phase 2 progress\n\nThe Admin-controlled Master Data foundation is implemented on `feature/master-data-warehouse-foundation`: units of measure, item masters, item-specific conversions and storage locations. V2 migration and API tests passed on disposable PostgreSQL 19; Flutter POC analysis, widget/API tests and Windows debug build passed, with Android build verification tracked in the workflow run. It uses Admin-only `master:read` and `master:write` permissions. No factory-specific units, items, conversion factors, locations or opening quantities are seeded. Flyway remains disabled by default and no local database migration has been performed. See `docs/handover/master-data-warehouse.md`.\n\n## Repository structure
 
 ```text
 apps/
