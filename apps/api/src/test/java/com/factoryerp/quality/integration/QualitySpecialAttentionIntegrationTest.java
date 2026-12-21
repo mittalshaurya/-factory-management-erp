@@ -146,6 +146,15 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(jsonPath("$[0].jobCardReference").value("QC-REVIEW-001"))
                 .andExpect(jsonPath("$[0].status").value("PASSED"));
 
+        // 18:45 UTC is 00:15 on 1 December in the factory's IST business calendar.
+        jdbc.update("""
+                UPDATE quality_special_attention_cases
+                SET flagged_at = TIMESTAMPTZ '2026-11-30 18:45:00+00'
+                WHERE report_id = (
+                    SELECT id FROM quality_reports WHERE job_card_reference = 'QC-REVIEW-001'
+                )
+                """);
+
         mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
