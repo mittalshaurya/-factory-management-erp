@@ -2,44 +2,51 @@
 
 **Branch:** `feature/production-management-java`  
 **Base:** `feature/employee-user-management-java` baseline commit `7f374200faa262ad8c46b185b00a94e896a1ca3f`  
-**Status:** Initial backend/schema implementation committed; automated verification not yet observed.
+**Status:** Initial backend and schema implemented; WIP reversal and disposable PostgreSQL integration coverage added. PR remains draft and must not be merged until parallel migrations are reconciled.
 
 ## Implemented
 
-- Additive PostgreSQL migration `V4__production_management.sql` creates Job Cards, combined corrugated WIP balance and movement ledger, stage records, bundle records, rework records and Admin-only Production permissions.
+- Additive PostgreSQL V4 migration creates Job Cards, combined corrugated WIP balance and movement ledger, stage records, bundle records, rework records and Admin-only Production permissions.
+- V5 adds a self-reference and unique partial index so each original WIP movement can have at most one linked reversal; a database check ensures only REVERSAL movements carry that reference.
 - Job Cards preserve external Sales Order references, specification version/snapshot, planned quantity/unit and material-readiness state.
+- A zero WIP balance is created in the Job Card transaction. This removes the concurrent first-receipt insert race for Job Cards created through the service.
 - Production stage records are dated by actual operation date and retain machine, shift, authenticated operator, input/output/wastage and unit.
-- Corrugated WIP uses one combined balance per Job Card. Receipt and printing/slotting issue create separate movement rows; issue is performed under a pessimistic row lock and rejects negative balance.
+- Corrugated WIP uses one combined balance per Job Card. Receipts and printing/slotting issues create separate movement rows; issue and reversal operations use a pessimistic row lock and reject negative balances.
+- WIP reversals are append-only, reasoned and audited. A receipt reversal is rejected if some of that receipt has already been consumed; an issue reversal restores the issued quantity. An original movement cannot be reversed twice or a reversal reversed again.
 - Stage routing checks for the preceding standard stage record. Printing/slotting is a combined stage and gluing follows directly.
 - Bundles enforce 25 boxes per bundle.
 - Rework records preserve original Job Card, defect/hold reference, quantity, pass number and external Quality disposition reference.
-- Service writes record audit events.
-- REST API: create/list Job Cards, mark material readiness, receive/issue/read corrugated WIP, create/list stage runs, create/list bundles and create/list rework.
+- Service writes record audit events. Production lifecycle conflicts map to HTTP 409; missing Job Cards/movements map to HTTP 404; invalid request values map to HTTP 400.
+- REST API: create/list Job Cards, mark material readiness, receive/issue/read/reverse corrugated WIP, create/list stage runs, create/list bundles and create/list rework.
 - Production permissions are seeded to ADMIN only. No employee/inspector/operator permissions were silently granted.
 
 ## Verification status
 
-- Added `ProductionRulesTest` covering routing, WIP arithmetic, negative WIP rejection, bundle size, completion-gate predicate, actual operation date, quantity reconciliation and rework traceability.
-- Added a GitHub Actions workflow targeting Java 25 and PostgreSQL 19 with Flyway enabled against a disposable CI database.
-- **Not verified yet:** Maven compile/test, PostgreSQL migration execution, API integration/security tests and CI run status. The GitHub Actions run lookup returned no runs for the latest branch commits. Do not report tests or migration as passing.
-- The local/production database was not touched; application Flyway remains disabled by default.
+- GitHub Actions Production Management CI run [#10](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50763670089) passed on the feature branch.
+- Pull-request-triggered Production Management CI run [#11](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50763728977) passed.
+- The logs for run #11 show 8 ProductionRulesTest tests passed, but the PostgreSQL migration test and Employee integration tests were skipped because the workflow used the wrong environment-variable names. This gap has now been corrected in the workflow and migration test; the next run must confirm that the PostgreSQL tests actually execute.
+- V4/V5 migration and Production service integration tests are now configured to run against the disposable PostgreSQL 19 CI service. Results are pending the next run.
+- The previous run also reported deprecated actions/Node warnings; the Production workflow has been moved to actions/checkout@v5 and actions/setup-java@v5.
+- No local or production database was touched. Application Flyway remains disabled by default.
 
 ## Known limitations / next engineering work
 
-1. Add integration tests for the production migration, API permissions, WIP transaction rollback/concurrency, audit events and external-reference behaviour.
-2. Review stage routing for partial runs and approved exceptions; current prerequisite rule requires a prior stage record, but does not model quantity lineage between individual partial runs.
-3. Add controlled linked WIP reversal/adjustment API; schema supports movement types, but service endpoint is not yet implemented.
-4. Add full Job Card completion service only when Quality disposition integration can be safely referenced; do not allow Production to write Quality outcomes.
-5. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
-6. Add Flutter Windows/Android Production screens only after API verification and after the separate module branches are integrated under the agreed integration process.
-7. Resolve migration ordering when merging module branches: this branch adds V4 while the parallel Quality/Purchase branches have independently used V2 and Sales V3. Do not merge blindly; reconcile migration versions in the integration branch.
-8. Review error mapping: current service validation exceptions should be mapped to suitable 400/404/409 responses rather than exposing generic server errors.
-9. Add a proper Job Card completion gate requiring all mandatory stage records, quantity reconciliation and Quality clearance.
+1. Confirm the corrected CI run executes the Flyway migration and Spring Boot integration suites with zero skips for the PostgreSQL-dependent tests.
+2. Add API-level tests for Production permission denial and response mappings; the current service integration test covers WIP balance, linked reversal, duplicate reversal rejection, consumed-receipt rejection and audit event creation.
+3. Stage routing checks that a preceding stage exists but does not yet model quantity lineage across partial stage runs or audited bypass exceptions.
+4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
+5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
+6. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
+7. Add Flutter Windows/Android Production screens only after API verification and after the separate module branches are integrated under the agreed integration process.
+8. Resolve migration ordering when merging module branches: this branch adds V4 and V5 while parallel branches independently used migration versions. Do not merge blindly; reconcile versions in the integration branch.
+9. Schedule entries, daily output report and detailed job costing are not implemented in this increment.
 
 ## Files
 
 - Design: `docs/superpowers/specs/2026-12-21-production-management-design.md`
 - Plan: `docs/superpowers/plans/2026-12-21-production-management.md`
 - Migration: `apps/api/src/main/resources/db/migration/V4__production_management.sql`
-- Test: `apps/api/src/test/java/com/factoryerp/production/domain/ProductionRulesTest.java`
+- WIP reversal migration: `apps/api/src/main/resources/db/migration/V5__production_wip_reversal.sql`
+- Domain test: `apps/api/src/test/java/com/factoryerp/production/domain/ProductionRulesTest.java`
+- PostgreSQL integration test: `apps/api/src/test/java/com/factoryerp/production/integration/ProductionManagementIntegrationTest.java`
 - CI: `.github/workflows/production-management-ci.yml`
