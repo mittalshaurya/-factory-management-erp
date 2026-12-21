@@ -173,6 +173,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
       setState(() {
         forms = eligible;
         selected = eligible.isEmpty ? null : eligible.first;
+        shift.text = selected?['type'] == 'BOARD_LINE_INSPECTION' ? 'DAY' : '';
         loading = false;
       });
       resetFields();
