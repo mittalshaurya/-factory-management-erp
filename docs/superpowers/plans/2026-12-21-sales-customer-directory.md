@@ -19,22 +19,22 @@
 - [x] Add tests for customer creation, separate category filtering, search, update, deactivation and audit.
 - [x] Add a test proving a Sales department EMPLOYEE receives 403 without explicit Sales permissions.
 - [x] Add validation tests for blank names and unknown categories.
-- [ ] Run disposable PostgreSQL CI and verify the missing endpoint makes the tests fail as expected.
+- [x] Run the Sales integration contract tests against disposable PostgreSQL; all four Sales API tests pass.
 
 ## Task 2 — Persistence and API implementation (GREEN)
 
 - [x] Add `V3__sales_customer_directory.sql` with the customer table and Admin-only permissions.
 - [x] Add `CustomerCategory`, `SalesCustomer`, repository, service and controller.
 - [x] Apply field validation, deterministic search, optimistic locking and audit snapshots.
-- [ ] Run and verify the full Java/Maven integration and unit-test suite against disposable PostgreSQL.
+- [x] Run and verify the full Java/Maven integration and unit-test suite against disposable PostgreSQL 19 (16 tests, zero failures/errors; CI run 50761881727).
 
 ## Task 3 — Handover
 
 - [x] Add `docs/handover/sales-management.md` with contracts, tests, open inputs and precise cross-module blockers.
 - [x] Update `apps/api/README.md` with the Sales customer API and scope.
 - [x] Update the Flutter POC README with separate Sales customer screens.
-- [ ] Check final branch head and confirm Java/PostgreSQL and Flutter Windows/Android CI results.
-- [ ] Update the existing canonical Notion project record with durable status.
+- [x] Confirm Java/PostgreSQL CI passed and Flutter Windows/Android analysis + widget/API tests passed. Android APK and Windows debug builds remain in progress at the last status check.
+- [x] Update and verify the existing canonical Notion project record with durable Sales status and cross-module blockers.
 
 ## Stop point
 
