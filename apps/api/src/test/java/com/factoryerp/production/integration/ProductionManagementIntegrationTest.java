@@ -111,6 +111,11 @@ class ProductionManagementIntegrationTest {
                 "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
         assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
         production.confirmMaterialReady(job.getId(), actorId);
+        assertThrows(ConflictException.class, () -> production.receiveCorrugatedWip(job.getId(),
+                new BigDecimal("100"), "SHEETS", "PALLET-TEST", "Too early", actorId));
+        production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
+                LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
+                new BigDecimal("100"), BigDecimal.ZERO, "SHEETS", actorId);
         production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
                 "PALLET-TEST", "Initial receipt", actorId);
         production.issueWip(job.getId(), new BigDecimal("30"), "SHEETS",
@@ -196,5 +201,31 @@ class ProductionManagementIntegrationTest {
         assertThrows(IllegalArgumentException.class,
                 () -> production.recordRework(job.getId(), "DEFECT-1", "HOLD-1",
                         new BigDecimal("5"), "BOXES", 1, null, actorId));
+    }
+
+    @Test
+    void printingIssueCannotBeReversedAfterPrintingHasBeenRecorded() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-consumed-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID(), "SO-CONSUMED-1", "SPEC-1",
+                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+        production.confirmMaterialReady(job.getId(), actorId);
+        production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
+                LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
+                new BigDecimal("100"), BigDecimal.ZERO, "SHEETS", actorId);
+        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
+                "PALLET-TEST", "Initial receipt", actorId);
+        production.issueWip(job.getId(), new BigDecimal("20"), "SHEETS",
+                "PRINTER-1", "DAY", "Printing issue", actorId);
+        CorrugatedWipMovement issue = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
+                .filter(m -> m.getMovementType().equals("PRINTING_SLOTTING_ISSUE")).findFirst().orElseThrow();
+        production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
+                LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", new BigDecimal("20"),
+                new BigDecimal("19"), BigDecimal.ONE, "SHEETS", actorId);
+
+        assertThrows(ConflictException.class,
+                () -> production.reverseWipMovement(issue.getId(), "Attempt after consumption", actorId));
+        assertEquals(new BigDecimal("80.000"), production.currentWip(job.getId()));
     }
 }
