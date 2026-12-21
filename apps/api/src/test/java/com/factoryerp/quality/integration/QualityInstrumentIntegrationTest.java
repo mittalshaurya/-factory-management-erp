@@ -98,6 +98,13 @@ class QualityInstrumentIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.certificateNumber").value("CERT-QA-001"));
 
+        mockMvc.perform(post("/api/quality/instruments/" + instrumentId + "/calibrations")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"certificateNumber":"CERT-QA-INVALID","calibrationDate":"2027-01-01","dueDate":"2026-12-01"}
+                                """))
+                .andExpect(status().isBadRequest());
+
         mockMvc.perform(get("/api/quality/instruments/" + instrumentId).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.instrumentName").value("Digital moisture meter"))
