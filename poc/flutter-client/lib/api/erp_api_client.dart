@@ -344,6 +344,148 @@ class ErpApiClient {
     return WagePreview.fromJson(_asObject(result));
   }
 
+
+  Future<List<UnitOfMeasure>> listUnits() async {
+    final Object? result = await _send('GET', '/api/masters/units');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
+    return result.map((value) => UnitOfMeasure.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<UnitOfMeasure> createUnit({
+    required String code,
+    required String name,
+    required int decimalPlaces,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/units',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(), 'decimalPlaces': decimalPlaces},
+      includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<UnitOfMeasure> updateUnit({
+    required String id,
+    required String code,
+    required String name,
+    required int decimalPlaces,
+    required bool active,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/units/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(),
+        'decimalPlaces': decimalPlaces, 'active': active}, includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemMaster>> listItems() async {
+    final Object? result = await _send('GET', '/api/masters/items');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item list response was invalid.');
+    return result.map((value) => ItemMaster.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemMaster> createItem({
+    required String code,
+    required String name,
+    required String baseUnitId,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/items',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<ItemMaster> updateItem({
+    required String id,
+    required String code,
+    required String name,
+    required String baseUnitId,
+    required bool active,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/items/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        'active': active,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemUnitConversion>> listItemConversions(String itemId) async {
+    final Object? result = await _send('GET',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item conversion response was invalid.');
+    return result.map((value) => ItemUnitConversion.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemUnitConversion> addItemConversion({
+    required String itemId,
+    required String unitId,
+    required double factorToBase,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions',
+      body: <String, Object?>{'unitId': unitId, 'factorToBase': factorToBase},
+      includeCsrf: true);
+    return ItemUnitConversion.fromJson(_asObject(result));
+  }
+
+  Future<List<StorageLocation>> listLocations() async {
+    final Object? result = await _send('GET', '/api/masters/locations');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The storage-location response was invalid.');
+    return result.map((value) => StorageLocation.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<StorageLocation> createLocation({
+    required String code,
+    required String name,
+    required String locationType,
+    String? parentId,
+    String? description,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/locations',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        if (parentId != null) 'parentId': parentId,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
+  Future<StorageLocation> updateLocation({
+    required String id,
+    required String code,
+    required String name,
+    required String locationType,
+    required String? parentId,
+    required bool active,
+    String? description,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/locations/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        'parentId': parentId,
+        'active': active,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
