@@ -161,6 +161,72 @@ class QualityReportIntegrationTest {
                 .andExpect(jsonPath("$[0].status").value("OPEN"));
     }
 
+    @Test
+    void secondaryInspectionIsRetainedAndAdminReviewClosesTheCase() throws Exception {
+        String username = "quality-reviewer-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        String body = """
+                {
+                  "formType": "JALI_INSPECTION",
+                  "reportDate": "2026-12-21",
+                  "jobCardReference": "QC-REVIEW-001",
+                  "observations": [
+                    {"parameterCode":"required_length","observationSlot":1,"valueText":"100 mm","deviationStatus":"FAIL"},
+                    {"parameterCode":"required_length","observationSlot":2,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":3,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":4,"valueText":"100 mm"},
+                    {"parameterCode":"required_length","observationSlot":5,"valueText":"100 mm"}
+                  ]
+                }
+                """;
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+
+        MvcResult queue = mockMvc.perform(get("/api/quality/special-attention").session(session))
+                .andExpect(status().isOk()).andReturn();
+        String caseId = com.jayway.jsonpath.JsonPath.read(
+                queue.getResponse().getContentAsString(),
+                "$[?(@.jobCardReference == 'QC-REVIEW-001')].caseId[0]");
+
+        MvcResult secondary = mockMvc.perform(post(
+                        "/api/quality/special-attention/" + caseId + "/secondary-inspections")
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "reportDetails": {"sampleReview":"Retained second inspection"},
+                                  "inspectorDecision":"RECOMMEND_PASS",
+                                  "decisionReason":"Secondary inspection recommends release"
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.inspectorDecision").value("RECOMMEND_PASS"))
+                .andReturn();
+        String secondaryId = com.jayway.jsonpath.JsonPath.read(
+                secondary.getResponse().getContentAsString(), "$.id");
+
+        mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
+                        .session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "secondaryInspectionId": "%s",
+                                  "action": "ACCEPT_PASS",
+                                  "reason": "Admin reviewed the secondary inspection"
+                                }
+                                """.formatted(secondaryId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PASSED"))
+                .andExpect(jsonPath("$.outcomeReason").value("Admin reviewed the secondary inspection"));
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
                         .with(csrf())
