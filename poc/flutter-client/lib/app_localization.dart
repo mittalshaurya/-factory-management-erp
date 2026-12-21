@@ -220,4 +220,8 @@ const Map<String, String> _hindi = <String, String>{
   'Resolve employee QR codes and open the print tools.': 'कर्मचारी QR की जाँच करें और प्रिंट टूल खोलें।',
   'This POC reads employee data from the secured API. Client devices do not connect directly to PostgreSQL.': 'यह POC कर्मचारी डेटा सुरक्षित API से पढ़ता है। क्लाइंट डिवाइस सीधे PostgreSQL से नहीं जुड़ते।',
   'Sample data only. No employee data, login credentials or production tokens are stored.': 'केवल नमूना डेटा। कर्मचारी डेटा, लॉगिन पासवर्ड या प्रोडक्शन टोकन संग्रहीत नहीं होते।',
+  'Recent activity': 'हाल की गतिविधि',
+  'No recent activity.': 'हाल की कोई गतिविधि नहीं है।',
+  'By': 'कर्ता',
+  'Reason': 'कारण',
 };
