@@ -1,5 +1,7 @@
 package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
 import com.factoryerp.production.repository.*;
 import org.springframework.stereotype.Service;
@@ -21,39 +23,61 @@ public class ProductionService {
  }
  @Transactional public ProductionJobCard createJobCard(String number,String order,String specVersion,String snapshot,BigDecimal planned,String unit,UUID actor){
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order,specVersion,snapshot,planned,unit));
+  // Create the zero balance with the Job Card so first receipts are serialized
+  // against an existing row rather than racing to insert the first balance.
+  balances.save(new CorrugatedWipBalance(job.getId(),unit));
   audit.record(actor,"CREATE","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),Map.of("jobCardNumber",number,"salesOrderReference",order,"status",job.getStatus()));
   return job;
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
-  ProductionJobCard job=jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
-  job.confirmMaterialReady();
+  ProductionJobCard job=findJob(jobId); job.confirmMaterialReady();
   audit.record(actor,"MATERIAL_READY","PRODUCTION_JOB_CARD",jobId,"Warehouse readiness confirmed",Map.of("materialReady",false),Map.of("materialReady",true));
  }
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
-  ProductionJobCard job=jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
-  if(!job.isMaterialReady())throw new IllegalStateException("Job Card is not released for production");
+  ProductionJobCard job=findJob(jobId);
+  if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
-  CorrugatedWipBalance balance=balances.findLocked(jobId).orElseGet(()->balances.save(new CorrugatedWipBalance(jobId,unit)));
+  CorrugatedWipBalance balance=lockedBalance(jobId);
   BigDecimal before=balance.getAvailableQuantity(); balance.receive(quantity);
   CorrugatedWipMovement movement=movements.save(new CorrugatedWipMovement(jobId,"CORRUGATION_RECEIPT",quantity,unit,palletReference,reason,actor));
   audit.record(actor,"WIP_RECEIVE","PRODUCTION_WIP",movement.getId(),reason,Map.of("quantity",before),Map.of("quantity",balance.getAvailableQuantity()));
  }
  @Transactional public void issueWip(UUID jobId,BigDecimal quantity,String unit,String destinationMachine,String shift,String reason,UUID actor){
-  ProductionJobCard job=jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
+  ProductionJobCard job=findJob(jobId);
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
-  CorrugatedWipBalance balance=balances.findLocked(jobId).orElseThrow(()->new IllegalArgumentException("No corrugated WIP is available"));
+  CorrugatedWipBalance balance=lockedBalance(jobId);
+  if(quantity==null||quantity.signum()<=0)throw new IllegalArgumentException("Issued WIP quantity must be positive");
+  if(balance.getAvailableQuantity().compareTo(quantity)<0)throw new ConflictException("Insufficient corrugated WIP for this issue");
   BigDecimal before=balance.getAvailableQuantity(); balance.issue(quantity);
   CorrugatedWipMovement movement=movements.save(new CorrugatedWipMovement(jobId,"PRINTING_SLOTTING_ISSUE",quantity,unit,destinationMachine+" / "+shift,reason,actor));
   audit.record(actor,"WIP_ISSUE","PRODUCTION_WIP",movement.getId(),reason,Map.of("quantity",before),Map.of("quantity",balance.getAvailableQuantity()));
  }
+ @Transactional public CorrugatedWipMovement reverseWipMovement(UUID movementId,String reason,UUID actor){
+  CorrugatedWipMovement original=movements.findById(movementId).orElseThrow(()->new NotFoundException("WIP movement not found"));
+  if(original.getMovementType().equals("REVERSAL"))throw new ConflictException("A reversal cannot itself be reversed");
+  if(!original.getMovementType().equals("CORRUGATION_RECEIPT")&&!original.getMovementType().equals("PRINTING_SLOTTING_ISSUE"))
+   throw new ConflictException("Only original WIP receipts and issues can be reversed");
+  if(movements.existsByReversalOfMovementId(movementId))throw new ConflictException("This WIP movement has already been reversed");
+  CorrugatedWipBalance balance=lockedBalance(original.getJobCardId());
+  BigDecimal before=balance.getAvailableQuantity();
+  if(original.getMovementType().equals("CORRUGATION_RECEIPT")) {
+   if(before.compareTo(original.getQuantity())<0)throw new ConflictException("Receipt cannot be reversed because some of its WIP has already been consumed");
+   balance.issue(original.getQuantity());
+  } else {
+   balance.receive(original.getQuantity());
+  }
+  CorrugatedWipMovement reversal=movements.save(new CorrugatedWipMovement(original.getJobCardId(),"REVERSAL",original.getQuantity(),original.getUnit(),original.getId().toString(),original.getId(),reason,actor));
+  audit.record(actor,"WIP_REVERSAL","PRODUCTION_WIP",reversal.getId(),reason,Map.of("originalMovementId",original.getId().toString(),"quantity",before),Map.of("quantity",balance.getAvailableQuantity()));
+  return reversal;
+ }
  @Transactional(readOnly=true) public BigDecimal currentWip(UUID jobId){return balances.findById(jobId).map(CorrugatedWipBalance::getAvailableQuantity).orElse(BigDecimal.ZERO);}
  @Transactional(readOnly=true) public java.util.List<CorrugatedWipMovement> wipHistory(UUID jobId){return movements.findByJobCardIdOrderByOccurredAtDesc(jobId);}
  @Transactional public ProductionStageRecord recordStage(UUID jobId,ProductionStage stage,java.time.LocalDate date,String machine,String shift,BigDecimal input,BigDecimal output,BigDecimal waste,String unit,UUID actor){
-  ProductionJobCard job=jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
-  if(!job.isMaterialReady())throw new IllegalStateException("Job Card is not released for production");
+  ProductionJobCard job=findJob(jobId);
+  if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
-  if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new IllegalStateException("Previous production stage must be recorded first");
+  if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new ConflictException("Previous production stage must be recorded first");
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
   job.markInProgress();
   ProductionStageRecord record=stages.save(new ProductionStageRecord(jobId,stage,date,machine,shift,actor,input,output,waste,unit));
@@ -62,17 +86,19 @@ public class ProductionService {
  }
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> stageHistory(UUID jobId){return stages.findByJobCardIdOrderByOperationDateAsc(jobId);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
-  jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
+  findJob(jobId);
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
   audit.record(actor,"BUNDLES_RECORDED","PRODUCTION_BUNDLE",b.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"bundleCount",bundleCount,"totalBoxes",b.getTotalBoxes()));
   return b;
  }
  @Transactional(readOnly=true) public java.util.List<ProductionBundle> bundleHistory(UUID jobId){return bundles.findByJobCardIdOrderByBundledAtDesc(jobId);}
  @Transactional public ProductionReworkRecord recordRework(UUID jobId,String defect,String hold,BigDecimal quantity,String unit,int pass,String disposition,UUID actor){
-  jobs.findById(jobId).orElseThrow(()->new IllegalArgumentException("Job Card not found"));
+  findJob(jobId);
   ProductionReworkRecord r=reworks.save(new ProductionReworkRecord(jobId,defect,hold,quantity,unit,pass,disposition,actor));
   audit.record(actor,"REWORK_RECORDED","PRODUCTION_REWORK",r.getId(),defect,Map.of(),Map.of("jobCardId",jobId.toString(),"quantity",quantity,"pass",pass));
   return r;
  }
  @Transactional(readOnly=true) public java.util.List<ProductionReworkRecord> reworkHistory(UUID jobId){return reworks.findByJobCardIdOrderByRecordedAtDesc(jobId);}
+ private ProductionJobCard findJob(UUID jobId){return jobs.findById(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));}
+ private CorrugatedWipBalance lockedBalance(UUID jobId){return balances.findLocked(jobId).orElseThrow(()->new ConflictException("Corrugated WIP balance is not initialized"));}
 }
