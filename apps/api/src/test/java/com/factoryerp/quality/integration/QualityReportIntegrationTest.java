@@ -287,7 +287,7 @@ class QualityReportIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.observations[0].observedAt").doesNotExist());
+                .andExpect(jsonPath("$.observations[0].observedAt").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
