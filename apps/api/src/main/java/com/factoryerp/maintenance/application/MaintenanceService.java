@@ -1,0 +1,135 @@
+package com.factoryerp.maintenance.application;
+
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.NotFoundException;
+import com.factoryerp.employee.domain.Employee;
+import com.factoryerp.employee.domain.EmployeeRepository;
+import com.factoryerp.employee.domain.EmploymentStatus;
+import com.factoryerp.maintenance.domain.BreakdownEventType;
+import com.factoryerp.maintenance.domain.BreakdownStatus;
+import com.factoryerp.maintenance.persistence.MaintenanceBreakdownEvent;
+import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRecord;
+import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRepository;
+import com.factoryerp.security.ErpPrincipal;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class MaintenanceService {
+    private final MaintenanceBreakdownRepository breakdowns;
+    private final EmployeeRepository employees;
+    private final UserAccountRepository accounts;
+    private final AuditService audit;
+
+    public MaintenanceService(MaintenanceBreakdownRepository breakdowns, EmployeeRepository employees,
+                              UserAccountRepository accounts, AuditService audit) {
+        this.breakdowns = breakdowns;
+        this.employees = employees;
+        this.accounts = accounts;
+        this.audit = audit;
+    }
+
+    @Transactional
+    public BreakdownView report(String machineReference, String description, ErpPrincipal actor) {
+        UserAccount account = accounts.getReferenceById(actor.getAccountId());
+        Instant now = Instant.now();
+        var record = new MaintenanceBreakdownRecord(machineReference, description, account, now);
+        record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.REPORTED.name(),
+                account, description, now));
+        breakdowns.save(record);
+        audit.record(actor.getAccountId(), "MAINTENANCE_BREAKDOWN_REPORTED", "MAINTENANCE_BREAKDOWN",
+                record.getId(), null, null, Map.of("machineReference", machineReference, "status", "REPORTED"));
+        return view(record);
+    }
+
+    @Transactional
+    public BreakdownView assign(UUID id, UUID technicianId, ErpPrincipal actor) {
+        var record = find(id);
+        Employee technician = employees.findById(technicianId)
+                .orElseThrow(() -> new NotFoundException("Technician employee was not found."));
+        if (technician.getEmploymentStatus() != EmploymentStatus.ACTIVE) {
+            throw new IllegalArgumentException("Only an active employee can be assigned as technician.");
+        }
+        record.assign(technician);
+        Instant now = Instant.now();
+        UserAccount account = accounts.getReferenceById(actor.getAccountId());
+        record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.TECHNICIAN_ASSIGNED.name(),
+                account, "Technician employee " + technicianId, now));
+        audit.record(actor.getAccountId(), "MAINTENANCE_TECHNICIAN_ASSIGNED", "MAINTENANCE_BREAKDOWN",
+                record.getId(), null, Map.of("status", "REPORTED"),
+                Map.of("status", "ASSIGNED", "technicianEmployeeId", technicianId.toString()));
+        return view(record);
+    }
+
+    @Transactional
+    public BreakdownView startRepair(UUID id, ErpPrincipal actor) {
+        var record = find(id);
+        Instant now = Instant.now();
+        record.startRepair(actor.getEmployeeId(), now);
+        UserAccount account = accounts.getReferenceById(actor.getAccountId());
+        record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.REPAIR_STARTED.name(),
+                account, null, now));
+        audit.record(actor.getAccountId(), "MAINTENANCE_REPAIR_STARTED", "MAINTENANCE_BREAKDOWN",
+                record.getId(), null, Map.of("status", "ASSIGNED"), Map.of("status", "IN_PROGRESS"));
+        return view(record);
+    }
+
+    @Transactional
+    public BreakdownView recordMachineTest(UUID id, boolean operational, String note, ErpPrincipal actor) {
+        var record = find(id);
+        Instant now = Instant.now();
+        BreakdownStatus before = record.getStatus();
+        record.recordMachineTest(actor.getEmployeeId(), operational, now);
+        UserAccount account = accounts.getReferenceById(actor.getAccountId());
+        String type = operational ? BreakdownEventType.MACHINE_TEST_PASSED.name()
+                : BreakdownEventType.MACHINE_TEST_FAILED.name();
+        record.addEvent(new MaintenanceBreakdownEvent(record, type, account, note, now));
+        audit.record(actor.getAccountId(), operational ? "MAINTENANCE_MACHINE_TEST_PASSED"
+                        : "MAINTENANCE_MACHINE_TEST_FAILED", "MAINTENANCE_BREAKDOWN",
+                record.getId(), note, Map.of("status", before.name()),
+                Map.of("status", record.getStatus().name()));
+        return view(record);
+    }
+
+    @Transactional(readOnly = true)
+    public BreakdownView get(UUID id) {
+        return view(find(id));
+    }
+
+    @Transactional(readOnly = true)
+    public List<BreakdownView> list(BreakdownStatus status, String machineReference) {
+        List<MaintenanceBreakdownRecord> records;
+        if (status != null) records = breakdowns.findTop200ByStatusOrderByReportedAtDesc(status);
+        else if (machineReference != null && !machineReference.isBlank())
+            records = breakdowns.findTop200ByMachineReferenceOrderByReportedAtDesc(machineReference.strip());
+        else records = breakdowns.findTop200ByOrderByReportedAtDesc();
+        return records.stream().map(this::view).toList();
+    }
+
+    private MaintenanceBreakdownRecord find(UUID id) {
+        return breakdowns.findById(id)
+                .orElseThrow(() -> new NotFoundException("Maintenance breakdown was not found."));
+    }
+
+    private BreakdownView view(MaintenanceBreakdownRecord record) {
+        var events = record.getEvents().stream().map(event -> new BreakdownEventView(
+                event.getEventType(), event.getActor().getId(), event.getNote(), event.getOccurredAt())).toList();
+        return new BreakdownView(record.getId(), record.getMachineReference(), record.getProblemDescription(),
+                record.getReportedBy().getId(),
+                record.getAssignedTechnician() == null ? null : record.getAssignedTechnician().getId(),
+                record.getStatus(), record.getReportedAt(), record.getRepairStartedAt(),
+                record.getClosedAt(), events);
+    }
+
+    public record BreakdownView(UUID id, String machineReference, String problemDescription,
+                                UUID reportedByAccountId, UUID assignedTechnicianEmployeeId,
+                                BreakdownStatus status, Instant reportedAt, Instant repairStartedAt,
+                                Instant closedAt, List<BreakdownEventView> events) {}
+    public record BreakdownEventView(String eventType, UUID actorAccountId, String note, Instant occurredAt) {}
+}
