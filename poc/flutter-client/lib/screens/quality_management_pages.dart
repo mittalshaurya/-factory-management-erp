@@ -822,34 +822,106 @@ class _GlueTab extends StatefulWidget {
 }
 
 class _GlueTabState extends State<_GlueTab> {
+  bool loading = true;
   bool saving = false;
-  String? message;
+  String? error;
+  List<Map<String, dynamic>> reports = const [];
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listGlueInspections();
+      if (mounted) setState(() => reports = result);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => error = e.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   Future<void> create() async {
     final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _GlueDialog());
     if (body == null) return;
-    setState(() { saving = true; message = null; });
+    setState(() { saving = true; error = null; });
     try {
-      final result = await widget.api.submitGlueInspection(body);
-      if (mounted) setState(() => message = 'Glue Inspection saved: ' + result['id'].toString());
+      await widget.api.submitGlueInspection(body);
+      await load();
     } on ApiException catch (e) {
-      if (mounted) setState(() => message = e.message);
+      if (mounted) setState(() => error = e.message);
     } finally {
       if (mounted) setState(() => saving = false);
     }
   }
 
   @override
-  Widget build(BuildContext context) => Center(child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.science_outlined, size: 48),
-          const SizedBox(height: 12),
-          Text(tr(context, 'Glue Inspection is a separate hourly form with twelve rows.')),
-          const SizedBox(height: 16),
-          FilledButton.icon(onPressed: saving ? null : create, icon: const Icon(Icons.add), label: Text(saving ? tr(context, 'Saving…') : tr(context, 'New Glue Inspection'))),
-          if (message != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(message!)),
-        ]),
-      ));
+  Widget build(BuildContext context) => Scaffold(
+        body: loading
+            ? const Center(child: CircularProgressIndicator())
+            : error != null
+                ? _ErrorPanel(message: error!, retry: load)
+                : reports.isEmpty
+                    ? Center(child: Text(tr(context, 'No Glue Inspection reports found.')))
+                    : RefreshIndicator(
+                        onRefresh: load,
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(tr(context, 'Glue Inspection is a separate hourly form with twelve rows.')),
+                            ),
+                            for (final report in reports)
+                              ListTile(
+                                leading: const Icon(Icons.science_outlined),
+                                title: Text('Glue Inspection · ' + report['reportDate'].toString()),
+                                subtitle: Text('Prepared by account ' + report['preparedByAccountId'].toString() +
+                                    ' · ' + ((report['entries'] as List<dynamic>? ?? const []).length).toString() + ' hourly rows'),
+                                onTap: () => showDialog<void>(
+                                  context: context,
+                                  builder: (_) => AlertDialog(
+                                    title: Text('Glue Inspection · ' + report['reportDate'].toString()),
+                                    content: SizedBox(
+                                      width: 650,
+                                      child: ListView(
+                                        shrinkWrap: true,
+                                        children: [
+                                          for (final raw in (report['entries'] as List<dynamic>? ?? const []))
+                                            ListTile(
+                                              dense: true,
+                                              title: Text('Row ' + raw['rowNumber'].toString() + ' · ' + raw['timeLabel'].toString()),
+                                              subtitle: Text([
+                                                if (raw['starchValue'] != null) 'Starch: ' + raw['starchValue'].toString(),
+                                                if (raw['casticValue'] != null) 'CASTIC: ' + raw['casticValue'].toString(),
+                                                if (raw['borexValue'] != null) 'BOREX: ' + raw['borexValue'].toString(),
+                                                if (raw['waterValue'] != null) 'Water: ' + raw['waterValue'].toString(),
+                                                if (raw['tankViscosity'] != null) 'Tank viscosity: ' + raw['tankViscosity'].toString(),
+                                                if (raw['jelPointValue'] != null) 'JEL POINT: ' + raw['jelPointValue'].toString(),
+                                                if (raw['tankTemperature'] != null) 'Tank temperature: ' + raw['tankTemperature'].toString(),
+                                                if (raw['corrugationViscosity'] != null) 'Corrugation viscosity: ' + raw['corrugationViscosity'].toString(),
+                                                if (raw['panelTemperature'] != null) 'Panel temperature: ' + raw['panelTemperature'].toString(),
+                                                if (raw['itemName'] != null) 'Item: ' + raw['itemName'].toString(),
+                                                if (raw['productionValue'] != null) 'Production: ' + raw['productionValue'].toString(),
+                                              ].join(' · ')),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: saving || loading ? null : create,
+          icon: const Icon(Icons.add),
+          label: Text(saving ? tr(context, 'Saving…') : tr(context, 'New Glue Inspection')),
+        ),
+      );
 }
 
 class _GlueDialog extends StatefulWidget {
