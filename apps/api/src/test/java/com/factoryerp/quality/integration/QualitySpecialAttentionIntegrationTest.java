@@ -145,6 +145,10 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].jobCardReference").value("QC-REVIEW-001"))
                 .andExpect(jsonPath("$[0].status").value("PASSED"));
+        // No affected quantity has been traced yet, so the safe scope is the full Job Card.
+        mockMvc.perform(get("/api/quality/special-attention?status=PASSED").session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].holdScope").value("WHOLE_JOB_CARD"));
 
         // 18:45 UTC is 00:15 on 1 December in the factory's IST business calendar.
         jdbc.update("""
