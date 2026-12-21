@@ -8,6 +8,13 @@ INSERT INTO permissions (code, description) VALUES
 ('quality:special-attention:review', 'Record secondary inspection and review special-attention outcomes'),
 ('quality:instruments:manage', 'Manage instruments and calibration records');
 
+INSERT INTO roles (code, name)
+VALUES ('QUALITY_INSPECTOR', 'Quality Inspector');
+
+INSERT INTO role_permissions (role_code, permission_code)
+VALUES ('QUALITY_INSPECTOR', 'quality:read'),
+       ('QUALITY_INSPECTOR', 'quality:report');
+
 -- Admin retains the existing system-wide authority. Inspector permission
 -- assignment is intentionally not broadened to all EMPLOYEE accounts here.
 INSERT INTO role_permissions (role_code, permission_code)
