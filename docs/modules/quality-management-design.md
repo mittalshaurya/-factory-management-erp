@@ -124,18 +124,18 @@ No foreign keys are created to unfinished Job Card, Production, Warehouse, Stock
 
 ## 7. Permissions and audit proposal
 
-Suggested Quality permission codes (not yet added to the database):
+Quality permission codes added by V2 (currently assigned to the existing ADMIN role only):
 - `quality:read`
 - `quality:report`
 - `quality:special-attention:review`
 - `quality:instruments:manage`
 
-The backend must enforce permissions for every route. Quality Inspector may submit and maintain permitted Quality records; Admin has system-wide access and override authority. Routine report submission is not gated by a second approver. All special-attention decisions and overrides are audited with actor, timestamp, affected record, reason and before/after state. Exact employee-role assignments continue to use the central access-control model.
+The backend enforces permissions for every route. V2 grants all four Quality permissions to ADMIN only. This is intentionally conservative: do not grant them to all EMPLOYEE accounts. Quality Inspector role/permission assignment remains an explicit access-control decision before Inspector accounts can use report submission or secondary-inspection endpoints. Admin has system-wide access and override authority. Routine report submission is not gated by a second approver. Special-attention decisions and overrides are written to dedicated review history and the central audit log with actor, timestamp, affected record, reason and before/after state.
 
 ## 8. Verification plan
 
 - Unit tests: all six form types are present and distinct; parameter codes are unique; source labels/specifications are preserved; five-sample layouts remain on the correct forms; Glue and Calibration keep their own structures; Folder Gluer dimensions remain separate.
-- API integration tests: permissions, Inspector attribution, report retrieval by date/job reference, report persistence, individual observations, audit events, special-attention state transitions, Admin override and invalid-input handling.
+- API integration tests: Admin authentication/permission, account attribution, report persistence and retrieval, five independent observation slots, failed-observation flagging, special-attention queue, secondary inspection, Admin override, monthly outcome totals, Glue 12-row persistence, instrument registration and calibration history. Additional tests for negative authorization, duplicate slot handling, invalid calibration dates and all form endpoints remain to be added.
 - PostgreSQL migration tests run only against a disposable CI database. Do not apply the module migration to the user's local database without explicit approval.
 - Print-layout comparison against each supplied factory workbook/form is a later verification task; do not claim print fidelity until compared.
 - No real factory calibration list, tolerances, units, shift lists or production quantity records are to be fabricated for tests.
@@ -152,9 +152,15 @@ The backend must enforce permissions for every route. Quality Inspector may subm
 
 ## 10. Current branch status
 
-- Branch created: `feature/quality-management`, based on `feature/employee-user-management-java`.
-- Acceptance tests: `apps/api/src/test/java/com/factoryerp/quality/catalog/QualityFormCatalogTest.java`.
-- Implemented source-faithful immutable form catalogue under `apps/api/src/main/java/com/factoryerp/quality/catalog/`. It currently describes the six forms only; no report persistence or tolerance evaluation is implemented.
-- Quality-only CI workflow: `.github/workflows/quality-module-ci.yml`; catalogue-only run #1 passed. V2 schema and migration-test verification are queued in runs #3 and #4.
-- Approved V2 migration added at `apps/api/src/main/resources/db/migration/V2__quality_management.sql`; migration test updated to verify both V1 and V2, the nine Quality tables and the four new permissions.
-- No report API, production UI, local database change or deployment has been performed.
+- Branch: `feature/quality-management`, based on the Employee/User backend baseline. No module merge or cross-module integration has been performed.
+- Source-faithful immutable catalogue and unit tests cover all six source form types under `apps/api/src/main/java/com/factoryerp/quality/catalog/` and `apps/api/src/test/java/com/factoryerp/quality/catalog/`.
+- Additive V2 migration: `apps/api/src/main/resources/db/migration/V2__quality_management.sql`. It creates nine Quality tables and four Quality permissions; V1 remains unchanged.
+- Report API: secured form catalogue, job-level report submission/retrieval/history, five independent observations per parameter, manual inspector PASS/FAIL/NOT_ASSESSED/N/A recording, audit events and failed-observation special-attention case creation.
+- Special attention: Admin queue, secondary inspection records, Admin accept/override/return-for-review history, and monthly counts for open, secondary-recorded, passed, failed and unattended cases.
+- Glue Inspection: separate 12-row hourly report API; it is not forced into the five-observation job-report structure.
+- Calibration: instrument register, calibration certificate history, due/review dates and account attribution. No overdue-calibration blocking rule is implemented.
+- Flutter POC: standalone Quality module screen at `poc/flutter-client/lib/screens/quality_management_pages.dart`, with report, special-attention, instrument and Glue tabs. API methods are in `poc/flutter-client/lib/api/erp_api_client.dart`. It is deliberately not wired into `HomePage`; cross-module navigation remains for the separate final integration chat.
+- Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. The last complete passing run before report APIs was run #5; run #61 exposed the missing Jackson dependency/legacy package issue. The Jackson 3 mapper and JSON starter dependency have since been corrected; latest full verification is pending in the newest run. Do not claim the full suite passes until that run completes.
+- Flutter CI now also includes `feature/quality-management`; the newest Android/Windows POC verification run is still in progress.
+- Inspector role mapping remains unresolved. V2 grants Quality permissions to ADMIN only; do not grant Quality permissions to all employees or add a new role without an approved role-mapping decision.
+- No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
