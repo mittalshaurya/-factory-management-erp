@@ -147,6 +147,99 @@ class MasterDataIntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+    @Test
+    void rejectsInvalidPrecisionAndInactiveBaseUnit() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"BAD" + suffix + "\",\"name\":\"Invalid\",\"decimalPlaces\":7}"))
+                .andExpect(status().isBadRequest());
+
+        String unitId = createUnit(admin, "INACTIVE" + suffix);
+        mockMvc.perform(put("/api/masters/units/" + unitId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"INACTIVE" + suffix + "\",\"name\":\"Inactive unit\",\"decimalPlaces\":2,\"active\":false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Invalid base item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void alternateConversionMustBePositiveAndPreventsBaseUnitChange() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String baseUnitId = createUnit(admin, "BASE" + suffix);
+        String alternateUnitId = createUnit(admin, "ALT" + suffix);
+        String itemId = createItem(admin, "ITEM" + suffix, baseUnitId);
+
+        mockMvc.perform(post("/api/masters/items/" + itemId + "/conversions").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitId\":\"" + alternateUnitId + "\",\"factorToBase\":0}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/masters/items/" + itemId + "/conversions").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unitId\":\"" + alternateUnitId + "\",\"factorToBase\":25.5}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.factorToBase").value(25.5))
+                .andExpect(jsonPath("$.baseUnit").value(false));
+
+        mockMvc.perform(put("/api/masters/items/" + itemId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + alternateUnitId + "\"}"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void inUseUnitAndParentLocationCannotBeDeactivated() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "USED" + suffix);
+        createItem(admin, "ITEM" + suffix, unitId);
+
+        mockMvc.perform(put("/api/masters/units/" + unitId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"USED" + suffix + "\",\"name\":\"Used unit\",\"decimalPlaces\":2,\"active\":false}"))
+                .andExpect(status().isConflict());
+
+        String parentId = createLocation(admin, "PARENT" + suffix, null);
+        createLocation(admin, "CHILD" + suffix, parentId);
+
+        mockMvc.perform(put("/api/masters/locations/" + parentId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"PARENT" + suffix + "\",\"name\":\"Parent\",\"locationType\":\"AREA\",\"active\":false}"))
+                .andExpect(status().isConflict());
+    }
+
+    private String createUnit(MockHttpSession admin, String code) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test unit\",\"decimalPlaces\":2}"))
+                .andExpect(status().isCreated()).andReturn();
+        return responseId(result.getResponse().getContentAsString());
+    }
+
+    private String createItem(MockHttpSession admin, String code, String baseUnitId) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + baseUnitId + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        return responseId(result.getResponse().getContentAsString());
+    }
+
+    private String createLocation(MockHttpSession admin, String code, String parentId) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/masters/locations").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test location\",\"locationType\":\"AREA\""
+                                + (parentId == null ? "" : ",\"parentId\":\"" + parentId + "\"") + "}"))
+                .andExpect(status().isCreated()).andReturn();
+        return responseId(result.getResponse().getContentAsString());
+    }
+
     private static String responseId(String json) {
         Matcher matcher = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
         if (!matcher.find()) {
