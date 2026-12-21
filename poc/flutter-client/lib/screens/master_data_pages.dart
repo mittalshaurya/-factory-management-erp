@@ -152,7 +152,7 @@ class _UnitsTabState extends State<_UnitsTab> {
       if (unit == null) {
         await widget.api.createUnit(code: code.text, name: name.text, decimalPlaces: decimalPlaces);
       } else {
-        await widget.api.updateUnit(unitId: unit.id, code: code.text, name: name.text,
+        await widget.api.updateUnit(id: unit.id, code: code.text, name: name.text,
           decimalPlaces: decimalPlaces, active: active);
       }
       await _load();
@@ -336,7 +336,7 @@ class _ItemsTabState extends State<_ItemsTab> {
         await widget.api.createItem(code: code.text, name: name.text, category: category.text,
           baseUnitId: baseUnitId!, specificationNotes: notes.text);
       } else {
-        await widget.api.updateItem(itemId: item.id, code: code.text, name: name.text,
+        await widget.api.updateItem(id: item.id, code: code.text, name: name.text,
           category: category.text, baseUnitId: baseUnitId!, specificationNotes: notes.text, active: active);
       }
       await _load();
@@ -383,7 +383,7 @@ class _ItemsTabState extends State<_ItemsTab> {
             Card(
               child: ListTile(
                 title: Text(item.name),
-                subtitle: Text('${item.code}  ·  ${item.category ?? ''}  ·  ${item.baseUnitCode ?? item.baseUnitId}'),
+                subtitle: Text('${item.code}  ·  ${item.category ?? ''}  ·  ${item.baseUnitCode}'),
                 isThreeLine: item.specificationNotes != null && item.specificationNotes!.isNotEmpty,
                 trailing: PopupMenuButton<String>(
                   tooltip: tr(context, 'Item actions'),
@@ -513,7 +513,7 @@ class _ItemConversionsPageState extends State<ItemConversionsPage> {
         ),
       );
       if (result == null) return;
-      await widget.api.addItemConversion(itemId: widget.item.id, unitId: result.unitId, factorToBase: result.factor);
+      await widget.api.addItemConversion(itemId: widget.item.id, unitId: result.unitId, factorToBase: double.parse(result.factor));
       await _load();
     } on ApiException catch (error) {
       if (mounted) _message(error.message);
@@ -556,7 +556,7 @@ class _ItemConversionsPageState extends State<ItemConversionsPage> {
                   Card(
                     child: ListTile(
                       leading: Icon(conversion.baseUnit ? Icons.lock_outline : Icons.swap_horiz),
-                      title: Text(conversion.unitName ?? conversion.unitCode ?? conversion.unitId),
+                      title: Text(conversion.unitName),
                       subtitle: Text(conversion.baseUnit
                           ? tr(context, 'Base unit conversion is fixed at 1.000000.')
                           : '${conversion.factorToBase}  ·  ${tr(context, 'to base unit')}'),
@@ -722,7 +722,7 @@ class _LocationsTabState extends State<_LocationsTab> {
         await widget.api.createLocation(code: code.text, name: name.text, locationType: type.text,
           parentId: parentId, description: description.text);
       } else {
-        await widget.api.updateLocation(locationId: location.id, code: code.text, name: name.text,
+        await widget.api.updateLocation(id: location.id, code: code.text, name: name.text,
           locationType: type.text, parentId: parentId, description: description.text, active: active);
       }
       await _load();
