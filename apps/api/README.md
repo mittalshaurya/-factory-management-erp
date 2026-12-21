@@ -2,9 +2,10 @@
 
 Java 25 / Spring Boot 4.2.0 secured REST API for the local-first Factory ERP.
 
-## First module
+## Implemented module increments
 
-Employee & User Management: employee master, individual accounts, role/department permissions, archive/restore, attendance, daily-wage preview, QR identifiers and auditable actions.
+- Employee & User Management: employee master, individual accounts, role/department permissions, archive/restore, attendance, daily-wage preview, QR identifiers and auditable actions.
+- Sales customer directory: separate Paras/Others customer classifications, search, active/inactive state, optimistic updates and audit history. This is a limited Sales increment; Sales Orders and downstream integrations are not yet implemented.
 
 ## Configuration
 
@@ -70,6 +71,16 @@ The application creates the first ADMIN only if no admin account exists. It does
 - `/api/audit/{entityType}/{entityId}` — auditable record history for authorised Admins.
 - `/api/departments` — active department list for authorised employee-management screens.
 - `/api/admin/dashboard/summary` — basic Admin overview of employees, enabled accounts and today's attendance.
+- `/api/sales/customers` — Sales customer directory (Paras/Others), available only to accounts with `sales:read` / `sales:write`. In the current increment those permissions are granted to ADMIN only.
+- `/api/sales/customers/{id}` — read/update a customer with optimistic version checking.
+- `/api/sales/customers/{id}/active` — activate/deactivate a customer without deleting historical references.
+- `/api/audit/SALES_CUSTOMER/{id}` — customer audit history for accounts with `audit:read`.
+
+### Sales customer directory scope
+
+Customer master fields in the initial increment are limited to a system UUID, required name, approved category (`PARAS` or `OTHERS`), active state, timestamps and optimistic version. No factory customer data is seeded. Do not add GST, addresses, contacts, rates, credit terms, customer codes or other fields without approved requirements. No hard-delete operation exists.
+
+Sales Orders, box specifications, order amendments, Production Job Card linking, Warehouse stock reservation and Dispatch assignment are deliberately blocked until their approved form details and cross-module API contracts are available. See `docs/handover/sales-management.md` for the exact dependency handoff.
 
 ## Security
 
