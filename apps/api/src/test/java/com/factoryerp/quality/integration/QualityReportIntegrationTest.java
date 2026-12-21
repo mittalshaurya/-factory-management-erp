@@ -261,7 +261,7 @@ class QualityReportIntegrationTest {
     }
 
     @Test
-    void reportSubmissionRequiresFiveSampleTimePoints() throws Exception {
+    void reportSubmissionAllowsUnrecordedSampleTimesWhenTheSourceFormDoesNotSpecifyThem() throws Exception {
         String username = "quality-admin-" + UUID.randomUUID().toString().substring(0, 8);
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UserAccount admin = accounts.saveAndFlush(new UserAccount(
@@ -286,7 +286,8 @@ class QualityReportIntegrationTest {
                                   ]
                                 }
                                 """))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.observations[0].observedAt").doesNotExist());
     }
 
     @Test
