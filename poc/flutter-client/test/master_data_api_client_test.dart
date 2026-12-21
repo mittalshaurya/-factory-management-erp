@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:factory_employee_client_poc/api/erp_api_client.dart';
-import 'package:factory_employee_client_poc/api/erp_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemoryStore implements SecureValueStore {
