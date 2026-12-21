@@ -104,7 +104,7 @@ Shaurya approved the Maintenance schema on 2026-12-21. Additive `V2__maintenance
 
 ## 8. Verification
 
-The dedicated Java 25 Maintenance CI workflow runs the full Maven backend test suite against a disposable PostgreSQL 19 service, including domain and V1+V2 migration tests. The migration test applies V1 and V2, verifies both Maintenance tables, four Admin grants, zero Employee grants and the lifecycle constraints, then confirms a second migrate is a no-op. Check the latest Actions run before claiming it passed.
+The dedicated Java 25 Maintenance CI workflow is configured to run the Maven backend test suite against a disposable PostgreSQL 19 service, including domain and V1+V2 migration tests. The migration test applies V1 and V2, verifies both Maintenance tables, four Admin grants, zero Employee grants and the lifecycle constraints, then confirms a second migrate is a no-op. The first run (#8) failed during compilation because a duplicate EmployeeRepository interface was added under the employee.domain package; that duplicate has since been deleted and Maintenance now imports the canonical com.factoryerp.employee.repository.EmployeeRepository. No run has yet verified the corrected latest branch head. Check Actions before claiming tests or migration passed.
 
 
 
