@@ -71,6 +71,20 @@ The application creates the first ADMIN only if no admin account exists. It does
 - `/api/departments` — active department list for authorised employee-management screens.
 - `/api/admin/dashboard/summary` — basic Admin overview of employees, enabled accounts and today's attendance.
 
+## Dispatch Management policy slice
+
+The independent `feature/dispatch-management-java` branch currently contains a database-independent Java domain policy and JUnit tests for one physical shipment. It validates:
+
+- Shipment-scoped prior approval for partial dispatch and post-Warehouse-allocation quantity changes.
+- Maximum shipment quantity against the Sales order and Warehouse's authoritative allocation.
+- Loading gates for the Warehouse allocation reference, transporter/vehicle/driver snapshots, one shipment Delivery Challan reference, and both Quality-owned inspection approvals.
+- Critical-failure blocking and the Admin-only critical override; minor failures require Admin/delegate override.
+- Exact actual-loaded versus approved-quantity reconciliation before factory-exit completion.
+- Sales cancellation plus Warehouse reservation-release references before loading; Admin/delegate approval for in-progress cancellation.
+- Dispatch-owned transporter updates remain separate from Sales-owned customer delivery confirmation.
+
+This is a pure policy layer only. It does not provide persistence, REST endpoints, permission assignment, module master data or client screens. No Dispatch database schema or migration has been created. The production database engine remains an open project decision; do not enable Flyway or apply migrations to the user's local/factory database. See `docs/modules/dispatch-management-design.md` and `docs/superpowers/plans/2026-12-21-dispatch-management.md`.
+
 ## Security
 
 - Passwords are stored using Spring Security's delegating adaptive password encoder.
