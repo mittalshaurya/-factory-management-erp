@@ -199,33 +199,53 @@ public class QualityReportService {
     public QualityAdminReviewView recordAdminReview(
             UUID caseId, QualityAdminReviewSubmission submission, UUID adminAccountId) {
         String previousStatus = caseStatus(caseId);
-        if (!"SECONDARY_RECORDED".equals(previousStatus)) {
-            throw new ConflictException("Admin review requires a recorded secondary inspection.");
-        }
-        Integer inspectionCount = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM quality_secondary_inspections
-                WHERE id = ? AND case_id = ?
-                """, Integer.class, submission.secondaryInspectionId(), caseId);
-        if (inspectionCount == null || inspectionCount == 0) {
-            throw new IllegalArgumentException("The secondary inspection does not belong to this case.");
-        }
-        String inspectorDecision = jdbc.queryForObject("""
-                SELECT inspector_decision FROM quality_secondary_inspections
-                WHERE id = ? AND case_id = ?
-                """, String.class, submission.secondaryInspectionId(), caseId);
-        if (submission.action() == QualityAdminReviewAction.ACCEPT_PASS
-                && !"RECOMMEND_PASS".equals(inspectorDecision)) {
-            throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
-        }
-        if (submission.action() == QualityAdminReviewAction.ACCEPT_FAIL
-                && !"RECOMMEND_FAIL".equals(inspectorDecision)) {
-            throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
+        boolean markUnattended = submission.action() == QualityAdminReviewAction.MARK_UNATTENDED;
+        if (markUnattended) {
+            if (!List.of("OPEN", "SECONDARY_RECORDED").contains(previousStatus)) {
+                throw new ConflictException("Only an open or secondary-recorded case can be marked unattended.");
+            }
+            if (submission.secondaryInspectionId() != null) {
+                Integer inspectionCount = jdbc.queryForObject("""
+                        SELECT COUNT(*) FROM quality_secondary_inspections
+                        WHERE id = ? AND case_id = ?
+                        """, Integer.class, submission.secondaryInspectionId(), caseId);
+                if (inspectionCount == null || inspectionCount == 0) {
+                    throw new IllegalArgumentException("The secondary inspection does not belong to this case.");
+                }
+            }
+        } else {
+            if (!"SECONDARY_RECORDED".equals(previousStatus)) {
+                throw new ConflictException("Admin review requires a recorded secondary inspection.");
+            }
+            if (submission.secondaryInspectionId() == null) {
+                throw new IllegalArgumentException("A secondary inspection is required for this Admin decision.");
+            }
+            Integer inspectionCount = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM quality_secondary_inspections
+                    WHERE id = ? AND case_id = ?
+                    """, Integer.class, submission.secondaryInspectionId(), caseId);
+            if (inspectionCount == null || inspectionCount == 0) {
+                throw new IllegalArgumentException("The secondary inspection does not belong to this case.");
+            }
+            String inspectorDecision = jdbc.queryForObject("""
+                    SELECT inspector_decision FROM quality_secondary_inspections
+                    WHERE id = ? AND case_id = ?
+                    """, String.class, submission.secondaryInspectionId(), caseId);
+            if (submission.action() == QualityAdminReviewAction.ACCEPT_PASS
+                    && !"RECOMMEND_PASS".equals(inspectorDecision)) {
+                throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
+            }
+            if (submission.action() == QualityAdminReviewAction.ACCEPT_FAIL
+                    && !"RECOMMEND_FAIL".equals(inspectorDecision)) {
+                throw new IllegalArgumentException("The Admin decision conflicts with the Inspector recommendation. Use an explicit override action.");
+            }
         }
 
         String resultingStatus = switch (submission.action()) {
             case ACCEPT_PASS, OVERRIDE_PASS -> "PASSED";
             case ACCEPT_FAIL, OVERRIDE_FAIL -> "FAILED";
             case RETURN_FOR_REVIEW -> "OPEN";
+            case MARK_UNATTENDED -> "UNATTENDED";
         };
         Instant reviewedAt = Instant.now();
         UUID reviewId = UUID.randomUUID();
@@ -242,11 +262,11 @@ public class QualityReportService {
                 UPDATE quality_special_attention_cases
                 SET status = ?, outcome_reason = ?, closed_at = ?,
                     updated_at = CURRENT_TIMESTAMP, version = version + 1
-                WHERE id = ? AND status = 'SECONDARY_RECORDED'
-                """, resultingStatus, submission.reason().trim(), closedAt, caseId);
+                WHERE id = ? AND status = ?
+                """, resultingStatus, submission.reason().trim(), closedAt, caseId, previousStatus);
         if (updated != 1) throw new ConflictException("The special-attention case changed during Admin review.");
         audit.record(adminAccountId, "QUALITY_ADMIN_REVIEW_RECORDED",
-                "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.reason(), 
+                "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.reason(),
                 Map.of("status", previousStatus),
                 Map.of("status", resultingStatus, "action", submission.action().name()));
         return new QualityAdminReviewView(reviewId, caseId, adminAccountId,
