@@ -231,7 +231,6 @@ public class QualityReportService {
                 WHERE id = ? AND status = 'SECONDARY_RECORDED'
                 """, resultingStatus, submission.reason().trim(), closedAt, caseId);
         if (updated != 1) throw new ConflictException("The special-attention case changed during Admin review.");
-        if (updated != 1) throw new ConflictException("The special-attention case changed during Admin review.");
         audit.record(adminAccountId, "QUALITY_ADMIN_REVIEW_RECORDED",
                 "QUALITY_SPECIAL_ATTENTION_CASE", caseId, submission.reason(), 
                 Map.of("status", previousStatus),
