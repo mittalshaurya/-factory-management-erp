@@ -69,13 +69,13 @@ class QualitySpecialAttentionIntegrationTest {
         jdbc.update("""
                 DELETE FROM quality_secondary_inspections
                 WHERE case_id IN (SELECT id FROM quality_special_attention_cases
-                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference = 'QC-REVIEW-001'))
+                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')))
                 """);
         jdbc.update("""
                 DELETE FROM quality_special_attention_cases
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference = 'QC-REVIEW-001')
                 """);
-        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference = 'QC-REVIEW-001'");
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')");
     }
 
     @Test
