@@ -45,7 +45,7 @@ class PostgreSql19FlywayMigrationTest {
                     "SELECT current_setting('server_version_num')::integer / 10000"),
                     "The disposable CI database must be PostgreSQL 19.");
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
+            assertEquals(3, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
             assertEquals(12, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
             assertEquals(12, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
@@ -63,6 +63,14 @@ class PostgreSql19FlywayMigrationTest {
                             + "'quality_admin_reviews')"));
             assertEquals(0, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'quality:%'"));
+            assertEquals(2, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR'"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:read')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:report')"));
+            assertEquals(0, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code IN ('quality:special-attention:review', 'quality:instruments:manage')"));
             assertTrue(scalarBoolean(connection,
                     "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:report')"));
             assertTrue(scalarBoolean(connection,
