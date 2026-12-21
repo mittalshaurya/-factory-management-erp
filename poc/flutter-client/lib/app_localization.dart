@@ -238,7 +238,6 @@ const Map<String, String> _hindi = <String, String>{
   'Enter a unit code.': 'इकाई कोड दर्ज करें।',
   'Enter a unit name.': 'इकाई का नाम दर्ज करें।',
   'Save': 'सहेजें',
-  'Cancel': 'रद्द करें',
   'No units have been configured.': 'अभी कोई माप इकाई निर्धारित नहीं है।',
   'Units could not be loaded.': 'माप इकाइयाँ लोड नहीं हो सकीं।',
   'Add item': 'वस्तु जोड़ें',
