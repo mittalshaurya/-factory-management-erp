@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record QualityAdminReviewSubmission(
-        @NotNull UUID secondaryInspectionId,
+        UUID secondaryInspectionId,
         @NotNull QualityAdminReviewAction action,
         @NotBlank @Size(max = 1000) String reason
 ) { }
