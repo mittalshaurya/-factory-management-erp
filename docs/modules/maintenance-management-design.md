@@ -42,7 +42,7 @@ The detailed preventive-maintenance cadence, meter-reading rules, required field
 
 ## 3. First implementation slice
 
-This branch implements only the standalone breakdown lifecycle as a pure Java domain component:
+This branch implements the breakdown lifecycle as a pure Java domain component and a database-backed, permission-protected API:
 
 - Report a breakdown against an opaque machine reference.
 - Assign a technician once. Reassignment is disabled until its operating rule is approved.
@@ -82,7 +82,7 @@ Service plans, schedules, due dates and service history are in scope, but their 
 
 ## 5. Implemented API surface
 
-Routes are proposals only and must be reconciled with the shared API/security conventions before implementation:
+Implemented routes, using the existing API/security conventions:
 
 - `POST /api/maintenance/breakdowns` — report a breakdown; reporter comes from the authenticated account.
 - `GET /api/maintenance/breakdowns?status=&machineReference=` — list recent records, optionally filtered by status or machine.
@@ -92,7 +92,7 @@ Routes are proposals only and must be reconciled with the shared API/security co
 - `POST /api/maintenance/breakdowns/{id}/machine-test` — assigned technician records an explicit pass/fail outcome.
 - Future: service plans, preventive schedule, service history and spare-parts usage linked to Warehouse.
 
-The server must derive the reporter/acting technician from the authenticated identity, validate all state transitions and emit shared audit events.
+The server derives the reporter/acting technician from the authenticated identity, validates all state transitions and emits shared audit events.
 
 ## 6. Permissions and access
 
