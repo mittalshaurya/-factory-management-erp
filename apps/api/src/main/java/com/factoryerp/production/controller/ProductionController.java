@@ -24,31 +24,31 @@ public class ProductionController {
  @PostMapping("/job-cards") @ResponseStatus(HttpStatus.CREATED)
  public JobCardView create(@Valid @RequestBody CreateJobCard request,Authentication auth){
   UUID id=actor(auth,"production:job-cards:manage");
-  ProductionJobCard job=service.createJobCard(request.jobCardNumber(),request.salesOrderReference(),request.specificationVersion(),request.specificationSnapshot(),request.plannedQuantity(),request.quantityUnit(),id);
-  return JobCardView.of(job);
+  return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderReference(),request.specificationVersion(),request.specificationSnapshot(),request.plannedQuantity(),request.quantityUnit(),id));
  }
- @GetMapping("/job-cards")
- public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
- @PostMapping("/job-cards/{id}/material-ready")
- @ResponseStatus(HttpStatus.NO_CONTENT) public void ready(@PathVariable UUID id,Authentication auth){service.confirmMaterialReady(id,actor(auth,"production:job-cards:manage"));}
- @PostMapping("/job-cards/{id}/corrugated-wip/receive")
- @ResponseStatus(HttpStatus.NO_CONTENT) public void receive(@PathVariable UUID id,@Valid @RequestBody WipReceipt request,Authentication auth){service.receiveCorrugatedWip(id,request.quantity(),request.unit(),request.palletReference(),request.reason(),actor(auth,"production:wip:issue"));}
- @PostMapping("/job-cards/{id}/corrugated-wip/issue")
- @ResponseStatus(HttpStatus.NO_CONTENT) public void issue(@PathVariable UUID id,@Valid @RequestBody WipIssue request,Authentication auth){service.issueWip(id,request.quantity(),request.unit(),request.destinationMachine(),request.shiftReference(),request.reason(),actor(auth,"production:wip:issue"));}
- @GetMapping("/job-cards/{id}/corrugated-wip")
- public WipView wip(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return new WipView(id,service.currentWip(id),service.wipHistory(id));}
- @PostMapping("/job-cards/{id}/stage-runs")
- @ResponseStatus(HttpStatus.CREATED) public StageView stage(@PathVariable UUID id,@Valid @RequestBody StageInput request,Authentication auth){
-  ProductionStageRecord r=service.recordStage(id,request.stage(),request.operationDate(),request.machineReference(),request.shiftReference(),request.inputQuantity(),request.outputQuantity(),request.wastageQuantity(),request.unit(),actor(auth,"production:stage:record"));
-  return new StageView(r.getId(),r.getStage(),r.getOperationDate(),r.getOutputQuantity(),r.getWastageQuantity(),r.getUnit());
+ @GetMapping("/job-cards") public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
+ @PostMapping("/job-cards/{id}/material-ready") @ResponseStatus(HttpStatus.NO_CONTENT) public void ready(@PathVariable UUID id,Authentication auth){service.confirmMaterialReady(id,actor(auth,"production:job-cards:manage"));}
+ @PostMapping("/job-cards/{id}/corrugated-wip/receive") @ResponseStatus(HttpStatus.NO_CONTENT) public void receive(@PathVariable UUID id,@Valid @RequestBody WipReceipt r,Authentication auth){service.receiveCorrugatedWip(id,r.quantity(),r.unit(),r.palletReference(),r.reason(),actor(auth,"production:wip:issue"));}
+ @PostMapping("/job-cards/{id}/corrugated-wip/issue") @ResponseStatus(HttpStatus.NO_CONTENT) public void issue(@PathVariable UUID id,@Valid @RequestBody WipIssue r,Authentication auth){service.issueWip(id,r.quantity(),r.unit(),r.destinationMachine(),r.shiftReference(),r.reason(),actor(auth,"production:wip:issue"));}
+ @GetMapping("/job-cards/{id}/corrugated-wip") public WipView wip(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return new WipView(id,service.currentWip(id),service.wipHistory(id));}
+ @PostMapping("/job-cards/{id}/stage-runs") @ResponseStatus(HttpStatus.CREATED) public StageView stage(@PathVariable UUID id,@Valid @RequestBody StageInput r,Authentication auth){
+  ProductionStageRecord x=service.recordStage(id,r.stage(),r.operationDate(),r.machineReference(),r.shiftReference(),r.inputQuantity(),r.outputQuantity(),r.wastageQuantity(),r.unit(),actor(auth,"production:stage:record"));
+  return new StageView(x.getId(),x.getStage(),x.getOperationDate(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit());
  }
- @GetMapping("/job-cards/{id}/stage-runs")
- public List<StageView> stages(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.stageHistory(id).stream().map(r->new StageView(r.getId(),r.getStage(),r.getOperationDate(),r.getOutputQuantity(),r.getWastageQuantity(),r.getUnit())).toList();}
+ @GetMapping("/job-cards/{id}/stage-runs") public List<StageView> stages(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.stageHistory(id).stream().map(x->new StageView(x.getId(),x.getStage(),x.getOperationDate(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit())).toList();}
+ @PostMapping("/job-cards/{id}/bundles") @ResponseStatus(HttpStatus.CREATED) public BundleView bundles(@PathVariable UUID id,@Valid @RequestBody BundleInput r,Authentication auth){ProductionBundle b=service.recordBundles(id,r.bundleCount(),actor(auth,"production:stage:record"));return new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes());}
+ @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
+ @PostMapping("/job-cards/{id}/rework") @ResponseStatus(HttpStatus.CREATED) public ReworkView rework(@PathVariable UUID id,@Valid @RequestBody ReworkInput r,Authentication auth){ProductionReworkRecord x=service.recordRework(id,r.defectReference(),r.qualityHoldReference(),r.affectedQuantity(),r.unit(),r.passNumber(),r.qualityDispositionReference(),actor(auth,"production:rework:record"));return new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference());}
+ @GetMapping("/job-cards/{id}/rework") public List<ReworkView> reworkHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.reworkHistory(id).stream().map(x->new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference())).toList();}
  public record CreateJobCard(@NotBlank String jobCardNumber,@NotBlank String salesOrderReference,@NotBlank String specificationVersion,@NotBlank String specificationSnapshot,@NotNull @DecimalMin("0.001") BigDecimal plannedQuantity,@NotBlank String quantityUnit){}
  public record WipReceipt(@NotNull @DecimalMin("0.001") BigDecimal quantity,@NotBlank String unit,String palletReference,@NotBlank String reason){}
  public record WipIssue(@NotNull @DecimalMin("0.001") BigDecimal quantity,@NotBlank String unit,@NotBlank String destinationMachine,@NotBlank String shiftReference,@NotBlank String reason){}
  public record StageInput(@NotNull ProductionStage stage,@NotNull LocalDate operationDate,String machineReference,String shiftReference,@NotNull @DecimalMin("0.000") BigDecimal inputQuantity,@NotNull @DecimalMin("0.000") BigDecimal outputQuantity,@NotNull @DecimalMin("0.000") BigDecimal wastageQuantity,@NotBlank String unit){}
+ public record BundleInput(@Min(1) int bundleCount){}
+ public record ReworkInput(@NotBlank String defectReference,String qualityHoldReference,@NotNull @DecimalMin("0.001") BigDecimal affectedQuantity,@NotBlank String unit,@Min(1) int passNumber,String qualityDispositionReference){}
  public record JobCardView(UUID id,String jobCardNumber,String salesOrderReference,String specificationVersion,BigDecimal plannedQuantity,String quantityUnit,boolean materialReady,String status){static JobCardView of(ProductionJobCard j){return new JobCardView(j.getId(),j.getJobCardNumber(),j.getSalesOrderReference(),j.getSpecificationVersion(),j.getPlannedQuantity(),j.getQuantityUnit(),j.isMaterialReady(),j.getStatus());}}
  public record StageView(UUID id,ProductionStage stage,LocalDate operationDate,BigDecimal outputQuantity,BigDecimal wastageQuantity,String unit){}
  public record WipView(UUID jobCardId,BigDecimal availableQuantity,List<CorrugatedWipMovement> movements){}
+ public record BundleView(UUID id,int bundleCount,int totalBoxes){}
+ public record ReworkView(UUID id,UUID jobCardId,String defectReference,BigDecimal affectedQuantity,String unit,int passNumber,String qualityDispositionReference){}
 }
