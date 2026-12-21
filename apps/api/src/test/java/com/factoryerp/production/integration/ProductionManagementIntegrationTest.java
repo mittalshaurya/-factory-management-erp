@@ -141,4 +141,19 @@ class ProductionManagementIntegrationTest {
         assertEquals(new BigDecimal("95"), report.getFirst().getOutputQuantity());
         assertEquals("SHEETS", report.getFirst().getUnit());
     }
+
+    @Test
+    void bundlingRequiresPastingAndReworkMustUseTheJobCardUnit() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-routing-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID(), "SO-ROUTE-1", "SPEC-1",
+                "{\\"size\\":\\"test\\"}", new BigDecimal("100"), "SHEETS", actorId);
+        production.confirmMaterialReady(job.getId(), actorId);
+
+        assertThrows(ConflictException.class, () -> production.recordBundles(job.getId(), 1, actorId));
+        assertThrows(IllegalArgumentException.class,
+                () -> production.recordRework(job.getId(), "DEFECT-1", "HOLD-1",
+                        new BigDecimal("5"), "BOXES", 1, null, actorId));
+    }
 }
