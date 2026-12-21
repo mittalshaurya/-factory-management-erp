@@ -3,7 +3,7 @@ package com.factoryerp.maintenance.application;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.employee.domain.Employee;
-import com.factoryerp.employee.domain.EmployeeRepository;
+import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.employee.domain.EmploymentStatus;
 import com.factoryerp.maintenance.domain.BreakdownEventType;
 import com.factoryerp.maintenance.domain.BreakdownStatus;
