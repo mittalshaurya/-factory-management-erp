@@ -32,6 +32,8 @@ Implement the approved Production workflow as an independently testable Java/Spr
 - [x] Add REST endpoints with Bean Validation and permission checks.
 - [x] Add a daily output report by actual operation date, with totals grouped by stage and unit.
 - [x] Add atomic linked WIP reversal endpoint with audit trail and no double reversal.
+- [x] Enforce bundling after Pasting/Gluing and rework unit consistency.
+- [x] Validate numeric precision, string lengths and safe bundle-count bounds.
 - [x] Map lifecycle conflicts to HTTP 409 and missing records to HTTP 404.
 - [x] Add disposable PostgreSQL integration tests for migration, WIP transaction semantics, daily output and permission denial.
 - [x] Keep Production permissions Admin-only until role mapping is approved.
