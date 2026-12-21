@@ -7,8 +7,8 @@ import java.util.stream.Collectors;
 
 /**
  * Version-one catalogue transcribed from the factory's supplied Quality
- * workbooks. It is deliberately metadata-only until a persistence schema is
- * separately approved. It does not decide tolerance pass/fail outcomes.
+ * workbooks. Its metadata is persisted by the approved Quality V2 schema.
+ * It does not decide tolerance pass/fail outcomes.
  */
 public final class QualityFormCatalog {
     private static final List<QualityFormDefinition> FORMS = List.of(
