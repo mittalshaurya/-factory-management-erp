@@ -350,7 +350,7 @@ class ErpApiClient {
   }
 
   Future<AdminDashboardActivityFeed> getAdminDashboardActivity({int limit = 20}) async {
-    final int boundedLimit = limit.clamp(1, 50);
+    final int boundedLimit = limit.clamp(1, 50).toInt();
     final Object? result = await _send(
       'GET',
       '/api/admin/dashboard/activity?limit=$boundedLimit',
