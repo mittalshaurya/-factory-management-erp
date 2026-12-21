@@ -140,6 +140,7 @@ The backend must enforce permissions for every route. Quality Inspector may subm
 ## 10. Current branch status
 
 - Branch created: `feature/quality-management`, based on `feature/employee-user-management-java`.
-- Initial failing acceptance test added: `apps/api/src/test/java/com/factoryerp/quality/catalog/QualityFormCatalogTest.java`.
-- Quality implementation has not yet been added. The test should remain red until the catalogue classes are implemented.
-- No database migration, API, production UI, local database change or deployment has been performed.
+- Acceptance tests: `apps/api/src/test/java/com/factoryerp/quality/catalog/QualityFormCatalogTest.java`.
+- Implemented source-faithful immutable form catalogue under `apps/api/src/main/java/com/factoryerp/quality/catalog/`. It currently describes the six forms only; no report persistence or tolerance evaluation is implemented.
+- Quality-only CI workflow: `.github/workflows/quality-module-ci.yml`; first run #1 is the verification gate for this catalogue commit.
+- No database migration, report API, production UI, local database change or deployment has been performed.
