@@ -93,7 +93,7 @@ class QualityInstrumentIntegrationTest {
                         .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"certificateNumber":"CERT-QA-001","calibrationDate":"2026-12-01","dueDate":"2027-12-01"}
+                                {"certificateNumber":"CERT-QA-001","calibrationDate":"2026-12-01","dueDate":"2027-12-01","reviewDate":"2026-12-15"}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.certificateNumber").value("CERT-QA-001"));
@@ -109,7 +109,8 @@ class QualityInstrumentIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.instrumentName").value("Digital moisture meter"))
                 .andExpect(jsonPath("$.calibrations.length()").value(1))
-                .andExpect(jsonPath("$.calibrations[0].dueDate").value("2027-12-01"));
+                .andExpect(jsonPath("$.calibrations[0].dueDate").value("2027-12-01"))
+                .andExpect(jsonPath("$.calibrations[0].reviewedByUsername").value(username));
     }
 
     private MockHttpSession login(String username) throws Exception {
