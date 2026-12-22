@@ -20,6 +20,13 @@ public class WarehouseController {
 
     public WarehouseController(WarehouseService service) { this.service = service; }
 
+    @GetMapping("/stock")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseService.StockBalanceView getStock(
+            @RequestParam UUID itemId, @RequestParam UUID locationId) {
+        return service.getBalance(itemId, locationId);
+    }
+
     @GetMapping("/inwards")
     @PreAuthorize("hasAuthority('warehouse:read')")
     public List<WarehouseService.InwardView> listInwards() { return service.listInwards(); }
