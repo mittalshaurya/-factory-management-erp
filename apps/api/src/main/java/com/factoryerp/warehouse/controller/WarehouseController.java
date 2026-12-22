@@ -95,6 +95,26 @@ public class WarehouseController {
                 input.reason()), actor.getAccountId());
     }
 
+    @GetMapping("/reservations")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseStockService.ReservationView> reservations(
+            @RequestParam(required = false) UUID itemId) {
+        return service.reservations(itemId);
+    }
+
+    @GetMapping("/stocktakes")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseStockService.StocktakeView> stocktakes(
+            @RequestParam(required = false) String status) {
+        return service.listStocktakes(status);
+    }
+
+    @GetMapping("/stocktakes/{id}")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseStockService.StocktakeView stocktake(@PathVariable UUID id) {
+        return service.getStocktake(id);
+    }
+
     @PostMapping("/stocktakes")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('warehouse:write')")
