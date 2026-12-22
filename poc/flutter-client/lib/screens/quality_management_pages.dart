@@ -1240,15 +1240,34 @@ class _PdiDialogState extends State<_PdiDialog> {
     'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
   final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','truck_dryness':'NOT_ASSESSED','vehicle_suitability':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','ropes_strapping_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
   String? error;
-  final defectCounts = <String,TextEditingController>{
-    'critical': TextEditingController(text: '0'),
-    'major': TextEditingController(text: '0'),
-    'minor': TextEditingController(text: '0'),
+  // Rows transcribed from the supplied PDI sheet. Counts are recorded per
+  // printed defect row, not collapsed into one severity total.
+  final defectRows = <String, Map<String, TextEditingController>>{
+    'critical': {
+      'printing_defect': TextEditingController(),
+      'low_bursting_strength': TextEditingController(),
+      'dimension_variation': TextEditingController(),
+      'delamination': TextEditingController(),
+    },
+    'major': {
+      'overlapping_flaps': TextEditingController(),
+      'off_register_die_cutting': TextEditingController(),
+      'mixed_boxes': TextEditingController(),
+      'improper_creasing': TextEditingController(),
+      'less_flute_height': TextEditingController(),
+      'partition_plate_dimension_deviation': TextEditingController(),
+    },
+    'minor': {
+      'off_centered_printing': TextEditingController(),
+      'colour_or_shade_variation': TextEditingController(),
+      'transit_scratching': TextEditingController(),
+      'dirty_boxes': TextEditingController(),
+    },
   };
   @override
   void initState() { super.initState(); fields['reportDate']!.text = dateOnly(DateTime.now()); }
   @override
-  void dispose() { for (final c in fields.values) { c.dispose(); } for (final c in defectCounts.values) { c.dispose(); } super.dispose(); }
+  void dispose() { for (final c in fields.values) { c.dispose(); } for (final rows in defectRows.values) { for (final c in rows.values) { c.dispose(); } } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
@@ -1275,20 +1294,30 @@ class _PdiDialogState extends State<_PdiDialog> {
       check('Ropes / strapping condition',vehicle,'ropes_strapping_condition'), check('Rope length',vehicle,'rope_length'),
       const SizedBox(height:12), const Text('Production defect counts'),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-      for (final item in defectCounts.entries)
-        TextField(controller:item.value,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.key[0].toUpperCase()+item.key.substring(1)+' defect count')),
+      for (final severity in defectRows.entries) ...[
+        Text(severity.key[0].toUpperCase()+severity.key.substring(1)),
+        for (final item in severity.value.entries)
+          TextField(controller:item.value,keyboardType:TextInputType.number,
+            decoration:InputDecoration(labelText:'${item.key.replaceAll('_',' ')} count')),
+      ],
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
-        final counts=<String,int>{};
-        for(final item in defectCounts.entries){
-          final parsed=int.tryParse(item.value.text.trim());
-          if(parsed==null||parsed<0){
-            setState(()=>error='Enter a whole, non-negative ${item.key} defect count.');
-            return;
+        final counts=<String,Map<String,int>>{};
+        for(final severity in defectRows.entries){
+          final rows=<String,int>{};
+          for(final item in severity.value.entries){
+            final raw=item.value.text.trim();
+            if(raw.isEmpty) continue;
+            final parsed=int.tryParse(raw);
+            if(parsed==null||parsed<0){
+              setState(()=>error='Enter a whole, non-negative count for ${item.key.replaceAll('_',' ')}.');
+              return;
+            }
+            rows[item.key]=parsed;
           }
-          counts[item.key]=parsed;
+          counts[severity.key]=rows;
         }
         final body=<String,Object?>{
           'reportDate':fields['reportDate']!.text.trim(),
