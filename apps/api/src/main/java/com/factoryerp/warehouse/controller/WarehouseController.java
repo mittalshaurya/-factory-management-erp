@@ -95,6 +95,42 @@ public class WarehouseController {
                 input.reason()), actor.getAccountId());
     }
 
+    @PostMapping("/stocktakes")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseStockService.StocktakeView createStocktake(
+            @Valid @RequestBody StocktakeInput input, @AuthenticationPrincipal ErpPrincipal actor) {
+        List<WarehouseStockService.StocktakeLineRequest> lines = input.lines().stream()
+                .map(line -> new WarehouseStockService.StocktakeLineRequest(
+                        line.itemId(), line.locationId(), line.reelId(), line.physicalQuantityBase()))
+                .toList();
+        return service.createStocktake(new WarehouseStockService.StocktakeRequest(input.stocktakeDate(), lines),
+                actor.getAccountId());
+    }
+
+    @PostMapping("/stocktakes/{id}/submit")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseStockService.StocktakeView submitStocktake(
+            @PathVariable UUID id, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.submitStocktake(id, actor.getAccountId());
+    }
+
+    @PostMapping("/stocktakes/{id}/review")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseStockService.StocktakeView reviewStocktake(
+            @PathVariable UUID id, @Valid @RequestBody StocktakeReviewInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.reviewStocktake(id, input.approve(), input.reviewNote(), actor.getAccountId());
+    }
+
+    @PostMapping("/movements/{id}/reverse")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseStockService.MovementView reverseMovement(
+            @PathVariable UUID id, @Valid @RequestBody ReversalInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.reverseMovement(id, input.reason(), input.idempotencyKey(), actor.getAccountId());
+    }
+
     public record IssueInput(
             @NotNull UUID itemId, UUID reelId, @NotNull UUID sourceLocationId,
             @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantityBase,
@@ -120,5 +156,13 @@ public class WarehouseController {
             UUID sourceId, @NotBlank @Size(max = 160) String idempotencyKey,
             @NotBlank @Size(max = 500) String reason) {}
 
+    public record StocktakeInput(@NotNull LocalDate stocktakeDate,
+                                 @NotEmpty @Size(max = 1000) List<@Valid StocktakeLineInput> lines) {}
+    public record StocktakeLineInput(@NotNull UUID itemId, @NotNull UUID locationId, UUID reelId,
+                                     @NotNull @DecimalMin("0.000000") @Digits(integer = 14, fraction = 6)
+                                     BigDecimal physicalQuantityBase) {}
+    public record StocktakeReviewInput(boolean approve, @Size(max = 1000) String reviewNote) {}
+    public record ReversalInput(@NotBlank @Size(max = 160) String idempotencyKey,
+                                @NotBlank @Size(max = 500) String reason) {}
     public record CloseReservationInput(@Size(max = 500) String reason) {}
 }
