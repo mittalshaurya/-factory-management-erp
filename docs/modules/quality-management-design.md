@@ -173,7 +173,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 
 
 
-- Latest verification note (2026-12-22): latest executed attempts, Quality run #232 (cancelled by concurrency) and Flutter POC run #176, failed before any job step ran; GitHub reports `runner_id: 0`, empty `steps`, and no job logs. Quality run #221 was cancelled by the workflow concurrency guard. This is runner-allocation infrastructure failure, not evidence of a source/test failure. Do not mark the new changes verified until a runner executes the jobs.
+- Latest verification note (2026-12-23): Quality run #274 and Flutter POC run #196 both failed before any job step ran; GitHub reports `runner_id: 0` and empty `steps`. This is runner-allocation infrastructure failure, not evidence of a source/test failure. The latest PDI source-row count handling, readable history detail, and Hindi localization for both PDI and Incoming Kraft Paper remain unverified until a runner executes the jobs.
 
 ## 10. Additional supplied Quality templates — source recovery status
 
