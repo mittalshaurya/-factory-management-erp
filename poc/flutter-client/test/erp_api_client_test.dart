@@ -23,12 +23,14 @@ void main() {
     String? observedCookie;
     String? observedCsrfHeader;
     String? observedActivityLimit;
+    Uri? observedAuditQuery;
 
     setUp(() async {
       storage = MemorySecureValueStore();
       observedCookie = null;
       observedCsrfHeader = null;
       observedActivityLimit = null;
+      observedAuditQuery = null;
       server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       server.listen((HttpRequest request) async {
         final HttpResponse response = request.response;
@@ -63,6 +65,26 @@ void main() {
                 'entityId': 'entity-1',
                 'actor': 'admin.user',
                 'reason': 'Correction recorded',
+                'occurredAt': '2026-12-21T08:30:00Z',
+              },
+            ],
+          }));
+        } else if (request.method == 'GET' && request.uri.path == '/api/admin/audit/events') {
+          observedAuditQuery = request.uri;
+          response.write(jsonEncode(<String, Object?>{
+            'page': 0,
+            'size': 20,
+            'totalElements': 1,
+            'totalPages': 1,
+            'hasNext': false,
+            'items': <Map<String, Object?>>[
+              <String, Object?>{
+                'id': 'event-audit-1',
+                'action': 'EMPLOYEE_UPDATED',
+                'entityType': 'EMPLOYEE',
+                'entityId': 'employee-1',
+                'actor': 'admin.user',
+                'reason': 'Audit explorer test',
                 'occurredAt': '2026-12-21T08:30:00Z',
               },
             ],
@@ -123,6 +145,23 @@ void main() {
       expect(feed.items, hasLength(1));
       expect(feed.items.single.action, 'EMPLOYEE_UPDATED');
       expect(feed.items.single.actor, 'admin.user');
+    });
+
+    test('searches Admin audit with URL-encoded filters and bounded pagination', () async {
+      final result = await api.searchAdminAuditEvents(
+        action: 'EMPLOYEE_UPDATED',
+        entityType: 'EMPLOYEE',
+        actor: 'admin.user',
+        page: 2,
+        size: 500,
+      );
+      expect(observedAuditQuery?.path, '/api/admin/audit/events');
+      expect(observedAuditQuery?.queryParameters['action'], 'EMPLOYEE_UPDATED');
+      expect(observedAuditQuery?.queryParameters['actor'], 'admin.user');
+      expect(observedAuditQuery?.queryParameters['page'], '2');
+      expect(observedAuditQuery?.queryParameters['size'], '100');
+      expect(result.totalElements, 1);
+      expect(result.items.single.reason, 'Audit explorer test');
     });
 
     test('requires HTTPS for non-loopback API addresses', () async {
