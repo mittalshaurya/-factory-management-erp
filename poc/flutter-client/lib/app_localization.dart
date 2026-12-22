@@ -302,6 +302,7 @@ const Map<String, String> _hindi = <String, String>{
   'No stock movements have been posted.': 'अभी कोई स्टॉक गतिविधि दर्ज नहीं हुई है।',
   'Add active items and storage locations in Master Data first.': 'पहले मास्टर डेटा में सक्रिय सामग्री और भंडारण स्थान जोड़ें।',
   'Stocktake workflow': 'स्टॉकटेक प्रक्रिया',
+  'Select stocktake': 'स्टॉकटेक चुनें',
   'New stocktake': 'नया स्टॉकटेक',
   'Create a stocktake to record physical quantities and submit them for review.': 'भौतिक मात्रा दर्ज करने और समीक्षा के लिए भेजने हेतु स्टॉकटेक बनाएँ।',
   'Status': 'स्थिति',
