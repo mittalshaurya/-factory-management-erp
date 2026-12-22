@@ -79,3 +79,26 @@ Before enabling CEO access, ask the user to define the permitted actions separat
 4. Add read-only metric adapters only after their source module contracts are stable.
 5. Resolve CEO action and record visibility through one concise user question at a time.
 6. Update the canonical Notion requirements page with verified progress; do not create a duplicate project page.
+
+
+## Progress update — 2026-12-23
+
+### Current branch additions
+
+- Added `GET /api/admin/audit/events` with action, entity type, exact entity ID, actor and time-window filters.
+- Pagination is zero-based; default size is 20 and server maximum is 100. Results sort by occurrence time and event ID newest-first.
+- The endpoint reuses `AuditEventRepository`, loads the actor with an entity graph, and serialises metadata only. `beforeData` and `afterData` are not returned.
+- Added backend integration cases for filter combinations, paging, employee permission denial, invalid page/time range and sensitive-snapshot exclusion.
+- Added `AdminAuditExplorerPage`, typed response model, API-client method, Home navigation guarded by `audit:read`, and a Flutter widget/API test.
+- Updated the Admin CI workflow to apply V1 to its disposable PostgreSQL 19 database before the Spring integration suite. Updated the dashboard activity widget test to bring lazy list content into view.
+
+### Verification status and caveats
+
+- Previous Admin API CI run `50764716006` failed because the Admin test class started before the separate Flyway migration test had created `audit_events`. The six Employee/User integration tests and the PostgreSQL 19 migration test themselves passed in that run. The workflow now applies V1 in a separate step before running the full test suite.
+- Previous Flutter POC CI run `50764715971` passed source analysis but failed the Admin dashboard widget test because the recent-activity list item was not scrolled into the lazy list's viewport. The test now scrolls to the heading and activity item before asserting.
+- Later workflow status/log retrieval did not provide a usable test report. Treat the current Admin API and Flutter results as **unverified**, not passed.
+- No production or local database was accessed. No migration was applied to the user's database. No production client or release was created.
+
+### Integration boundary
+
+The Admin foundation must not implement operational overrides through direct table updates. The owning module validates/commits its own command and records the central audit event. The Employee module owns post-window correction requests; the Admin surface owns the review decision once that source contract is stable. Notification inbox/daily-report persistence and delegated authority require an approved schema before implementation. CEO visibility/actions remain open; do not create CEO permissions or accounts.
