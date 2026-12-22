@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,8 +32,8 @@ public class QualitySourceFormController {
 
     @GetMapping("/pdi")
     @PreAuthorize("hasAuthority('quality:read')")
-    public List<QualityPdiView> listPdi() {
-        return forms.listPdi();
+    public List<QualityPdiView> listPdi(@RequestParam(required = false) LocalDate reportDate) {
+        return forms.listPdi(reportDate);
     }
 
     @GetMapping("/pdi/{id}")
@@ -52,8 +53,8 @@ public class QualitySourceFormController {
 
     @GetMapping("/incoming-kraft-paper")
     @PreAuthorize("hasAuthority('quality:read')")
-    public List<IncomingKraftPaperView> listIncomingKraft() {
-        return forms.listIncomingKraft();
+    public List<IncomingKraftPaperView> listIncomingKraft(@RequestParam(required = false) LocalDate reportDate) {
+        return forms.listIncomingKraft(reportDate);
     }
 
     @GetMapping("/incoming-kraft-paper/{id}")
