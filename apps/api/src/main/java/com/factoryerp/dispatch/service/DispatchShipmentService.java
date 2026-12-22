@@ -23,7 +23,7 @@ public class DispatchShipmentService {
     }
 
     @Transactional
-    public ShipmentView create(CreateShipment command, UUID actorId) {
+    public ShipmentView create(CreateShipment command, UUID actorId, String actorRole) {
         requireText(command.salesDispatchRequestReference(), "Sales dispatch request reference");
         requireText(command.salesOrderReference(), "Sales order reference");
         requirePositive(command.orderQuantity(), "Order quantity");
@@ -31,15 +31,20 @@ public class DispatchShipmentService {
         if (command.plannedShipmentQuantity().compareTo(command.orderQuantity()) > 0) {
             throw new IllegalArgumentException("Planned shipment quantity cannot exceed Sales order quantity");
         }
-        if (command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0) {
-            throw new IllegalArgumentException("Partial dispatch requires a prior Admin approval; create it through the approved workflow");
-        }
         UserAccount actor=accounts.getReferenceById(actorId);
+        boolean partial=command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0;
+        if (partial && (!"ADMIN".equals(actorRole) || command.approvalReason()==null || command.approvalReason().isBlank())) {
+            throw new org.springframework.security.access.AccessDeniedException("Partial dispatch requires an authenticated Admin approval and reason");
+        }
         String reference="DSP-"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
-        DispatchShipment saved=shipments.save(new DispatchShipment(reference,
+        DispatchShipment shipment=new DispatchShipment(reference,
             command.salesDispatchRequestReference(), command.salesOrderReference(),
             command.customerReference(), command.productReference(), command.orderQuantity(),
-            command.plannedShipmentQuantity(), actor));
+            command.plannedShipmentQuantity(), actor);
+        if(partial) shipment.setQuantityApproval(Map.of("authority","ADMIN","approverAccountId",actorId.toString(),
+            "reason",command.approvalReason(),"approvedQuantity",command.plannedShipmentQuantity().toPlainString(),
+            "scopeReference",reference));
+        DispatchShipment saved=shipments.save(shipment);
         audit.record(actorId,"DISPATCH_CREATED","DISPATCH_SHIPMENT",saved.getId(),null,null,
             Map.of("dispatchReference",reference,"salesOrderReference",command.salesOrderReference(),"status","ASSIGNED"));
         return view(saved);
@@ -66,7 +71,8 @@ public class DispatchShipmentService {
         if(value==null || value.signum()<=0) throw new IllegalArgumentException(label+" must be greater than zero");
     }
     public record CreateShipment(String salesDispatchRequestReference,String salesOrderReference,
-        String customerReference,String productReference,BigDecimal orderQuantity,BigDecimal plannedShipmentQuantity) {}
+        String customerReference,String productReference,BigDecimal orderQuantity,BigDecimal plannedShipmentQuantity,
+        String approvalReason) {}
     public record ShipmentView(UUID id,String dispatchReference,String salesDispatchRequestReference,
         String salesOrderReference,String customerReference,String productReference,BigDecimal orderQuantity,
         String warehouseAllocationReference,BigDecimal warehouseAllocatedQuantity,BigDecimal plannedShipmentQuantity,
