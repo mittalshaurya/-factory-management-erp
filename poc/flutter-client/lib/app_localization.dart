@@ -319,4 +319,12 @@ const Map<String, String> _hindi = <String, String>{
 
   'No PDI reports found.': 'कोई PDI रिपोर्ट नहीं मिली।',
   'No incoming kraft paper reports found.': 'आने वाले क्राफ्ट पेपर की कोई रिपोर्ट नहीं मिली।',
+
+  'Enter the inspection date as YYYY-MM-DD.': 'निरीक्षण दिनांक YYYY-MM-DD प्रारूप में दर्ज करें।',
+  'Enter the production date as YYYY-MM-DD.': 'उत्पादन दिनांक YYYY-MM-DD प्रारूप में दर्ज करें।',
+  'Enter the dispatch date as YYYY-MM-DD.': 'डिस्पैच दिनांक YYYY-MM-DD प्रारूप में दर्ज करें।',
+  'Dispatch date cannot be before production date.': 'डिस्पैच दिनांक उत्पादन दिनांक से पहले नहीं हो सकती।',
+  'Enter a valid non-negative whole-number defect count.': 'दोषों की संख्या शून्य या उससे अधिक पूर्ण संख्या में दर्ज करें।',
+  'Enter the received date as YYYY-MM-DD.': 'प्राप्ति दिनांक YYYY-MM-DD प्रारूप में दर्ज करें।',
+  'Enter at least one reel row.': 'कम से कम एक रील पंक्ति दर्ज करें।',
 };
