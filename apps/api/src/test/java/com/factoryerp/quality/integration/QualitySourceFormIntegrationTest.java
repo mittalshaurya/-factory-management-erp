@@ -286,6 +286,31 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void incomingKraftPaperRejectsReelRowsOutsideSourceFormRange() throws Exception {
+        String username = "quality-source-reel-range-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"receivedDate":"2026-12-22","reels":[{"rowNumber":0}]}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"receivedDate":"2026-12-22","reels":[{"rowNumber":201}]}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
