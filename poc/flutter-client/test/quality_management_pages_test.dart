@@ -70,6 +70,9 @@ void main() {
 
   testWidgets('PDI and incoming kraft tabs open their source form entry screens',
       (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
     final api = _QualityApi();
     addTearDown(api.close);
 
