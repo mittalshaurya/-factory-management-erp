@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22  
 **Status:** Logical schema approved by the user on 2026-12-22. Factory-specific receiving, reel-tracking, issue-authorisation and role rules remain open; implementation must not invent them.  
-**Branch:** `feature/master-data-warehouse-foundation`
+**Branch:** `feature/warehouse-stock-ledger`
 
 ## 1. Goal
 
