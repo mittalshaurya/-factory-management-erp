@@ -89,12 +89,14 @@ class QualitySourceFormIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.dispatchDate").value("2026-12-22"))
+                .andExpect(jsonPath("$.checkerUsername").value(username))
                 .andExpect(jsonPath("$.boxChecks.damaged_boxes").value("PASS"))
                 .andExpect(jsonPath("$.defectCounts.critical.low_bursting_strength").value(1))
                 .andReturn();
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"))
+                .andExpect(jsonPath("$.checkerUsername").value(username));
         MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi?dispatchDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
         List<?> matchingPdi = com.jayway.jsonpath.JsonPath.read(
@@ -116,6 +118,7 @@ class QualitySourceFormIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.receivedDate").value("2026-12-22"))
+                .andExpect(jsonPath("$.inspectorUsername").value(username))
                 .andExpect(jsonPath("$.reels.length()").value(2))
                 .andExpect(jsonPath("$.reels[0].reelNumber").value("20912"))
                 .andReturn();
@@ -123,6 +126,7 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper/" + kraftId).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.averageGsm").value("117.6"))
+                .andExpect(jsonPath("$.inspectorUsername").value(username))
                 .andExpect(jsonPath("$.reels.length()").value(2));
         MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper?receivedDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
