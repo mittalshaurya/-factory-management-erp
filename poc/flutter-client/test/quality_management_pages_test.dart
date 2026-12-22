@@ -88,6 +88,7 @@ void main() {
 
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
+    expect(find.text('Filter by date'), findsOneWidget);
     expect(find.text('New PDI inspection'), findsOneWidget);
     await tester.tap(find.text('New PDI inspection'));
     await tester.pumpAndSettle();
@@ -100,6 +101,7 @@ void main() {
 
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
+    expect(find.text('Filter by date'), findsOneWidget);
     expect(find.text('New kraft paper inspection'), findsOneWidget);
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
