@@ -111,7 +111,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
     expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
-    expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
     await tester.tap(find.text('Reel row 1'));
     await tester.pumpAndSettle();
     expect(find.text('Reel No.'), findsOneWidget);
