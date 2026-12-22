@@ -156,6 +156,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
   final batch = TextEditingController();
   final shift = TextEditingController();
   final reportTime = TextEditingController();
+  final remarks = TextEditingController();
   final values = <String, TextEditingController>{};
   final deviations = <String, String>{};
   final sampleTimes = <int, DateTime?>{};
@@ -205,7 +206,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
 
   @override
   void dispose() {
-    jobCard.dispose(); jobName.dispose(); batch.dispose(); shift.dispose(); reportTime.dispose();
+    jobCard.dispose(); jobName.dispose(); batch.dispose(); shift.dispose(); reportTime.dispose(); remarks.dispose();
     for (final c in values.values) { c.dispose(); }
     super.dispose();
   }
@@ -267,6 +268,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
         if (batch.text.trim().isNotEmpty) 'batchReference': batch.text.trim(),
         if (shift.text.trim().isNotEmpty) 'shiftLabel': shift.text.trim(),
         if (reportTime.text.trim().isNotEmpty) 'reportTime': reportTime.text.trim(),
+        if (remarks.text.trim().isNotEmpty) 'remarks': remarks.text.trim(),
         'observations': observations,
       });
       if (mounted) Navigator.pop(context, true);
@@ -325,6 +327,12 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         Expanded(child: TextFormField(controller: reportTime, decoration: InputDecoration(labelText: tr(context, 'Time'))),
                         ),
                       ]),
+                      TextFormField(
+                        controller: remarks,
+                        minLines: 2,
+                        maxLines: 4,
+                        decoration: InputDecoration(labelText: tr(context, 'Remarks')),
+                      ),
                       const SizedBox(height: 12),
                       Text(tr(context, 'Sample times (optional)'), style: Theme.of(context).textTheme.titleMedium),
                       for (int slot = 1; slot <= 5; slot++)
