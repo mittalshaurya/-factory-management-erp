@@ -193,15 +193,7 @@ class _ReportsTabState extends State<_ReportsTab> {
                                         }),
                                       ],
                                     )),
-                                    actions: [
-                    TextButton(
-                      onPressed: () => Printing.layoutPdf(
-                        onLayout: (format) => QualitySourceFormPdf.buildPdi(r, format),
-                      ),
-                      child: Text(tr(context, 'Print report')),
-                    ),
-                    TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
-                  ],
+                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
                                   )),
                                 );
                               },
@@ -1259,7 +1251,15 @@ class _PdiTabState extends State<_PdiTab> {
                       ],
                     ],
                   ))),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                  actions: [
+                    TextButton(
+                      onPressed: () => Printing.layoutPdf(
+                        onLayout: (format) => QualitySourceFormPdf.buildPdi(r, format),
+                      ),
+                      child: Text(tr(context, 'Print report')),
+                    ),
+                    TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
+                  ],
                 )),
               );
             })),
