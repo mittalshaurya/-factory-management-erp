@@ -328,4 +328,6 @@ const Map<String, String> _hindi = <String, String>{
   'Enter at least one reel row.': 'कम से कम एक रील पंक्ति दर्ज करें।',
   'Filter by dispatch date': 'डिस्पैच दिनांक से फ़िल्टर करें',
   'Filter by received date': 'प्राप्ति दिनांक से फ़िल्टर करें',
+  'Checked by': 'जाँचकर्ता',
+  'Inspected by': 'निरीक्षक',
 };
