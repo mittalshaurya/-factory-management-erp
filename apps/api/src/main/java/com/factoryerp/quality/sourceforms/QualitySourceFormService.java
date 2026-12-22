@@ -239,7 +239,7 @@ public class QualitySourceFormService {
                     throw new IllegalArgumentException("Each defect category may contain at most 30 source rows.");
                 }
                 Set<String> allowedRows = switch (entry.getKey()) {
-                    case "critical" -> Set.of("printing_defect", "low_bursting_strength",
+                    case "critical" -> Set.of("source_wording_unclear", "low_bursting_strength",
                             "dimension_variation", "delamination");
                     case "major" -> Set.of("overlapping_flaps", "off_register_die_cutting",
                             "mixed_boxes", "improper_creasing", "less_flute_height",
