@@ -111,4 +111,27 @@ void main() {
     expect(bytes, isNotEmpty);
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
+
+  test('Instrument calibration register PDF is generated', () async {
+    final bytes = await QualitySourceFormPdf.buildInstrumentCalibrationRegister(
+      <String, dynamic>{
+        'instrumentName': 'Bursting Strength Tester',
+        'manufacturer': 'Sample Manufacturer',
+        'instrumentLocation': 'Quality Lab',
+        'calibrations': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'certificateNumber': 'CERT-001',
+            'calibrationDate': '2026-01-01',
+            'dueDate': '2027-01-01',
+            'reviewDate': '2026-02-01',
+            'reviewBy': 'Quality Manager',
+          },
+        ],
+      },
+      PdfPageFormat.a4,
+    );
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
 }
