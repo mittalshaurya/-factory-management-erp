@@ -13,10 +13,11 @@ class _MemoryStore implements SecureValueStore {
 }
 
 class _QualityApi extends ErpApiClient {
-  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[]}) : super(secureStore: _MemoryStore());
+  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[], this.instrumentRows = const <Map<String, dynamic>>[]}) : super(secureStore: _MemoryStore());
 
   final List<Map<String, dynamic>> pdiReports;
   final List<Map<String, dynamic>> kraftReports;
+  final List<Map<String, dynamic>> instrumentRows;
 
   @override
   Future<List<Map<String, dynamic>>> listQualityReports({
@@ -26,8 +27,7 @@ class _QualityApi extends ErpApiClient {
   }) async => <Map<String, dynamic>>[];
 
   @override
-  Future<List<Map<String, dynamic>>> listQualityInstruments() async =>
-      <Map<String, dynamic>>[];
+  Future<List<Map<String, dynamic>>> listQualityInstruments() async => instrumentRows;
 
   @override
   Future<List<Map<String, dynamic>>> listQualitySpecialAttention({
@@ -70,6 +70,39 @@ void main() {
     expect(find.text('PDI'), findsOneWidget);
     expect(find.text('Incoming kraft paper'), findsOneWidget);
     expect(find.text('Your account has no Quality permissions.'), findsNothing);
+  });
+
+  testWidgets('instrument calibration history exposes a printable register', (tester) async {
+    final api = _QualityApi(
+      instrumentRows: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'instrumentName': 'Bursting Strength Tester',
+          'manufacturer': 'Manufacturer A',
+          'instrumentLocation': 'Quality Lab',
+          'calibrations': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'certificateNumber': 'CERT-001',
+              'calibrationDate': '2026-01-01',
+              'dueDate': '2027-01-01',
+            },
+          ],
+        },
+      ],
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Instruments'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bursting Strength Tester'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print record'), findsOneWidget);
   });
 
   testWidgets('PDI and incoming kraft tabs open their source form entry screens',
