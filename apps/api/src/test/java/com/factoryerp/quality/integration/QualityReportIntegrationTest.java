@@ -99,6 +99,7 @@ class QualityReportIntegrationTest {
                   "jobName": "Test carton",
                   "batchReference": "BATCH-001",
                   "shiftLabel": "DAY",
+                  "remarks": "Source form remarks are retained",
                   "reportTime": "10:30",
                   "observations": [
                     {"parameterCode":"board_size","observationSlot":1,"valueText":"100 x 200 x 300","observedAt":"2026-12-21T10:30:00Z"},
@@ -118,6 +119,7 @@ class QualityReportIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.formType").value("BOARD_LINE_INSPECTION"))
                 .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andExpect(jsonPath("$.remarks").value("Source form remarks are retained"))
                 .andExpect(jsonPath("$.inspectorAccountId").value(admin.getId().toString()))
                 .andExpect(jsonPath("$.observations.length()").value(5))
                 .andExpect(jsonPath("$.observations[0].observedAt").value("2026-12-21T10:30:00Z"))
@@ -130,6 +132,7 @@ class QualityReportIntegrationTest {
         mockMvc.perform(get("/api/quality/reports/" + reportId).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.jobCardReference").value("QC-JOB-001"))
+                .andExpect(jsonPath("$.remarks").value("Source form remarks are retained"))
                 .andExpect(jsonPath("$.observations.length()").value(5))
                 .andExpect(jsonPath("$.observations[0].observationSlot").value(1))
                 .andExpect(jsonPath("$.observations[4].observationSlot").value(5));
