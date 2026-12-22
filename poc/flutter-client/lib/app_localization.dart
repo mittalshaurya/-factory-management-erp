@@ -263,7 +263,7 @@ const Map<String, String> _hindi = <String, String>{
   'Partition plate dimension deviation count': 'पार्टिशन / प्लेट आयाम विचलन की संख्या',
   'Off centered printing count': 'ऑफ-सेंटर प्रिंटिंग की संख्या',
   'Colour or shade variation count': 'रंग / शेड में बदलाव की संख्या',
-  'Transit scratching count': 'ट्रांजिट में खरोंच की संख्या',
+  'Transit scuffing count': 'ट्रांजिट स्कफिंग की संख्या',
   'Dirty boxes count': 'गंदे बॉक्स की संख्या',
   'Customer': 'ग्राहक',
   'Product': 'उत्पाद',
@@ -285,7 +285,7 @@ const Map<String, String> _hindi = <String, String>{
   'Partition plate dimension deviation': 'पार्टिशन / प्लेट आयाम विचलन',
   'Off centered printing': 'ऑफ-सेंटर प्रिंटिंग',
   'Colour or shade variation': 'रंग / शेड में बदलाव',
-  'Transit scratching': 'ट्रांजिट में खरोंच',
+  'Transit scuffing': 'ट्रांजिट स्कफिंग',
   'Dirty boxes': 'गंदे बॉक्स',
 
   // Incoming kraft-paper Quality source form
