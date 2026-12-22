@@ -71,20 +71,46 @@ class _ReportsTabState extends State<_ReportsTab> {
   bool loading = true;
   String? error;
   List<Map<String, dynamic>> reports = const [];
+  final jobCardFilter = TextEditingController();
+  DateTime? reportDateFilter;
 
   @override
   void initState() { super.initState(); load(); }
 
+  @override
+  void dispose() { jobCardFilter.dispose(); super.dispose(); }
+
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final result = await widget.api.listQualityReports();
+      final result = await widget.api.listQualityReports(
+        reportDate: reportDateFilter,
+        jobCardReference: jobCardFilter.text.trim(),
+      );
       if (mounted) setState(() => reports = result);
     } on ApiException catch (e) {
       if (mounted) setState(() => error = e.message);
     } finally {
       if (mounted) setState(() => loading = false);
     }
+  }
+
+  Future<void> pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: reportDateFilter ?? DateTime.now(),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked == null) return;
+    setState(() => reportDateFilter = picked);
+    await load();
+  }
+
+  Future<void> clearFilters() async {
+    jobCardFilter.clear();
+    setState(() => reportDateFilter = null);
+    await load();
   }
 
   Future<void> create() async {
@@ -94,51 +120,84 @@ class _ReportsTabState extends State<_ReportsTab> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        body: loading
-            ? const Center(child: CircularProgressIndicator())
-            : error != null
-                ? _ErrorPanel(message: error!, retry: load)
-                : reports.isEmpty
-                    ? Center(child: Text(tr(context, 'No Quality reports found.')))
-                    : RefreshIndicator(
-                        onRefresh: load,
-                        child: ListView.builder(
-                          itemCount: reports.length,
-                          itemBuilder: (context, index) {
-                            final item = reports[index];
-                            final observations = item['observations'] as List<dynamic>? ?? const [];
-                            return ListTile(
-                              leading: Icon(item['status'] == 'FLAGGED' ? Icons.warning_amber : Icons.fact_check_outlined),
-                              title: Text(item['jobCardReference'].toString()),
-                              subtitle: Text(item['formType'].toString() + ' · ' + item['reportDate'].toString() + ' · ' + observations.length.toString() + ' observations'),
-                              trailing: Chip(label: Text(item['status'].toString())),
-                              onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
-                                title: Text(item['jobCardReference'].toString()),
-                                content: SizedBox(width: 600, child: ListView(
-                                  shrinkWrap: true,
-                                  children: [
-                                    if (item['remarks'] != null && item['remarks'].toString().isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(bottom: 12),
-                                        child: Text('Remarks: ${item['remarks']}'),
-                                      ),
-                                    ...observations.map((raw) {
-                                      final row = Map<String, dynamic>.from(raw as Map);
-                                      return ListTile(
-                                        dense: true,
-                                        title: Text(row['parameterLabel'].toString() + ' · Sample ' + row['observationSlot'].toString()),
-                                        subtitle: Text(row['valueText']?.toString() ?? row['valueNumeric']?.toString() ?? ''),
-                                        trailing: Text(row['deviationStatus']?.toString() ?? ''),
-                                      );
-                                    }),
-                                  ],
-                                )),
-                                actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
-                              )),
-                            );
-                          },
-                        ),
-                      ),
+        body: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(
+                  width: 260,
+                  child: TextField(
+                    controller: jobCardFilter,
+                    decoration: InputDecoration(
+                      labelText: tr(context, 'Search Job Card'),
+                      suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: load),
+                    ),
+                    onSubmitted: (_) => load(),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: pickDate,
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(reportDateFilter == null
+                      ? tr(context, 'Filter by date')
+                      : reportDateFilter!.toIso8601String().substring(0, 10)),
+                ),
+                TextButton(onPressed: clearFilters, child: Text(tr(context, 'Clear filters'))),
+              ],
+            ),
+          ),
+          Expanded(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : error != null
+                    ? _ErrorPanel(message: error!, retry: load)
+                    : reports.isEmpty
+                        ? Center(child: Text(tr(context, 'No Quality reports found.')))
+                        : RefreshIndicator(
+                            onRefresh: load,
+                            child: ListView.builder(
+                              itemCount: reports.length,
+                              itemBuilder: (context, index) {
+                                final item = reports[index];
+                                final observations = item['observations'] as List<dynamic>? ?? const [];
+                                return ListTile(
+                                  leading: Icon(item['status'] == 'FLAGGED' ? Icons.warning_amber : Icons.fact_check_outlined),
+                                  title: Text(item['jobCardReference'].toString()),
+                                  subtitle: Text(item['formType'].toString() + ' · ' + item['reportDate'].toString() + ' · ' + observations.length.toString() + ' observations'),
+                                  trailing: Chip(label: Text(item['status'].toString())),
+                                  onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+                                    title: Text(item['jobCardReference'].toString()),
+                                    content: SizedBox(width: 600, child: ListView(
+                                      shrinkWrap: true,
+                                      children: [
+                                        if (item['remarks'] != null && item['remarks'].toString().isNotEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 12),
+                                            child: Text('Remarks: ${item['remarks']}'),
+                                          ),
+                                        ...observations.map((raw) {
+                                          final row = Map<String, dynamic>.from(raw as Map);
+                                          return ListTile(
+                                            dense: true,
+                                            title: Text(row['parameterLabel'].toString() + ' · Sample ' + row['observationSlot'].toString()),
+                                            subtitle: Text(row['valueText']?.toString() ?? row['valueNumeric']?.toString() ?? ''),
+                                            trailing: Text(row['deviationStatus']?.toString() ?? ''),
+                                          );
+                                        }),
+                                      ],
+                                    )),
+                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                                  )),
+                                );
+                              },
+                            ),
+                          ),
+          ),
+        ]),
         floatingActionButton: widget.canSubmit
             ? FloatingActionButton.extended(
                 onPressed: loading ? null : create,
