@@ -60,6 +60,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Search Job Card'), findsOneWidget);
+    expect(find.text('Filter by date'), findsOneWidget);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
