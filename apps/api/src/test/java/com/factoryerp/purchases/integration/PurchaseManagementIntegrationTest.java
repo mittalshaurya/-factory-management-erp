@@ -26,6 +26,7 @@ import java.util.regex.Pattern;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
@@ -163,6 +164,112 @@ class PurchaseManagementIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(receiptBody(first[0], second[1], 5)))
                 .andExpect(status().isConflict());
+    }
+
+
+    @Test
+    void employeeWithoutPurchasesPermissionCannotCreateSupplier() throws Exception {
+        mockMvc.perform(post("/api/purchases/suppliers").session(session("EMPLOYEE")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"NOACCESS\",\"name\":\"Not allowed\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void inactiveSupplierCannotBeUsedForNewPurchaseOrder() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String inactiveCode = "INACTIVE-" + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(put("/api/purchases/suppliers/" + supplierId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + inactiveCode + "\",\"name\":\"Inactive supplier\",\"active\":false}"))
+                .andExpect(status().isOk());
+
+        String unitId = createUnit(admin);
+        String body = orderBody(supplierId, unitId, null, 10);
+        mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void inactiveUnitCannotBeUsedOnNewPurchaseOrder() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        String inactiveCode = "OFF-" + UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(put("/api/masters/units/" + unitId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + inactiveCode + "\",\"name\":\"Inactive test unit\",\"decimalPlaces\":3,\"active\":false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(orderBody(supplierId, unitId, null, 10)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void itemPurchaseLineRequiresConfiguredUnitConversion() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String baseUnitId = createUnit(admin);
+        String itemId = createItem(admin, baseUnitId);
+        String incompatibleUnitId = createUnit(admin);
+
+        mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(orderBody(supplierId, incompatibleUnitId, itemId, 10)))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void purchaseOrderExpectedDeliveryCannotPrecedeOrderDate() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        String body = "{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-21\","
+                + "\"expectedDeliveryDate\":\"2026-12-20\",\"lines\":["
+                + "{\"category\":\"STANDARD_GOODS\",\"description\":\"Test line\","
+                + "\"unitId\":\"" + unitId + "\",\"orderedQuantity\":10}]}";
+        mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void goodsReceiptDateCannotPrecedePurchaseOrderDate() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        String[] order = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 20);
+        String body = "{\"purchaseOrderId\":\"" + order[0] + "\",\"receiptDate\":\"2026-12-20\","
+                + "\"lines\":[{\"purchaseOrderLineId\":\"" + order[1] + "\",\"receivedQuantity\":5}]}";
+        mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onePurchaseOrderLineCannotAppearTwiceInSameGoodsReceipt() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String supplierId = createSupplier(admin);
+        String unitId = createUnit(admin);
+        String[] order = createSingleLineOrder(admin, supplierId, unitId, "STANDARD_GOODS", 20);
+        String body = "{\"purchaseOrderId\":\"" + order[0] + "\",\"receiptDate\":\"2026-12-21\","
+                + "\"lines\":["
+                + "{\"purchaseOrderLineId\":\"" + order[1] + "\",\"receivedQuantity\":5},"
+                + "{\"purchaseOrderLineId\":\"" + order[1] + "\",\"receivedQuantity\":3}]}";
+        mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isConflict());
+    }
+
+    private String orderBody(String supplierId, String unitId, String itemId, int quantity) {
+        return "{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-21\",\"lines\":["
+                + "{\"category\":\"STANDARD_GOODS\","
+                + (itemId == null ? "" : "\"itemId\":\"" + itemId + "\",")
+                + "\"description\":\"Test purchase line\",\"unitId\":\"" + unitId
+                + "\",\"orderedQuantity\":" + quantity + "}]}";
     }
 
     private String createSupplier(MockHttpSession admin) throws Exception {
