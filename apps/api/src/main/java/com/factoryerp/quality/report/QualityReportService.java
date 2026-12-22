@@ -74,8 +74,9 @@ public class QualityReportService {
                 if (slots[slot]) throw new IllegalArgumentException("Observation slots must be unique for each parameter.");
                 slots[slot] = true;
                 if ((observation.valueText() == null || observation.valueText().isBlank())
-                        && observation.valueNumeric() == null) {
-                    throw new IllegalArgumentException("Each observation must contain a text or numeric value.");
+                        && observation.valueNumeric() == null
+                        && observation.deviationStatus() != QualityDeviationStatus.NOT_APPLICABLE) {
+                    throw new IllegalArgumentException("Each observation must contain a text or numeric value unless marked not applicable.");
                 }
             }
             for (int slot = 1; slot <= 5; slot++) {
