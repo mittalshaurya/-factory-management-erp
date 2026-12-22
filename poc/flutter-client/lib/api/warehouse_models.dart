@@ -1,0 +1,162 @@
+class WarehouseInwardView {
+  const WarehouseInwardView({
+    required this.id, required this.goodsReceiptId, required this.goodsReceiptLineId,
+    required this.itemId, required this.itemCode, required this.itemName,
+    required this.sourceQuantity, required this.sourceUnitCode,
+    required this.checkedQuantity, required this.checkedUnitCode,
+    required this.locationId, required this.locationCode, required this.status,
+    this.discrepancyNote, this.recordedAt,
+  });
+  final String id, goodsReceiptId, goodsReceiptLineId, itemId, itemCode, itemName;
+  final String sourceQuantity, sourceUnitCode, checkedQuantity, checkedUnitCode;
+  final String locationId, locationCode, status;
+  final String? discrepancyNote;
+  final DateTime? recordedAt;
+
+  factory WarehouseInwardView.fromJson(Map<String, dynamic> json) => WarehouseInwardView(
+    id: _warehouseString(json, 'id'),
+    goodsReceiptId: _warehouseString(json, 'goodsReceiptId'),
+    goodsReceiptLineId: _warehouseString(json, 'goodsReceiptLineId'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    sourceQuantity: _warehouseDecimal(json['sourceQuantity']),
+    sourceUnitCode: _warehouseString(json, 'sourceUnitCode'),
+    checkedQuantity: _warehouseDecimal(json['checkedQuantity']),
+    checkedUnitCode: _warehouseString(json, 'checkedUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    status: _warehouseString(json, 'status'),
+    discrepancyNote: json['discrepancyNote'] as String?,
+    recordedAt: json['recordedAt'] == null ? null : DateTime.parse(json['recordedAt'].toString()),
+  );
+}
+
+class WarehouseStockBalance {
+  const WarehouseStockBalance({
+    required this.itemId, required this.itemCode, required this.itemName,
+    required this.baseUnitCode, required this.locationId, required this.locationCode,
+    required this.onHand, required this.reserved, required this.available,
+  });
+  final String itemId, itemCode, itemName, baseUnitCode, locationId, locationCode;
+  final String onHand, reserved, available;
+
+  factory WarehouseStockBalance.fromJson(Map<String, dynamic> json) => WarehouseStockBalance(
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    onHand: _warehouseDecimal(json['onHand']),
+    reserved: _warehouseDecimal(json['reserved']),
+    available: _warehouseDecimal(json['available']),
+  );
+}
+
+class WarehouseMovementView {
+  const WarehouseMovementView({
+    required this.id, required this.itemId, required this.itemCode,
+    required this.movementType, required this.quantity, required this.sourceSystem,
+    this.reelId, this.sourceLocationId, this.destinationLocationId,
+    this.sourceRecordId, this.reason, this.occurredAt,
+  });
+  final String id, itemId, itemCode, movementType, quantity, sourceSystem;
+  final String? reelId, sourceLocationId, destinationLocationId, sourceRecordId, reason;
+  final DateTime? occurredAt;
+
+  factory WarehouseMovementView.fromJson(Map<String, dynamic> json) => WarehouseMovementView(
+    id: _warehouseString(json, 'id'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    movementType: _warehouseString(json, 'movementType'),
+    quantity: _warehouseDecimal(json['quantity']),
+    reelId: json['reelId'] as String?,
+    sourceLocationId: json['sourceLocationId'] as String?,
+    destinationLocationId: json['destinationLocationId'] as String?,
+    sourceSystem: _warehouseString(json, 'sourceSystem'),
+    sourceRecordId: json['sourceRecordId'] as String?,
+    reason: json['reason'] as String?,
+    occurredAt: json['occurredAt'] == null ? null : DateTime.parse(json['occurredAt'].toString()),
+  );
+}
+
+class WarehouseStocktakeLineView {
+  const WarehouseStocktakeLineView({
+    required this.id, required this.itemId, required this.itemCode, required this.baseUnitCode,
+    required this.locationId, required this.locationCode, required this.bookQuantity,
+    required this.physicalQuantity, required this.variance, this.reelId,
+  });
+  final String id, itemId, itemCode, baseUnitCode, locationId, locationCode;
+  final String bookQuantity, physicalQuantity, variance;
+  final String? reelId;
+
+  factory WarehouseStocktakeLineView.fromJson(Map<String, dynamic> json) => WarehouseStocktakeLineView(
+    id: _warehouseString(json, 'id'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    reelId: json['reelId'] as String?,
+    bookQuantity: _warehouseDecimal(json['bookQuantity']),
+    physicalQuantity: _warehouseDecimal(json['physicalQuantity']),
+    variance: _warehouseDecimal(json['variance']),
+  );
+}
+
+class WarehouseStocktakeView {
+  const WarehouseStocktakeView({
+    required this.id, required this.reference, required this.status, required this.lines,
+    this.countedAt, this.submittedAt, this.reviewedAt, this.reviewNote,
+  });
+  final String id, reference, status;
+  final List<WarehouseStocktakeLineView> lines;
+  final DateTime? countedAt, submittedAt, reviewedAt;
+  final String? reviewNote;
+
+  factory WarehouseStocktakeView.fromJson(Map<String, dynamic> json) => WarehouseStocktakeView(
+    id: _warehouseString(json, 'id'),
+    reference: _warehouseString(json, 'reference'),
+    status: _warehouseString(json, 'status'),
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((value) => WarehouseStocktakeLineView.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false),
+    countedAt: json['countedAt'] == null ? null : DateTime.parse(json['countedAt'].toString()),
+    submittedAt: json['submittedAt'] == null ? null : DateTime.parse(json['submittedAt'].toString()),
+    reviewedAt: json['reviewedAt'] == null ? null : DateTime.parse(json['reviewedAt'].toString()),
+    reviewNote: json['reviewNote'] as String?,
+  );
+}
+
+class WarehouseTransferView {
+  const WarehouseTransferView({
+    required this.transferGroupId, required this.outgoingMovementId, required this.incomingMovementId,
+    required this.itemId, required this.baseUnitCode, required this.quantity,
+    required this.sourceLocationId, required this.destinationLocationId,
+  });
+  final String transferGroupId, outgoingMovementId, incomingMovementId;
+  final String itemId, baseUnitCode, quantity, sourceLocationId, destinationLocationId;
+
+  factory WarehouseTransferView.fromJson(Map<String, dynamic> json) => WarehouseTransferView(
+    transferGroupId: _warehouseString(json, 'transferGroupId'),
+    outgoingMovementId: _warehouseString(json, 'outgoingMovementId'),
+    incomingMovementId: _warehouseString(json, 'incomingMovementId'),
+    itemId: _warehouseString(json, 'itemId'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    quantity: _warehouseDecimal(json['quantity']),
+    sourceLocationId: _warehouseString(json, 'sourceLocationId'),
+    destinationLocationId: _warehouseString(json, 'destinationLocationId'),
+  );
+}
+
+String _warehouseString(Map<String, dynamic> json, String key) {
+  final Object? value = json[key];
+  if (value is String && value.isNotEmpty) return value;
+  throw FormatException('The Warehouse API response is missing "$key".');
+}
+
+String _warehouseDecimal(Object? value) {
+  if (value is num || value is String) return value.toString();
+  throw const FormatException('The Warehouse API returned an invalid quantity.');
+}
