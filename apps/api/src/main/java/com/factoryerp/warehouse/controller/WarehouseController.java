@@ -39,6 +39,62 @@ public class WarehouseController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.recordInward(input.toRequest(), actor.getAccountId()));
     }
 
+    @PostMapping("/stocktakes")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseService.StocktakeView> createStocktake(
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.createStocktake(actor.getAccountId()));
+    }
+
+    @GetMapping("/stocktakes/{id}")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseService.StocktakeView getStocktake(@PathVariable UUID id) {
+        return service.getStocktake(id);
+    }
+
+    @PostMapping("/stocktakes/{id}/lines")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseService.StocktakeView addStocktakeLine(
+            @PathVariable UUID id, @Valid @RequestBody StocktakeLineInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.addStocktakeLine(id, input.toRequest(), actor.getAccountId());
+    }
+
+    @PostMapping("/stocktakes/{id}/submit")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseService.StocktakeView submitStocktake(
+            @PathVariable UUID id, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.submitStocktake(id, actor.getAccountId());
+    }
+
+    @PostMapping("/stocktakes/{id}/approve")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseService.StocktakeView approveStocktake(
+            @PathVariable UUID id, @Valid @RequestBody ReviewInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.approveStocktake(id, input.reason(), actor.getAccountId());
+    }
+
+    @PostMapping("/stocktakes/{id}/reject")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public WarehouseService.StocktakeView rejectStocktake(
+            @PathVariable UUID id, @Valid @RequestBody ReviewInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.rejectStocktake(id, input.reason(), actor.getAccountId());
+    }
+
+    public record StocktakeLineInput(
+            @NotNull UUID itemId,
+            @NotNull UUID locationId,
+            UUID reelId,
+            @NotNull @DecimalMin(value = "0.0") @Digits(integer = 14, fraction = 6) BigDecimal physicalQuantity) {
+        WarehouseService.StocktakeLineRequest toRequest() {
+            return new WarehouseService.StocktakeLineRequest(itemId, locationId, reelId, physicalQuantity);
+        }
+    }
+
+    public record ReviewInput(@NotBlank @Size(max = 500) String reason) {}
+
     public record InwardInput(
             @NotNull UUID goodsReceiptId,
             @NotNull UUID goodsReceiptLineId,
