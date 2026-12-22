@@ -82,8 +82,8 @@ class QualitySourceFormIntegrationTest {
                                 {"reportDate":"2026-12-22","customerName":"Sample Customer",
                                  "productName":"Corrugated Boxes","productionDate":"2026-12-20",
                                  "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
-                                 "boxChecks":{"damaged":"NO","wet":"NO"},
-                                 "vehicleChecks":{"tarpaulin":"PASS","ropeLength":"PASS"},
+                                 "boxChecks":{"damaged_boxes":"PASS","wet_boxes":"PASS"},
+                                 "vehicleChecks":{"tarpaulin_condition":"PASS","rope_length":"PASS"},
                                  "defectCounts":{"critical":{"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
                                 """))
                 .andExpect(status().isCreated())
