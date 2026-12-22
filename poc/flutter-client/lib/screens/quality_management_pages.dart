@@ -1211,6 +1211,7 @@ class _PdiDialog extends StatefulWidget {
 
 class _PdiDialogState extends State<_PdiDialog> {
   final fields = <String, TextEditingController>{
+    'reportDate': TextEditingController(),
     'customerName': TextEditingController(), 'productName': TextEditingController(),
     'productionDate': TextEditingController(), 'dispatchDate': TextEditingController(),
     'invoiceNumber': TextEditingController(), 'truckNumber': TextEditingController(),
@@ -1224,6 +1225,8 @@ class _PdiDialogState extends State<_PdiDialog> {
     'major': TextEditingController(text: '0'),
     'minor': TextEditingController(text: '0'),
   };
+  @override
+  void initState() { super.initState(); fields['reportDate']!.text = dateOnly(DateTime.now()); }
   @override
   void dispose() { for (final c in fields.values) { c.dispose(); } for (final c in defectCounts.values) { c.dispose(); } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
@@ -1240,7 +1243,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   Widget build(BuildContext context) => Dialog(child: SizedBox(width:620,height:700,child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text('Pre-Dispatch Inspection Report (PDI)',style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
-      for (final item in <String,String>{'customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
+      for (final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
         TextField(controller:fields[item.key],decoration:InputDecoration(labelText:item.value)),
       const SizedBox(height:12), const Text('Box quality checks'),
       check('Damaged boxes',box,'damaged_boxes'), check('Mixed / dirty boxes',box,'mixed_dirty_boxes'),
@@ -1267,7 +1270,7 @@ class _PdiDialogState extends State<_PdiDialog> {
           counts[item.key]=parsed;
         }
         final body=<String,Object?>{
-          'reportDate':dateOnly(DateTime.now()),
+          'reportDate':fields['reportDate']!.text.trim(),
           'customerName':fields['customerName']!.text.trim(),'productName':fields['productName']!.text.trim(),
           if(fields['productionDate']!.text.trim().isNotEmpty)'productionDate':fields['productionDate']!.text.trim(),
           if(fields['dispatchDate']!.text.trim().isNotEmpty)'dispatchDate':fields['dispatchDate']!.text.trim(),
@@ -1321,16 +1324,16 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
 
 class _IncomingKraftDialog extends StatefulWidget { const _IncomingKraftDialog(); @override State<_IncomingKraftDialog> createState()=>_IncomingKraftDialogState(); }
 class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
-  final header=<String,TextEditingController>{for(final k in ['millName','invoicePackingSlip','receivedDate','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
+  final header=<String,TextEditingController>{for(final k in ['reportDate','millName','invoicePackingSlip','receivedDate','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
   final rows=<List<TextEditingController>>[];
-  @override void initState(){super.initState();header['receivedDate']!.text=dateOnly(DateTime.now());addRow();}
+  @override void initState(){super.initState();header['reportDate']!.text=dateOnly(DateTime.now());header['receivedDate']!.text=dateOnly(DateTime.now());addRow();}
   void addRow()=>rows.add(List.generate(5,(_)=>TextEditingController()));
   @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
   String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   @override Widget build(BuildContext context)=>Dialog(child:SizedBox(width:760,height:720,child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text('Quality Report of Incoming Kraft Paper',style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
-      for(final item in <String,String>{'millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
+      for(final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
         TextField(controller:header[item.key],decoration:InputDecoration(labelText:item.value)),
       const SizedBox(height:12),const Text('Reel rows'),
       for(int i=0;i<rows.length;i++)ExpansionTile(title:Text('Reel row ${i+1}'),children:[
@@ -1344,7 +1347,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
         final reels=<Map<String,Object?>>[];
         for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
           reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
-        Navigator.pop(context,<String,Object?>{'reportDate':dateOnly(DateTime.now()),if(header['receivedDate']!.text.trim().isNotEmpty)'receivedDate':header['receivedDate']!.text.trim(),
+        Navigator.pop(context,<String,Object?>{'reportDate':header['reportDate']!.text.trim(),if(header['receivedDate']!.text.trim().isNotEmpty)'receivedDate':header['receivedDate']!.text.trim(),
           for(final e in header.entries.where((e)=>e.key!='receivedDate'))e.key:e.value.text.trim(),'reels':reels});
       },child:Text(tr(context,'Submit report'))),
     ])),
