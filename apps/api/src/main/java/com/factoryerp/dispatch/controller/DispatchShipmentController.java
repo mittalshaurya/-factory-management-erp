@@ -34,7 +34,7 @@ public class DispatchShipmentController {
             @AuthenticationPrincipal ErpPrincipal actor) {
         return service.create(new DispatchShipmentService.CreateShipment(body.salesDispatchRequestReference(),
             body.salesOrderReference(),body.customerReference(),body.productReference(),body.orderQuantity(),
-            body.plannedShipmentQuantity()),actor.getAccountId());
+            body.plannedShipmentQuantity(),body.approvalReason()),actor.getAccountId(),actor.getRoleCode());
     }
 
     public record CreateShipment(
@@ -43,5 +43,6 @@ public class DispatchShipmentController {
         @Size(max=120) String customerReference,
         @Size(max=120) String productReference,
         @NotNull @DecimalMin(value="0.001") BigDecimal orderQuantity,
-        @NotNull @DecimalMin(value="0.001") BigDecimal plannedShipmentQuantity) {}
+        @NotNull @DecimalMin(value="0.001") BigDecimal plannedShipmentQuantity,
+        @Size(max=500) String approvalReason) {}
 }
