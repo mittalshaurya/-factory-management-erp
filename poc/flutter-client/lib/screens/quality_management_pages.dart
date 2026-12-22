@@ -1151,15 +1151,13 @@ class _PdiDialogState extends State<_PdiDialog> {
   final box = <String, String>{'damaged_boxes':'NOT_ASSESSED','mixed_dirty_boxes':'NOT_ASSESSED',
     'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
   final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','ropes_strapping_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
-  static const criticalItems = <String,String>{'critical_1':'Missing mandatory printing / defective printing',
-    'critical_2':'Low bursting strength','critical_3':'Dimension variation','critical_4':'Delamination'};
-  static const majorItems = <String,String>{'major_1':'Overlapping of flaps','major_2':'Off-register die cutting',
-    'major_3':'Mixed boxes','major_4':'Improper creasing','major_5':'Less flute height',
-    'major_6':'Deviation in partition / plate dimension'};
-  static const minorItems = <String,String>{'minor_1':'Off-centred printing','minor_2':'Colour or shade variation',
-    'minor_3':'Transit scratching','minor_4':'Upside-down boxes'};
+  final defectCounts = <String,TextEditingController>{
+    'critical': TextEditingController(text: '0'),
+    'major': TextEditingController(text: '0'),
+    'minor': TextEditingController(text: '0'),
+  };
   @override
-  void dispose() { for (final c in fields.values) { c.dispose(); } super.dispose(); }
+  void dispose() { for (final c in fields.values) { c.dispose(); } for (final c in defectCounts.values) { c.dispose(); } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
@@ -1183,16 +1181,9 @@ class _PdiDialogState extends State<_PdiDialog> {
       check('Truck cleanliness',vehicle,'truck_cleanliness'), check('Truck condition',vehicle,'truck_condition'),
       check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
       check('Ropes / strapping condition',vehicle,'ropes_strapping_condition'), check('Rope length',vehicle,'rope_length'),
-      const SizedBox(height:12), const Text('Production defect counts — enter a count for each printed defect'),
-      const Text('Critical'),
-      for (final item in criticalItems.entries)
-        TextField(controller:fields[item.key],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.value)),
-      const Text('Major'),
-      for (final item in majorItems.entries)
-        TextField(controller:fields[item.key],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.value)),
-      const Text('Minor'),
-      for (final item in minorItems.entries)
-        TextField(controller:fields[item.key],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.value)),
+      const SizedBox(height:12), const Text('Production defect counts'),
+      for (final item in defectCounts.entries)
+        TextField(controller:item.value,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.key[0].toUpperCase()+item.key.substring(1)+' defect count')),
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
@@ -1204,11 +1195,7 @@ class _PdiDialogState extends State<_PdiDialog> {
           if(fields['dispatchDate']!.text.trim().isNotEmpty)'dispatchDate':fields['dispatchDate']!.text.trim(),
           'invoiceNumber':fields['invoiceNumber']!.text.trim(),'truckNumber':fields['truckNumber']!.text.trim(),
           'boxChecks':box,'vehicleChecks':vehicle,
-          'defectCounts':{
-            'critical':{for(final item in criticalItems.entries)item.key:int.tryParse(fields[item.key]!.text)??0},
-            'major':{for(final item in majorItems.entries)item.key:int.tryParse(fields[item.key]!.text)??0},
-            'minor':{for(final item in minorItems.entries)item.key:int.tryParse(fields[item.key]!.text)??0},
-          },
+          'defectCounts':{for(final item in defectCounts.entries)item.key:int.tryParse(item.value.text)??0},
         };
         Navigator.pop(context,body);
       },child:Text(tr(context,'Submit report'))),
