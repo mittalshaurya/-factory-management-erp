@@ -37,11 +37,11 @@ class _QualityApi extends ErpApiClient {
   }) async => <Map<String, dynamic>>[];
 
   @override
-  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? dispatchDate}) async =>
+  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? dispatchDate, String? search}) async =>
       <Map<String, dynamic>>[];
 
   @override
-  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate}) async =>
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate, String? search}) async =>
       <Map<String, dynamic>>[];
 }
 
