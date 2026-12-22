@@ -116,6 +116,63 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(jsonPath("$.reels.length()").value(2));
     }
 
+    @Test
+    void qualityInspectorCanSubmitSourceFormsButOrdinaryEmployeeCannotReadThem() throws Exception {
+        String inspectorUsername = "quality-source-inspector-" + UUID.randomUUID().toString().substring(0, 8);
+        Role inspectorRole = roles.findByCode("QUALITY_INSPECTOR").orElseThrow();
+        UserAccount inspector = accounts.saveAndFlush(new UserAccount(
+                null, inspectorRole, inspectorUsername, passwordEncoder.encode(PASSWORD)));
+        inspector.changePassword(passwordEncoder.encode(PASSWORD));
+        inspector = accounts.saveAndFlush(inspector);
+        fixtureAccountId = inspector.getId();
+
+        MockHttpSession inspectorSession = login(inspectorUsername);
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(inspectorSession).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","customerName":"Inspector test",
+                                 "boxChecks":{"damaged_boxes":"PASS"},
+                                 "vehicleChecks":{"truck_cleanliness":"PASS"},
+                                 "defectCounts":{"critical":{},"major":{},"minor":{}}}
+                                """))
+                .andExpect(status().isCreated());
+
+        String employeeUsername = "quality-source-employee-" + UUID.randomUUID().toString().substring(0, 8);
+        Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
+        UserAccount employee = accounts.saveAndFlush(new UserAccount(
+                null, employeeRole, employeeUsername, passwordEncoder.encode(PASSWORD)));
+        employee.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(employee);
+        MockHttpSession employeeSession = login(employeeUsername);
+        mockMvc.perform(get("/api/quality/source-forms/pdi").session(employeeSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(employeeSession).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reportDate\":\"2026-12-22\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void incomingKraftPaperRejectsDuplicateReelRowNumbers() throws Exception {
+        String username = "quality-source-duplicate-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        fixtureAccountId = admin.getId();
+
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(login(username)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","reels":[
+                                  {"rowNumber":1,"reelNumber":"A"},
+                                  {"rowNumber":1,"reelNumber":"B"}
+                                ]}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
