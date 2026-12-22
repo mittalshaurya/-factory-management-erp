@@ -9,6 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,10 +51,16 @@ public class QualitySourceFormService {
     }
 
     @Transactional(readOnly = true)
-    public List<QualityPdiView> listPdi() {
-        return jdbc.query("""
-                SELECT * FROM quality_pdi_reports ORDER BY report_date DESC, created_at DESC
-                """, (rs, row) -> new QualityPdiView(
+    public List<QualityPdiView> listPdi(LocalDate reportDate) {
+        StringBuilder sql = new StringBuilder(
+                "SELECT * FROM quality_pdi_reports WHERE 1 = 1");
+        List<Object> arguments = new ArrayList<>();
+        if (reportDate != null) {
+            sql.append(" AND report_date = ?");
+            arguments.add(reportDate);
+        }
+        sql.append(" ORDER BY report_date DESC, created_at DESC");
+        return jdbc.query(sql.toString(), (rs, row) -> new QualityPdiView(
                 rs.getObject("id", UUID.class), rs.getDate("report_date").toLocalDate(),
                 rs.getString("customer_name"), rs.getString("product_name"),
                 rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
@@ -60,7 +68,7 @@ public class QualitySourceFormService {
                 rs.getString("invoice_number"), rs.getString("truck_number"),
                 parseMap(rs.getString("box_checks")), parseMap(rs.getString("vehicle_checks")),
                 parseMap(rs.getString("defect_counts")), rs.getObject("checker_account_id", UUID.class),
-                rs.getTimestamp("created_at").toInstant()));
+                rs.getTimestamp("created_at").toInstant()), arguments.toArray());
     }
 
     @Transactional(readOnly = true)
@@ -113,14 +121,21 @@ public class QualitySourceFormService {
     }
 
     @Transactional(readOnly = true)
-    public List<IncomingKraftPaperView> listIncomingKraft() {
-        List<IncomingKraftPaperView> reports = jdbc.query("""
+    public List<IncomingKraftPaperView> listIncomingKraft(LocalDate reportDate) {
+        StringBuilder sql = new StringBuilder("""
                 SELECT r.*, reel.row_number, reel.reel_number, reel.size_inch, reel.weight_kg,
                        reel.actual_gsm, reel.actual_bf
                 FROM incoming_kraft_paper_reports r
                 LEFT JOIN incoming_kraft_paper_reels reel ON reel.report_id = r.id
-                ORDER BY r.report_date DESC, r.created_at DESC, reel.row_number
-                """, rs -> {
+                WHERE 1 = 1
+                """);
+        List<Object> arguments = new ArrayList<>();
+        if (reportDate != null) {
+            sql.append(" AND r.report_date = ?");
+            arguments.add(reportDate);
+        }
+        sql.append(" ORDER BY r.report_date DESC, r.created_at DESC, reel.row_number");
+        List<IncomingKraftPaperView> reports = jdbc.query(sql.toString(), rs -> {
             Map<UUID, IncomingKraftPaperAccumulator> grouped = new LinkedHashMap<>();
             while (rs.next()) {
                 UUID id = rs.getObject("id", UUID.class);
@@ -144,7 +159,7 @@ public class QualitySourceFormService {
                 }
             }
             return grouped.values().stream().map(IncomingKraftPaperAccumulator::toView).toList();
-        });
+        }, arguments.toArray());
         return reports;
     }
 
