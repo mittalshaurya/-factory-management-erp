@@ -228,18 +228,38 @@ public class QualitySourceFormService {
 
     private static void validatePdiDefectCounts(Map<String, Object> counts) {
         if (counts == null || counts.isEmpty()) return;
-        for (String category : counts.keySet()) {
-            if (!List.of("critical", "major", "minor").contains(category)) {
+        for (Map.Entry<String, Object> entry : counts.entrySet()) {
+            if (!List.of("critical", "major", "minor").contains(entry.getKey())) {
                 throw new IllegalArgumentException("Defect counts may contain only Critical, Major and Minor categories.");
             }
-            Object value = counts.get(category);
-            if (!(value instanceof Number number)) {
-                throw new IllegalArgumentException("Each defect count must be a whole, non-negative number.");
+            Object value = entry.getValue();
+            if (value instanceof Number number) {
+                validateWholeNonNegativeCount(number);
+            } else if (value instanceof Map<?, ?> rowCounts) {
+                if (rowCounts.size() > 30) {
+                    throw new IllegalArgumentException("Each defect category may contain at most 30 source rows.");
+                }
+                for (Map.Entry<?, ?> row : rowCounts.entrySet()) {
+                    if (!(row.getKey() instanceof String label) || label.isBlank() || label.length() > 120) {
+                        throw new IllegalArgumentException("Each defect row must have a valid source label.");
+                    }
+                    if (row.getValue() != null) {
+                        if (!(row.getValue() instanceof Number number)) {
+                            throw new IllegalArgumentException("Each defect row count must be a whole, non-negative number.");
+                        }
+                        validateWholeNonNegativeCount(number);
+                    }
+                }
+            } else {
+                throw new IllegalArgumentException("Each defect category must contain row counts or an aggregate count.");
             }
-            long count = number.longValue();
-            if (count < 0 || number.doubleValue() != (double) count) {
-                throw new IllegalArgumentException("Each defect count must be a whole, non-negative number.");
-            }
+        }
+    }
+
+    private static void validateWholeNonNegativeCount(Number number) {
+        long count = number.longValue();
+        if (count < 0 || number.doubleValue() != (double) count) {
+            throw new IllegalArgumentException("Each defect count must be a whole, non-negative number.");
         }
     }
 
