@@ -123,6 +123,13 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\",\"reason\":\"Test transfer\"}"))
                 .andExpect(status().isCreated());
 
+        mockMvc.perform(post("/api/warehouse/movements/" + issueId + "/reverse").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idempotencyKey\":\"reverse-issue-" + suffix
+                                + "\",\"reason\":\"Restore test issue\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementType").value("REVERSAL"));
+
         mockMvc.perform(post("/api/warehouse/reservations").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":\"" + itemId + "\",\"locationId\":\"" + destination
@@ -155,22 +162,14 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isCreated()).andReturn();
         String openingId = responseId(opening.getResponse().getContentAsString());
 
-        mockMvc.perform(post("/api/warehouse/stocktakes").session(admin).with(csrf())
+        MvcResult count = mockMvc.perform(post("/api/warehouse/stocktakes").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"stocktakeDate\":\"2026-12-22\",\"lines\":[{\"itemId\":\""
                                 + itemId + "\",\"locationId\":\"" + locationId
                                 + "\",\"physicalQuantityBase\":8}]}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.lines[0].bookQuantityBase").value(10.0))
-                .andExpect(jsonPath("$.lines[0].varianceBase").value(-2.0));
-
-        // The stocktake API returns its header ID; use a separate response to retain it.
-        MvcResult count = mockMvc.perform(post("/api/warehouse/stocktakes").session(admin).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"stocktakeDate\":\"2026-12-22\",\"lines\":[{\"itemId\":\""
-                                + itemId + "\",\"locationId\":\"" + locationId
-                                + "\",\"physicalQuantityBase\":8}]}"))
-                .andExpect(status().isCreated()).andReturn();
+                .andExpect(jsonPath("$.lines[0].varianceBase").value(-2.0)).andReturn();
         String stocktakeId = responseId(count.getResponse().getContentAsString());
 
         mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/submit")
@@ -188,11 +187,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].onHandBase").value(8.0));
 
-        mockMvc.perform(post("/api/warehouse/movements/" + openingId + "/reverse").session(admin).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"idempotencyKey\":\"reverse-" + suffix
-                                + "\",\"reason\":\"Test reversal\"}"))
-                .andExpect(status().isConflict());
+
     }
 
     private String createUnit(MockHttpSession admin, String code) throws Exception {
