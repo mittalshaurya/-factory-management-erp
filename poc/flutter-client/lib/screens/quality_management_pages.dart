@@ -1400,7 +1400,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   Future<void> create() async {
     final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());
     if(body==null||saving)return;
-    setState(()=>{saving=true;error=null;});
+    setState(() { saving=true; error=null; });
     try{await widget.api.submitIncomingKraftPaperReport(body);await load();}
     on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
     finally{if(mounted)setState(()=>saving=false);}
