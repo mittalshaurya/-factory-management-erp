@@ -1431,7 +1431,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
   @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
   String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   @override Widget build(BuildContext context)=>Dialog(child:SizedBox(width:760,height:720,child:Column(children:[
-    Padding(padding:const EdgeInsets.all(16),child:Text('Quality Report of Incoming Kraft Paper',style:Theme.of(context).textTheme.titleLarge)),
+    Padding(padding:const EdgeInsets.all(16),child:Text(tr(context,'Quality Report of Incoming Kraft Paper'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for(final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
         TextField(controller:header[item.key],decoration:InputDecoration(labelText:tr(context,item.value))),
