@@ -368,7 +368,9 @@ public final class DispatchPolicy {
     }
 
     private static void requireNonNegative(BigDecimal value, String label) {
-        Objects.requireNonNull(value, label + " is required");
+        if (value == null) {
+            throw new IllegalArgumentException(label + " is required");
+        }
         if (value.compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException(label + " cannot be negative");
         }
