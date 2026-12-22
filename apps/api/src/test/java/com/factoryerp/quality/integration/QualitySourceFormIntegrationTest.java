@@ -127,9 +127,10 @@ class QualitySourceFormIntegrationTest {
                 kraftHistory.getResponse().getContentAsString(),
                 "$[?(@.invoicePackingSlip == 'PACK-001')]");
         assertEquals(1, matchingKraft.size());
-        org.junit.jupiter.api.Assertions.assertEquals(2,
-                com.jayway.jsonpath.JsonPath.read(kraftHistory.getResponse().getContentAsString(),
-                        "$[?(@.invoicePackingSlip == 'PACK-001')][0].reels.length()"));
+        Number reelCount = com.jayway.jsonpath.JsonPath.read(
+                kraftHistory.getResponse().getContentAsString(),
+                "$[?(@.invoicePackingSlip == 'PACK-001')][0].reels.length()");
+        assertEquals(2, reelCount.intValue());
     }
 
     @Test
