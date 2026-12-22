@@ -168,3 +168,18 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 - Flutter CI includes `feature/quality-management`; an earlier Android/Windows POC run passed analysis, tests and debug builds, while the latest UI changes are awaiting a fresh non-cancelled run.
 - `QUALITY_INSPECTOR` role mapping is approved and implemented: read/report only. Admin retains review/override and instrument-management permissions.
 - No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
+
+
+## 10. Additional supplied Quality templates — source recovery status
+
+The project history identifies three additional factory templates that are within the intended Quality scope and must not be omitted:
+
+- **Hindi Pre-Dispatch Inspection (PDI) Report** — the vehicle/dispatch inspection form, including customer/product and dispatch references, invoice and truck details, box condition (damaged/dirty/wet), vehicle cleanliness and condition, tarpaulin, rope/strapping, defect counts by the form's critical/major/minor classes, and PDI checker/signature.
+- **Incoming Kraft Paper Inspection Report** — incoming material quality inspection.
+- **Finished Carton Inspection Report** — finished carton/box quality inspection.
+
+These are treated as existing source forms, not newly invented proposals. Their original files are not present in the currently accessible conversation uploads or Library search results. Therefore their exact field order, printed wording, specification values, observation columns and print layouts have not yet been verified. Do not create production forms, tolerance rules or schema fields for them from memory. Recover the original files and transcribe them before implementation.
+
+The PDI form is a Quality inspection record. Dispatch remains responsible for shipment execution; Quality records the box/vehicle inspection and approval. Incoming Kraft Paper inspection belongs to Quality's technical inspection record, while Purchases owns supplier/PO/receipt records and Warehouse owns accepted/held stock quantities and movements. Finished Carton inspection is Quality-owned; Warehouse remains responsible for finished-stock receipt, location and balance.
+
+The latest accessible uploaded workbooks additionally confirm that the Jali workbook contains a separate **Folder Gluer Inspection Report** on Sheet2. It remains a distinct form type. The duplicate Gum Viscosity Format uploads contain the same Glue Inspection sheet structure and should not create duplicate form types.
