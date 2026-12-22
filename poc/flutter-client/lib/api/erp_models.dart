@@ -438,3 +438,159 @@ class StorageLocation {
     updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
   );
 }
+
+
+class WarehouseStockBalance {
+  const WarehouseStockBalance({
+    required this.itemId,
+    required this.locationId,
+    required this.onHandBase,
+    required this.reservedBase,
+    required this.availableBase,
+  });
+  final String itemId;
+  final String locationId;
+  final double onHandBase;
+  final double reservedBase;
+  final double availableBase;
+
+  factory WarehouseStockBalance.fromJson(Map<String, dynamic> json) => WarehouseStockBalance(
+    itemId: _requiredString(json, 'itemId'),
+    locationId: _requiredString(json, 'locationId'),
+    onHandBase: _doubleValue(json['onHandBase']),
+    reservedBase: _doubleValue(json['reservedBase']),
+    availableBase: _doubleValue(json['availableBase']),
+  );
+}
+
+class WarehouseStockMovement {
+  const WarehouseStockMovement({
+    required this.id,
+    required this.itemId,
+    required this.movementType,
+    required this.quantityBase,
+    required this.idempotencyKey,
+    required this.occurredAt,
+    this.reelId,
+    this.sourceLocationId,
+    this.destinationLocationId,
+    this.sourceType,
+    this.sourceId,
+    this.reason,
+  });
+  final String id;
+  final String itemId;
+  final String? reelId;
+  final String movementType;
+  final double quantityBase;
+  final String? sourceLocationId;
+  final String? destinationLocationId;
+  final String? sourceType;
+  final String? sourceId;
+  final String idempotencyKey;
+  final String? reason;
+  final DateTime occurredAt;
+
+  factory WarehouseStockMovement.fromJson(Map<String, dynamic> json) => WarehouseStockMovement(
+    id: _requiredString(json, 'id'),
+    itemId: _requiredString(json, 'itemId'),
+    reelId: json['reelId'] as String?,
+    movementType: _requiredString(json, 'movementType'),
+    quantityBase: _doubleValue(json['quantityBase']),
+    sourceLocationId: json['sourceLocationId'] as String?,
+    destinationLocationId: json['destinationLocationId'] as String?,
+    sourceType: json['sourceType'] as String?,
+    sourceId: json['sourceId'] as String?,
+    idempotencyKey: _requiredString(json, 'idempotencyKey'),
+    reason: json['reason'] as String?,
+    occurredAt: DateTime.parse(_requiredString(json, 'occurredAt')),
+  );
+}
+
+class WarehouseReservation {
+  const WarehouseReservation({
+    required this.id,
+    required this.itemId,
+    required this.locationId,
+    required this.quantityBase,
+    required this.status,
+    required this.sourceType,
+    required this.sourceId,
+    this.reelId,
+  });
+  final String id;
+  final String itemId;
+  final String? reelId;
+  final String locationId;
+  final double quantityBase;
+  final String status;
+  final String sourceType;
+  final String sourceId;
+
+  factory WarehouseReservation.fromJson(Map<String, dynamic> json) => WarehouseReservation(
+    id: _requiredString(json, 'id'),
+    itemId: _requiredString(json, 'itemId'),
+    reelId: json['reelId'] as String?,
+    locationId: _requiredString(json, 'locationId'),
+    quantityBase: _doubleValue(json['quantityBase']),
+    status: _requiredString(json, 'status'),
+    sourceType: _requiredString(json, 'sourceType'),
+    sourceId: _requiredString(json, 'sourceId'),
+  );
+}
+
+class WarehouseStocktake {
+  const WarehouseStocktake({
+    required this.id,
+    required this.stocktakeDate,
+    required this.status,
+    required this.lines,
+  });
+  final String id;
+  final DateTime stocktakeDate;
+  final String status;
+  final List<WarehouseStocktakeLine> lines;
+
+  factory WarehouseStocktake.fromJson(Map<String, dynamic> json) => WarehouseStocktake(
+    id: _requiredString(json, 'id'),
+    stocktakeDate: DateTime.parse(_requiredString(json, 'stocktakeDate')),
+    status: _requiredString(json, 'status'),
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((value) => WarehouseStocktakeLine.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false),
+  );
+}
+
+class WarehouseStocktakeLine {
+  const WarehouseStocktakeLine({
+    required this.id,
+    required this.itemId,
+    required this.locationId,
+    required this.bookQuantityBase,
+    required this.physicalQuantityBase,
+    required this.varianceBase,
+    this.reelId,
+  });
+  final String id;
+  final String itemId;
+  final String locationId;
+  final String? reelId;
+  final double bookQuantityBase;
+  final double physicalQuantityBase;
+  final double varianceBase;
+
+  factory WarehouseStocktakeLine.fromJson(Map<String, dynamic> json) => WarehouseStocktakeLine(
+    id: _requiredString(json, 'id'),
+    itemId: _requiredString(json, 'itemId'),
+    locationId: _requiredString(json, 'locationId'),
+    reelId: json['reelId'] as String?,
+    bookQuantityBase: _doubleValue(json['bookQuantityBase']),
+    physicalQuantityBase: _doubleValue(json['physicalQuantityBase']),
+    varianceBase: _doubleValue(json['varianceBase']),
+  );
+}
+
+double _doubleValue(Object? value) {
+  if (value is num) return value.toDouble();
+  return double.tryParse(value?.toString() ?? '') ?? 0;
+}
