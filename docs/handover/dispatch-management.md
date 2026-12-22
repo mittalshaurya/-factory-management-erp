@@ -7,11 +7,12 @@
 **Plan:** [2026-12-21-dispatch-management.md](../superpowers/plans/2026-12-21-dispatch-management.md)
 **Canonical requirements:** [Factory Management Software — Requirements & Decisions](https://app.notion.com/p/4300e3530bda81fc8351df687153e3aa)
 
-## Delivered in the first vertical slice
+## Delivered so far
 
 - `apps/api/src/main/java/com/factoryerp/dispatch/domain/DispatchPolicy.java`: pure Java, database-independent shipment policy.
 - `apps/api/src/test/java/com/factoryerp/dispatch/domain/DispatchPolicyTest.java`: JUnit coverage for quantity authority, loading gates, Quality overrides, transport snapshots, quantity reconciliation, cancellation and delivery ownership.
 - `.github/workflows/dispatch-api-ci.yml`: Java 25 / Maven CI and inherited API regression tests against an isolated PostgreSQL service.
+- `apps/api/src/main/resources/db/migration/V900__dispatch_management.sql`: additive branch-local PostgreSQL tables for shipments, transporter updates and loading events, plus Dispatch permission codes. ADMIN receives the new permissions; no department role is granted. `V900` is a temporary high version to avoid parallel-branch collisions and must be renumbered before integration.
 - `apps/api/README.md`: policy slice and explicit persistence blockers.
 - `docs/modules/dispatch-management-design.md` and `docs/superpowers/plans/2026-12-21-dispatch-management.md`: workflow, boundaries, plan and acceptance criteria.
 
@@ -42,17 +43,18 @@ The domain policy accepts opaque external references only. It does not create pa
 - Initial Dispatch API CI run [50763683577](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50763683577) was in progress at the last poll. Its Maven step had started; no pass/fail conclusion has yet been verified.
 - The workflow was subsequently updated only by the API README documentation commit. Recheck the branch's newest workflow run and ensure it covers the latest branch head before marking this slice green.
 - No local build or test run is claimed.
-- No database schema, migration, JPA entity, endpoint, permission seed, client screen or live integration has been created.
-- No local/factory database was changed. Flyway remains disabled by default.
+- The schema migration is committed but has not been applied. No local/factory database was changed; Flyway remains disabled by default.
+- JPA entities, repositories, transactional services, secured endpoints, audit integration, API integration tests and Flutter Dispatch screens are still outstanding.
 
 ## Next steps
 
 1. Recheck CI for latest branch head and resolve any compilation/test failures.
 2. Add small policy tests for any uncovered authority/status edge cases, then rerun CI.
-3. Stop before persistence. The production database engine is unconfirmed, and the user must explicitly approve a new Dispatch schema before any migration/entity work.
-4. After database/schema approval, implement a minimal additive Dispatch-owned persistence model and API, with server-side permission enforcement. Do not grant Dispatch roles by assumption.
-5. Integrate only after Sales publishes dispatch-request assignment, Warehouse publishes allocation/release contracts, and Quality publishes authoritative inspection-read contracts.
-6. Add Windows/Android client screens only after stable API and permission contracts exist.
+3. Implement Dispatch JPA entities/repositories and transactional services over the additive schema.
+4. Implement secured read/write/approval/completion REST operations with server-side permission enforcement and audit events. Do not grant Dispatch roles by assumption.
+5. Add PostgreSQL integration tests against disposable CI only; no local/factory migration.
+6. Add Windows/Android client screens after the API contract is stable.
+7. Integrate only after Sales publishes dispatch-request assignment, Warehouse publishes allocation/release contracts, and Quality publishes authoritative inspection-read contracts.
 
 ## Restrictions
 
