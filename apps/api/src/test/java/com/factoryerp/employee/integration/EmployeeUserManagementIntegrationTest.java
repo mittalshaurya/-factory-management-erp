@@ -21,6 +21,7 @@ import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.common.FactoryBusinessDate;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -86,7 +87,19 @@ class EmployeeUserManagementIntegrationTest {
 
     @BeforeEach
     void clearDisposableBusinessData() {
-        // This suite only runs against the PostgreSQL service created by CI.
+        // Ensure the disposable database schema exists before repositories issue cleanup SQL.
+        // This is intentionally explicit: the migration test and Spring test context share
+        // the CI PostgreSQL service, and test setup must not depend on auto-config ordering.
+        Flyway.configure()
+                .dataSource(
+                        System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
+
         // Delete in foreign-key order; retain migration-owned departments/roles/permissions.
         auditEvents.deleteAllInBatch();
         attendanceRecords.deleteAllInBatch();
