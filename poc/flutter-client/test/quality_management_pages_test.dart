@@ -97,7 +97,9 @@ void main() {
     expect(find.text('Truck cleanliness'), findsOneWidget);
     expect(find.text('Truck dryness'), findsOneWidget);
     expect(find.text('Vehicle suitability'), findsOneWidget);
-    expect(find.text('Critical defect count'), findsOneWidget);
+    expect(find.text('low bursting strength count'), findsOneWidget);
+    expect(find.text('overlapping flaps count'), findsOneWidget);
+    expect(find.text('dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
