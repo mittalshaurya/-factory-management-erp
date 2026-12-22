@@ -139,6 +139,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
+    await tester.tap(find.text('रद्द करें'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('आने वाला क्राफ्ट पेपर'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('नया क्राफ्ट पेपर निरीक्षण'));
+    await tester.pumpAndSettle();
+    expect(find.text('आने वाले क्राफ्ट पेपर की गुणवत्ता रिपोर्ट'), findsOneWidget);
+    expect(find.text('मिल का नाम'), findsOneWidget);
+    expect(find.text('रील पंक्तियाँ'), findsOneWidget);
   });
 
   testWidgets('account without Quality permissions sees no module data tabs',
