@@ -38,7 +38,8 @@ class QualityFormCatalogTest {
         assertEquals(0, pdi.observationSlots());
         assertFalse(kraft.jobCardRequired());
         assertEquals(0, kraft.observationSlots());
-        assertTrue(kraft.timeSeries());
+        assertFalse(kraft.timeSeries());
+        assertTrue(kraft.repeatingRows());
         assertTrue(kraft.parameters().stream().anyMatch(p -> p.code().equals("reel_number")));
         assertTrue(kraft.parameters().stream().anyMatch(p -> p.code().equals("ash_percentage")));
     }
