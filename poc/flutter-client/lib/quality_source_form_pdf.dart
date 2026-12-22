@@ -152,7 +152,7 @@ class QualitySourceFormPdf {
           <String>['Report date', _value(report['reportDate']), 'Status', _value(report['status'])],
           <String>['Job name', _value(report['jobName']), 'Batch', _value(report['batchReference'])],
           <String>['Shift', _value(report['shiftLabel']), 'Time', _value(report['reportTime'])],
-          <String>['Inspector account', _value(report['inspectorAccountId']), 'Submitted', _value(report['submittedAt'])],
+          <String>['Inspector', _value(report['inspectorUsername']), 'Submitted', _value(report['submittedAt'])],
         ]),
         _section('OBSERVATIONS'),
         if (rows.isEmpty)
