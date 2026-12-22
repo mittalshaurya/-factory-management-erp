@@ -25,6 +25,7 @@ import com.factoryerp.warehouse.repository.WarehouseStocktakeLineRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -196,7 +197,7 @@ public class WarehouseService {
 
     @Transactional
     public StocktakeView addStocktakeLine(UUID stocktakeId, StocktakeLineRequest request, UUID actorId) {
-        WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
                 .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
         if (!"DRAFT".equals(stocktake.getStatus())) throw new ConflictException("Only draft stocktakes can be counted.");
 
@@ -235,7 +236,7 @@ public class WarehouseService {
 
     @Transactional
     public StocktakeView submitStocktake(UUID stocktakeId, UUID actorId) {
-        WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
                 .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
         if (!stocktakeLines.existsByStocktake_Id(stocktakeId))
             throw new ConflictException("A stocktake must contain at least one count line.");
@@ -247,7 +248,7 @@ public class WarehouseService {
 
     @Transactional
     public StocktakeView approveStocktake(UUID stocktakeId, String reviewNote, UUID actorId) {
-        WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
                 .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
         if (!"SUBMITTED".equals(stocktake.getStatus()))
             throw new ConflictException("Only submitted stocktakes can be approved.");
@@ -256,7 +257,11 @@ public class WarehouseService {
         UserAccount actor = accounts.findById(actorId)
                 .orElseThrow(() -> new NotFoundException("Acting account was not found."));
 
-        for (WarehouseStocktakeLine line : stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktakeId)) {
+        List<WarehouseStocktakeLine> lines = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktakeId);
+        lines.sort(Comparator.comparing((WarehouseStocktakeLine line) -> line.getItem().getId())
+                .thenComparing(line -> line.getLocation().getId())
+                .thenComparing(line -> line.getReel() == null ? new UUID(0L, 0L) : line.getReel().getId()));
+        for (WarehouseStocktakeLine line : lines) {
             Item item = items.findByIdForUpdate(line.getItem().getId())
                     .orElseThrow(() -> new NotFoundException("Stocktake item was not found."));
             BigDecimal current = line.getReel() == null
