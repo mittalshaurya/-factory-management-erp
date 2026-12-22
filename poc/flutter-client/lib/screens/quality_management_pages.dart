@@ -1286,7 +1286,7 @@ class _PdiDialogState extends State<_PdiDialog> {
     'minor': {
       'off_centered_printing': TextEditingController(),
       'colour_or_shade_variation': TextEditingController(),
-      'transit_scratching': TextEditingController(),
+      'transit_scuffing': TextEditingController(),
       'dirty_boxes': TextEditingController(),
     },
   };
