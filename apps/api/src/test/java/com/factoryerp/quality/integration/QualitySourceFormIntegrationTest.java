@@ -322,6 +322,23 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void sourceFormHistoryRejectsOverlongSearchTerms() throws Exception {
+        String username = "quality-source-search-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+        String tooLong = "x".repeat(121);
+
+        mockMvc.perform(get("/api/quality/source-forms/pdi").param("search", tooLong).session(session))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper").param("search", tooLong).session(session))
+                .andExpect(status().isBadRequest());
+    }
+
     private MockHttpSession login(String username) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
