@@ -45,8 +45,8 @@ The domain policy accepts opaque external references only. It does not create pa
 - The workflow was subsequently updated only by the API README documentation commit. Recheck the branch's newest workflow run and ensure it covers the latest branch head before marking this slice green.
 - No local build or test run is claimed.
 - The schema migration is committed but has not been applied. No local/factory database was changed; Flyway remains disabled by default.
-- Initial JPA shipment entity/repository, transactional create/list/detail service and secured create/list/detail endpoints are now committed. Shipment creation records an audit event. Partial shipment creation is Admin-only and requires a reason; the approval evidence is scoped to the generated Dispatch reference.
-- Full lifecycle operations (Warehouse allocation snapshot, transport assignment, Quality clearance snapshots, challan readiness, loading, factory exit, cancellation and transporter updates), audit coverage for every transition, PostgreSQL integration tests and Flutter Dispatch screens remain outstanding.
+- Initial JPA shipment entity/repository, transactional create/list/detail service and secured create/list/detail endpoints are committed. Shipment creation records an audit event. Partial shipment creation is Admin-only and requires a reason; the approval evidence is scoped to the generated Dispatch reference.\n- Transporter update history is now implemented with a JPA entity/repository, transactional service, secured list/record endpoints and shipment status/audit updates. It accepts status, transporter delivery report, discrepancy, failed-delivery and return events only after factory exit and an assigned transporter reference. Sales customer-delivery confirmation is not exposed by this API.\n- Domain policy tests now cover transporter update required fields and non-negative discrepancy quantities. PostgreSQL integration tests cover persistence/listing/audit-backed update flow and the pre-factory-exit block.
+- Remaining lifecycle operations (Warehouse allocation snapshot, transport assignment, authoritative Quality clearance snapshots, challan readiness, loading, factory exit and cancellation), complete audit coverage for every transition, full cross-module integration and Flutter Dispatch screens remain outstanding. Transporter update history is now implemented as a separate post-factory-exit slice.
 
 ## Next steps
 
@@ -61,3 +61,15 @@ The domain policy accepts opaque external references only. It does not create pa
 ## Restrictions
 
 Do not edit other module branches, do not mutate the user's database, do not invent vehicle/driver/transporter master fields or severity criteria, and do not merge cross-module code before the separate integration stage.
+
+
+## 2026-12-23 — Transporter update history slice
+
+- Added `DispatchTransporterUpdate` and its repository over the existing `dispatch_transporter_updates` migration table.
+- Added `DispatchTransporterUpdateService` and `DispatchTransporterUpdateController`.
+- Added secured routes:
+  - `GET /api/dispatch/shipments/{shipmentId}/transporter-updates`
+  - `POST /api/dispatch/shipments/{shipmentId}/transporter-updates`
+- Enforced post-factory-exit recording and an assigned transporter reference. Persisted event history, aggregate transporter delivery status and audit evidence in one transaction.
+- Added domain validation tests and disposable PostgreSQL integration tests.
+- Commits for this slice are on `feature/dispatch-management-java`; CircleCI verification is pending. No migration was applied to a local or factory database.
