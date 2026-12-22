@@ -1204,7 +1204,7 @@ class _PdiTabState extends State<_PdiTab> {
               final boxChecks = Map<String, dynamic>.from(r['boxChecks'] as Map? ?? const {});
               final vehicleChecks = Map<String, dynamic>.from(r['vehicleChecks'] as Map? ?? const {});
               final defectCounts = Map<String, dynamic>.from(r['defectCounts'] as Map? ?? const {});
-              String label(String key) => tr(context, key.replaceAll('_', ' '));
+              String label(String key) { final value=key.replaceAll('_',' '); return tr(context, value[0].toUpperCase()+value.substring(1)); }
               return ListTile(
                 leading: const Icon(Icons.local_shipping_outlined),
                 title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
