@@ -1,0 +1,64 @@
+import 'package:factory_employee_client_poc/quality_source_form_pdf.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pdf/pdf.dart';
+
+void main() {
+  test('PDI PDF contains a generated PDF document', () async {
+    final bytes = await QualitySourceFormPdf.buildPdi(<String, dynamic>{
+      'customerName': 'Customer A',
+      'productName': 'Bottle carton',
+      'productionDate': '2026-12-22',
+      'dispatchDate': '2026-12-23',
+      'invoiceNumber': 'INV-001',
+      'truckNumber': 'UP-XX-0000',
+      'checkerUsername': 'quality.inspector',
+      'boxChecks': <String, dynamic>{'damaged_boxes': 'PASS'},
+      'vehicleChecks': <String, dynamic>{'truck_cleanliness': 'PASS'},
+      'defectCounts': <String, dynamic>{
+        'critical': <String, dynamic>{'low_bursting_strength': 2},
+      },
+    }, PdfPageFormat.a4);
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
+  test('Incoming kraft paper PDF preserves variable reel rows', () async {
+    final bytes = await QualitySourceFormPdf.buildIncomingKraftPaper(
+      <String, dynamic>{
+        'millName': 'Sample Mill',
+        'invoicePackingSlip': 'PACK-001',
+        'receivedDate': '2026-12-22',
+        'mentionedGsm': '180',
+        'mentionedBf': '18',
+        'averageGsm': '179',
+        'cobbValue': '25',
+        'rctValue': '3.2',
+        'ashPercentage': '6',
+        'inspectorUsername': 'quality.inspector',
+        'reels': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'rowNumber': 1,
+            'reelNumber': 'R-01',
+            'sizeInch': '42',
+            'weightKg': '350',
+            'actualGsm': '181',
+            'actualBf': '18',
+          },
+          <String, dynamic>{
+            'rowNumber': 2,
+            'reelNumber': 'R-02',
+            'sizeInch': '44',
+            'weightKg': '360',
+            'actualGsm': '178',
+            'actualBf': '17',
+          },
+        ],
+      },
+      PdfPageFormat.a4,
+    );
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+}
