@@ -316,4 +316,7 @@ const Map<String, String> _hindi = <String, String>{
 
   'New PDI inspection': 'नया PDI निरीक्षण',
   'New kraft paper inspection': 'नया क्राफ्ट पेपर निरीक्षण',
+
+  'No PDI reports found.': 'कोई PDI रिपोर्ट नहीं मिली।',
+  'No incoming kraft paper reports found.': 'आने वाले क्राफ्ट पेपर की कोई रिपोर्ट नहीं मिली।',
 };
