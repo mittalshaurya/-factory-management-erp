@@ -146,6 +146,34 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].movementType").value("ADJUSTMENT"))
                 .andExpect(jsonPath("$[0].quantity").value(50));
+
+        String destinationId = createLocation(admin, "WHD" + suffix);
+        mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
+                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
+                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
+                                + "\\",\\"reason\\":\\"Move stock to secondary area\\"}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(35))
+                .andExpect(jsonPath("$.available").value(35));
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", destinationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(15))
+                .andExpect(jsonPath("$.available").value(15));
+
+        mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
+                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
+                                + "\\",\\"quantity\\":40,\\"idempotencyKey\\":\\"transfer-over-" + suffix
+                                + "\\",\\"reason\\":\\"Attempt excessive transfer\\"}"))
+                .andExpect(status().isConflict());
     }
 
     @Test
