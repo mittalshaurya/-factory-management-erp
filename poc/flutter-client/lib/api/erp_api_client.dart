@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
+import 'warehouse_models.dart';
 
 abstract interface class SecureValueStore {
   Future<String?> read(String key);
@@ -484,6 +485,121 @@ class ErpApiClient {
         if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
       }, includeCsrf: true);
     return StorageLocation.fromJson(_asObject(result));
+  }
+
+
+  Future<List<WarehouseInwardView>> listWarehouseInwards() async {
+    final Object? result = await _send('GET', '/api/warehouse/inwards');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse inward response was invalid.');
+    return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseInwardView> recordWarehouseInward({
+    required String goodsReceiptId,
+    required String goodsReceiptLineId,
+    required String itemId,
+    required String sourceQuantity,
+    required String sourceUnitId,
+    required String checkedQuantity,
+    required String checkedUnitId,
+    required String locationId,
+    String? discrepancyNote,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/inwards',
+      body: <String, Object?>{
+        'goodsReceiptId': goodsReceiptId,
+        'goodsReceiptLineId': goodsReceiptLineId,
+        'itemId': itemId,
+        'sourceQuantity': num.parse(sourceQuantity),
+        'sourceUnitId': sourceUnitId,
+        'checkedQuantity': num.parse(checkedQuantity),
+        'checkedUnitId': checkedUnitId,
+        'locationId': locationId,
+        if (discrepancyNote != null && discrepancyNote.trim().isNotEmpty)
+          'discrepancyNote': discrepancyNote.trim(),
+      }, includeCsrf: true);
+    return WarehouseInwardView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStockBalance> getWarehouseStock({required String itemId, required String locationId}) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/stock?itemId=${Uri.encodeQueryComponent(itemId)}&locationId=${Uri.encodeQueryComponent(locationId)}');
+    return WarehouseStockBalance.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseMovementView>> listWarehouseMovements(String itemId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/movements?itemId=${Uri.encodeQueryComponent(itemId)}');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse movement response was invalid.');
+    return result.map((value) => WarehouseMovementView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseTransferView> transferWarehouseStock({
+    required String itemId,
+    required String sourceLocationId,
+    required String destinationLocationId,
+    required String quantity,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/transfers',
+      body: <String, Object?>{
+        'itemId': itemId,
+        'sourceLocationId': sourceLocationId,
+        'destinationLocationId': destinationLocationId,
+        if (reelId != null) 'reelId': reelId,
+        'quantity': num.parse(quantity),
+        'idempotencyKey': idempotencyKey,
+        'reason': reason.trim(),
+      }, includeCsrf: true);
+    return WarehouseTransferView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> createWarehouseStocktake() async {
+    final Object? result = await _send('POST', '/api/warehouse/stocktakes', includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> getWarehouseStocktake(String stocktakeId) async {
+    final Object? result = await _send('GET', '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}');
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> addWarehouseStocktakeLine({
+    required String stocktakeId,
+    required String itemId,
+    required String locationId,
+    required String physicalQuantity,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/lines',
+      body: <String, Object?>{
+        'itemId': itemId,
+        'locationId': locationId,
+        if (reelId != null) 'reelId': reelId,
+        'physicalQuantity': num.parse(physicalQuantity),
+      }, includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> submitWarehouseStocktake(String stocktakeId) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/submit', includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> reviewWarehouseStocktake({
+    required String stocktakeId,
+    required String reason,
+    required bool approve,
+  }) async {
+    final String action = approve ? 'approve' : 'reject';
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/$action',
+      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
   }
 
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
