@@ -1,0 +1,77 @@
+package com.factoryerp.dispatch.service;
+
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.dispatch.persistence.DispatchShipment;
+import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class DispatchShipmentService {
+    private final DispatchShipmentRepository shipments;
+    private final UserAccountRepository accounts;
+    private final AuditService audit;
+
+    public DispatchShipmentService(DispatchShipmentRepository shipments, UserAccountRepository accounts, AuditService audit) {
+        this.shipments=shipments; this.accounts=accounts; this.audit=audit;
+    }
+
+    @Transactional
+    public ShipmentView create(CreateShipment command, UUID actorId) {
+        requireText(command.salesDispatchRequestReference(), "Sales dispatch request reference");
+        requireText(command.salesOrderReference(), "Sales order reference");
+        requirePositive(command.orderQuantity(), "Order quantity");
+        requirePositive(command.plannedShipmentQuantity(), "Planned shipment quantity");
+        if (command.plannedShipmentQuantity().compareTo(command.orderQuantity()) > 0) {
+            throw new IllegalArgumentException("Planned shipment quantity cannot exceed Sales order quantity");
+        }
+        if (command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0) {
+            throw new IllegalArgumentException("Partial dispatch requires a prior Admin approval; create it through the approved workflow");
+        }
+        UserAccount actor=accounts.getReferenceById(actorId);
+        String reference="DSP-"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
+        DispatchShipment saved=shipments.save(new DispatchShipment(reference,
+            command.salesDispatchRequestReference(), command.salesOrderReference(),
+            command.customerReference(), command.productReference(), command.orderQuantity(),
+            command.plannedShipmentQuantity(), actor));
+        audit.record(actorId,"DISPATCH_CREATED","DISPATCH_SHIPMENT",saved.getId(),null,null,
+            Map.of("dispatchReference",reference,"salesOrderReference",command.salesOrderReference(),"status","ASSIGNED"));
+        return view(saved);
+    }
+
+    @Transactional(readOnly=true)
+    public List<ShipmentView> list() { return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList(); }
+
+    @Transactional(readOnly=true)
+    public ShipmentView get(UUID id) { return view(shipments.findById(id).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"))); }
+
+    private ShipmentView view(DispatchShipment s) {
+        return new ShipmentView(s.getId(),s.getDispatchReference(),s.getSalesDispatchRequestReference(),
+            s.getSalesOrderReference(),s.getCustomerReference(),s.getProductReference(),s.getOrderQuantity(),
+            s.getWarehouseAllocationReference(),s.getWarehouseAllocatedQuantity(),s.getPlannedShipmentQuantity(),
+            s.getStatus().name(),s.getTransporterReference(),s.getVehicleReference(),s.getDriverReference(),
+            s.getDeliveryChallanReference(),s.getActualLoadedQuantity(),s.getLoadingStartedAt(),s.getFactoryExitAt(),
+            s.getTransporterDeliveryStatus().name(),s.getCreatedAt(),s.getUpdatedAt(),s.getVersion());
+    }
+    private static void requireText(String value,String label) {
+        if(value==null || value.isBlank()) throw new IllegalArgumentException(label+" is required");
+    }
+    private static void requirePositive(BigDecimal value,String label) {
+        if(value==null || value.signum()<=0) throw new IllegalArgumentException(label+" must be greater than zero");
+    }
+    public record CreateShipment(String salesDispatchRequestReference,String salesOrderReference,
+        String customerReference,String productReference,BigDecimal orderQuantity,BigDecimal plannedShipmentQuantity) {}
+    public record ShipmentView(UUID id,String dispatchReference,String salesDispatchRequestReference,
+        String salesOrderReference,String customerReference,String productReference,BigDecimal orderQuantity,
+        String warehouseAllocationReference,BigDecimal warehouseAllocatedQuantity,BigDecimal plannedShipmentQuantity,
+        String status,String transporterReference,String vehicleReference,String driverReference,
+        String deliveryChallanReference,BigDecimal actualLoadedQuantity,java.time.Instant loadingStartedAt,
+        java.time.Instant factoryExitAt,String transporterDeliveryStatus,java.time.Instant createdAt,
+        java.time.Instant updatedAt,long version) {}
+}
