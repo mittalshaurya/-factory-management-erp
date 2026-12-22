@@ -107,3 +107,50 @@ Until then, this branch is Admin-only. It must not create or seed a CEO role.
 ## 9. Deferred work
 
 CEO dashboard and permission profile, departmental metric adapters, delegated approval inbox, advanced reports/analytics, alerting, exports, offline dashboard cache and production client adoption are later slices. They must use approved source contracts and do not belong in this Admin-only increment.
+
+
+## 10. Admin module independent boundary — 2026-12-23
+
+This section records the implementation boundary reached after the initial dashboard activity feed. It does not change the approved operational baseline above.
+
+### Admin-owned capabilities
+
+- The Admin dashboard provides a summary from stable, authorised provider contracts. Existing Employee & User Management summary data remains available as the first provider.
+- The recent activity feed and audit explorer use the central `audit_events` store and existing `audit:read` permission.
+- The audit explorer supports partial action, record type and actor filters; exact entity ID; inclusive `from` and exclusive `to` timestamps; zero-based pagination; and a server page-size cap of 100 (default 20).
+- The dashboard and explorer display safe metadata only: event ID, action, entity type/ID, actor, reason and occurrence time. They do not return raw before/after JSON snapshots.
+- Admin account creation, enable/disable and password reset remain in the existing Employee & User Management account-administration surface. Do not create a second account store or password-management flow.
+
+### System-wide authority and ownership rule
+
+Admin's approved system-wide view/edit/override authority is enforced by the backend, not by hiding or showing client controls. Each module must register its permissions and grant the Admin role the required module permissions as part of its permission-seed/migration work.
+
+Admin must not directly update another module's tables or bypass that module's validation. A privileged Admin action must be routed through the owning module's service/command boundary. The owner module validates its own state transition, commits the change and central audit event together, and returns the resulting state. This preserves Warehouse stock ownership, Quality decision ownership, Production records and Dispatch shipment rules.
+
+A module that has not supplied a stable read or command contract is shown as unavailable/not integrated. The Admin dashboard must never report a missing provider as a zero value.
+
+### Approved workflows awaiting their owner contracts
+
+- Employee post-window corrections: Employee & User Management owns the source record and correction request. Admin reviews the requested fields/reason and makes the approval decision. The approved one-hour correction window, scoped 30-minute unlock, rejection/retry limit and history rules remain the workflow requirements; they are not replaced by a generic Admin database update.
+- Immediate resubmission notification and end-of-day change report: the audit feed is not a substitute for the approved notification/report workflow. These require a stable source-module event contract and an approved persistence/delivery design.
+- Quality secondary-inspection overrides, partial-dispatch approvals and other operational overrides remain routed to the owning module's validated commands; Admin does not write Quality, Warehouse or Dispatch records directly.
+- Admin delegates remain action-specific, revocable and auditable. Delegate assignment and enforcement must not be implemented as a broad shared Admin login.
+
+Any new notification/outbox, correction-request or delegation persistence schema must be separately designed and approved before a migration is introduced. No such table or migration is added by this independent foundation.
+
+### CEO remains a separate decision gate
+
+The CEO is a separate account from Admin. Exact CEO record visibility, employee personal-data visibility, dashboard KPI definitions and action/approval permissions remain unconfirmed. No CEO role, permission grant or account is seeded by this work. Do not infer that CEO is read-only or equivalent to Admin.
+
+### Independent Admin acceptance boundary
+
+The independent Admin foundation is ready for module integration when:
+1. Admin authentication and permission checks use the shared individual-account model.
+2. Admin summary and recent activity work without querying unfinished department tables.
+3. Audit search is server-paginated, bounded and permission-protected.
+4. Audit results exclude before/after snapshots and other unapproved sensitive fields.
+5. Admin's future write/override paths use owning-module commands and central audit records rather than direct cross-module table updates.
+6. Missing departmental providers are explicitly unavailable/not integrated.
+7. CEO access, notifications, correction approvals and delegated permissions remain isolated as documented decision/integration gates until their source contracts are approved.
+
+The current implementation covers the summary/activity baseline and the audit explorer API/POC screen. Do not mark the whole Admin module release-complete until the relevant automated checks pass and the deferred workflows above have their approved integration contracts.
