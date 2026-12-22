@@ -287,8 +287,11 @@ class _OrderDialogState extends State<_OrderDialog> {
           OutlinedButton(onPressed: () => pickDate(false), child: Text(tr(context, 'Order date') + ': ' + _date(orderDate))),
           OutlinedButton(onPressed: () => pickDate(true), child: Text(tr(context, 'Expected delivery') + ': ' + (expectedDate == null ? '—' : _date(expectedDate!)))),
           for (var i = 0; i < lines.length; i++) lineCard(i, lines[i]),
-          TextButton.icon(onPressed: () => setState(() => lines.add(_LineDraft(unitId: units.first.id)),
-            icon: const Icon(Icons.add), label: Text(tr(context, 'Add line'))),
+          TextButton.icon(
+            onPressed: () => setState(() => lines.add(_LineDraft(unitId: units.first.id))),
+            icon: const Icon(Icons.add),
+            label: Text(tr(context, 'Add line')),
+          ),
           Text(tr(context, 'Item master and units are shared Master Data.'), style: Theme.of(context).textTheme.bodySmall),
           TextFormField(controller: notes, decoration: InputDecoration(labelText: tr(context, 'Notes')), maxLines: 2),
         ],
