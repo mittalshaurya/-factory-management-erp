@@ -17,7 +17,17 @@
 - `GET /api/warehouse/stocktakes/{id}` — retrieve count and review details.
 - `POST /api/warehouse/stocktakes/{id}/lines` — snapshot book quantity and record physical count.
 - `POST /api/warehouse/stocktakes/{id}/submit` — submit count for review.
+- `GET /api/warehouse/stocktakes` — list stocktake history.
 - `POST /api/warehouse/stocktakes/{id}/approve` and `/reject` — Admin review with mandatory reason. Approval creates adjustment movements for variances.
+
+## Flutter POC
+
+- Added `poc/flutter-client/lib/api/warehouse_models.dart` and Warehouse methods to `erp_api_client.dart`.
+- Added `poc/flutter-client/lib/screens/warehouse_pages.dart` with Stock, Inwards and Stocktakes tabs; home navigation is permission-gated by `warehouse:read`.
+- The Stock tab displays derived on-hand/reserved/available values, movement history and a transfer form.
+- The Inwards tab displays recorded physical checks and clearly indicates that receipts are not usable until Quality acceptance is integrated.
+- The Stocktakes tab creates/retrieves stocktakes, records physical counts, submits for review and records Admin approval/rejection.
+- English/Hindi labels are included. The POC does not yet provide a receiving-entry form because Purchases/Quality reference validation is not integrated.
 
 All Warehouse permissions are Admin-only for the initial implementation. New permissions are `warehouse:read` and `warehouse:write`; they are not inferred from an employee's department label.
 
@@ -50,20 +60,23 @@ All Warehouse permissions are Admin-only for the initial implementation. New per
 
 ## Tests and verification status
 
-Integration tests were added for:
+Backend integration tests were added for:
 - Employee permission denial.
 - Physical inward recording and no usable-stock posting before Quality acceptance.
 - Duplicate Goods Receipt Line prevention.
 - Stocktake snapshot, approval and adjustment posting.
 - Movement history.
-- Transfer balance conservation and over-transfer rejection.
+- Transfer balance conservation, idempotency and over-transfer rejection.
+- Stocktake history and adjustment movement reporting.
 
-**Verification limitation:** GitHub Actions runs on this feature branch are being marked failed before runner steps start. The failed job records have no step list or downloadable logs, so the Maven/PostgreSQL suite has not been verified in CI. Do not treat the branch as tested or complete until a runner executes the suite successfully.
+Flutter API contract tests were added for stock balance parsing, CSRF-protected transfers and draft stocktake creation.
+
+**Verification limitation:** GitHub Actions runs on this feature branch are being marked failed before runner steps start. The failed job records have no step list or downloadable logs, so neither the Maven/PostgreSQL suite nor Flutter analysis/tests/builds have been verified in CI. Do not treat the branch as tested or complete until a runner executes the suite successfully.
 
 ## Next work
 
 1. Restore/diagnose GitHub Actions runner availability and obtain a successful Java 25/PostgreSQL 19 CI run.
-2. Add Flutter POC views for inward, balances, movement history, transfers and stocktakes, with English/Hindi labels.
+2. Obtain successful Flutter analysis/tests and Android/Windows debug builds for the new POC screens.
 3. Integrate the Purchases receipt adapter and Quality acceptance reference before enabling accepted inward stock posting.
 4. Integrate Production/Maintenance source validation before adding stock issues; integrate Sales/Dispatch/Production sources before enabling reservations.
 5. Reconcile migration versions and permissions when module branches are integrated.
