@@ -4,6 +4,7 @@ on:
     branches:
       - feature/employee-user-management-java
       - feature/master-data-warehouse-foundation
+      - feature/warehouse-stock-ledger
   pull_request:
 jobs:
   test:
