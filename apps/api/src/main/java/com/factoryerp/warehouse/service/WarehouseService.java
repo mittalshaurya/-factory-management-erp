@@ -12,6 +12,8 @@ import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.warehouse.domain.WarehouseInward;
 import com.factoryerp.warehouse.repository.WarehouseInwardRepository;
+import com.factoryerp.warehouse.repository.WarehouseStockMovementRepository;
+import com.factoryerp.warehouse.repository.WarehouseStockReservationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
@@ -27,16 +29,22 @@ public class WarehouseService {
     private final StorageLocationRepository locations;
     private final UserAccountRepository accounts;
     private final AuditService audit;
+    private final WarehouseStockMovementRepository movements;
+    private final WarehouseStockReservationRepository reservations;
 
     public WarehouseService(WarehouseInwardRepository inwards, ItemRepository items,
                             UnitOfMeasureRepository units, StorageLocationRepository locations,
-                            UserAccountRepository accounts, AuditService audit) {
+                            UserAccountRepository accounts, AuditService audit,
+                            WarehouseStockMovementRepository movements,
+                            WarehouseStockReservationRepository reservations) {
         this.inwards = inwards;
         this.items = items;
         this.units = units;
         this.locations = locations;
         this.accounts = accounts;
         this.audit = audit;
+        this.movements = movements;
+        this.reservations = reservations;
     }
 
     @Transactional(readOnly = true)
@@ -75,10 +83,28 @@ public class WarehouseService {
         return InwardView.from(inward);
     }
 
+    @Transactional(readOnly = true)
+    public StockBalanceView getBalance(UUID itemId, UUID locationId) {
+        Item item = items.findById(itemId).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item was not found."));
+        StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        BigDecimal onHand = movements.calculateLocationOnHand(item.getId(), location.getId());
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        return new StockBalanceView(item.getId(), item.getCode(), item.getName(),
+                location.getId(), location.getCode(), onHand, reserved, onHand.subtract(reserved));
+    }
+
     private static String clean(String value) {
         if (value == null || value.isBlank()) return null;
         return value.trim();
     }
+
+    public record StockBalanceView(UUID itemId, String itemCode, String itemName,
+                                   UUID locationId, String locationCode, BigDecimal onHand,
+                                   BigDecimal reserved, BigDecimal available) {}
 
     public record InwardRequest(UUID goodsReceiptId, UUID goodsReceiptLineId, UUID itemId,
                                 BigDecimal sourceQuantity, UUID sourceUnitId,
