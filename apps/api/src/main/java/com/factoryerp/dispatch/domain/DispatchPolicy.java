@@ -61,6 +61,9 @@ public final class DispatchPolicy {
             String discrepancyNote) {
         public TransporterUpdate {
             Objects.requireNonNull(type, "transporter update type is required");
+            if (discrepancyQuantity != null) {
+                requireNonNegative(discrepancyQuantity, "discrepancy quantity");
+            }
             if (type == TransporterUpdateType.STATUS_UPDATE) {
                 requireText(reportedStatus, "reported status");
             }
