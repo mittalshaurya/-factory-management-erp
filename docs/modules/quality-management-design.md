@@ -92,7 +92,7 @@ Integration points to defer to the final integration chat:
 
 ## 5. Implemented API surface (Quality branch)
 
-- `GET /api/quality/forms` — list the six source-faithful form definitions.
+- `GET /api/quality/forms` — list the eight source-faithful form definitions.
 - `POST /api/quality/reports` — submit one of the four job-level inspection forms with five independent observations per parameter.
 - `GET /api/quality/reports?reportDate=&status=&jobCardReference=` — report history and daily filtering.
 - `GET /api/quality/reports/{id}` — retrieve a report and its observations.
@@ -157,11 +157,12 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 ## 10. Current branch status
 
 - Branch: `feature/quality-management`, based on the Employee/User backend baseline. No module merge or cross-module integration has been performed. Parallel module branches may have colliding V2/V3 migration numbers; reconcile them into one sequence during final integration rather than merging migrations blindly.
-- Source-faithful immutable catalogue and unit tests cover all six source form types under `apps/api/src/main/java/com/factoryerp/quality/catalog/` and `apps/api/src/test/java/com/factoryerp/quality/catalog/`.
+- Source-faithful immutable catalogue and unit tests cover eight source form types under `apps/api/src/main/java/com/factoryerp/quality/catalog/` and `apps/api/src/test/java/com/factoryerp/quality/catalog/`.
 - Additive V2 migration: `apps/api/src/main/resources/db/migration/V2__quality_management.sql`. It creates nine Quality tables and four Quality permissions; V1 remains unchanged.
 - Report API: secured form catalogue, job-level report submission/retrieval/history, five independent observations per parameter, manual inspector PASS/FAIL/NOT_ASSESSED/N/A recording, audit events and failed-observation special-attention case creation.
 - Special attention: Admin queue, secondary inspection records, Admin accept/override/return-for-review/unattended history, explicit override for decisions that conflict with the inspector recommendation, manual Admin marking of unattended cases (no automatic time threshold), monthly counts for open, secondary-recorded, passed, failed and unattended cases, and a derived hold scope (whole Job Card when affected quantity is unknown). Warehouse enforcement remains a final integration task.
 - Glue Inspection: separate 12-row hourly report API; it is not forced into the five-observation job-report structure.
+- PDI and Incoming Kraft Paper: additive V3 tables and secured submit/list/detail APIs under `/api/quality/source-forms`; PDI stores box checks, vehicle checks and Critical/Major/Minor defect counts; Incoming Kraft Paper stores variable reel rows and the printed summary fields. These forms do not use the five-observation Job Card endpoint.
 - Calibration: instrument register, calibration certificate history, due/review dates and account attribution. No overdue-calibration blocking rule is implemented.
 - Flutter POC: standalone Quality module screen at `poc/flutter-client/lib/screens/quality_management_pages.dart`, with report, special-attention, instrument and Glue tabs. API methods are in `poc/flutter-client/lib/api/erp_api_client.dart`. It is deliberately not wired into `HomePage`; cross-module navigation remains for the separate final integration chat.
 - Quality CI: `.github/workflows/quality-module-ci.yml` runs Java 25/Maven against disposable PostgreSQL 19. Run #149 exposed two test assertion mismatches (Admin review returns HTTP 201; Inspectors may read the special-attention queue but cannot perform Admin review). These assertions were corrected. Latest run #50771764535 completed successfully on commit `8d2c25c2c7277db8297f5a74b574f8c946658f3c`, including PostgreSQL container startup and the full Maven test step.
