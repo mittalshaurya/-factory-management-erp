@@ -85,12 +85,13 @@ class QualitySourceFormIntegrationTest {
                                  "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
                                  "boxChecks":{"damaged_boxes":"PASS","wet_boxes":"PASS"},
                                  "vehicleChecks":{"tarpaulin_condition":"PASS","rope_length":"PASS"},
-                                 "defectCounts":{"critical":{"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
+                                 "defectCounts":{"critical":{"source_wording_unclear":1,"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.dispatchDate").value("2026-12-22"))
                 .andExpect(jsonPath("$.checkerUsername").value(username))
                 .andExpect(jsonPath("$.boxChecks.damaged_boxes").value("PASS"))
+                .andExpect(jsonPath("$.defectCounts.critical.source_wording_unclear").value(1))
                 .andExpect(jsonPath("$.defectCounts.critical.low_bursting_strength").value(1))
                 .andReturn();
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
