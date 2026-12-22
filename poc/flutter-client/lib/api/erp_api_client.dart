@@ -555,6 +555,39 @@ class ErpApiClient {
     return WarehouseReservation.fromJson(_asObject(result));
   }
 
+  Future<WarehouseReservation> releaseWarehouseReservation(String reservationId, {String? reason}) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/reservations/${Uri.encodeComponent(reservationId)}/release',
+      includeCsrf: true, body: reason == null ? null : <String, Object?>{'reason': reason});
+    return WarehouseReservation.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseReservation> consumeWarehouseReservation(String reservationId, {String? reason}) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/reservations/${Uri.encodeComponent(reservationId)}/consume',
+      includeCsrf: true, body: reason == null ? null : <String, Object?>{'reason': reason});
+    return WarehouseReservation.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStockMovement> reverseWarehouseMovement({
+    required String movementId,
+    required String idempotencyKey,
+    required String reason,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/movements/${Uri.encodeComponent(movementId)}/reverse',
+      includeCsrf: true, body: <String, Object?>{'idempotencyKey': idempotencyKey, 'reason': reason});
+    return WarehouseStockMovement.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseReservation>> listWarehouseReservations({String? itemId}) async {
+    final String path = '/api/warehouse/reservations' +
+        (itemId == null ? '' : '?itemId=${Uri.encodeQueryComponent(itemId)}');
+    final Object? result = await _send('GET', path);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse reservation response was invalid.');
+    return result.map((value) => WarehouseReservation.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<WarehouseStockMovement> adjustWarehouseStock({
     required String itemId,
     required String locationId,
