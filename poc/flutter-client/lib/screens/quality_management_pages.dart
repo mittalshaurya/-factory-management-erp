@@ -1150,7 +1150,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   };
   final box = <String, String>{'damaged_boxes':'NOT_ASSESSED','mixed_dirty_boxes':'NOT_ASSESSED',
     'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
-  final vehicle = <String, String>{'box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
+  final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
   static const criticalItems = <String,String>{'critical_1':'Missing mandatory printing / defective printing',
     'critical_2':'Low bursting strength','critical_3':'Dimension variation','critical_4':'Delamination'};
   static const majorItems = <String,String>{'major_1':'Overlapping of flaps','major_2':'Off-register die cutting',
@@ -1180,6 +1180,7 @@ class _PdiDialogState extends State<_PdiDialog> {
       check('Damaged boxes',box,'damaged_boxes'), check('Mixed / dirty boxes',box,'mixed_dirty_boxes'),
       check('Bird-dropping contamination',box,'bird_dropping_contamination'), check('Wet boxes',box,'wet_boxes'),
       const SizedBox(height:12), const Text('Truck checks'),
+      check('Truck cleanliness',vehicle,'truck_cleanliness'), check('Truck condition',vehicle,'truck_condition'),
       check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
       check('Rope length',vehicle,'rope_length'),
       const SizedBox(height:12), const Text('Production defect counts — enter a count for each printed defect'),
