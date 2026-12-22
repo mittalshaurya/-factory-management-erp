@@ -313,4 +313,7 @@ const Map<String, String> _hindi = <String, String>{
   'Reel': 'रील',
   'Size': 'आकार',
   'Weight': 'वज़न',
+
+  'New PDI inspection': 'नया PDI निरीक्षण',
+  'New kraft paper inspection': 'नया क्राफ्ट पेपर निरीक्षण',
 };
