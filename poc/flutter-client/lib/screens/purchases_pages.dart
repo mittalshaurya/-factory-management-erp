@@ -195,6 +195,7 @@ class _OrderDialogState extends State<_OrderDialog> {
   final List<_LineDraft> lines = <_LineDraft>[_LineDraft()];
   List<PurchaseSupplier> suppliers = <PurchaseSupplier>[];
   List<UnitOfMeasure> units = <UnitOfMeasure>[];
+  List<ItemMaster> items = <ItemMaster>[];
   String? supplierId;
   DateTime orderDate = DateTime.now();
   DateTime? expectedDate;
@@ -206,10 +207,12 @@ class _OrderDialogState extends State<_OrderDialog> {
     try {
       final s = await widget.api.listPurchaseSuppliers();
       final u = await widget.api.listUnits();
+      final itemMasters = await widget.api.listItems();
       if (!mounted) return;
       setState(() {
         suppliers = s.where((v) => v.active).toList();
         units = u.where((v) => v.active).toList();
+        items = itemMasters.where((v) => v.active).toList();
         supplierId = suppliers.isEmpty ? null : suppliers.first.id;
         for (final line in lines) { line.unitId = units.isEmpty ? null : units.first.id; }
         loading = false;
@@ -236,6 +239,7 @@ class _OrderDialogState extends State<_OrderDialog> {
     try {
       final data = lines.map((l) => <String, Object?>{
         'category': l.category, 'description': l.description.text.trim(),
+        if (l.itemId != null) 'itemId': l.itemId,
         'unitId': l.unitId!, 'orderedQuantity': l.quantity.text.trim(),
       }).toList();
       await widget.api.createPurchaseOrder(supplierId: supplierId!, orderDate: orderDate,
@@ -261,9 +265,32 @@ class _OrderDialogState extends State<_OrderDialog> {
       TextFormField(controller: line.description, decoration: InputDecoration(labelText: tr(context, 'Description')),
         validator: (v) => v == null || v.trim().isEmpty ? tr(context, 'Enter a description.') : null),
       DropdownButtonFormField<String>(
+        value: line.itemId ?? '',
+        decoration: InputDecoration(labelText: tr(context, 'Master item (optional)')),
+        items: <DropdownMenuItem<String>>[
+          DropdownMenuItem(value: '', child: Text(tr(context, 'No linked item'))),
+          ...items.map((item) => DropdownMenuItem(
+            value: item.id, child: Text(item.code + ' · ' + item.name))),
+        ],
+        onChanged: (value) => setState(() {
+          line.itemId = value == null || value.isEmpty ? null : value;
+          if (line.itemId != null) {
+            for (final item in items) {
+              if (item.id == line.itemId) { line.unitId = item.baseUnitId; break; }
+            }
+          }
+        }),
+      ),
+      DropdownButtonFormField<String>(
         value: line.unitId, decoration: InputDecoration(labelText: tr(context, 'Unit')),
-        items: units.map((u) => DropdownMenuItem(value: u.id, child: Text(u.code + ' · ' + u.name))).toList(),
-        onChanged: (v) => setState(() => line.unitId = v),
+        items: units.where((unit) {
+          if (line.itemId == null) return true;
+          for (final item in items) {
+            if (item.id == line.itemId) return unit.id == item.baseUnitId;
+          }
+          return false;
+        }).map((u) => DropdownMenuItem(value: u.id, child: Text(u.code + ' · ' + u.name))).toList(),
+        onChanged: line.itemId == null ? (v) => setState(() => line.unitId = v) : null,
         validator: (v) => v == null ? tr(context, 'Select a unit.') : null,
       ),
       TextFormField(controller: line.quantity, decoration: InputDecoration(labelText: tr(context, 'Quantity')),
@@ -308,6 +335,7 @@ class _LineDraft {
   _LineDraft({this.unitId});
   String category = 'STANDARD_GOODS';
   String? unitId;
+  String? itemId;
   final description = TextEditingController();
   final quantity = TextEditingController();
   void dispose() { description.dispose(); quantity.dispose(); }
@@ -327,6 +355,7 @@ class _OrderDetails extends StatelessWidget {
       for (final l in order.lines) Card(child: Padding(padding: const EdgeInsets.all(8), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         Text(l.lineNumber.toString() + '. ' + l.description),
         Text(l.category + ' · ' + l.orderedQuantity + ' ' + l.unitCode),
+        if (l.itemCode != null) Text(l.itemCode! + ' · ' + (l.itemName ?? '')),
         Text(tr(context, 'Received') + ': ' + l.receivedQuantity + ' · ' + tr(context, 'Outstanding') + ': ' + l.outstandingQuantity),
         if (l.overReceived) Text(tr(context, 'Over-received'), style: TextStyle(color: Theme.of(context).colorScheme.error)),
       ]))),
@@ -393,75 +422,202 @@ class _ReceiptDialog extends StatefulWidget {
 }
 class _ReceiptDialogState extends State<_ReceiptDialog> {
   final _form = GlobalKey<FormState>();
-  final document = TextEditingController(), quantity = TextEditingController(), notes = TextEditingController();
-  String? orderId, lineId;
+  final document = TextEditingController();
+  final notes = TextEditingController();
+  final List<_ReceiptLineDraft> lines = <_ReceiptLineDraft>[];
+  String? orderId;
   DateTime receiptDate = DateTime.now();
   bool busy = false;
   String? error;
+
   PurchaseOrder? get order {
     for (final value in widget.orders) { if (value.id == orderId) return value; }
     return null;
   }
   List<PurchaseOrderLine> get orderLines => order?.lines ?? const <PurchaseOrderLine>[];
+
   @override
   void initState() {
     super.initState();
     orderId = widget.orders.isEmpty ? null : widget.orders.first.id;
-    lineId = orderLines.isEmpty ? null : orderLines.first.id;
+    _resetLines();
   }
+
+  void _resetLines() {
+    for (final draft in lines) { draft.dispose(); }
+    lines.clear();
+    if (orderLines.isNotEmpty) {
+      lines.add(_ReceiptLineDraft(lineId: orderLines.first.id));
+    }
+  }
+
   @override
-  void dispose() { document.dispose(); quantity.dispose(); notes.dispose(); super.dispose(); }
+  void dispose() {
+    document.dispose();
+    notes.dispose();
+    for (final draft in lines) { draft.dispose(); }
+    super.dispose();
+  }
+
   Future<void> save() async {
     if (!_form.currentState!.validate()) return;
-    final q = num.tryParse(quantity.text.trim());
-    if (q == null || q <= 0 || orderId == null || lineId == null) {
-      setState(() => error = tr(context, 'Enter a positive quantity.')); return;
+    final selectedOrder = order;
+    if (selectedOrder == null || lines.isEmpty) {
+      setState(() => error = tr(context, 'Add at least one received quantity.'));
+      return;
     }
+    if (receiptDate.isBefore(selectedOrder.orderDate)) {
+      setState(() => error = tr(context, 'Receipt date cannot be before the order date.'));
+      return;
+    }
+    final selectedIds = lines.map((line) => line.lineId).whereType<String>().toList();
+    if (selectedIds.toSet().length != selectedIds.length) {
+      setState(() => error = tr(context, 'A purchase-order line can appear only once in a receipt.'));
+      return;
+    }
+    final data = <Map<String, Object?>>[];
+    for (final draft in lines) {
+      final quantity = num.tryParse(draft.quantity.text.trim());
+      if (draft.lineId == null || quantity == null || quantity <= 0) {
+        setState(() => error = tr(context, 'Enter a positive quantity.'));
+        return;
+      }
+      data.add(<String, Object?>{
+        'purchaseOrderLineId': draft.lineId!,
+        'receivedQuantity': draft.quantity.text.trim(),
+      });
+    }
+
     setState(() { busy = true; error = null; });
     try {
-      await widget.api.createGoodsReceipt(purchaseOrderId: orderId!, receiptDate: receiptDate,
-        supplierDocumentNumber: document.text, notes: notes.text,
-        lines: <Map<String, Object?>>[<String, Object?>{
-          'purchaseOrderLineId': lineId!, 'receivedQuantity': quantity.text.trim(),
-        }]);
+      await widget.api.createGoodsReceipt(
+        purchaseOrderId: selectedOrder.id,
+        receiptDate: receiptDate,
+        supplierDocumentNumber: document.text,
+        notes: notes.text,
+        lines: data,
+      );
       if (mounted) Navigator.pop(context, true);
-    } catch (e) { if (mounted) setState(() => error = e.toString()); }
-    finally { if (mounted) setState(() => busy = false); }
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
   }
+
+  Widget _receiptLineRow(_ReceiptLineDraft draft, int index) {
+    final available = orderLines.where((candidate) =>
+      candidate.id == draft.lineId ||
+      !lines.any((other) => !identical(other, draft) && other.lineId == candidate.id)
+    ).toList(growable: false);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Column(children: <Widget>[
+          Row(children: <Widget>[
+            Expanded(child: Text(tr(context, 'Line') + ' ' + (index + 1).toString())),
+            if (lines.length > 1)
+              IconButton(
+                tooltip: tr(context, 'Remove line'),
+                onPressed: busy ? null : () => setState(() => lines.remove(draft).dispose()),
+                icon: const Icon(Icons.delete_outline),
+              ),
+          ]),
+          DropdownButtonFormField<String>(
+            value: draft.lineId,
+            decoration: InputDecoration(labelText: tr(context, 'Purchase order line')),
+            items: available.map((line) => DropdownMenuItem<String>(
+              value: line.id,
+              child: Text(line.description + ' · ' + line.outstandingQuantity + ' ' + line.unitCode),
+            )).toList(),
+            onChanged: busy ? null : (value) => setState(() => draft.lineId = value),
+            validator: (value) => value == null ? tr(context, 'Select a purchase order line.') : null,
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            controller: draft.quantity,
+            decoration: InputDecoration(labelText: tr(context, 'Received quantity')),
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            validator: (value) {
+              final q = num.tryParse(value?.trim() ?? '');
+              return q == null || q <= 0 ? tr(context, 'Enter a positive quantity.') : null;
+            },
+          ),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(tr(context, 'New goods receipt')), scrollable: true,
-    content: SizedBox(width: 500, child: Form(key: _form, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-      DropdownButtonFormField<String>(
-        value: orderId, decoration: InputDecoration(labelText: tr(context, 'Purchase order')),
-        items: widget.orders.map((o) => DropdownMenuItem(value: o.id, child: Text(o.orderNumber + ' · ' + o.supplierName))).toList(),
-        onChanged: (v) => setState(() { orderId = v; lineId = orderLines.isEmpty ? null : orderLines.first.id; }),
-      ),
-      DropdownButtonFormField<String>(
-        value: lineId, decoration: InputDecoration(labelText: tr(context, 'Purchase order line')),
-        items: orderLines.map((l) => DropdownMenuItem(value: l.id, child: Text(l.description + ' · ' + l.outstandingQuantity + ' ' + l.unitCode))).toList(),
-        onChanged: (v) => setState(() => lineId = v),
-      ),
-      TextFormField(controller: quantity, decoration: InputDecoration(labelText: tr(context, 'Received quantity')),
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        validator: (v) { final q = num.tryParse(v?.trim() ?? ''); return q == null || q <= 0 ? tr(context, 'Enter a positive quantity.') : null; }),
-      TextFormField(controller: document, decoration: InputDecoration(labelText: tr(context, 'Supplier document number'))),
-      OutlinedButton(onPressed: () async {
-        final p = await showDatePicker(context: context, initialDate: receiptDate,
-          firstDate: DateTime(DateTime.now().year - 10), lastDate: DateTime(DateTime.now().year + 10));
-        if (p != null) setState(() => receiptDate = p);
-      }, child: Text(tr(context, 'Receipt date') + ': ' + _date(receiptDate))),
-      Text(tr(context, 'This screen records the delivery only; Warehouse posts stock separately.'),
-        style: Theme.of(context).textTheme.bodySmall),
-      TextFormField(controller: notes, decoration: InputDecoration(labelText: tr(context, 'Notes')), maxLines: 2),
-      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-    ]))),
+    title: Text(tr(context, 'New goods receipt')),
+    scrollable: true,
+    content: SizedBox(width: 540, child: Form(
+      key: _form,
+      child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+        DropdownButtonFormField<String>(
+          value: orderId,
+          decoration: InputDecoration(labelText: tr(context, 'Purchase order')),
+          items: widget.orders.map((o) => DropdownMenuItem<String>(
+            value: o.id, child: Text(o.orderNumber + ' · ' + o.supplierName),
+          )).toList(),
+          onChanged: busy ? null : (value) => setState(() { orderId = value; _resetLines(); }),
+          validator: (value) => value == null ? tr(context, 'Select a purchase order.') : null,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: busy ? null : () async {
+            final p = await showDatePicker(
+              context: context,
+              initialDate: receiptDate,
+              firstDate: DateTime(DateTime.now().year - 10),
+              lastDate: DateTime(DateTime.now().year + 10),
+            );
+            if (p != null) setState(() => receiptDate = p);
+          },
+          child: Text(tr(context, 'Receipt date') + ': ' + _date(receiptDate)),
+        ),
+        for (var i = 0; i < lines.length; i++) _receiptLineRow(lines[i], i),
+        TextButton.icon(
+          onPressed: busy || lines.length >= orderLines.length ? null : () {
+            final used = lines.map((line) => line.lineId).toSet();
+            final available = orderLines.where((line) => !used.contains(line.id)).toList();
+            if (available.isNotEmpty) {
+              setState(() => lines.add(_ReceiptLineDraft(lineId: available.first.id)));
+            }
+          },
+          icon: const Icon(Icons.add),
+          label: Text(tr(context, 'Add line')),
+        ),
+        TextFormField(
+          controller: document,
+          decoration: InputDecoration(labelText: tr(context, 'Supplier document number')),
+        ),
+        Text(tr(context, 'This screen records the delivery only; Warehouse posts stock separately.'),
+          style: Theme.of(context).textTheme.bodySmall),
+        TextFormField(
+          controller: notes,
+          decoration: InputDecoration(labelText: tr(context, 'Notes')),
+          maxLines: 2,
+        ),
+        if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+      ]),
+    )),
     actions: <Widget>[
       TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: Text(tr(context, 'Cancel'))),
-      FilledButton(onPressed: busy || widget.orders.isEmpty || orderLines.isEmpty ? null : save,
-        child: busy ? const CircularProgressIndicator() : Text(tr(context, 'Record receipt'))),
+      FilledButton(
+        onPressed: busy || widget.orders.isEmpty || orderLines.isEmpty ? null : save,
+        child: busy ? const CircularProgressIndicator() : Text(tr(context, 'Record receipt')),
+      ),
     ],
   );
+}
+
+class _ReceiptLineDraft {
+  _ReceiptLineDraft({this.lineId});
+  String? lineId;
+  final TextEditingController quantity = TextEditingController();
+  void dispose() => quantity.dispose();
 }
 
 class _ReceiptDetails extends StatelessWidget {
