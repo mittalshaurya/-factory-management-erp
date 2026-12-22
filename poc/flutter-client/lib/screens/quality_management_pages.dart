@@ -1348,7 +1348,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
         for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
           reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
         Navigator.pop(context,<String,Object?>{'reportDate':header['reportDate']!.text.trim(),if(header['receivedDate']!.text.trim().isNotEmpty)'receivedDate':header['receivedDate']!.text.trim(),
-          for(final e in header.entries.where((e)=>e.key!='receivedDate'))e.key:e.value.text.trim(),'reels':reels});
+          for(final e in header.entries.where((e)=>e.key!='receivedDate'&&e.key!='reportDate'))e.key:e.value.text.trim(),'reels':reels});
       },child:Text(tr(context,'Submit report'))),
     ])),
   ])));
