@@ -1162,13 +1162,15 @@ class _PdiTabState extends State<_PdiTab> {
   bool saving = false;
   String? error;
   DateTime? dispatchDateFilter;
+  final searchController = TextEditingController();
   List<Map<String, dynamic>> reports = const [];
   @override
   void initState() { super.initState(); load(); }
+  @override void dispose() { searchController.dispose(); super.dispose(); }
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final rows = await widget.api.listQualityPdiReports(dispatchDate: dispatchDateFilter);
+      final rows = await widget.api.listQualityPdiReports(dispatchDate: dispatchDateFilter, search: searchController.text);
       if (mounted) setState(() => reports = rows);
     } on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
     finally { if (mounted) setState(() => loading = false); }
@@ -1192,10 +1194,16 @@ class _PdiTabState extends State<_PdiTab> {
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Column(children: [
-      Padding(padding: const EdgeInsets.all(12), child: Row(children: [
-        OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
-          label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
-        TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear filter'))),
+      Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+        Row(children: [
+          OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
+            label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
+          TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear date'))),
+        ]),
+        TextField(controller: searchController, textInputAction: TextInputAction.search,
+          decoration: InputDecoration(labelText: tr(context, 'Search customer, product, invoice or truck'),
+            suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: load)),
+          onSubmitted: (_) => load()),
       ])),
       Expanded(child: loading ? const Center(child: CircularProgressIndicator())
         : error != null ? _ErrorPanel(message: error!, retry: load)
@@ -1382,11 +1390,13 @@ class _IncomingKraftTab extends StatefulWidget {
 }
 class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   bool loading=true; bool saving=false; String? error; DateTime? receivedDateFilter;
+  final searchController = TextEditingController();
   List<Map<String,dynamic>> reports=const [];
   @override void initState(){super.initState();load();}
+  @override void dispose(){searchController.dispose();super.dispose();}
   Future<void> load() async {
     setState(() { loading=true; error=null; });
-    try{final rows=await widget.api.listIncomingKraftPaperReports(receivedDate:receivedDateFilter);if(mounted)setState(()=>reports=rows);}
+    try{final rows=await widget.api.listIncomingKraftPaperReports(receivedDate:receivedDateFilter,search:searchController.text);if(mounted)setState(()=>reports=rows);}
     on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
     finally{if(mounted)setState(()=>loading=false);}
   }
@@ -1406,10 +1416,16 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   }
   @override Widget build(BuildContext context)=>Scaffold(
     body:Column(children:[
-      Padding(padding:const EdgeInsets.all(12),child:Row(children:[
-        OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
-          label:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10))),
-        TextButton(onPressed:clearDate,child:Text(tr(context,'Clear filter'))),
+      Padding(padding:const EdgeInsets.all(12),child:Column(children:[
+        Row(children:[
+          OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
+            label:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10))),
+          TextButton(onPressed:clearDate,child:Text(tr(context,'Clear date'))),
+        ]),
+        TextField(controller:searchController,textInputAction:TextInputAction.search,
+          decoration:InputDecoration(labelText:tr(context,'Search mill, invoice or reel number'),
+            suffixIcon:IconButton(icon:const Icon(Icons.search),onPressed:load)),
+          onSubmitted:(_)=>load()),
       ])),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):error!=null?_ErrorPanel(message:error!,retry:load):
         reports.isEmpty?Center(child:Text(tr(context,'No incoming kraft paper reports found.'))):
