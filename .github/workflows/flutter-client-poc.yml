@@ -11,6 +11,7 @@ on:
     paths:
       - "poc/flutter-client/**"
       - ".github/workflows/flutter-client-poc.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
