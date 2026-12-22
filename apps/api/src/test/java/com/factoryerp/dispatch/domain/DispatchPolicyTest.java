@@ -12,6 +12,8 @@ import com.factoryerp.dispatch.domain.DispatchPolicy.QualityGate;
 import com.factoryerp.dispatch.domain.DispatchPolicy.QuantityApproval;
 import com.factoryerp.dispatch.domain.DispatchPolicy.QuantityPlan;
 import com.factoryerp.dispatch.domain.DispatchPolicy.TransportAssignment;
+import com.factoryerp.dispatch.domain.DispatchPolicy.TransporterUpdate;
+import com.factoryerp.dispatch.domain.DispatchPolicy.TransporterUpdateType;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -240,6 +242,36 @@ class DispatchPolicyTest {
 
         assertThrows(IllegalStateException.class,
                 () -> DispatchPolicy.assertCanStartLoading(readiness));
+    }
+
+    @Test
+    void transporterStatusUpdateRequiresReportedStatus() {
+        assertDoesNotThrow(() -> new TransporterUpdate(
+                TransporterUpdateType.STATUS_UPDATE, "IN_TRANSIT", null, null));
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.STATUS_UPDATE, " ", null, null));
+    }
+
+    @Test
+    void transporterDiscrepancyRequiresNonNegativeQuantityAndReason() {
+        assertDoesNotThrow(() -> new TransporterUpdate(
+                TransporterUpdateType.DISCREPANCY_REPORTED, null, quantity("2"), "Two cartons damaged"));
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.DISCREPANCY_REPORTED, null, null, "Two cartons damaged"));
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.DISCREPANCY_REPORTED, null, quantity("-1"), "Wrong quantity"));
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.DISCREPANCY_REPORTED, null, quantity("2"), " "));
+    }
+
+    @Test
+    void failedDeliveryAndReturnRequireAnExplanatoryNote() {
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.DELIVERY_FAILED, null, null, " "));
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.RETURN_REPORTED, null, null, null));
+        assertDoesNotThrow(() -> new TransporterUpdate(
+                TransporterUpdateType.DELIVERY_FAILED, null, null, "Customer unavailable"));
     }
 
     private static LoadingReadiness readiness(
