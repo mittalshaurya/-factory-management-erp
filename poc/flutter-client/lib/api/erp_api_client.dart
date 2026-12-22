@@ -469,8 +469,15 @@ class ErpApiClient {
     ));
   }
 
-  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? dispatchDate}) async {
-    final String suffix = dispatchDate == null ? '' : '?dispatchDate=' + _dateOnly(dispatchDate);
+  Future<List<Map<String, dynamic>>> listQualityPdiReports({
+    DateTime? dispatchDate, String? search,
+  }) async {
+    final params = <String>[];
+    if (dispatchDate != null) params.add('dispatchDate=' + _dateOnly(dispatchDate));
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=' + Uri.encodeQueryComponent(search.trim()));
+    }
+    final suffix = params.isEmpty ? '' : '?' + params.join('&');
     return _asObjectList(await _send('GET', '/api/quality/source-forms/pdi' + suffix));
   }
 
@@ -478,8 +485,15 @@ class ErpApiClient {
     return _asObject(await _send('POST', '/api/quality/source-forms/pdi', body: body, includeCsrf: true));
   }
 
-  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate}) async {
-    final String suffix = receivedDate == null ? '' : '?receivedDate=' + _dateOnly(receivedDate);
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({
+    DateTime? receivedDate, String? search,
+  }) async {
+    final params = <String>[];
+    if (receivedDate != null) params.add('receivedDate=' + _dateOnly(receivedDate));
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=' + Uri.encodeQueryComponent(search.trim()));
+    }
+    final suffix = params.isEmpty ? '' : '?' + params.join('&');
     return _asObjectList(await _send('GET', '/api/quality/source-forms/incoming-kraft-paper' + suffix));
   }
 
