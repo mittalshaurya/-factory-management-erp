@@ -114,7 +114,7 @@ public class WarehouseStockService {
         }
         MovementView movement = insertMovement(request.itemId(), request.reelId(), "TRANSFER",
                 request.quantityBase(), request.sourceLocationId(), request.destinationLocationId(),
-                "WAREHOUSE_TRANSFER", request.sourceId(), request.idempotencyKey(),
+                request.sourceId() == null ? null : "WAREHOUSE_TRANSFER", request.sourceId(), request.idempotencyKey(),
                 request.reason(), actorId, null);
         audit.record(actorId, "WAREHOUSE_STOCK_TRANSFERRED", "STOCK_MOVEMENT", movement.id(),
                 request.reason(), null, movementSnapshot(movement));
@@ -158,6 +158,14 @@ public class WarehouseStockService {
                 WHERE id = ? AND status = 'ACTIVE'
                 """, consume ? "CONSUMED" : "RELEASED", actorId, id);
         if (changed != 1) throw new ConflictException("Reservation was closed by another request.");
+        if (consume) {
+            MovementView consumed = insertMovement(current.itemId(), current.reelId(), "ISSUE",
+                    current.quantityBase(), current.locationId(), null, "RESERVATION", id,
+                    "reservation-consume:" + id, reason == null ? "Reserved stock consumed" : reason,
+                    actorId, null);
+            audit.record(actorId, "WAREHOUSE_STOCK_ISSUED", "STOCK_MOVEMENT", consumed.id(),
+                    reason, null, movementSnapshot(consumed));
+        }
         ReservationView updated = reservation(id);
         audit.record(actorId, consume ? "WAREHOUSE_RESERVATION_CONSUMED" : "WAREHOUSE_RESERVATION_RELEASED",
                 "STOCK_RESERVATION", id, reason, reservationSnapshot(current), reservationSnapshot(updated));
@@ -180,7 +188,7 @@ public class WarehouseStockService {
             throw new ConflictException("Negative adjustment would reduce stock below reserved quantity.");
         }
         MovementView movement = insertMovement(request.itemId(), request.reelId(), "ADJUSTMENT",
-                quantity, source, destination, "WAREHOUSE_ADJUSTMENT", request.sourceId(),
+                quantity, source, destination, request.sourceId() == null ? null : "WAREHOUSE_ADJUSTMENT", request.sourceId(),
                 request.idempotencyKey(), request.reason(), actorId, null);
         audit.record(actorId, "WAREHOUSE_STOCK_ADJUSTED", "STOCK_MOVEMENT", movement.id(),
                 request.reason(), null, movementSnapshot(movement));
@@ -244,9 +252,9 @@ public class WarehouseStockService {
     }
 
     private MovementView findMovementByKey(String key) {
-        List<MovementView> rows = jdbc.query("SELECT id FROM stock_movements WHERE idempotency_key = ?",
-                (rs, row) -> movement(rs.getObject(1, UUID.class)), key);
-        return rows.isEmpty() ? null : rows.getFirst();
+        List<UUID> ids = jdbc.query("SELECT id FROM stock_movements WHERE idempotency_key = ?",
+                (rs, row) -> rs.getObject(1, UUID.class), key);
+        return ids.isEmpty() ? null : movement(ids.getFirst());
     }
 
     private ReservationView findReservationByKey(String key) {
