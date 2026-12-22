@@ -218,6 +218,20 @@ class QualitySourceFormIntegrationTest {
                                 {"reportDate":"2026-12-22","vehicleChecks":{"truck_cleanliness":"UNKNOWN"}}
                                 """))
                 .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","defectCounts":{"minor":{"invented_row":1}}}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","defectCounts":{"critical":{"dimension_variation":1.5}}}
+                                """))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
