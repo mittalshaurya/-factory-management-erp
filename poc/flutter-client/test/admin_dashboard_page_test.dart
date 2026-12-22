@@ -61,7 +61,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(find.text('Recent activity'), 300);
     expect(find.text('Recent activity'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('EMPLOYEE UPDATED'), 300);
     expect(find.text('EMPLOYEE UPDATED'), findsOneWidget);
     expect(find.textContaining('EMPLOYEE · entity-1'), findsOneWidget);
     expect(find.textContaining('admin.user'), findsOneWidget);
