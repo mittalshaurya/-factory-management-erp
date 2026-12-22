@@ -335,3 +335,39 @@ class AdminDashboardActivityFeed {
     );
   }
 }
+
+
+class AdminAuditSearchPage {
+  const AdminAuditSearchPage({
+    required this.page,
+    required this.size,
+    required this.totalElements,
+    required this.totalPages,
+    required this.hasNext,
+    required this.items,
+  });
+
+  final int page;
+  final int size;
+  final int totalElements;
+  final int totalPages;
+  final bool hasNext;
+  final List<AdminDashboardActivity> items;
+
+  factory AdminAuditSearchPage.fromJson(Map<String, dynamic> json) {
+    final Object? rawItems = json['items'];
+    if (rawItems is! List<dynamic>) {
+      throw const FormatException('The Admin audit response has no valid items list.');
+    }
+    return AdminAuditSearchPage(
+      page: _intValue(json['page']),
+      size: _intValue(json['size']),
+      totalElements: _intValue(json['totalElements']),
+      totalPages: _intValue(json['totalPages']),
+      hasNext: json['hasNext'] == true,
+      items: rawItems
+          .map((value) => AdminDashboardActivity.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+    );
+  }
+}
