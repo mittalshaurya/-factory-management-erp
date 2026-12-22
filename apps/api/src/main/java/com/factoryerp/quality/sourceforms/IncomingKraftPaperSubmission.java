@@ -17,5 +17,5 @@ public record IncomingKraftPaperSubmission(
         @Size(max = 40) String cobbValue,
         @Size(max = 40) String rctValue,
         @Size(max = 40) String ashPercentage,
-        @NotNull @Valid List<IncomingKraftPaperReelInput> reels
+        @NotNull @Size(min = 1, max = 200) @Valid List<IncomingKraftPaperReelInput> reels
 ) { }
