@@ -173,7 +173,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 
 
 
-- Latest verification note (2026-12-22): repeated GitHub Actions attempts through Quality run #217 and Flutter POC run #168 failed before any job step ran; GitHub reports `runner_id: 0`, empty `steps`, and no job logs. This is runner-allocation infrastructure failure, not evidence of a source/test failure. Do not mark the new changes verified until a runner executes the jobs.
+- Latest verification note (2026-12-22): repeated GitHub Actions attempts through Quality run #218 and Flutter POC run #168 failed before any job step ran; GitHub reports `runner_id: 0`, empty `steps`, and no job logs. This is runner-allocation infrastructure failure, not evidence of a source/test failure. Do not mark the new changes verified until a runner executes the jobs.
 
 ## 10. Additional supplied Quality templates — source recovery status
 
