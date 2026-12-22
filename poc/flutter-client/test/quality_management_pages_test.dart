@@ -55,6 +55,8 @@ void main() {
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
+    expect(find.text('PDI'), findsOneWidget);
+    expect(find.text('Incoming kraft paper'), findsOneWidget);
     expect(find.text('Your account has no Quality permissions.'), findsNothing);
   });
 
