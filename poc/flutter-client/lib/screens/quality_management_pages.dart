@@ -116,15 +116,22 @@ class _ReportsTabState extends State<_ReportsTab> {
                                 title: Text(item['jobCardReference'].toString()),
                                 content: SizedBox(width: 600, child: ListView(
                                   shrinkWrap: true,
-                                  children: observations.map((raw) {
-                                    final row = Map<String, dynamic>.from(raw as Map);
-                                    return ListTile(
-                                      dense: true,
-                                      title: Text(row['parameterLabel'].toString() + ' · Sample ' + row['observationSlot'].toString()),
-                                      subtitle: Text(row['valueText']?.toString() ?? row['valueNumeric']?.toString() ?? ''),
-                                      trailing: Text(row['deviationStatus']?.toString() ?? ''),
-                                    );
-                                  }).toList(),
+                                  children: [
+                                    if (item['remarks'] != null && item['remarks'].toString().isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(bottom: 12),
+                                        child: Text('Remarks: ${item['remarks']}'),
+                                      ),
+                                    ...observations.map((raw) {
+                                      final row = Map<String, dynamic>.from(raw as Map);
+                                      return ListTile(
+                                        dense: true,
+                                        title: Text(row['parameterLabel'].toString() + ' · Sample ' + row['observationSlot'].toString()),
+                                        subtitle: Text(row['valueText']?.toString() ?? row['valueNumeric']?.toString() ?? ''),
+                                        trailing: Text(row['deviationStatus']?.toString() ?? ''),
+                                      );
+                                    }),
+                                  ],
                                 )),
                                 actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
                               )),
