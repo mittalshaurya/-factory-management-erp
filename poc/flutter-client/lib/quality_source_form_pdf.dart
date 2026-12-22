@@ -87,7 +87,7 @@ class QualitySourceFormPdf {
 
     final document = pw.Document();
     document.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4.landscape,
+      pageFormat: pageFormat,
       margin: const pw.EdgeInsets.all(26),
       build: (context) => <pw.Widget>[
         _title('QUALITY REPORT OF INCOMING KRAFT PAPER'),
