@@ -241,7 +241,7 @@ public class WarehouseStockService {
     public List<StocktakeView> listStocktakes(String status) {
         List<UUID> ids = jdbc.query("""
                 SELECT id FROM stocktakes
-                WHERE (? IS NULL OR status = ?)
+                WHERE (CAST(? AS varchar) IS NULL OR status = ?)
                 ORDER BY created_at DESC LIMIT 200
                 """, (rs, row) -> rs.getObject(1, UUID.class), status, status);
         return ids.stream().map(this::stocktake).toList();
