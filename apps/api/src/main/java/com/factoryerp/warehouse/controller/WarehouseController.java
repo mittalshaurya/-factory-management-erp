@@ -20,6 +20,12 @@ public class WarehouseController {
 
     public WarehouseController(WarehouseService service) { this.service = service; }
 
+    @GetMapping("/movements")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.MovementView> listMovements(@RequestParam UUID itemId) {
+        return service.listMovements(itemId);
+    }
+
     @GetMapping("/stock")
     @PreAuthorize("hasAuthority('warehouse:read')")
     public WarehouseService.StockBalanceView getStock(
