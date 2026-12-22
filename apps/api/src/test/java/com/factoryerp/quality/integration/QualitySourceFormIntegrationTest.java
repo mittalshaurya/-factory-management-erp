@@ -88,7 +88,7 @@ class QualitySourceFormIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.boxChecks.damaged").value("NO"))
-                .andExpect(jsonPath("$.defectCounts.major.count").value(1))
+                .andExpect(jsonPath("$.defectCounts.major").value(1))
                 .andReturn();
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
