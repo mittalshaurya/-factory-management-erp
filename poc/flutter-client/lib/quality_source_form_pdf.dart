@@ -245,7 +245,7 @@ class QualitySourceFormPdf {
         _value(item['calibrationDate']),
         _value(item['dueDate']),
         _value(item['reviewDate']),
-        _value(item['reviewBy']),
+        _value(item['reviewedByUsername']),
       ];
     }).toList();
     final document = pw.Document();
