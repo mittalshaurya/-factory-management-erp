@@ -1306,7 +1306,9 @@ class _PdiDialogState extends State<_PdiDialog> {
     onChanged: (v) { if (v != null) setState(() => target[key] = v); },
   );
   @override
-  Widget build(BuildContext context) => Dialog(child: SizedBox(width:620,height:700,child:Column(children:[
+  Widget build(BuildContext context) {
+    final viewport = MediaQuery.sizeOf(context);
+    return Dialog(child: SizedBox(width: viewport.width < 700 ? viewport.width - 32 : 620, height: viewport.height * 0.9, child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text(tr(context, 'Pre-Dispatch Inspection Report (PDI)'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for (final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
@@ -1359,6 +1361,7 @@ class _PdiDialogState extends State<_PdiDialog> {
       },child:Text(tr(context,'Submit report'))),
     ])),
   ])));
+  }
 }
 
 class _IncomingKraftTab extends StatefulWidget {
@@ -1403,7 +1406,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
             subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
             onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
               title:Text(r['millName'].toString()),
-              content:SizedBox(width:650,child:ListView(shrinkWrap:true,children:[
+              content:SizedBox(width:MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 650,child:ListView(shrinkWrap:true,children:[
                 Text(tr(context,'Invoice / Packing Slip')+': ${r['invoicePackingSlip'] ?? ''}'),
                 Text(tr(context,'Received date')+': ${r['receivedDate'] ?? ''}'),
                 Text(tr(context,'Mentioned GSM')+': ${r['mentionedGsm'] ?? ''} · '+tr(context,'Mentioned BF')+': ${r['mentionedBf'] ?? ''}'),
@@ -1430,7 +1433,9 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
   void addRow()=>rows.add(List.generate(5,(_)=>TextEditingController()));
   @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
   String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
-  @override Widget build(BuildContext context)=>Dialog(child:SizedBox(width:760,height:720,child:Column(children:[
+  @override Widget build(BuildContext context) {
+    final viewport=MediaQuery.sizeOf(context);
+    return Dialog(child:SizedBox(width:viewport.width<820?viewport.width-32:760,height:viewport.height*0.9,child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text(tr(context,'Quality Report of Incoming Kraft Paper'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for(final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
@@ -1452,4 +1457,5 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
       },child:Text(tr(context,'Submit report'))),
     ])),
   ])));
+  }
 }
