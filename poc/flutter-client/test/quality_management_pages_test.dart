@@ -68,6 +68,40 @@ void main() {
     expect(find.text('Your account has no Quality permissions.'), findsNothing);
   });
 
+  testWidgets('PDI and incoming kraft tabs open their source form entry screens',
+      (tester) async {
+    final api = _QualityApi();
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:report'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
+    expect(find.text('New PDI inspection'), findsOneWidget);
+    await tester.tap(find.text('New PDI inspection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
+    expect(find.text('Truck cleanliness'), findsOneWidget);
+    expect(find.text('Critical defect count'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Incoming kraft paper'));
+    await tester.pumpAndSettle();
+    expect(find.text('New kraft paper inspection'), findsOneWidget);
+    await tester.tap(find.text('New kraft paper inspection'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
+    expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('Reel No.'), findsOneWidget);
+  });
+
   testWidgets('account without Quality permissions sees no module data tabs',
       (tester) async {
     final api = _QualityApi();
