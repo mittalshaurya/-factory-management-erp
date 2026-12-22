@@ -77,3 +77,21 @@ Later module providers must source facts from their owning modules after integra
 ## CEO access blocker
 
 Before implementing a CEO login/dashboard or granting any additional permission, ask the user one concise question that resolves CEO data and action scope. The approved baseline says the CEO is a separate login and the dashboard is interactive, but exact KPIs, detailed-record visibility, employee-data visibility and authorised actions remain unconfirmed. Do not infer that CEO is Admin or view-only.
+
+
+## Current progress — 2026-12-23
+
+- Existing Admin summary and read-only activity feed remain unchanged.
+- Added `GET /api/admin/audit/events` as a separate read-only Admin endpoint. It supports action, entity type, exact entity ID, actor and time-window filters with server-side pagination (default 20, maximum 100).
+- The endpoint requires the existing `audit:read` permission and returns safe audit metadata only. It adds no database migration, table, role or permission grant.
+- Added Flutter POC audit explorer screen and Home navigation entry for accounts with `audit:read`.
+- Added backend integration coverage for filtering, pagination, permission denial, invalid ranges and snapshot exclusion, plus Flutter API/model/widget coverage.
+- CI setup was corrected so the disposable PostgreSQL 19 database receives V1 before the Spring integration suite. The Admin dashboard widget test now scrolls the lazy activity list into view.
+- Verification is pending; do not claim backend tests, Flutter tests or platform builds passed until a completed run on the current branch head is inspected.
+
+## Next engineering boundary
+
+1. Verify the current branch's backend and Flutter CI, fix any genuine compile/test regressions, and rerun.
+2. Keep the current schema unchanged. Define the source-module contracts for employee correction requests, Admin notifications/daily report and module-owned override commands before implementation.
+3. Implement Admin delegate persistence only after an approved schema and exact delegation/expiry/revocation rules are available.
+4. Keep CEO-specific work blocked until the user confirms CEO visibility and actions.
