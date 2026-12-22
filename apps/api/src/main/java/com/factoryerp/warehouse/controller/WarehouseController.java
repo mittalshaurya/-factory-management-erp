@@ -20,6 +20,15 @@ public class WarehouseController {
 
     public WarehouseController(WarehouseService service) { this.service = service; }
 
+    @PostMapping("/transfers")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseService.TransferView> transferStock(
+            @Valid @RequestBody TransferInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(service.transferStock(input.toRequest(), actor.getAccountId()));
+    }
+
     @GetMapping("/movements")
     @PreAuthorize("hasAuthority('warehouse:read')")
     public List<WarehouseService.MovementView> listMovements(@RequestParam UUID itemId) {
@@ -87,6 +96,20 @@ public class WarehouseController {
             @PathVariable UUID id, @Valid @RequestBody ReviewInput input,
             @AuthenticationPrincipal ErpPrincipal actor) {
         return service.rejectStocktake(id, input.reason(), actor.getAccountId());
+    }
+
+    public record TransferInput(
+            @NotNull UUID itemId,
+            @NotNull UUID sourceLocationId,
+            @NotNull UUID destinationLocationId,
+            UUID reelId,
+            @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity,
+            @NotBlank @Size(max = 120) String idempotencyKey,
+            @NotBlank @Size(max = 500) String reason) {
+        WarehouseService.TransferRequest toRequest() {
+            return new WarehouseService.TransferRequest(itemId, sourceLocationId, destinationLocationId,
+                    reelId, quantity, idempotencyKey, reason);
+        }
     }
 
     public record StocktakeLineInput(
