@@ -150,7 +150,7 @@ class QualitySourceFormIntegrationTest {
                                 {"reportDate":"2026-12-22","customerName":"Inspector test",
                                  "boxChecks":{"damaged_boxes":"PASS"},
                                  "vehicleChecks":{"truck_cleanliness":"PASS"},
-                                 "defectCounts":{"critical":0,"major":0,"minor":0}}
+                                 "defectCounts":{"critical":{"low_bursting_strength":0},"major":{"mixed_boxes":0},"minor":{"dirty_boxes":0}}}
                                 """))
                 .andExpect(status().isCreated());
 
@@ -182,7 +182,7 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","defectCounts":{"critical":-1}}
+                                {"reportDate":"2026-12-22","defectCounts":{"critical":{"low_bursting_strength":-1}}}
                                 """))
                 .andExpect(status().isBadRequest());
 
