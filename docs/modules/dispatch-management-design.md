@@ -1,6 +1,6 @@
 # Dispatch Management — Module Design and Handover
 
-**Status:** Domain policy and first branch-local PostgreSQL schema slice implemented. REST API, persistence services, tests and client delivery remain in progress. User approved Dispatch-owned schema and API permissions on this branch; Flyway remains disabled and no database was migrated.
+**Status:** Domain policy, branch-local PostgreSQL schema, initial shipment API and transporter-update history API implemented. Loading/readiness lifecycle, remaining approvals, full integration coverage and client delivery remain in progress. User approved Dispatch-owned schema and API permissions on this branch; Flyway remains disabled and no database was migrated.
 **Branch:** `feature/dispatch-management-java`
 **Base:** `feature/employee-user-management-java`
 **Requirements source:** Notion — Factory Management Software — Requirements & Decisions.
@@ -75,3 +75,21 @@ The slice uses opaque references to Sales orders, Warehouse allocations, Quality
 - The additive schema is committed but has not been applied to any database. Flyway remains opt-in and disabled by default.
 - Branch-local migration version `V900` is provisional and must be reconciled with other module branches before integration.
 - The next coding checkpoint is JPA persistence, transactional application services, secured REST endpoints, audit events and PostgreSQL integration tests against a disposable database. No local/factory database migration or production deployment is permitted by this work.
+
+
+## 8. Transporter update history vertical slice
+
+The Dispatch API now provides a first persisted transporter-update history slice:
+
+- `GET /api/dispatch/shipments/{shipmentId}/transporter-updates` lists updates newest first.
+- `POST /api/dispatch/shipments/{shipmentId}/transporter-updates` records a transporter-reported event.
+- Supported event types: `STATUS_UPDATE`, `DELIVERY_REPORTED`, `DISCREPANCY_REPORTED`, `DELIVERY_FAILED` and `RETURN_REPORTED`.
+- Updates are accepted only after the shipment is `DISPATCH_COMPLETED` and a transporter reference is assigned.
+- A normal status update requires a reported status. A discrepancy requires a non-negative quantity and explanatory note. Failed delivery and return events require an explanatory note.
+- Each event stores the assigned transporter reference, optional location/time/evidence, authenticated recording account and server recording timestamp.
+- Shipment-level transporter status is updated in the same transaction and an audit event is written.
+- This endpoint does not accept or write Sales customer-delivery confirmation.
+- Both endpoints use existing `dispatch:read` / `dispatch:write` permissions. Until the shared role matrix is approved, the branch migration grants these only to ADMIN.
+- The PostgreSQL table was already present in the branch-local Dispatch migration; no new migration or live database change was made.
+
+Verification for this slice is pending the next CircleCI run. A PostgreSQL integration test covers recording/listing a transporter discrepancy after factory exit and rejection of updates before factory exit.
