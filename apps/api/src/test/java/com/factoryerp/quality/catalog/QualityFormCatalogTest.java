@@ -36,6 +36,17 @@ class QualityFormCatalogTest {
         QualityFormDefinition kraft = QualityFormCatalog.get(QualityFormType.INCOMING_KRAFT_PAPER_INSPECTION);
         assertFalse(pdi.jobCardRequired());
         assertEquals(0, pdi.observationSlots());
+        Set<String> pdiDefectRows = pdi.parameters().stream()
+                .map(QualityFieldDefinition::code).collect(Collectors.toSet());
+        assertTrue(pdiDefectRows.containsAll(Set.of(
+                "critical_low_bursting_strength_count", "critical_dimension_variation_count",
+                "critical_delamination_count", "major_overlapping_flaps_count",
+                "major_off_register_die_cutting_count", "major_mixed_boxes_count",
+                "major_improper_creasing_count", "major_less_flute_height_count",
+                "major_partition_plate_dimension_deviation_count", "minor_off_centered_printing_count",
+                "minor_colour_or_shade_variation_count", "minor_transit_scuffing_count",
+                "minor_dirty_boxes_count"
+        )));
         assertFalse(kraft.jobCardRequired());
         assertEquals(0, kraft.observationSlots());
         assertFalse(kraft.timeSeries());
