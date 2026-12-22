@@ -84,6 +84,8 @@ void main() {
               'certificateNumber': 'CERT-001',
               'calibrationDate': '2026-01-01',
               'dueDate': '2027-01-01',
+              'reviewDate': '2026-02-01',
+              'reviewedByUsername': 'quality.manager',
             },
           ],
         },
