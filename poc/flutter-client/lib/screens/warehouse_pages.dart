@@ -127,6 +127,10 @@ class _WarehouseStockTabState extends State<_WarehouseStockTab> {
         _locations = (results[1] as List<StorageLocation>).where((location) => location.active).toList();
         _itemId ??= _items.isEmpty ? null : _items.first.id;
         _locationId ??= _locations.isEmpty ? null : _locations.first.id;
+        _stocktakes = values[2] as List<WarehouseStocktakeView>;
+        if (_stocktake != null) {
+          _stocktake = _stocktakes.where((value) => value.id == _stocktake!.id).firstOrNull ?? _stocktake;
+        }
       });
       await _loadBalance();
     } catch (error) {
@@ -261,6 +265,7 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
   List<StorageLocation> _locations = <StorageLocation>[];
   String? _itemId, _locationId;
   WarehouseStocktakeView? _stocktake;
+  List<WarehouseStocktakeView> _stocktakes = <WarehouseStocktakeView>[];
   bool _loading = true;
   String? _error;
 
@@ -271,7 +276,7 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
     setState(() { _loading = true; _error = null; });
     try {
       final values = await Future.wait<Object>(<Future<Object>>[
-        widget.api.listItems(), widget.api.listLocations(),
+        widget.api.listItems(), widget.api.listLocations(), widget.api.listWarehouseStocktakes(),
       ]);
       if (!mounted) return;
       setState(() {
@@ -290,7 +295,10 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
   Future<void> _create() async {
     try {
       final value = await widget.api.createWarehouseStocktake();
-      if (mounted) setState(() => _stocktake = value);
+      if (mounted) setState(() {
+        _stocktake = value;
+        _stocktakes = <WarehouseStocktakeView>[value, ..._stocktakes];
+      });
     } catch (error) { if (mounted) setState(() => _error = error.toString()); }
   }
 
@@ -313,7 +321,10 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
             final updated = await widget.api.addWarehouseStocktakeLine(stocktakeId: _stocktake!.id,
               itemId: _itemId!, locationId: _locationId!, physicalQuantity: quantity.text.trim());
             if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-            if (mounted) setState(() => _stocktake = updated);
+            if (mounted) setState(() {
+              _stocktake = updated;
+              _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+            });
           } catch (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
         }, child: Text(tr(context, 'Add count'))),
       ],
@@ -326,7 +337,10 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
     if (_stocktake == null) return;
     try {
       final updated = await widget.api.submitWarehouseStocktake(_stocktake!.id);
-      if (mounted) setState(() => _stocktake = updated);
+      if (mounted) setState(() {
+        _stocktake = updated;
+        _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+      });
     } catch (error) { if (mounted) setState(() => _error = error.toString()); }
   }
 
@@ -347,7 +361,10 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
             final updated = await widget.api.reviewWarehouseStocktake(
               stocktakeId: _stocktake!.id, reason: reason.text, approve: approve);
             if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-            if (mounted) setState(() => _stocktake = updated);
+            if (mounted) setState(() {
+              _stocktake = updated;
+              _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+            });
           } catch (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
         }, child: Text(tr(context, approve ? 'Approve' : 'Reject'))),
       ],
