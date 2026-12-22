@@ -31,7 +31,7 @@ import java.util.stream.Collectors;
 public class QualityReportService {
     private static final String REPORT_SELECT = """
             SELECT id, form_type, report_date, job_card_reference, job_name,
-                   batch_reference, shift_label, report_time, inspector_account_id,
+                   batch_reference, shift_label, report_time, header_data, inspector_account_id,
                    status, submitted_at
             FROM quality_reports
             """;
@@ -120,15 +120,15 @@ public class QualityReportService {
         jdbc.update("""
                 INSERT INTO quality_reports
                     (id, form_type, report_date, job_card_reference, job_name,
-                     batch_reference, shift_label, report_time, inspector_account_id,
+                     batch_reference, shift_label, report_time, header_data, inspector_account_id,
                      status, submitted_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
                 """,
                 reportId, submission.formType().name(), submission.reportDate(),
                 submission.jobCardReference().trim(), trimToNull(submission.jobName()),
                 trimToNull(submission.batchReference()), trimToNull(submission.shiftLabel()),
-                trimToNull(submission.reportTime()), inspectorAccountId, reportStatus,
-                Timestamp.from(submittedAt));
+                trimToNull(submission.reportTime()), headerDataJson(submission.remarks()),
+                inspectorAccountId, reportStatus, Timestamp.from(submittedAt));
 
         for (Map.Entry<String, List<QualityObservationInput>> entry : grouped.entrySet()) {
             QualityFieldDefinition field = allowedParameters.get(entry.getKey());
@@ -439,6 +439,7 @@ public class QualityReportService {
                         rs.getString("batch_reference"),
                         rs.getString("shift_label"),
                         rs.getString("report_time"),
+                        remarksFromHeaderData(rs.getString("header_data")),
                         rs.getObject("inspector_account_id", UUID.class),
                         rs.getString("status"),
                         rs.getTimestamp("submitted_at").toInstant(),
@@ -470,8 +471,29 @@ public class QualityReportService {
         QualityReportView report = reports.getFirst();
         return new QualityReportView(report.id(), report.formType(), report.reportDate(),
                 report.jobCardReference(), report.jobName(), report.batchReference(),
-                report.shiftLabel(), report.reportTime(), report.inspectorAccountId(),
+                report.shiftLabel(), report.reportTime(), report.remarks(), report.inspectorAccountId(),
                 report.status(), report.submittedAt(), observations);
+    }
+
+    private String headerDataJson(String remarks) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        if (remarks != null && !remarks.isBlank()) data.put("remarks", remarks.trim());
+        try {
+            return objectMapper.writeValueAsString(data);
+        } catch (JacksonException exception) {
+            throw new IllegalArgumentException("Quality report remarks are not valid JSON.");
+        }
+    }
+
+    private String remarksFromHeaderData(String json) {
+        try {
+            Map<String, Object> data = objectMapper.readValue(
+                    json, new TypeReference<LinkedHashMap<String, Object>>() {});
+            Object value = data.get("remarks");
+            return value == null ? null : value.toString();
+        } catch (JacksonException exception) {
+            throw new IllegalStateException("Stored Quality report header data is invalid.");
+        }
     }
 
     private static String trimToNull(String value) {
