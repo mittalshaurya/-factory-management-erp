@@ -80,7 +80,13 @@ public class WarehouseStockService {
     public MovementView issue(IssueRequest request, UUID actorId) {
         lockItem(request.itemId());
         MovementView replay = findMovementByKey(request.idempotencyKey());
-        if (replay != null) return replay;
+        if (replay != null) {
+            if (!matchesMovement(replay, request.itemId(), request.reelId(), "ISSUE",
+                    request.quantityBase(), request.sourceLocationId(), null, request.sourceType(), request.sourceId())) {
+                throw new ConflictException("Idempotency key was already used for a different stock issue.");
+            }
+            return replay;
+        }
         requireLocation(request.sourceLocationId());
         requireReelForItem(request.reelId(), request.itemId());
         requirePositive(request.quantityBase());
@@ -100,7 +106,15 @@ public class WarehouseStockService {
     public MovementView transfer(TransferRequest request, UUID actorId) {
         lockItem(request.itemId());
         MovementView replay = findMovementByKey(request.idempotencyKey());
-        if (replay != null) return replay;
+        if (replay != null) {
+            String sourceType = request.sourceId() == null ? null : "WAREHOUSE_TRANSFER";
+            if (!matchesMovement(replay, request.itemId(), request.reelId(), "TRANSFER",
+                    request.quantityBase(), request.sourceLocationId(), request.destinationLocationId(),
+                    sourceType, request.sourceId())) {
+                throw new ConflictException("Idempotency key was already used for a different stock transfer.");
+            }
+            return replay;
+        }
         if (request.sourceLocationId().equals(request.destinationLocationId())) {
             throw new ConflictException("Source and destination locations must be different.");
         }
@@ -125,7 +139,17 @@ public class WarehouseStockService {
     public ReservationView reserve(ReservationRequest request, UUID actorId) {
         lockItem(request.itemId());
         ReservationView replay = findReservationByKey(request.idempotencyKey());
-        if (replay != null) return replay;
+        if (replay != null) {
+            if (!replay.itemId().equals(request.itemId())
+                    || !Objects.equals(replay.reelId(), request.reelId())
+                    || !replay.locationId().equals(request.locationId())
+                    || !replay.sourceType().equals(request.sourceType())
+                    || !replay.sourceId().equals(request.sourceId())
+                    || replay.quantityBase().compareTo(request.quantityBase()) != 0) {
+                throw new ConflictException("Idempotency key was already used for a different reservation.");
+            }
+            return replay;
+        }
         requireLocation(request.locationId());
         requireReelForItem(request.reelId(), request.itemId());
         requirePositive(request.quantityBase());
@@ -176,7 +200,16 @@ public class WarehouseStockService {
     public MovementView adjust(AdjustmentRequest request, UUID actorId) {
         lockItem(request.itemId());
         MovementView replay = findMovementByKey(request.idempotencyKey());
-        if (replay != null) return replay;
+        if (replay != null) {
+            UUID source = request.deltaBase().signum() < 0 ? request.locationId() : null;
+            UUID destination = request.deltaBase().signum() > 0 ? request.locationId() : null;
+            String sourceType = request.sourceId() == null ? null : "WAREHOUSE_ADJUSTMENT";
+            if (!matchesMovement(replay, request.itemId(), request.reelId(), "ADJUSTMENT",
+                    request.deltaBase().abs(), source, destination, sourceType, request.sourceId())) {
+                throw new ConflictException("Idempotency key was already used for a different stock adjustment.");
+            }
+            return replay;
+        }
         requireLocation(request.locationId());
         if (request.deltaBase().compareTo(BigDecimal.ZERO) == 0) {
             throw new ConflictException("Adjustment must change stock by a non-zero quantity.");
@@ -410,6 +443,19 @@ public class WarehouseStockService {
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
             throw new ConflictException("Quantity must be greater than zero.");
         }
+    }
+
+    private boolean matchesMovement(MovementView existing, UUID itemId, UUID reelId, String type,
+                                    BigDecimal quantity, UUID source, UUID destination,
+                                    String sourceType, UUID sourceId) {
+        return existing.itemId().equals(itemId)
+                && Objects.equals(existing.reelId(), reelId)
+                && existing.movementType().equals(type)
+                && existing.quantityBase().compareTo(quantity) == 0
+                && Objects.equals(existing.sourceLocationId(), source)
+                && Objects.equals(existing.destinationLocationId(), destination)
+                && Objects.equals(existing.sourceType(), sourceType)
+                && Objects.equals(existing.sourceId(), sourceId);
     }
 
     private MovementView findMovementByKey(String key) {
