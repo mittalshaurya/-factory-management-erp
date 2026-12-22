@@ -1,55 +1,95 @@
 # Purchases Management — Handover
 
-**Date:** 2026-12-21  
-**Branch:** `feature/purchase-management-java`  
-**Repository:** `mittalshaurya/-factory-management-erp`  
-**Current code/test commit:** `e24a067eb27632b5b1db2a6c3fe604d4836be17c`  
-**CI run for that commit:** [GitHub Actions run 50764682822](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50764682822)
+**Updated:** 2026-12-22  
+**Branch:** feature/purchase-management-java  
+**Current branch head at this handover:** d813c238f480c6e1fc2cdaaeb7a85500763b0fed  
+**Repository:** mittalshaurya/-factory-management-erp
 
-## Why this branch exists
+## Independence boundary
 
-Sales, Employee, Quality, Stock and Maintenance are being developed in parallel conversations. This branch takes Purchases, the remaining Phase 2 capability, without editing their feature branches. Production belongs to a later roadmap phase.
+Purchases has reached the point where its own supplier, purchase-order and goods-receipt work can continue without the unfinished Sales, Employee, Quality, Warehouse, Maintenance or Production department modules.
 
-## Implemented code on the branch
+It uses only common ERP foundations:
+- Authentication, user identity, permissions and the shared audit service.
+- Master Data items and units of measure, including item/unit conversion validation.
 
-- Supplier entity/repository/service and supplier CRUD endpoints.
-- Case-insensitive unique supplier code and active/inactive field.
-- `purchases:read` and `purchases:write` permissions; V3 initially grants them only to ADMIN.
-- Purchase-order and line entities with generated PO numbers and the two requested procurement categories.
-- Goods receipt and receipt-line entities with generated receipt numbers.
-- PO create/list/detail and goods-receipt create/list/detail endpoints.
-- Cumulative received quantity, outstanding quantity and over-receipt flag.
-- Item, unit and conversion validation against existing Master Data.
-- Audit events for supplier, purchase-order and goods-receipt creation/update activity.
-- V3 supplier/permission migration and V4 purchase-order/goods-receipt migration.
-- PostgreSQL 19 integration tests and a branch-specific CI workflow.
+It does not call another operational department's API to create or maintain its own records. The later Warehouse inward, Quality inspection/acceptance and any other cross-department handoffs remain separate integration contracts. Those integrations are not prerequisites for continuing independent Purchases development.
 
-## Important boundaries
+## Implemented backend
 
-- Purchases records supplier deliveries; it does not post stock.
-- Warehouse remains the only owner of inward entries, stock movements and stock balances.
-- No price, tax, payment, accounting, approval, supplier portal or Quality acceptance workflow has been added.
-- No local or production database migration has been applied.
-- Do not merge to main or another chat's branch until the shared integration stage.
+- Supplier create, list, detail and update APIs; supplier codes are normalised and case-insensitively unique; suppliers can be active or inactive.
+- purchases:read and purchases:write permissions are enforced server-side. The migration grants them to ADMIN only; department-role grants remain unapproved.
+- Purchase-order creation, list and detail APIs with generated PO numbers and multi-line orders.
+- Supported line categories: STANDARD_GOODS and PAPER_OR_OTHER_DIRECT_COST.
+- Optional Item Master linkage; active item and configured unit conversion are validated. Active UOM is required.
+- Goods receipt create, list and detail APIs with generated receipt numbers, multiple lines, partial receipts and cumulative received/outstanding quantities.
+- Over-receipt is retained as entered and reported with a negative outstanding quantity and an explicit flag.
+- Date validation rejects an expected delivery date before the PO date and a receipt date before the PO date.
+- Duplicate PO-line entries within one receipt and lines from a different PO are rejected.
+- Supplier, PO and receipt write operations are audited.
+- Additive V3/V4 migrations. Flyway remains opt-in for normal local application startup.
 
-## Verification status
+## Implemented client POC
 
-- A previous targeted CI run passed all five supplier integration tests.
-- Earlier full runs exposed compile-only test issues (a missing timestamp import and an unsupported Jackson test dependency). Those were corrected in subsequent commits.
-- The current full Java 25 / PostgreSQL 19 CI run is queued for the current code/test commit. The module is **not yet verified complete** until that run passes and any failures are fixed.
-- The integration test covers supplier access/creation/duplicate codes; PO creation with both categories; partial receipts; over-receipt visibility; and rejection of a receipt line from another PO.
-- The migration test now expects four applied migrations and checks the new Purchases tables and 12 seeded permissions.
+The disposable Flutter Windows/Android client POC now has a permission-gated Purchases area:
+- Supplier listing, create/edit and active/inactive status.
+- PO creation with multiple lines, both supported line categories, optional Item Master selection and UOM selection.
+- PO detail view with ordered, received, outstanding and over-received quantities.
+- Goods-receipt creation against a PO with multiple receipt lines, receipt date and supplier document reference.
+- Goods-receipt history and detail view.
+- English/Hindi labels and Purchases navigation.
+- Client visibility uses purchases:read / purchases:write; the API remains authoritative for access control and validation.
 
-## Next actions
+This is a development POC, not a production installer or a deployed client. It uses the existing secured API; client devices do not connect directly to PostgreSQL.
 
-1. Read the latest CI run above. Fix compile, migration, JPA or integration failures and rerun the complete suite.
-2. Add missing edge tests for duplicate PO-line entries within one receipt, invalid/inactive item/UOM and supplier updates.
-3. Review audit history and API response shape once CI passes.
-4. Update this handover with the verified CI run ID and final commit.
-5. Obtain factory decisions on supplier legal fields, PO approvals, rates/payment terms, GR inspection stages, short/over delivery, role grants and Warehouse handoff.
-6. Integrate with Warehouse only when both module contracts are ready; preserve a once-only inward/stock posting.
-7. Record approved decisions in the canonical shared workspace after obtaining approval for the shared-space update.
+## Strict ownership boundaries
 
-## Continuation instructions
+- Purchases records the supplier delivery and the quantities stated as received. It does not update Warehouse stock balances, post inventory movements, reserve locations or issue stock.
+- Warehouse remains the owner of physical inward posting, stock ledger and location balances. A future handoff must be idempotent/once-only and agreed during integration.
+- Purchases does not decide Quality acceptance, rejection, rework or hold states. Those decisions remain with the Quality workflow.
+- Purchases does not depend on Production, Sales or Maintenance records to create its own POs or receipts.
+- Do not add purchasing rates, discounts, GST, freight apportionment, supplier bills, payment or accounting workflows without the required factory decision. These remain outside the approved initial scope.
 
-Start from this branch and this handover. Re-read `AGENTS.md`, the approved baseline, the Factory ERP workflow skill and the detailed Purchases spec before material changes. Keep unapproved options in the proposal/open-decision sections. Do not change shared technology, access roles or workflows silently.
+## Verification
+
+### Backend
+
+- Verified full Java 25 / PostgreSQL 19 API CI run [#22](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011218476) on commit 7fcc698eed70abc8aa32110b3a6936708a778261: **33 tests passed, 0 failures, 0 errors**, including **15 Purchases integration tests**.
+- Purchases integration coverage includes supplier access/create/duplicate handling, role denial, inactive suppliers and units, item/UOM conversion validation, both PO line categories, PO and receipt date validation, partial receipts, over-receipt visibility, wrong-PO-line rejection and duplicate PO-line rejection.
+- The earlier shared API-suite bootstrap failure was fixed in the disposable Employee integration-test fixture by applying Flyway in BeforeAll before fixture cleanup. This is test setup only; it does not change Employee runtime behaviour.
+- Latest branch-head API workflow [#26](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011867325) was still running when this handover was prepared. Recheck it before claiming the latest branch head is fully green.
+
+### Flutter client
+
+- The Flutter CI workflow now includes feature/purchase-management-java.
+- A previous analyzer failure exposed an incorrect receipt-draft removal expression; the correction is in commit ea57036fb3a07d93176d3e8a4f57b28d59d2287b.
+- The Master Data widget tests now use a fake API instead of attempting real loopback HTTP requests under TestWidgetsFlutterBinding.
+- Purchases model tests and page-navigation/permission widget tests have been added.
+- Latest branch-head Flutter workflow [#112](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011867304) was still running when this handover was prepared. Android and Windows analysis, tests and debug builds must be confirmed before treating the client POC as verified.
+
+## Remaining decisions and later integration
+
+1. Supplier legal/mandatory fields and supporting documents.
+2. Whether rates, payment terms, discounts or freight need to be added, and their rules.
+3. Who may create, approve, issue and amend purchase orders.
+4. Final receipt inspection/acceptance stages and the Quality handoff.
+5. Short delivery and over-receipt disposition.
+6. Purchases department role grants and CEO/management visibility.
+7. Cost-centre requirements for direct-cost purchase lines.
+8. Exact once-only integration contract with Warehouse inward.
+
+Do not invent these rules. Keep them as proposals/open decisions until the factory confirms them.
+
+## Database and release safety
+
+- No V3/V4 migration has been applied to the user's local or production database.
+- No production deployment, merge to main or merge with another feature branch has been performed.
+- Parallel branches can have colliding Flyway version numbers; reconcile the migration sequence during final ERP integration rather than merging migration files blindly.
+- Keep this work on the Purchases feature branch until the shared integration stage.
+
+## Main repository references
+
+- Design: docs/modules/purchase-management-design.md
+- Detailed spec: docs/superpowers/specs/2026-12-21-purchase-management-design.md
+- Implementation plan: docs/superpowers/plans/2026-12-21-purchase-management.md
+- Flutter POC notes: poc/flutter-client/README.md

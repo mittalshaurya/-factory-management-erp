@@ -105,3 +105,32 @@
 ## Completion gate
 
 A task is complete only after the relevant tests have run and passed. Module completion additionally requires full Maven CI, migration application on the disposable CI database, documentation and handover. No production database migration, deployment or merge to main is included.
+
+
+---
+
+## Implementation progress — 2026-12-22
+
+### Backend status
+
+Tasks 1–3 are implemented on feature/purchase-management-java. Backend scope includes supplier CRUD, PO create/list/detail, goods-receipt create/list/detail, validation, audit events and additive V3/V4 migrations.
+
+The full API suite passed on commit 7fcc698eed70abc8aa32110b3a6936708a778261 in [CI run #22](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011218476): 33 total tests, including 15 Purchases integration tests, with zero failures/errors.
+
+### Client POC status
+
+Added a permission-gated Purchases section to the disposable Flutter client POC:
+- Supplier list/create/edit/active state.
+- PO creation with multiple lines, supported categories, optional Master Data Item and UOM linking.
+- PO detail and receipt quantity visibility.
+- Multi-line GR creation and GR list/detail.
+- English/Hindi labels.
+- Model parsing and widget tests for Purchases screens.
+
+The Flutter branch CI trigger is enabled. The Master Data widget tests were isolated from live HTTP by introducing a fake API. Latest Flutter run [#112](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011867304) and latest API run [#26](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51011867325) were in progress when this update was written; update verification after completion.
+
+### Independence and deferred integrations
+
+Purchases can now continue its own supplier/order/receipt functionality without Sales, Employee, Quality, Warehouse, Maintenance or Production business APIs. It reuses shared ERP foundations only: authentication/permissions/audit and Master Data items/UOM.
+
+No Warehouse stock posting, Quality acceptance state, PO approval/payment/tax/accounting flow or other unapproved rule has been introduced. Those remain separate contracts or open factory decisions. No local/production migration, deployment or merge to main is included.
