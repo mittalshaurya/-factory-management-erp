@@ -323,17 +323,19 @@ public class WarehouseStockService {
     }
 
     private StocktakeView stocktake(UUID id) {
-        return jdbc.queryForObject("""
+        StocktakeHeader header = jdbc.queryForObject("""
                 SELECT id,stocktake_date,status,counted_by,submitted_at,approved_by,approved_at,review_note,created_at
                 FROM stocktakes WHERE id = ?
-                """, (rs, row) -> new StocktakeView(rs.getObject("id", UUID.class),
+                """, (rs, row) -> new StocktakeHeader(rs.getObject("id", UUID.class),
                 rs.getDate("stocktake_date").toLocalDate(), rs.getString("status"),
                 rs.getObject("counted_by", UUID.class),
                 rs.getTimestamp("submitted_at") == null ? null : rs.getTimestamp("submitted_at").toInstant(),
                 rs.getObject("approved_by", UUID.class),
                 rs.getTimestamp("approved_at") == null ? null : rs.getTimestamp("approved_at").toInstant(),
-                rs.getString("review_note"), rs.getTimestamp("created_at").toInstant(),
-                stocktakeLines(id)), id);
+                rs.getString("review_note"), rs.getTimestamp("created_at").toInstant()), id);
+        return new StocktakeView(header.id(), header.stocktakeDate(), header.status(), header.countedBy(),
+                header.submittedAt(), header.approvedBy(), header.approvedAt(), header.reviewNote(),
+                header.createdAt(), stocktakeLines(id));
     }
 
     private List<StocktakeLineView> stocktakeLines(UUID id) {
