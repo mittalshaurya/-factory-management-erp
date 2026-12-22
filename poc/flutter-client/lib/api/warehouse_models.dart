@@ -57,11 +57,12 @@ class WarehouseStockBalance {
 class WarehouseMovementView {
   const WarehouseMovementView({
     required this.id, required this.itemId, required this.itemCode,
-    required this.movementType, required this.quantity, required this.sourceSystem,
+    required this.movementType, required this.quantity, this.sourceSystem,
     this.reelId, this.sourceLocationId, this.destinationLocationId,
     this.sourceRecordId, this.reason, this.occurredAt,
   });
-  final String id, itemId, itemCode, movementType, quantity, sourceSystem;
+  final String id, itemId, itemCode, movementType, quantity;
+  final String? sourceSystem;
   final String? reelId, sourceLocationId, destinationLocationId, sourceRecordId, reason;
   final DateTime? occurredAt;
 
@@ -74,7 +75,7 @@ class WarehouseMovementView {
     reelId: json['reelId'] as String?,
     sourceLocationId: json['sourceLocationId'] as String?,
     destinationLocationId: json['destinationLocationId'] as String?,
-    sourceSystem: _warehouseString(json, 'sourceSystem'),
+    sourceSystem: json['sourceSystem'] as String?,
     sourceRecordId: json['sourceRecordId'] as String?,
     reason: json['reason'] as String?,
     occurredAt: json['occurredAt'] == null ? null : DateTime.parse(json['occurredAt'].toString()),
