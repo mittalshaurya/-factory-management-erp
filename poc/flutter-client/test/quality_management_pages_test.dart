@@ -135,7 +135,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New PDI inspection'));
+    await tester.tap(find.text('नया PDI निरीक्षण'));
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
