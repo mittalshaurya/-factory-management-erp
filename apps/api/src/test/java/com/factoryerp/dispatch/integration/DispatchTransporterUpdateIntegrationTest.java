@@ -1,6 +1,5 @@
 package com.factoryerp.dispatch.integration;
 
-import com.factoryerp.dispatch.persistence.DispatchShipment;
 import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
 import com.factoryerp.dispatch.persistence.DispatchTransporterUpdateRepository;
 import com.factoryerp.dispatch.service.DispatchShipmentService;
@@ -75,8 +74,7 @@ class DispatchTransporterUpdateIntegrationTest {
         DispatchTransporterUpdateService.TransporterUpdateView recorded = updateService.record(
                 created.id(),
                 new DispatchTransporterUpdateService.RecordTransporterUpdate(
-                        DispatchShipment.Status.class == null ? null :
-                                com.factoryerp.dispatch.persistence.DispatchTransporterUpdate.UpdateType.DISCREPANCY_REPORTED,
+                        com.factoryerp.dispatch.persistence.DispatchTransporterUpdate.UpdateType.DISCREPANCY_REPORTED,
                         null,
                         "Agra",
                         exitAt.plusSeconds(3600),
