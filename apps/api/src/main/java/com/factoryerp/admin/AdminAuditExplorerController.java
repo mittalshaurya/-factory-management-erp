@@ -61,9 +61,9 @@ public class AdminAuditExplorerController {
 
         int effectiveSize = Math.min(MAX_PAGE_SIZE,
                 Math.max(1, size == null ? DEFAULT_PAGE_SIZE : size));
-        String actionFilter = normaliseFilter(action, "action", true);
-        String entityTypeFilter = normaliseFilter(entityType, "entityType", true);
-        String actorFilter = normaliseFilter(actor, "actor", false);
+        String actionFilter = normaliseFilter(action, "action");
+        String entityTypeFilter = normaliseFilter(entityType, "entityType");
+        String actorFilter = normaliseFilter(actor, "actor");
 
         Pageable pageable = PageRequest.of(page, effectiveSize,
                 Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
@@ -82,7 +82,7 @@ public class AdminAuditExplorerController {
                 items);
     }
 
-    private static String normaliseFilter(String raw, String field, boolean code) {
+    private static String normaliseFilter(String raw, String field) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
@@ -90,7 +90,7 @@ public class AdminAuditExplorerController {
         if (value.length() > MAX_FILTER_LENGTH) {
             throw badRequest(field + " filter must not exceed " + MAX_FILTER_LENGTH + " characters.");
         }
-        return code ? value.toLowerCase(Locale.ROOT) : value.toLowerCase(Locale.ROOT);
+        return value.toLowerCase(Locale.ROOT);
     }
 
     private static AuditItem toAuditItem(AuditEvent event) {
