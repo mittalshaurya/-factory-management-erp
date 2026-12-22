@@ -1,0 +1,70 @@
+# Warehouse Stock Ledger — engineering handover
+
+**Project:** Factory ERP  
+**Repository:** `mittalshaurya/-factory-management-erp`  
+**Feature branch:** `feature/warehouse-stock-ledger-java`  
+**Draft PR:** [#2 — Warehouse stock ledger foundation](https://github.com/mittalshaurya/-factory-management-erp/pull/2)  
+**Schema approval:** User approved the proposed logical Warehouse schema on 2026-12-22. Approval is for feature-branch implementation and disposable CI only; it does not authorise local or production migration.
+
+## Implemented backend surface
+
+- `GET /api/warehouse/inwards` — list recorded physical inward checks.
+- `POST /api/warehouse/inwards` — record source Goods Receipt and line references, source quantity/UOM, physically checked quantity/UOM, destination location and discrepancy note.
+- `GET /api/warehouse/stock?itemId=&locationId=` — derive on-hand, reserved and available balances from the movement ledger, in the item's base UOM.
+- `GET /api/warehouse/movements?itemId=` — immutable movement history.
+- `POST /api/warehouse/transfers` — atomic paired transfer movements, with idempotency key and reason.
+- `POST /api/warehouse/stocktakes` — create a draft stocktake.
+- `GET /api/warehouse/stocktakes/{id}` — retrieve count and review details.
+- `POST /api/warehouse/stocktakes/{id}/lines` — snapshot book quantity and record physical count.
+- `POST /api/warehouse/stocktakes/{id}/submit` — submit count for review.
+- `POST /api/warehouse/stocktakes/{id}/approve` and `/reject` — Admin review with mandatory reason. Approval creates adjustment movements for variances.
+
+All Warehouse permissions are Admin-only for the initial implementation. New permissions are `warehouse:read` and `warehouse:write`; they are not inferred from an employee's department label.
+
+## Data integrity controls
+
+- Stock balances are calculated from movement rows; there is no editable balance column.
+- Movement quantities use PostgreSQL `NUMERIC(20,6)` and Java `BigDecimal`.
+- Posted movement rows are protected by a PostgreSQL trigger against update/delete; corrections must use linked reversal movements.
+- Transfers post paired outgoing/incoming rows in one transaction and retain the same transfer group. The item row is pessimistically locked while validating available quantity and posting.
+- A transfer cannot exceed source-location available stock; active reservations are accounted for.
+- Stocktake count lines snapshot book quantity. Approval rechecks the snapshot under the item lock and blocks if stock changed after counting. Aggregate and reel-level counts cannot overlap.
+- Repeated inward of the same Goods Receipt Line is blocked by a unique source-line constraint.
+- A physical inward is stored as `AWAITING_QUALITY`; it does not create a stock movement or usable balance.
+
+## Ownership and deliberate integration gates
+
+- Purchases owns supplier, PO and Goods Receipt records. Warehouse stores external UUID references only; it does not duplicate purchasing records.
+- Purchases Goods Receipt/line references and item/UOM values still need server-side validation through the integrated Purchases adapter.
+- Quality owns technical inspection decisions. No endpoint in this branch can mark an inward accepted or release it to usable stock. This prevents a Goods Receipt from bypassing Quality.
+- Production and Maintenance own Job Cards/maintenance records. Stock issue is not exposed until the corresponding source-reference validation contract is integrated.
+- Reservations are represented in the schema and included in available-balance calculation, but reserve/release APIs remain gated until Sales/Production/Dispatch source records can be validated.
+- Reel entity/table exists, but reel creation and mandatory reel-tracking rules remain open pending accepted inward integration and the per-item tracking policy.
+- Finished-box storage and Dispatch remain separate modules.
+
+## Migration and environment safety
+
+- Migration file: `apps/api/src/main/resources/db/migration/V6__warehouse_stock_ledger.sql`.
+- Version 6 is provisional for branch integration. Other module branches have independent Flyway versions (Purchases V3/V4, Production V4/V5, Maintenance V2/V3, Quality V2). Reconcile the final migration sequence during integration; do not blindly merge conflicting version numbers.
+- Flyway remains disabled by default outside disposable CI. No local database or production database was accessed or migrated. No production deployment occurred.
+
+## Tests and verification status
+
+Integration tests were added for:
+- Employee permission denial.
+- Physical inward recording and no usable-stock posting before Quality acceptance.
+- Duplicate Goods Receipt Line prevention.
+- Stocktake snapshot, approval and adjustment posting.
+- Movement history.
+- Transfer balance conservation and over-transfer rejection.
+
+**Verification limitation:** GitHub Actions runs on this feature branch are being marked failed before runner steps start. The failed job records have no step list or downloadable logs, so the Maven/PostgreSQL suite has not been verified in CI. Do not treat the branch as tested or complete until a runner executes the suite successfully.
+
+## Next work
+
+1. Restore/diagnose GitHub Actions runner availability and obtain a successful Java 25/PostgreSQL 19 CI run.
+2. Add Flutter POC views for inward, balances, movement history, transfers and stocktakes, with English/Hindi labels.
+3. Integrate the Purchases receipt adapter and Quality acceptance reference before enabling accepted inward stock posting.
+4. Integrate Production/Maintenance source validation before adding stock issues; integrate Sales/Dispatch/Production sources before enabling reservations.
+5. Reconcile migration versions and permissions when module branches are integrated.
+6. Keep local/production migrations and deployment out of scope unless separately approved.
