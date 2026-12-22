@@ -469,6 +469,22 @@ class ErpApiClient {
     ));
   }
 
+  Future<List<Map<String, dynamic>>> listQualityPdiReports() async {
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/pdi'));
+  }
+
+  Future<Map<String, dynamic>> submitQualityPdiReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/source-forms/pdi', body: body, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports() async {
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/incoming-kraft-paper'));
+  }
+
+  Future<Map<String, dynamic>> submitIncomingKraftPaperReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/source-forms/incoming-kraft-paper', body: body, includeCsrf: true));
+  }
+
   Future<Map<String, dynamic>> submitGlueInspection(Map<String, Object?> body) async {
     return _asObject(await _send('POST', '/api/quality/glue-inspections', body: body, includeCsrf: true));
   }
