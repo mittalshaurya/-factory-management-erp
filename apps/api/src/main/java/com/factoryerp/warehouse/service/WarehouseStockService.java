@@ -195,6 +195,165 @@ public class WarehouseStockService {
         return movement;
     }
 
+    @Transactional
+    public StocktakeView createStocktake(StocktakeRequest request, UUID actorId) {
+        if (request.lines() == null || request.lines().isEmpty()) {
+            throw new ConflictException("A stocktake must contain at least one counted line.");
+        }
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO stocktakes (id, stocktake_date, counted_by) VALUES (?,?,?)",
+                id, request.stocktakeDate(), actorId);
+        Set<String> scopes = new HashSet<>();
+        for (StocktakeLineRequest line : request.lines()) {
+            lockItem(line.itemId());
+            requireLocation(line.locationId());
+            requireReelForItem(line.reelId(), line.itemId());
+            requireNonNegative(line.physicalQuantityBase());
+            String scope = line.itemId() + "|" + line.locationId() + "|" + line.reelId();
+            if (!scopes.add(scope)) throw new ConflictException("Duplicate item/location/reel in stocktake.");
+            BigDecimal book = onHand(line.itemId(), line.locationId(), line.reelId());
+            BigDecimal variance = line.physicalQuantityBase().subtract(book);
+            jdbc.update("""
+                    INSERT INTO stocktake_lines
+                        (id,stocktake_id,item_id,location_id,reel_id,book_quantity_base,
+                         physical_quantity_base,variance_base,counted_at)
+                    VALUES (?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                    """, UUID.randomUUID(), id, line.itemId(), line.locationId(), line.reelId(),
+                    book, line.physicalQuantityBase(), variance);
+        }
+        StocktakeView view = stocktake(id);
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_CREATED", "STOCKTAKE", id,
+                "Physical stocktake recorded", null, stocktakeSnapshot(view));
+        return view;
+    }
+
+    @Transactional
+    public StocktakeView submitStocktake(UUID id, UUID actorId) {
+        StocktakeView current = stocktake(id);
+        if (!"DRAFT".equals(current.status())) throw new ConflictException("Only a draft stocktake can be submitted.");
+        int changed = jdbc.update("""
+                UPDATE stocktakes SET status = 'SUBMITTED', submitted_at = CURRENT_TIMESTAMP
+                WHERE id = ? AND status = 'DRAFT'
+                """, id);
+        if (changed != 1) throw new ConflictException("Stocktake status changed concurrently.");
+        StocktakeView updated = stocktake(id);
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_SUBMITTED", "STOCKTAKE", id,
+                "Stocktake submitted for review", stocktakeSnapshot(current), stocktakeSnapshot(updated));
+        return updated;
+    }
+
+    @Transactional
+    public StocktakeView reviewStocktake(UUID id, boolean approve, String reviewNote, UUID actorId) {
+        StocktakeView current = stocktake(id);
+        if (!"SUBMITTED".equals(current.status())) {
+            throw new ConflictException("Only a submitted stocktake can be reviewed.");
+        }
+        List<StocktakeLineView> lines = stocktakeLines(id);
+        if (lines.isEmpty() || lines.stream().anyMatch(line -> line.physicalQuantityBase() == null)) {
+            throw new ConflictException("Every stocktake line must have a physical count before approval.");
+        }
+        if (approve) {
+            for (StocktakeLineView line : lines) {
+                BigDecimal delta = line.varianceBase();
+                if (delta.compareTo(BigDecimal.ZERO) == 0) continue;
+                lockItem(line.itemId());
+                if (delta.signum() < 0
+                        && available(line.itemId(), line.locationId(), line.reelId()).compareTo(delta.abs()) < 0) {
+                    throw new ConflictException("Stocktake decrease would reduce stock below active reservations.");
+                }
+                UUID source = delta.signum() < 0 ? line.locationId() : null;
+                UUID destination = delta.signum() > 0 ? line.locationId() : null;
+                insertMovement(line.itemId(), line.reelId(), "ADJUSTMENT", delta.abs(),
+                        source, destination, "STOCKTAKE", line.id(),
+                        "stocktake:" + id + ":line:" + line.id(),
+                        "Approved stocktake variance", actorId, null);
+            }
+        }
+        int changed = jdbc.update("""
+                UPDATE stocktakes SET status = ?, approved_by = ?, approved_at = CURRENT_TIMESTAMP,
+                    review_note = ? WHERE id = ? AND status = 'SUBMITTED'
+                """, approve ? "APPROVED" : "REJECTED", actorId, reviewNote, id);
+        if (changed != 1) throw new ConflictException("Stocktake status changed concurrently.");
+        StocktakeView updated = stocktake(id);
+        audit.record(actorId, approve ? "WAREHOUSE_STOCKTAKE_APPROVED" : "WAREHOUSE_STOCKTAKE_REJECTED",
+                "STOCKTAKE", id, reviewNote, stocktakeSnapshot(current), stocktakeSnapshot(updated));
+        return updated;
+    }
+
+    @Transactional
+    public MovementView reverseMovement(UUID id, String reason, String idempotencyKey, UUID actorId) {
+        MovementView original = movement(id);
+        lockItem(original.itemId());
+        MovementView replay = findMovementByKey(idempotencyKey);
+        if (replay != null) return replay;
+        if (Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS(SELECT 1 FROM stock_movements WHERE reversal_of_id = ?)",
+                Boolean.class, id))) {
+            throw new ConflictException("This movement has already been reversed.");
+        }
+        UUID source = original.destinationLocationId();
+        UUID destination = original.sourceLocationId();
+        if (source != null && available(original.itemId(), source, original.reelId())
+                .compareTo(original.quantityBase()) < 0) {
+            throw new ConflictException("Reversal would reduce stock below the available quantity.");
+        }
+        MovementView reversal = insertMovement(original.itemId(), original.reelId(), "REVERSAL",
+                original.quantityBase(), source, destination, "REVERSAL", id,
+                idempotencyKey, reason, actorId, id);
+        audit.record(actorId, "WAREHOUSE_MOVEMENT_REVERSED", "STOCK_MOVEMENT", reversal.id(),
+                reason, movementSnapshot(original), movementSnapshot(reversal));
+        return reversal;
+    }
+
+    private BigDecimal onHand(UUID itemId, UUID locationId, UUID reelId) {
+        return jdbc.queryForObject("""
+                SELECT COALESCE(SUM(
+                    CASE WHEN destination_location_id = ? THEN quantity_base ELSE 0 END
+                    - CASE WHEN source_location_id = ? THEN quantity_base ELSE 0 END), 0)
+                FROM stock_movements
+                WHERE item_id = ? AND (CAST(? AS uuid) IS NULL OR reel_id = ?)
+                  AND (source_location_id = ? OR destination_location_id = ?)
+                """, BigDecimal.class, locationId, locationId, itemId, reelId, reelId, locationId, locationId);
+    }
+
+    private void requireNonNegative(BigDecimal quantity) {
+        if (quantity == null || quantity.compareTo(BigDecimal.ZERO) < 0) {
+            throw new ConflictException("Physical quantity cannot be negative.");
+        }
+    }
+
+    private StocktakeView stocktake(UUID id) {
+        return jdbc.queryForObject("""
+                SELECT id,stocktake_date,status,counted_by,submitted_at,approved_by,approved_at,review_note,created_at
+                FROM stocktakes WHERE id = ?
+                """, (rs, row) -> new StocktakeView(rs.getObject("id", UUID.class),
+                rs.getDate("stocktake_date").toLocalDate(), rs.getString("status"),
+                rs.getObject("counted_by", UUID.class),
+                rs.getTimestamp("submitted_at") == null ? null : rs.getTimestamp("submitted_at").toInstant(),
+                rs.getObject("approved_by", UUID.class),
+                rs.getTimestamp("approved_at") == null ? null : rs.getTimestamp("approved_at").toInstant(),
+                rs.getString("review_note"), rs.getTimestamp("created_at").toInstant(),
+                stocktakeLines(id)), id);
+    }
+
+    private List<StocktakeLineView> stocktakeLines(UUID id) {
+        return jdbc.query("""
+                SELECT id,stocktake_id,item_id,location_id,reel_id,book_quantity_base,
+                       physical_quantity_base,variance_base,counted_at
+                FROM stocktake_lines WHERE stocktake_id = ? ORDER BY id
+                """, (rs, row) -> new StocktakeLineView(rs.getObject("id", UUID.class),
+                rs.getObject("stocktake_id", UUID.class), rs.getObject("item_id", UUID.class),
+                rs.getObject("location_id", UUID.class), rs.getObject("reel_id", UUID.class),
+                rs.getBigDecimal("book_quantity_base"), rs.getBigDecimal("physical_quantity_base"),
+                rs.getBigDecimal("variance_base"),
+                rs.getTimestamp("counted_at") == null ? null : rs.getTimestamp("counted_at").toInstant()), id);
+    }
+
+    private Map<String, Object> stocktakeSnapshot(StocktakeView view) {
+        return Map.of("date", view.stocktakeDate().toString(), "status", view.status(),
+                "lineCount", view.lines().size());
+    }
+
     private MovementView insertMovement(UUID itemId, UUID reelId, String type, BigDecimal quantity,
                                         UUID source, UUID destination, String sourceType, UUID sourceId,
                                         String key, String reason, UUID actorId, UUID reversalOf) {
