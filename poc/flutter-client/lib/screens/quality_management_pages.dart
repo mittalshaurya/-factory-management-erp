@@ -1295,6 +1295,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   @override
   void dispose() { for (final c in fields.values) { c.dispose(); } for (final rows in defectRows.values) { for (final c in rows.values) { c.dispose(); } } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+  String rowLabel(String key) { final value=key.replaceAll('_',' '); return tr(context, value[0].toUpperCase()+value.substring(1)+' count'); }
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
     items: [
@@ -1324,7 +1325,7 @@ class _PdiDialogState extends State<_PdiDialog> {
         Text(tr(context, severity.key[0].toUpperCase()+severity.key.substring(1))),
         for (final item in severity.value.entries)
           TextField(controller:item.value,keyboardType:TextInputType.number,
-            decoration:InputDecoration(labelText:tr(context, '${item.key.replaceAll('_',' ')} count'))),
+            decoration:InputDecoration(labelText:rowLabel(item.key))),
       ],
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
