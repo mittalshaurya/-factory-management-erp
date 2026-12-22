@@ -35,6 +35,10 @@ class QualityManagementPage extends StatelessWidget {
     if (canReport) {
       tabs.add(Tab(text: tr(context, 'Glue inspection')));
       pages.add(_GlueTab(api: api));
+      tabs.add(Tab(text: tr(context, 'PDI')));
+      pages.add(_PdiTab(api: api));
+      tabs.add(Tab(text: tr(context, 'Incoming kraft paper')));
+      pages.add(_IncomingKraftTab(api: api));
     }
     if (tabs.isEmpty) {
       return Scaffold(
@@ -1068,4 +1072,181 @@ class _ErrorPanel extends StatelessWidget {
           OutlinedButton.icon(onPressed: retry, icon: const Icon(Icons.refresh), label: Text(tr(context, 'Retry'))),
         ]),
       ));
+}
+
+
+class _PdiTab extends StatefulWidget {
+  const _PdiTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_PdiTab> createState() => _PdiTabState();
+}
+
+class _PdiTabState extends State<_PdiTab> {
+  bool loading = true;
+  String? error;
+  List<Map<String, dynamic>> reports = const [];
+  @override
+  void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try { final rows = await widget.api.listQualityPdiReports(); if (mounted) setState(() => reports = rows); }
+    on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
+    finally { if (mounted) setState(() => loading = false); }
+  }
+  Future<void> create() async {
+    final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _PdiDialog());
+    if (body == null) return;
+    try { await widget.api.submitQualityPdiReport(body); await load(); }
+    on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: loading ? const Center(child: CircularProgressIndicator())
+      : error != null ? _ErrorPanel(message: error!, retry: load)
+      : reports.isEmpty ? Center(child: Text(tr(context, 'No PDI reports found.')))
+      : RefreshIndicator(onRefresh: load, child: ListView.builder(
+          itemCount: reports.length,
+          itemBuilder: (context, i) {
+            final r = reports[i];
+            return ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
+              subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
+              onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+                title: Text('PDI · ' + (r['invoiceNumber'] ?? '').toString()),
+                content: Text('Box checks: ' + (r['boxChecks'] as Map? ?? const {}).toString() +
+                    '\\nVehicle checks: ' + (r['vehicleChecks'] as Map? ?? const {}).toString() +
+                    '\\nDefect counts: ' + (r['defectCounts'] as Map? ?? const {}).toString()),
+                actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+              )),
+            );
+          })),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: loading ? null : create, icon: const Icon(Icons.add),
+      label: Text(tr(context, 'New PDI inspection')),
+    ),
+  );
+}
+
+class _PdiDialog extends StatefulWidget {
+  const _PdiDialog();
+  @override
+  State<_PdiDialog> createState() => _PdiDialogState();
+}
+
+class _PdiDialogState extends State<_PdiDialog> {
+  final fields = <String, TextEditingController>{
+    'customerName': TextEditingController(), 'productName': TextEditingController(),
+    'productionDate': TextEditingController(), 'dispatchDate': TextEditingController(),
+    'invoiceNumber': TextEditingController(), 'truckNumber': TextEditingController(),
+    'criticalCount': TextEditingController(text: '0'), 'majorCount': TextEditingController(text: '0'),
+    'minorCount': TextEditingController(text: '0'),
+  };
+  final box = <String, String>{'damaged_boxes':'NOT_ASSESSED','mixed_dirty_boxes':'NOT_ASSESSED',
+    'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
+  final vehicle = <String, String>{'box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
+  @override
+  void dispose() { for (final c in fields.values) { c.dispose(); } super.dispose(); }
+  String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+  Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
+    value: target[key], decoration: InputDecoration(labelText: label),
+    items: const [
+      DropdownMenuItem(value:'NOT_ASSESSED',child:Text('Not assessed')),
+      DropdownMenuItem(value:'PASS',child:Text('Pass')),
+      DropdownMenuItem(value:'FAIL',child:Text('Fail')),
+    ],
+    onChanged: (v) { if (v != null) setState(() => target[key] = v); },
+  );
+  @override
+  Widget build(BuildContext context) => Dialog(child: SizedBox(width:620,height:700,child:Column(children:[
+    Padding(padding:const EdgeInsets.all(16),child:Text('Pre-Dispatch Inspection Report (PDI)',style:Theme.of(context).textTheme.titleLarge)),
+    Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
+      for (final item in <String,String>{'customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
+        TextField(controller:fields[item.key],decoration:InputDecoration(labelText:item.value)),
+      const SizedBox(height:12), const Text('Box quality checks'),
+      check('Damaged boxes',box,'damaged_boxes'), check('Mixed / dirty boxes',box,'mixed_dirty_boxes'),
+      check('Bird-dropping contamination',box,'bird_dropping_contamination'), check('Wet boxes',box,'wet_boxes'),
+      const SizedBox(height:12), const Text('Truck checks'),
+      check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
+      check('Rope length',vehicle,'rope_length'),
+      const SizedBox(height:12), const Text('Production defect counts'),
+      for (final item in <String,String>{'criticalCount':'Critical count','majorCount':'Major count','minorCount':'Minor count'}.entries)
+        TextField(controller:fields[item.key],keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.value)),
+    ])),
+    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+      TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
+      FilledButton(onPressed:(){
+        final body=<String,Object?>{
+          'reportDate':dateOnly(DateTime.now()),
+          'customerName':fields['customerName']!.text.trim(),'productName':fields['productName']!.text.trim(),
+          if(fields['productionDate']!.text.trim().isNotEmpty)'productionDate':fields['productionDate']!.text.trim(),
+          if(fields['dispatchDate']!.text.trim().isNotEmpty)'dispatchDate':fields['dispatchDate']!.text.trim(),
+          'invoiceNumber':fields['invoiceNumber']!.text.trim(),'truckNumber':fields['truckNumber']!.text.trim(),
+          'boxChecks':box,'vehicleChecks':vehicle,
+          'defectCounts':{'critical':int.tryParse(fields['criticalCount']!.text)??0,
+            'major':int.tryParse(fields['majorCount']!.text)??0,'minor':int.tryParse(fields['minorCount']!.text)??0},
+        };
+        Navigator.pop(context,body);
+      },child:Text(tr(context,'Submit report'))),
+    ])),
+  ])));
+}
+
+class _IncomingKraftTab extends StatefulWidget {
+  const _IncomingKraftTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_IncomingKraftTab> createState() => _IncomingKraftTabState();
+}
+class _IncomingKraftTabState extends State<_IncomingKraftTab> {
+  bool loading=true; String? error; List<Map<String,dynamic>> reports=const [];
+  @override void initState(){super.initState();load();}
+  Future<void> load() async {setState(()=>loading=true);try{final rows=await widget.api.listIncomingKraftPaperReports();if(mounted)setState(()=>reports=rows);}on ApiException catch(e){if(mounted)setState(()=>error=e.message);}finally{if(mounted)setState(()=>loading=false);}}
+  Future<void> create() async {final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());if(body==null)return;try{await widget.api.submitIncomingKraftPaperReport(body);await load();}on ApiException catch(e){if(mounted)setState(()=>error=e.message);}}
+  @override Widget build(BuildContext context)=>Scaffold(
+    body:loading?const Center(child:CircularProgressIndicator()):error!=null?_ErrorPanel(message:error!,retry:load):
+      reports.isEmpty?Center(child:Text(tr(context,'No incoming kraft paper reports found.'))):
+      RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:reports.length,itemBuilder:(context,i){
+        final r=reports[i];return ListTile(leading:const Icon(Icons.inventory_2_outlined),
+          title:Text((r['millName']??'Incoming kraft paper').toString()),
+          subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
+          onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
+            title:Text(r['millName'].toString()),content:Text('Mentioned GSM: ${r['mentionedGsm']} · Average GSM: ${r['averageGsm']} · Cobb: ${r['cobbValue']} · R.C.T.: ${r['rctValue']} · Ash: ${r['ashPercentage']}'),
+            actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
+      })),
+    floatingActionButton:FloatingActionButton.extended(onPressed:loading?null:create,icon:const Icon(Icons.add),label:Text(tr(context,'New kraft paper inspection'))),
+  );
+}
+
+class _IncomingKraftDialog extends StatefulWidget { const _IncomingKraftDialog(); @override State<_IncomingKraftDialog> createState()=>_IncomingKraftDialogState(); }
+class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
+  final header=<String,TextEditingController>{for(final k in ['millName','invoicePackingSlip','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
+  final rows=<List<TextEditingController>>[];
+  @override void initState(){super.initState();addRow();}
+  void addRow()=>rows.add(List.generate(5,(_)=>TextEditingController()));
+  @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
+  String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+  @override Widget build(BuildContext context)=>Dialog(child:SizedBox(width:760,height:720,child:Column(children:[
+    Padding(padding:const EdgeInsets.all(16),child:Text('Quality Report of Incoming Kraft Paper',style:Theme.of(context).textTheme.titleLarge)),
+    Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
+      for(final item in <String,String>{'millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
+        TextField(controller:header[item.key],decoration:InputDecoration(labelText:item.value)),
+      const SizedBox(height:12),const Text('Reel rows'),
+      for(int i=0;i<rows.length;i++)ExpansionTile(title:Text('Reel row ${i+1}'),children:[
+        for(int j=0;j<5;j++)Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(controller:rows[i][j],decoration:InputDecoration(labelText:['Reel No.','Size (Inch)','Weight (K.G.)','Actual GSM','Actual B.F.'][j]))),
+      ]),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(addRow),icon:const Icon(Icons.add),label:const Text('Add reel row'))),
+    ])),
+    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+      TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
+      FilledButton(onPressed:(){
+        final reels=<Map<String,Object?>>[];
+        for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
+          reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
+        Navigator.pop(context,<String,Object?>{'reportDate':dateOnly(DateTime.now()),'receivedDate':dateOnly(DateTime.now()),
+          for(final e in header.entries)e.key:e.value.text.trim(),'reels':reels});
+      },child:Text(tr(context,'Submit report'))),
+    ])),
+  ])));
 }
