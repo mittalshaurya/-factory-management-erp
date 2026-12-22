@@ -156,7 +156,9 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 
 ## 10. Current branch status
 
-- Branch: `feature/quality-management`, based on the Employee/User backend baseline. No module merge or cross-module integration has been performed. Parallel module branches may have colliding V2/V3 migration numbers; reconcile them into one sequence during final integration rather than merging migrations blindly.
+- Branch: `feature/quality-management`, based on the Employee/User backend baseline.
+- Cross-cutting correction workflow: Quality source forms and Job Card reports currently have no module-local edit/resubmission endpoint. The approved one-hour own-record correction window and post-window Admin approval/unlock policy must be supplied by the shared record-correction capability during final integration. Do not duplicate correction-request tables or implement a Quality-only interpretation; preserve Quality's record ownership, audit trail and field-level scope when integrating that shared capability.
+ No module merge or cross-module integration has been performed. Parallel module branches may have colliding V2/V3 migration numbers; reconcile them into one sequence during final integration rather than merging migrations blindly.
 - Source-faithful immutable catalogue and unit tests cover eight source form types under `apps/api/src/main/java/com/factoryerp/quality/catalog/` and `apps/api/src/test/java/com/factoryerp/quality/catalog/`.
 - Additive V2 migration: `apps/api/src/main/resources/db/migration/V2__quality_management.sql`. It creates nine Quality tables and four Quality permissions; V1 remains unchanged.
 - Report API: secured form catalogue, job-level report submission/retrieval/history with date and Job Card filters, five independent observations per parameter, manual inspector PASS/FAIL/NOT_ASSESSED/N/A recording, source-form remarks persisted in the existing `header_data` JSONB column, audit events and failed-observation special-attention case creation.
@@ -173,7 +175,7 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 
 
 
-- Latest verification note (2026-12-23): Quality run #303 and Flutter POC run #223 both failed before any job step ran; GitHub reports `runner_id: 0` and empty `steps`. A retry of Quality run #293 also failed before receiving a runner. GitHub's public status page currently reports Actions operational; no repository-level cause has been confirmed. This remains an external runner-provisioning blocker, not a source/test failure. The API workflow now filters out Flutter-only and documentation-only changes and supports manual dispatch; the Flutter workflow also supports manual dispatch. This reduces unnecessary CI load but does not resolve runner provisioning. Latest responsive-dialog, source-date mapping, date/reel validation, duplicate-submit protection and localization changes remain unverified until runners execute the jobs.
+- Latest verification note (2026-12-23): Quality run #303 and Flutter POC run #223 both failed before any job step ran; GitHub reports `runner_id: 0` and empty `steps`. A retry of Quality run #293 also failed before receiving a runner. GitHub's public status page currently reports Actions operational; no repository-level cause has been confirmed. This remains an external runner-provisioning blocker, not a source/test failure. The API workflow now filters out Flutter-only and documentation-only changes and supports manual dispatch; the Flutter workflow also supports manual dispatch. This reduces unnecessary CI load but does not resolve runner provisioning. Latest responsive-dialog, source-date mapping, date/reel validation, duplicate-submit protection, expanded source-form permission tests and localization changes remain unverified until runners execute the jobs.
 
 ## 10. Additional supplied Quality templates — source recovery status
 
