@@ -31,6 +31,10 @@ class StubAuditExplorerApi extends ErpApiClient {
 
 void main() {
   testWidgets('shows searchable Admin audit metadata and pagination', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final api = StubAuditExplorerApi(AdminAuditSearchPage(
       page: 0,
       size: 20,
