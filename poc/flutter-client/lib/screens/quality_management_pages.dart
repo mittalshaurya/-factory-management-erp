@@ -1248,7 +1248,7 @@ class _PdiTabState extends State<_PdiTab> {
                       ],
                     ],
                   ))),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))],
+                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
                 )),
               );
             })),
