@@ -124,7 +124,7 @@ class HomePage extends StatelessWidget {
                   ),
                 if (account.hasPermission('audit:read'))
                   _HomeAction(
-                    icon: Icons.manage_search_outlined,
+                    icon: Icons.manage_search,
                     title: tr(context, 'Audit explorer'),
                     subtitle: tr(context, 'Search the system activity history and review who changed records.'),
                     onTap: () => _open(context, AdminAuditExplorerPage(api: auth.api)),
