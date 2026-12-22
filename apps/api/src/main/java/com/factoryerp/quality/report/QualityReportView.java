@@ -14,6 +14,7 @@ public record QualityReportView(
         String batchReference,
         String shiftLabel,
         String reportTime,
+        String remarks,
         UUID inspectorAccountId,
         String status,
         Instant submittedAt,
