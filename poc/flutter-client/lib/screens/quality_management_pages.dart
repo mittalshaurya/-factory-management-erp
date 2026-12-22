@@ -825,6 +825,16 @@ class _InstrumentsTabState extends State<_InstrumentsTab> {
                                     title: Text('Certificate ' + raw['certificateNumber'].toString()),
                                     subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString()),
                                   ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton.icon(
+                                    onPressed: () => Printing.layoutPdf(
+                                      onLayout: (format) => QualitySourceFormPdf.buildInstrumentCalibrationRegister(item, format),
+                                    ),
+                                    icon: const Icon(Icons.print),
+                                    label: Text(tr(context, 'Print record')),
+                                  ),
+                                ),
                                 if (widget.canManage)
                                   Align(
                                     alignment: Alignment.centerRight,
