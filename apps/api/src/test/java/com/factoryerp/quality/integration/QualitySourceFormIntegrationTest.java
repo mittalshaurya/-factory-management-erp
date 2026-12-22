@@ -87,7 +87,7 @@ class QualitySourceFormIntegrationTest {
                                  "defectCounts":{"critical":{"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
                                 """))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.boxChecks.damaged").value("NO"))
+                .andExpect(jsonPath("$.boxChecks.damaged_boxes").value("PASS"))
                 .andExpect(jsonPath("$.defectCounts.critical.low_bursting_strength").value(1))
                 .andReturn();
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
