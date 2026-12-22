@@ -288,7 +288,7 @@ public class WarehouseService {
 
     @Transactional
     public StocktakeView rejectStocktake(UUID stocktakeId, String reviewNote, UUID actorId) {
-        WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
                 .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
         if (!"SUBMITTED".equals(stocktake.getStatus()))
             throw new ConflictException("Only submitted stocktakes can be rejected.");
