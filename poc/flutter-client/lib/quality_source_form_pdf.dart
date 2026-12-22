@@ -121,6 +121,116 @@ class QualitySourceFormPdf {
     return document.save();
   }
 
+  static Future<Uint8List> buildJobReport(
+    Map<String, dynamic> report,
+    PdfPageFormat pageFormat,
+  ) async {
+    final observations = report['observations'] is List
+        ? report['observations'] as List
+        : const <dynamic>[];
+    final rows = observations.map((raw) {
+      final row = _asMap(raw);
+      return <String>[
+        _value(row['parameterLabel'] ?? row['parameterCode']),
+        _value(row['observationSlot']),
+        _value(row['valueText'] ?? row['valueNumeric']),
+        _value(row['deviationStatus']),
+        _value(row['sourceSpecification']),
+        _value(row['testMethod']),
+        _value(row['deviationNote']),
+        _value(row['observedAt']),
+      ];
+    }).toList();
+    final document = pw.Document();
+    document.addPage(pw.MultiPage(
+      pageFormat: pageFormat,
+      margin: const pw.EdgeInsets.all(28),
+      build: (context) => <pw.Widget>[
+        _title('QUALITY INSPECTION REPORT'),
+        _fieldTable(<List<String>>[
+          <String>['Job Card', _value(report['jobCardReference']), 'Form', _value(report['formType'])],
+          <String>['Report date', _value(report['reportDate']), 'Status', _value(report['status'])],
+          <String>['Job name', _value(report['jobName']), 'Batch', _value(report['batchReference'])],
+          <String>['Shift', _value(report['shiftLabel']), 'Time', _value(report['reportTime'])],
+          <String>['Inspector account', _value(report['inspectorAccountId']), 'Submitted', _value(report['submittedAt'])],
+        ]),
+        _section('OBSERVATIONS'),
+        if (rows.isEmpty)
+          pw.Text('No observations recorded.')
+        else
+          pw.TableHelper.fromTextArray(
+            headers: <String>['Parameter', 'Sample', 'Observed value', 'Assessment', 'Source specification', 'Test method', 'Deviation note', 'Observed at'],
+            data: rows,
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            cellStyle: const pw.TextStyle(fontSize: 7),
+            cellAlignment: pw.Alignment.centerLeft,
+            border: pw.TableBorder.all(color: PdfColors.grey500, width: 0.5),
+          ),
+        _section('REMARKS'),
+        pw.Text(_value(report['remarks'])),
+        pw.SizedBox(height: 12),
+        _footer(),
+      ],
+    ));
+    return document.save();
+  }
+
+  static Future<Uint8List> buildGlueInspection(
+    Map<String, dynamic> report,
+    PdfPageFormat pageFormat,
+  ) async {
+    final entries = report['entries'] is List
+        ? report['entries'] as List
+        : const <dynamic>[];
+    final rows = entries.map((raw) {
+      final row = _asMap(raw);
+      return <String>[
+        _value(row['rowNumber']),
+        _value(row['timeLabel']),
+        _value(row['starchValue']),
+        _value(row['casticValue']),
+        _value(row['borexValue']),
+        _value(row['waterValue']),
+        _value(row['tankViscosity']),
+        _value(row['jelPointValue']),
+        _value(row['tankTemperature']),
+        _value(row['corrugationViscosity']),
+        _value(row['panelTemperature']),
+        _value(row['itemName']),
+        _value(row['productionValue']),
+      ];
+    }).toList();
+    final document = pw.Document();
+    document.addPage(pw.MultiPage(
+      pageFormat: pageFormat,
+      margin: const pw.EdgeInsets.all(22),
+      build: (context) => <pw.Widget>[
+        _title('GLUE INSPECTION REPORT'),
+        _fieldTable(<List<String>>[
+          <String>['Report date', _value(report['reportDate']), 'Prepared by account', _value(report['preparedByAccountId'])],
+          <String>['Auth. By (attribution)', _value(report['authorisedByLabel']), '', ''],
+        ]),
+        _section('HOURLY OBSERVATIONS'),
+        if (rows.isEmpty)
+          pw.Text('No hourly rows recorded.')
+        else
+          pw.TableHelper.fromTextArray(
+            headers: <String>['Row', 'Time', 'Starch', 'CASTIC', 'BOREX', 'Water', 'Tank viscosity', 'JEL POINT', 'Tank temp.', 'Corrugation viscosity', 'Panel temp.', 'Item', 'Production'],
+            data: rows,
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 6),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            cellStyle: const pw.TextStyle(fontSize: 6),
+            cellAlignment: pw.Alignment.centerLeft,
+            border: pw.TableBorder.all(color: PdfColors.grey500, width: 0.4),
+          ),
+        pw.SizedBox(height: 12),
+        _footer(),
+      ],
+    ));
+    return document.save();
+  }
+
   static pw.Widget _title(String value) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: <pw.Widget>[
