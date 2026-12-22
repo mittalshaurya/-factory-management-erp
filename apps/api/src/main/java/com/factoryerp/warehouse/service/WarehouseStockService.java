@@ -342,7 +342,14 @@ public class WarehouseStockService {
         MovementView original = movement(id);
         lockItem(original.itemId());
         MovementView replay = findMovementByKey(idempotencyKey);
-        if (replay != null) return replay;
+        if (replay != null) {
+            if (!"REVERSAL".equals(replay.movementType())
+                    || !"REVERSAL".equals(replay.sourceType())
+                    || !id.equals(replay.sourceId())) {
+                throw new ConflictException("Idempotency key was already used for a different movement.");
+            }
+            return replay;
+        }
         if (Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS(SELECT 1 FROM stock_movements WHERE reversal_of_id = ?)",
                 Boolean.class, id))) {
