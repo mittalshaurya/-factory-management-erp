@@ -11,5 +11,6 @@ public record CalibrationView(
         LocalDate dueDate,
         LocalDate reviewDate,
         UUID reviewedByAccountId,
+        String reviewedByUsername,
         Instant createdAt
 ) { }
