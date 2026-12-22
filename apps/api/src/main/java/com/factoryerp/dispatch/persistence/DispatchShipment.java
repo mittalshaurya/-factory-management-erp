@@ -92,6 +92,7 @@ public class DispatchShipment {
         this.updatedBy=actor;
     }
     public void markUpdatedBy(UserAccount actor) { this.updatedBy=actor; }
+    public void setQuantityApproval(Map<String,Object> approval) { this.quantityApproval=approval; }
     public UUID getId(){return id;} public String getDispatchReference(){return dispatchReference;}
     public String getSalesDispatchRequestReference(){return salesDispatchRequestReference;}
     public String getSalesOrderReference(){return salesOrderReference;} public String getCustomerReference(){return customerReference;}
