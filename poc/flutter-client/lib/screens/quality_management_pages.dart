@@ -1211,7 +1211,7 @@ class _PdiTabState extends State<_PdiTab> {
                 subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
                 onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
                   title: Text(tr(context, 'PDI') + ' · ' + (r['invoiceNumber'] ?? '').toString()),
-                  content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(
+                  content: SizedBox(width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 560, child: SingleChildScrollView(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(tr(context, 'Customer') + ': ${r['customerName'] ?? ''}'),
@@ -1296,6 +1296,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   void dispose() { for (final c in fields.values) { c.dispose(); } for (final rows in defectRows.values) { for (final c in rows.values) { c.dispose(); } } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   String rowLabel(String key) { final value=key.replaceAll('_',' '); return tr(context, value[0].toUpperCase()+value.substring(1)+' count'); }
+  bool validDate(String value) { final parsed=DateTime.tryParse(value); return parsed!=null && dateOnly(parsed)==value; }
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
     items: [
@@ -1333,6 +1334,13 @@ class _PdiDialogState extends State<_PdiDialog> {
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
+        final reportDate=fields['reportDate']!.text.trim();
+        final productionDate=fields['productionDate']!.text.trim();
+        final dispatchDate=fields['dispatchDate']!.text.trim();
+        if(!validDate(reportDate)){setState(()=>error='Enter the inspection date as YYYY-MM-DD.');return;}
+        if(productionDate.isNotEmpty&&!validDate(productionDate)){setState(()=>error='Enter the production date as YYYY-MM-DD.');return;}
+        if(dispatchDate.isNotEmpty&&!validDate(dispatchDate)){setState(()=>error='Enter the dispatch date as YYYY-MM-DD.');return;}
+        if(productionDate.isNotEmpty&&dispatchDate.isNotEmpty&&DateTime.parse(dispatchDate).isBefore(DateTime.parse(productionDate))){setState(()=>error='Dispatch date cannot be before production date.');return;}
         final counts=<String,Map<String,int>>{};
         for(final severity in defectRows.entries){
           final rows=<String,int>{};
@@ -1429,10 +1437,12 @@ class _IncomingKraftDialog extends StatefulWidget { const _IncomingKraftDialog()
 class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
   final header=<String,TextEditingController>{for(final k in ['reportDate','millName','invoicePackingSlip','receivedDate','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
   final rows=<List<TextEditingController>>[];
+  String? error;
   @override void initState(){super.initState();header['reportDate']!.text=dateOnly(DateTime.now());header['receivedDate']!.text=dateOnly(DateTime.now());addRow();}
-  void addRow()=>rows.add(List.generate(5,(_)=>TextEditingController()));
+  void addRow(){if(rows.length<200)rows.add(List.generate(5,(_)=>TextEditingController()));}
   @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
   String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+  bool validDate(String value){final parsed=DateTime.tryParse(value);return parsed!=null&&dateOnly(parsed)==value;}
   @override Widget build(BuildContext context) {
     final viewport=MediaQuery.sizeOf(context);
     return Dialog(child:SizedBox(width:viewport.width<820?viewport.width-32:760,height:viewport.height*0.9,child:Column(children:[
@@ -1444,15 +1454,21 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
       for(int i=0;i<rows.length;i++)ExpansionTile(title:Text(tr(context,'Reel row')+' ${i+1}'),children:[
         for(int j=0;j<5;j++)Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(controller:rows[i][j],decoration:InputDecoration(labelText:tr(context,['Reel No.','Size (Inch)','Weight (K.G.)','Actual GSM','Actual B.F.'][j])))),
       ]),
-      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(addRow),icon:const Icon(Icons.add),label:Text(tr(context,'Add reel row')))),
+      if(error!=null) Padding(padding:const EdgeInsets.all(8),child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:rows.length>=200?null:()=>setState(addRow),icon:const Icon(Icons.add),label:Text(tr(context,'Add reel row')))),
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
+        final reportDate=header['reportDate']!.text.trim();
+        final receivedDate=header['receivedDate']!.text.trim();
+        if(!validDate(reportDate)){setState(()=>error='Enter the inspection date as YYYY-MM-DD.');return;}
+        if(receivedDate.isNotEmpty&&!validDate(receivedDate)){setState(()=>error='Enter the received date as YYYY-MM-DD.');return;}
         final reels=<Map<String,Object?>>[];
         for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
           reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
-        Navigator.pop(context,<String,Object?>{'reportDate':header['reportDate']!.text.trim(),if(header['receivedDate']!.text.trim().isNotEmpty)'receivedDate':header['receivedDate']!.text.trim(),
+        if(reels.isEmpty){setState(()=>error='Enter at least one reel row.');return;}
+        Navigator.pop(context,<String,Object?>{'reportDate':reportDate,if(receivedDate.isNotEmpty)'receivedDate':receivedDate,
           for(final e in header.entries.where((e)=>e.key!='receivedDate'&&e.key!='reportDate'))e.key:e.value.text.trim(),'reels':reels});
       },child:Text(tr(context,'Submit report'))),
     ])),
