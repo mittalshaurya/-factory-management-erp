@@ -67,18 +67,18 @@ class QualityReportIntegrationTest {
                 DELETE FROM quality_admin_reviews
                 WHERE case_id IN (SELECT id FROM quality_special_attention_cases
                     WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?)))
-                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
         jdbc.update("""
                 DELETE FROM quality_secondary_inspections
                 WHERE case_id IN (SELECT id FROM quality_special_attention_cases
                     WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?)))
-                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
         jdbc.update("""
                 DELETE FROM quality_special_attention_cases
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?))
-                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
+                """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
         jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?)",
-                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001");
+                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
     }
 
     @Test
@@ -298,6 +298,37 @@ class QualityReportIntegrationTest {
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.observations[0].observedAt").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void notApplicableObservationMayBeRecordedWithoutInventingAValue() throws Exception {
+        String username = "quality-na-admin-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"BOARD_LINE_INSPECTION",
+                                  "reportDate":"2026-12-21",
+                                  "jobCardReference":"QC-NA-001",
+                                  "observations":[
+                                    {"parameterCode":"pasting_defects","observationSlot":1,"deviationStatus":"NOT_APPLICABLE"},
+                                    {"parameterCode":"pasting_defects","observationSlot":2,"valueText":"None","deviationStatus":"PASS"},
+                                    {"parameterCode":"pasting_defects","observationSlot":3,"valueText":"None","deviationStatus":"PASS"},
+                                    {"parameterCode":"pasting_defects","observationSlot":4,"valueText":"None","deviationStatus":"PASS"},
+                                    {"parameterCode":"pasting_defects","observationSlot":5,"valueText":"None","deviationStatus":"PASS"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.observations[0].deviationStatus").value("NOT_APPLICABLE"))
+                .andExpect(jsonPath("$.observations[0].valueText").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test
