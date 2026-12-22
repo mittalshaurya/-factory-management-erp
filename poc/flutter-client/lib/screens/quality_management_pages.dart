@@ -1201,16 +1201,42 @@ class _PdiTabState extends State<_PdiTab> {
             itemCount: reports.length,
             itemBuilder: (context, i) {
               final r = reports[i];
+              final boxChecks = Map<String, dynamic>.from(r['boxChecks'] as Map? ?? const {});
+              final vehicleChecks = Map<String, dynamic>.from(r['vehicleChecks'] as Map? ?? const {});
+              final defectCounts = Map<String, dynamic>.from(r['defectCounts'] as Map? ?? const {});
+              String label(String key) => key.replaceAll('_', ' ');
               return ListTile(
                 leading: const Icon(Icons.local_shipping_outlined),
                 title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
                 subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
                 onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
                   title: Text('PDI · ' + (r['invoiceNumber'] ?? '').toString()),
-                  content: Text('Box checks: ' + (r['boxChecks'] as Map? ?? const {}).toString() +
-                      '\nVehicle checks: ' + (r['vehicleChecks'] as Map? ?? const {}).toString() +
-                      '\nDefect counts: ' + (r['defectCounts'] as Map? ?? const {}).toString()),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                  content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Customer: ${r['customerName'] ?? ''}'),
+                      Text('Product: ${r['productName'] ?? ''}'),
+                      Text('Production date: ${r['productionDate'] ?? ''}'),
+                      Text('Dispatch date: ${r['dispatchDate'] ?? ''}'),
+                      Text('Truck: ${r['truckNumber'] ?? ''}'),
+                      const Divider(), const Text('Box quality checks'),
+                      for (final e in boxChecks.entries) ListTile(dense: true,
+                        title: Text(label(e.key)), trailing: Text(e.value.toString())),
+                      const Divider(), const Text('Vehicle checks'),
+                      for (final e in vehicleChecks.entries) ListTile(dense: true,
+                        title: Text(label(e.key)), trailing: Text(e.value.toString())),
+                      const Divider(), const Text('Production defects'),
+                      for (final severity in defectCounts.entries) ...[
+                        Text(severity.key.toUpperCase()),
+                        if (severity.value is Map)
+                          for (final e in Map<String, dynamic>.from(severity.value as Map).entries)
+                            ListTile(dense: true, title: Text(label(e.key)), trailing: Text(e.value.toString()))
+                        else
+                          ListTile(dense: true, title: Text('Total'), trailing: Text(severity.value.toString())),
+                      ],
+                    ],
+                  ))),
+                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))],
                 )),
               );
             })),
