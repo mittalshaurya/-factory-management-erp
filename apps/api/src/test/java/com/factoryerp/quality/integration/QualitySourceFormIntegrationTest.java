@@ -150,7 +150,7 @@ class QualitySourceFormIntegrationTest {
                                 {"reportDate":"2026-12-22","customerName":"Inspector test",
                                  "boxChecks":{"damaged_boxes":"PASS"},
                                  "vehicleChecks":{"truck_cleanliness":"PASS"},
-                                 "defectCounts":{"critical":{},"major":{},"minor":{}}}
+                                 "defectCounts":{"critical":0,"major":0,"minor":0}}
                                 """))
                 .andExpect(status().isCreated());
 
