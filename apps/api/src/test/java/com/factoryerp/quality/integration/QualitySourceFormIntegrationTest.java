@@ -93,7 +93,7 @@ class QualitySourceFormIntegrationTest {
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"));
-        MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi").session(session))
+        MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi?reportDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
         List<?> matchingPdi = com.jayway.jsonpath.JsonPath.read(
                 pdiHistory.getResponse().getContentAsString(),
@@ -121,7 +121,7 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.averageGsm").value("117.6"))
                 .andExpect(jsonPath("$.reels.length()").value(2));
-        MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper").session(session))
+        MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper?reportDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
         List<?> matchingKraft = com.jayway.jsonpath.JsonPath.read(
                 kraftHistory.getResponse().getContentAsString(),
