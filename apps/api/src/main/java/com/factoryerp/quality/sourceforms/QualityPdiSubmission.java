@@ -13,7 +13,7 @@ public record QualityPdiSubmission(
         LocalDate dispatchDate,
         @Size(max = 100) String invoiceNumber,
         @Size(max = 100) String truckNumber,
-        Map<String, Object> boxChecks,
-        Map<String, Object> vehicleChecks,
-        Map<String, Object> defectCounts
+        @Size(max = 20) Map<String, Object> boxChecks,
+        @Size(max = 20) Map<String, Object> vehicleChecks,
+        @Size(max = 3) Map<String, Object> defectCounts
 ) { }
