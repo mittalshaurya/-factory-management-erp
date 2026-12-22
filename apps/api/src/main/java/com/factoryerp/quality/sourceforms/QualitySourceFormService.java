@@ -67,8 +67,7 @@ public class QualitySourceFormService {
         }
         sql.append(" ORDER BY report_date DESC, created_at DESC");
         return jdbc.query(sql.toString(), (rs, row) -> new QualityPdiView(
-                rs.getObject("id", UUID.class), rs.getDate("report_date").toLocalDate(),
-                rs.getString("customer_name"), rs.getString("product_name"),
+                rs.getObject("id", UUID.class), rs.getString("customer_name"), rs.getString("product_name"),
                 rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
                 rs.getDate("dispatch_date") == null ? null : rs.getDate("dispatch_date").toLocalDate(),
                 rs.getString("invoice_number"), rs.getString("truck_number"),
