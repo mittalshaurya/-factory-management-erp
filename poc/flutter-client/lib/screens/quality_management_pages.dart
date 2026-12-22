@@ -1310,33 +1310,56 @@ class _IncomingKraftTab extends StatefulWidget {
   State<_IncomingKraftTab> createState() => _IncomingKraftTabState();
 }
 class _IncomingKraftTabState extends State<_IncomingKraftTab> {
-  bool loading=true; String? error; List<Map<String,dynamic>> reports=const [];
+  bool loading=true; String? error; DateTime? reportDateFilter;
+  List<Map<String,dynamic>> reports=const [];
   @override void initState(){super.initState();load();}
-  Future<void> load() async {setState(()=>loading=true);try{final rows=await widget.api.listIncomingKraftPaperReports();if(mounted)setState(()=>reports=rows);}on ApiException catch(e){if(mounted)setState(()=>error=e.message);}finally{if(mounted)setState(()=>loading=false);}}
-  Future<void> create() async {final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());if(body==null)return;try{await widget.api.submitIncomingKraftPaperReport(body);await load();}on ApiException catch(e){if(mounted)setState(()=>error=e.message);}}
+  Future<void> load() async {
+    setState(()=>loading=true);
+    try{final rows=await widget.api.listIncomingKraftPaperReports(reportDate:reportDateFilter);if(mounted)setState(()=>reports=rows);}
+    on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
+    finally{if(mounted)setState(()=>loading=false);}
+  }
+  Future<void> pickDate() async {
+    final picked=await showDatePicker(context:context,initialDate:reportDateFilter??DateTime.now(),
+      firstDate:DateTime(2000),lastDate:DateTime(2100));
+    if(picked==null)return;setState(()=>reportDateFilter=picked);await load();
+  }
+  Future<void> clearDate() async {setState(()=>reportDateFilter=null);await load();}
+  Future<void> create() async {
+    final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());
+    if(body==null)return;try{await widget.api.submitIncomingKraftPaperReport(body);await load();}
+    on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
+  }
   @override Widget build(BuildContext context)=>Scaffold(
-    body:loading?const Center(child:CircularProgressIndicator()):error!=null?_ErrorPanel(message:error!,retry:load):
-      reports.isEmpty?Center(child:Text(tr(context,'No incoming kraft paper reports found.'))):
-      RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:reports.length,itemBuilder:(context,i){
-        final r=reports[i];return ListTile(leading:const Icon(Icons.inventory_2_outlined),
-          title:Text((r['millName']??'Incoming kraft paper').toString()),
-          subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
-          onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
-            title:Text(r['millName'].toString()),
-            content:SizedBox(width:650,child:ListView(shrinkWrap:true,children:[
-              Text('Invoice / Packing Slip: ${r['invoicePackingSlip'] ?? ''}'),
-              Text('Received date: ${r['receivedDate'] ?? ''}'),
-              Text('Mentioned GSM: ${r['mentionedGsm'] ?? ''} · Mentioned BF: ${r['mentionedBf'] ?? ''}'),
-              Text('Average GSM: ${r['averageGsm'] ?? ''} · Cobb: ${r['cobbValue'] ?? ''}'),
-              Text('R.C.T.: ${r['rctValue'] ?? ''} · Ash: ${r['ashPercentage'] ?? ''}'),
-              const Divider(),
-              const Text('Reel observations'),
-              for(final raw in (r['reels'] as List<dynamic>? ?? const []))
-                ListTile(dense:true,title:Text('Reel ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
-                  subtitle:Text('Size: ${raw['sizeInch'] ?? ''} in · Weight: ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
-            ])),
-            actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
-      })),
+    body:Column(children:[
+      Padding(padding:const EdgeInsets.all(12),child:Row(children:[
+        OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
+          label:Text(reportDateFilter==null?tr(context,'Filter by date'):reportDateFilter!.toIso8601String().substring(0,10))),
+        TextButton(onPressed:clearDate,child:Text(tr(context,'Clear filter'))),
+      ])),
+      Expanded(child:loading?const Center(child:CircularProgressIndicator()):error!=null?_ErrorPanel(message:error!,retry:load):
+        reports.isEmpty?Center(child:Text(tr(context,'No incoming kraft paper reports found.'))):
+        RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:reports.length,itemBuilder:(context,i){
+          final r=reports[i];return ListTile(leading:const Icon(Icons.inventory_2_outlined),
+            title:Text((r['millName']??'Incoming kraft paper').toString()),
+            subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
+            onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
+              title:Text(r['millName'].toString()),
+              content:SizedBox(width:650,child:ListView(shrinkWrap:true,children:[
+                Text('Invoice / Packing Slip: ${r['invoicePackingSlip'] ?? ''}'),
+                Text('Received date: ${r['receivedDate'] ?? ''}'),
+                Text('Mentioned GSM: ${r['mentionedGsm'] ?? ''} · Mentioned BF: ${r['mentionedBf'] ?? ''}'),
+                Text('Average GSM: ${r['averageGsm'] ?? ''} · Cobb: ${r['cobbValue'] ?? ''}'),
+                Text('R.C.T.: ${r['rctValue'] ?? ''} · Ash: ${r['ashPercentage'] ?? ''}'),
+                const Divider(),const Text('Reel observations'),
+                for(final raw in (r['reels'] as List<dynamic>? ?? const []))
+                  ListTile(dense:true,title:Text('Reel ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
+                    subtitle:Text('Size: ${raw['sizeInch'] ?? ''} in · Weight: ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
+              ])),
+              actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
+        })),
+      ),
+    ]),
     floatingActionButton:FloatingActionButton.extended(onPressed:loading?null:create,icon:const Icon(Icons.add),label:Text(tr(context,'New kraft paper inspection'))),
   );
 }
