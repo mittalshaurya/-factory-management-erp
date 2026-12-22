@@ -1,6 +1,6 @@
 
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/api/erp_models.dart';
+import 'package:factory_employee_client_poc/api/erp_models.dart';
 
 void main() {
   group('Purchases response models', () {

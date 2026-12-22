@@ -1,7 +1,5 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:factory_employee_client_poc/api/erp_api_client.dart';
+import 'package:factory_employee_client_poc/api/erp_models.dart';
 import 'package:factory_employee_client_poc/app_localization.dart';
 import 'package:factory_employee_client_poc/screens/master_data_pages.dart';
 import 'package:flutter/material.dart';
@@ -18,51 +16,29 @@ class _MemoryStore implements SecureValueStore {
   Future<void> delete(String key) async { values.remove(key); }
 }
 
+class _FakeMasterDataApiClient extends ErpApiClient {
+  _FakeMasterDataApiClient() : super(secureStore: _MemoryStore());
+  @override
+  Future<List<UnitOfMeasure>> listUnits() async => const <UnitOfMeasure>[];
+  @override
+  Future<List<ItemMaster>> listItems() async => const <ItemMaster>[];
+  @override
+  Future<List<StorageLocation>> listLocations() async => const <StorageLocation>[];
+}
+
 void main() {
   group('Master data screens', () {
-    late HttpServer server;
     late ErpApiClient api;
     late AppLocaleController localeController;
 
-    setUp(() async {
-      server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      server.listen((request) async {
-        final response = request.response;
-        response.headers.contentType = ContentType.json;
-        await utf8.decoder.bind(request).join();
-        if (request.method == 'GET' && request.uri.path == '/api/auth/csrf') {
-          response.cookies.add(Cookie('XSRF-TOKEN', 'csrf-cookie')..path = '/');
-          response.write(jsonEncode(<String, Object?>{'token': 'csrf-token'}));
-        } else if (request.method == 'POST' && request.uri.path == '/api/auth/login') {
-          response.cookies.add(Cookie('JSESSIONID', 'session-cookie')..path = '/');
-          response.write(jsonEncode(<String, Object?>{
-            'accountId': 'account-1',
-            'employeeId': null,
-            'username': 'admin',
-            'role': 'ADMIN',
-            'permissions': <String>['master:read'],
-            'passwordChangeRequired': false,
-          }));
-        } else if (request.method == 'GET' && request.uri.path.startsWith('/api/masters/')) {
-          response.write('[]');
-        } else {
-          response.statusCode = HttpStatus.notFound;
-          response.write('{}');
-        }
-        await response.close();
-      });
-
-      api = ErpApiClient(secureStore: _MemoryStore());
-      await api.initialize(fallbackBaseUrl: 'http://127.0.0.1:${server.port}');
-      await api.setBaseUrl('http://127.0.0.1:${server.port}');
-      await api.login(username: 'admin', password: 'not-a-real-password');
+    setUp(() {
+      api = _FakeMasterDataApiClient();
       localeController = AppLocaleController();
     });
 
-    tearDown(() async {
+    tearDown(() {
       api.close();
       localeController.dispose();
-      await server.close(force: true);
     });
 
     Future<void> pumpPage(WidgetTester tester, {required bool canWrite}) async {
