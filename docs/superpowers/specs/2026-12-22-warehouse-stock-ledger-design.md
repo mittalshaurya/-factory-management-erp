@@ -1,7 +1,7 @@
-# Warehouse Stock Ledger Foundation — Proposal
+# Warehouse Stock Ledger Foundation — Design
 
 **Date:** 2026-12-22  
-**Status:** Proposed design only — NOT an approved database schema. No migration or application code is created by this document.  
+**Status:** Logical schema approved by the user on 2026-12-22. Factory-specific receiving, reel-tracking, issue-authorisation and role rules remain open; implementation must not invent them.  
 **Branch:** `feature/master-data-warehouse-foundation`
 
 ## 1. Goal
@@ -94,20 +94,20 @@ A separate cached balance table is not proposed in the first version. On-hand qu
 - A transfer preserves reel identity; partial issue reduces only the selected reel's remaining quantity.
 - The exact rules for materials that are not reel-tracked, whether all raw materials require a reel number, reel-number uniqueness scope and whether partial reels can be merged are not established. Do not infer these from item category or description. The per-item tracking requirement must be confirmed before enforcing reel identity as mandatory.
 
-## 7. Proposed API surface (subject to schema and integration approval)
+## 7. API surface and implementation status
 
-- `GET /api/warehouse/stock?itemId=&locationId=` — on-hand and available balances derived from the ledger.
-- `GET /api/warehouse/movements?itemId=&from=&to=` — auditable movement history.
+- `GET /api/warehouse/stock?itemId=&locationId=` — implemented; on-hand and available balances are derived from the ledger.
+- `GET /api/warehouse/movements?itemId=&from=&to=` — implemented; auditable movement history.
 - `POST /api/warehouse/inwards` — record the physical Warehouse check for a Purchases Goods Receipt.
 - `POST /api/warehouse/inwards/{id}/reels` — record physical reel identities/weights when the item/process requires them.
-- `POST /api/warehouse/issues` — issue stock against an authorised source reference.
-- `POST /api/warehouse/transfers` — transfer between locations without changing total stock.
-- `POST /api/warehouse/reservations` and `POST /api/warehouse/reservations/{id}/release` — reserve/release stock.
-- `POST /api/warehouse/stocktakes` — open stocktake and record physical counts.
-- `POST /api/warehouse/stocktakes/{id}/submit` and `/approve` — separate count submission and authorised review.
-- `POST /api/warehouse/adjustments` — audited adjustment after required approval.
+- `POST /api/warehouse/issues` — implemented with a source reference; source-system validation is an integration task.
+- `POST /api/warehouse/transfers` — implemented; transfer between locations without changing total stock.
+- `POST /api/warehouse/reservations`, `/release`, and `/consume` — implemented; reservations do not change on-hand, consumption creates an issue movement.
+- `POST /api/warehouse/stocktakes` — implemented; record physical counts and book snapshots.
+- `POST /api/warehouse/stocktakes/{id}/submit` and `/review` — implemented; count submission and authorised review are separate.
+- `POST /api/warehouse/adjustments` and `/api/warehouse/movements/{id}/reverse` — implemented; reasoned adjustments and linked reversals are audited.
 
-The exact endpoints and DTOs should be adapted to approved role ownership and the integrated Purchases, Quality, Production and Dispatch contracts.
+The current Admin-only endpoints are a branch-local implementation. Inward creation/release is intentionally not exposed until Purchases Goods Receipt and Quality disposition adapters can validate source records. Production/Maintenance issue references also require integration validation.
 
 ## 8. Permissions and audit
 
@@ -126,9 +126,9 @@ Every posting, reversal, reservation, count submission, approval, discrepancy an
 - Invented opening quantities, supplier data, reel data or locations.
 - Applying any migration to the user's local or production database; deployment and production-client adoption.
 
-## 10. Approval gates before implementation
+## 10. Remaining factory-specific decisions and integration gates
 
-The user must approve the logical stock schema before a Flyway migration is created. Migration numbering must be reconciled at branch integration because Purchases has V3/V4 on its separate branch and Maintenance has its own V2/V3. Do not blindly reuse a version number when branches merge.
+The logical schema has user approval and a branch-local V3 migration exists. Migration numbering must still be reconciled at branch integration because Purchases and Maintenance have independent migration histories. Do not blindly reuse a version number when branches merge.
 
 The following factory-specific details remain open:
 - Which item groups are individually reel-tracked versus bulk-counted.
