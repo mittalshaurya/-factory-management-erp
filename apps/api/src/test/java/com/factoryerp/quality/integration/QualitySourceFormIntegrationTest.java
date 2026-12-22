@@ -87,6 +87,7 @@ class QualitySourceFormIntegrationTest {
                                  "defectCounts":{"critical":{"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
                                 """))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dispatchDate").value("2026-12-22"))
                 .andExpect(jsonPath("$.boxChecks.damaged_boxes").value("PASS"))
                 .andExpect(jsonPath("$.defectCounts.critical.low_bursting_strength").value(1))
                 .andReturn();
@@ -113,6 +114,7 @@ class QualitySourceFormIntegrationTest {
                                  ]}
                                 """))
                 .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.receivedDate").value("2026-12-22"))
                 .andExpect(jsonPath("$.reels.length()").value(2))
                 .andExpect(jsonPath("$.reels[0].reelNumber").value("20912"))
                 .andReturn();
@@ -154,6 +156,14 @@ class QualitySourceFormIntegrationTest {
                                 """))
                 .andExpect(status().isCreated());
 
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper")
+                        .session(inspectorSession).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"receivedDate":"2026-12-22","millName":"Inspector Mill",
+                                 "reels":[{"rowNumber":1,"reelNumber":"INSPECTOR-REEL"}]}
+                                """))
+                .andExpect(status().isCreated());
+
         String employeeUsername = "quality-source-employee-" + UUID.randomUUID().toString().substring(0, 8);
         Role employeeRole = roles.findByCode("EMPLOYEE").orElseThrow();
         UserAccount employee = accounts.saveAndFlush(new UserAccount(
@@ -162,6 +172,12 @@ class QualitySourceFormIntegrationTest {
         accounts.saveAndFlush(employee);
         MockHttpSession employeeSession = login(employeeUsername);
         mockMvc.perform(get("/api/quality/source-forms/pdi").session(employeeSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper").session(employeeSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(employeeSession).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"receivedDate\":\"2026-12-22\",\"reels\":[{\"rowNumber\":1}]}"))
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(employeeSession).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
