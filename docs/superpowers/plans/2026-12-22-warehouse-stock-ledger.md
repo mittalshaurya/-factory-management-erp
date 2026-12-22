@@ -1,7 +1,7 @@
 # Warehouse Stock Ledger Foundation — Implementation Plan
 
 **Status:** Schema approved; independent Warehouse backend and POC implementation in progress. Integration and CI verification remain open.  
-**Branch:** `feature/master-data-warehouse-foundation`  
+**Branch:** `feature/warehouse-stock-ledger`  
 **Design:** `docs/superpowers/specs/2026-12-22-warehouse-stock-ledger-design.md`  
 **Handover:** `docs/handover/warehouse-stock-ledger.md`
 
