@@ -10,6 +10,7 @@ import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
+import 'warehouse_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -22,6 +23,8 @@ class HomePage extends StatelessWidget {
     final bool canWriteEmployees = account.hasPermission('employee:write');
     final bool canManageAccounts = account.hasPermission('accounts:manage');
     final bool canReadMasterData = account.hasPermission('master:read');
+    final bool canReadWarehouse = account.hasPermission('warehouse:read');
+    final bool canWriteWarehouse = account.hasPermission('warehouse:write');
     final bool canWriteMasterData = account.hasPermission('master:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
@@ -113,6 +116,17 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
+              if (canReadWarehouse) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Warehouse Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.warehouse_outlined,
+                  title: tr(context, 'Warehouse stock ledger'),
+                  subtitle: tr(context, 'View stock balances, movement history and record permitted Warehouse actions.'),
+                  onTap: () => _open(context, WarehouseHomePage(api: auth.api, canWrite: canWriteWarehouse)),
+                ),
+              ],
               if (canManageAccounts || canReadMasterData) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
