@@ -1222,6 +1222,7 @@ class _PdiTabState extends State<_PdiTab> {
                       Text(tr(context, 'Production date') + ': ${r['productionDate'] ?? ''}'),
                       Text(tr(context, 'Dispatch date') + ': ${r['dispatchDate'] ?? ''}'),
                       Text(tr(context, 'Truck') + ': ${r['truckNumber'] ?? ''}'),
+                      Text(tr(context, 'Checked by') + ': ${r['checkerUsername'] ?? ''}'),
                       const Divider(), Text(tr(context, 'Box quality checks')),
                       for (final e in boxChecks.entries) ListTile(dense: true,
                         title: Text(label(e.key)), trailing: Text(e.value.toString())),
@@ -1421,6 +1422,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
               content:SizedBox(width:MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 650,child:ListView(shrinkWrap:true,children:[
                 Text(tr(context,'Invoice / Packing Slip')+': ${r['invoicePackingSlip'] ?? ''}'),
                 Text(tr(context,'Received date')+': ${r['receivedDate'] ?? ''}'),
+                Text(tr(context,'Inspected by')+': ${r['inspectorUsername'] ?? ''}'),
                 Text(tr(context,'Mentioned GSM')+': ${r['mentionedGsm'] ?? ''} · '+tr(context,'Mentioned BF')+': ${r['mentionedBf'] ?? ''}'),
                 Text(tr(context,'Average GSM')+': ${r['averageGsm'] ?? ''} · '+tr(context,'Cobb')+': ${r['cobbValue'] ?? ''}'),
                 Text(tr(context,'R.C.T.')+': ${r['rctValue'] ?? ''} · '+tr(context,'Ash Percentage')+': ${r['ashPercentage'] ?? ''}'),
