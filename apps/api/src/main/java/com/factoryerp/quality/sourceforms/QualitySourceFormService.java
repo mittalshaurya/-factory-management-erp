@@ -119,15 +119,18 @@ public class QualitySourceFormService {
             Map<UUID, IncomingKraftPaperAccumulator> grouped = new LinkedHashMap<>();
             while (rs.next()) {
                 UUID id = rs.getObject("id", UUID.class);
-                IncomingKraftPaperAccumulator report = grouped.computeIfAbsent(id, ignored ->
-                        new IncomingKraftPaperAccumulator(
-                                id, rsDate(rs, "report_date"), rs.getString("mill_name"),
-                                rs.getString("invoice_packing_slip"), rsDateNullable(rs, "received_date"),
-                                rs.getString("mentioned_gsm"), rs.getString("mentioned_bf"),
-                                rs.getString("average_gsm"), rs.getString("cobb_value"),
-                                rs.getString("rct_value"), rs.getString("ash_percentage"),
-                                rs.getObject("inspector_account_id", UUID.class),
-                                rs.getTimestamp("created_at").toInstant()));
+                IncomingKraftPaperAccumulator report = grouped.get(id);
+                if (report == null) {
+                    report = new IncomingKraftPaperAccumulator(
+                            id, rsDate(rs, "report_date"), rs.getString("mill_name"),
+                            rs.getString("invoice_packing_slip"), rsDateNullable(rs, "received_date"),
+                            rs.getString("mentioned_gsm"), rs.getString("mentioned_bf"),
+                            rs.getString("average_gsm"), rs.getString("cobb_value"),
+                            rs.getString("rct_value"), rs.getString("ash_percentage"),
+                            rs.getObject("inspector_account_id", UUID.class),
+                            rs.getTimestamp("created_at").toInstant());
+                    grouped.put(id, report);
+                }
                 if (rs.getObject("row_number") != null) {
                     report.reels.add(new IncomingKraftPaperReelInput(
                             rs.getInt("row_number"), rs.getString("reel_number"),
