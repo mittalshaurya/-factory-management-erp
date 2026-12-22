@@ -250,7 +250,7 @@ const Map<String, String> _hindi = <String, String>{
   'Critical': 'क्रिटिकल',
   'Major': 'मेजर',
   'Minor': 'माइनर',
-  'Printing defect count': 'प्रिंटिंग दोष की संख्या',
+  'Source wording unclear count': 'मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या',
   'Low bursting strength count': 'कम बर्स्टिंग स्ट्रेंथ की संख्या',
   'Dimension variation count': 'आयाम में बदलाव की संख्या',
   'Delamination count': 'डिलैमिनेशन की संख्या',
@@ -272,7 +272,7 @@ const Map<String, String> _hindi = <String, String>{
   'Vehicle checks': 'वाहन जाँच',
   'Total': 'कुल',
 
-  'Printing defect': 'प्रिंटिंग दोष',
+  'Source wording unclear': 'मूल फॉर्म का शब्द स्पष्ट नहीं',
   'Low bursting strength': 'कम बर्स्टिंग स्ट्रेंथ',
   'Dimension variation': 'आयाम में बदलाव',
   'Delamination': 'डिलैमिनेशन',
