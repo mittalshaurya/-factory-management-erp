@@ -8,10 +8,25 @@ public record QualityFormDefinition(
         String displayName,
         int observationSlots,
         boolean timeSeries,
+        boolean repeatingRows,
         boolean jobCardRequired,
         List<QualityFieldDefinition> headerFields,
         List<QualityFieldDefinition> parameters
 ) {
+    /** Backward-compatible constructor for forms without variable repeated rows. */
+    public QualityFormDefinition(
+            QualityFormType type,
+            String displayName,
+            int observationSlots,
+            boolean timeSeries,
+            boolean jobCardRequired,
+            List<QualityFieldDefinition> headerFields,
+            List<QualityFieldDefinition> parameters
+    ) {
+        this(type, displayName, observationSlots, timeSeries, false,
+                jobCardRequired, headerFields, parameters);
+    }
+
     public QualityFormDefinition {
         if (type == null) throw new IllegalArgumentException("Form type is required.");
         if (displayName == null || displayName.isBlank()) throw new IllegalArgumentException("Display name is required.");
