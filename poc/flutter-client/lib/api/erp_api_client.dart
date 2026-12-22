@@ -358,6 +358,31 @@ class ErpApiClient {
     return AdminDashboardActivityFeed.fromJson(_asObject(result));
   }
 
+  Future<AdminAuditSearchPage> searchAdminAuditEvents({
+    String? action,
+    String? entityType,
+    String? entityId,
+    String? actor,
+    DateTime? from,
+    DateTime? to,
+    int page = 0,
+    int size = 20,
+  }) async {
+    final Map<String, String> query = <String, String>{
+      'page': page.toString(),
+      'size': size.clamp(1, 100).toString(),
+      if (action != null && action.trim().isNotEmpty) 'action': action.trim(),
+      if (entityType != null && entityType.trim().isNotEmpty) 'entityType': entityType.trim(),
+      if (entityId != null && entityId.trim().isNotEmpty) 'entityId': entityId.trim(),
+      if (actor != null && actor.trim().isNotEmpty) 'actor': actor.trim(),
+      if (from != null) 'from': from.toUtc().toIso8601String(),
+      if (to != null) 'to': to.toUtc().toIso8601String(),
+    };
+    final Uri requestUri = Uri(path: '/api/admin/audit/events', queryParameters: query);
+    final Object? result = await _send('GET', '${requestUri.path}?${requestUri.query}');
+    return AdminAuditSearchPage.fromJson(_asObject(result));
+  }
+
   static String _monthOnly(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}';
