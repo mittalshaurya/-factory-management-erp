@@ -187,6 +187,61 @@ class DispatchPolicyTest {
                 DISPATCH, DispatchStatus.CANCELLED, null, null, null));
     }
 
+    @Test
+    void quantityPlanMustBelongToTheDispatchBeingLoaded() {
+        QuantityPlan otherShipmentPlan = new QuantityPlan(
+                "dispatch-other", quantity("100"), quantity("100"), quantity("100"), null);
+        LoadingReadiness readiness = new LoadingReadiness(
+                DISPATCH, DispatchStatus.READY_TO_LOAD, ALLOCATION, otherShipmentPlan,
+                transport(), passed("box-report"), passed("vehicle-report"), "challan-1");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> DispatchPolicy.assertCanStartLoading(readiness));
+    }
+
+    @Test
+    void oneVehicleMayBeReusedAcrossSeparateShipmentRecords() {
+        TransportAssignment firstShipment = transport();
+        TransportAssignment secondShipment = new TransportAssignment(
+                "transporter-1", Map.of("name", "ABC Logistics"),
+                "vehicle-1", Map.of("registration", "UP 00 AB 1234"),
+                "driver-2", Map.of("name", "Driver Two"));
+
+        assertDoesNotThrow(() -> DispatchPolicy.assertCanStartLoading(readiness(
+                DispatchStatus.READY_TO_LOAD, quantityPlan("100", "100", "100", null),
+                passed("box-report-1"), passed("vehicle-report-1"), "challan-1")));
+
+        LoadingReadiness secondReadiness = new LoadingReadiness(
+                "dispatch-101", DispatchStatus.READY_TO_LOAD,
+                "warehouse-allocation-301",
+                new QuantityPlan("dispatch-101", quantity("80"), quantity("80"), quantity("80"), null),
+                secondShipment, passed("box-report-2"), passed("vehicle-report-2"), "challan-2");
+
+        assertDoesNotThrow(() -> DispatchPolicy.assertCanStartLoading(secondReadiness));
+        org.junit.jupiter.api.Assertions.assertEquals(firstShipment.vehicleReference(), secondShipment.vehicleReference());
+    }
+
+    @Test
+    void loadingCannotStartWithoutTransportAssignment() {
+        LoadingReadiness readiness = new LoadingReadiness(
+                DISPATCH, DispatchStatus.READY_TO_LOAD, ALLOCATION,
+                quantityPlan("100", "100", "100", null), null,
+                passed("box-report"), passed("vehicle-report"), "challan-1");
+
+        assertThrows(IllegalStateException.class,
+                () -> DispatchPolicy.assertCanStartLoading(readiness));
+    }
+
+    @Test
+    void loadingCannotStartWhenDispatchIsNotInReadyState() {
+        LoadingReadiness readiness = readiness(
+                DispatchStatus.ASSIGNED, quantityPlan("100", "100", "100", null),
+                passed("box-report"), passed("vehicle-report"), "challan-1");
+
+        assertThrows(IllegalStateException.class,
+                () -> DispatchPolicy.assertCanStartLoading(readiness));
+    }
+
     private static LoadingReadiness readiness(
             DispatchStatus status,
             QuantityPlan plan,
