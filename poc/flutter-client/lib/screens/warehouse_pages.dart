@@ -284,6 +284,11 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
         _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
         _itemId ??= _items.isEmpty ? null : _items.first.id;
         _locationId ??= _locations.isEmpty ? null : _locations.first.id;
+        _stocktakes = values[2] as List<WarehouseStocktakeView>;
+        if (_stocktake != null) {
+          final matches = _stocktakes.where((value) => value.id == _stocktake!.id).toList();
+          if (matches.isNotEmpty) _stocktake = matches.first;
+        }
       });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -381,8 +386,21 @@ class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
       : ListView(children: <Widget>[
           Row(children: <Widget>[
             Expanded(child: Text(tr(context, 'Stocktake workflow'), style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(tooltip: tr(context, 'Refresh'), onPressed: _loadMasters, icon: const Icon(Icons.refresh)),
             if (widget.canWrite) FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(tr(context, 'New stocktake'))),
           ]),
+          if (_stocktakes.isNotEmpty)
+            DropdownButtonFormField<String>(
+              value: _stocktake?.id,
+              decoration: InputDecoration(labelText: tr(context, 'Select stocktake')),
+              items: _stocktakes.map((value) => DropdownMenuItem(
+                value: value.id, child: Text('${value.reference} · ${tr(context, value.status)}'))).toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                final matches = _stocktakes.where((entry) => entry.id == value).toList();
+                if (matches.isNotEmpty) setState(() => _stocktake = matches.first);
+              },
+            ),
           if (_stocktake == null) Padding(padding: const EdgeInsets.only(top: 24),
             child: Text(tr(context, 'Create a stocktake to record physical quantities and submit them for review.')))
           else ...[
