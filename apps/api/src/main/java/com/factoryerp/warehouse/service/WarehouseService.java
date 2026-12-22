@@ -108,10 +108,58 @@ public class WarehouseService {
                 .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
         BigDecimal onHand = movements.calculateLocationOnHand(item.getId(), location.getId());
         if (onHand == null) onHand = BigDecimal.ZERO;
-        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId());
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), null);
         if (reserved == null) reserved = BigDecimal.ZERO;
         return new StockBalanceView(item.getId(), item.getCode(), item.getName(),
                 location.getId(), location.getCode(), onHand, reserved, onHand.subtract(reserved));
+    }
+
+    @Transactional
+    public TransferView transferStock(TransferRequest request, UUID actorId) {
+        Item item = items.findByIdForUpdate(request.itemId()).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item was not found."));
+        StorageLocation source = locations.findById(request.sourceLocationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active source location was not found."));
+        StorageLocation destination = locations.findById(request.destinationLocationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active destination location was not found."));
+        if (source.getId().equals(destination.getId()))
+            throw new IllegalArgumentException("Source and destination locations must be different.");
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        WarehouseStockReel reel = null;
+        BigDecimal onHand;
+        if (request.reelId() != null) {
+            reel = reels.findById(request.reelId())
+                    .filter(value -> value.getItem().getId().equals(item.getId()))
+                    .orElseThrow(() -> new NotFoundException("Reel for this item was not found."));
+            onHand = movements.calculateReelOnHand(item.getId(), source.getId(), reel.getId());
+        } else {
+            onHand = movements.calculateLocationOnHand(item.getId(), source.getId());
+        }
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), source.getId(), reel == null ? null : reel.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        BigDecimal available = onHand.subtract(reserved);
+        if (request.quantity().compareTo(available) > 0)
+            throw new ConflictException("Transfer quantity exceeds available stock at the source location.");
+
+        UUID transferGroup = UUID.randomUUID();
+        String baseKey = request.idempotencyKey().trim();
+        WarehouseStockMovement outgoing = movements.save(new WarehouseStockMovement(item, reel,
+                "TRANSFER_OUT", request.quantity(), source, null, "WAREHOUSE_TRANSFER",
+                transferGroup, baseKey + ":OUT", transferGroup, null, clean(request.reason()), actor));
+        WarehouseStockMovement incoming = movements.save(new WarehouseStockMovement(item, reel,
+                "TRANSFER_IN", request.quantity(), null, destination, "WAREHOUSE_TRANSFER",
+                transferGroup, baseKey + ":IN", transferGroup, null, clean(request.reason()), actor));
+        audit.record(actorId, "WAREHOUSE_STOCK_TRANSFERRED", "WAREHOUSE_TRANSFER", transferGroup,
+                clean(request.reason()), null,
+                Map.of("itemId", item.getId().toString(), "quantity", request.quantity().toPlainString(),
+                        "sourceLocationId", source.getId().toString(),
+                        "destinationLocationId", destination.getId().toString(),
+                        "outMovementId", outgoing.getId().toString(),
+                        "inMovementId", incoming.getId().toString()));
+        return new TransferView(transferGroup, outgoing.getId(), incoming.getId(), item.getId(),
+                request.quantity(), source.getId(), destination.getId());
     }
 
     @Transactional(readOnly = true)
@@ -263,6 +311,12 @@ public class WarehouseService {
         if (value == null || value.isBlank()) return null;
         return value.trim();
     }
+
+    public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
+                                  UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
+    public record TransferView(UUID transferGroupId, UUID outgoingMovementId, UUID incomingMovementId,
+                               UUID itemId, BigDecimal quantity, UUID sourceLocationId,
+                               UUID destinationLocationId) {}
 
     public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
                                BigDecimal quantity, UUID reelId, UUID sourceLocationId,
