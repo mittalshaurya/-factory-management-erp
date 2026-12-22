@@ -182,6 +182,13 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
+                                {"customerName":"Missing source dates"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
                                 {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","defectCounts":{"critical":{"low_bursting_strength":-1}}}
                                 """))
                 .andExpect(status().isBadRequest());
@@ -243,6 +250,13 @@ class QualitySourceFormIntegrationTest {
         admin.changePassword(passwordEncoder.encode(PASSWORD));
         accounts.saveAndFlush(admin);
         fixtureAccountId = admin.getId();
+
+        mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(login(username)).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"millName":"Missing received date","reels":[{"rowNumber":1}]}
+                                """))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(login(username)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)

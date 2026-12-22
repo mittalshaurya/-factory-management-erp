@@ -94,6 +94,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     expect(find.text('Truck cleanliness'), findsOneWidget);
     expect(find.text('Truck dryness'), findsOneWidget);
     expect(find.text('Vehicle suitability'), findsOneWidget);
@@ -111,6 +112,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
     expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     await tester.tap(find.text('Reel row 1'));
     await tester.pumpAndSettle();
     expect(find.text('Reel No.'), findsOneWidget);
