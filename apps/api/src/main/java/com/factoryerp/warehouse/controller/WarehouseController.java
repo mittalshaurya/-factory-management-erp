@@ -54,6 +54,12 @@ public class WarehouseController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.recordInward(input.toRequest(), actor.getAccountId()));
     }
 
+    @GetMapping("/stocktakes")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.StocktakeView> listStocktakes() {
+        return service.listStocktakes();
+    }
+
     @PostMapping("/stocktakes")
     @PreAuthorize("hasAuthority('warehouse:write')")
     public ResponseEntity<WarehouseService.StocktakeView> createStocktake(
