@@ -438,3 +438,182 @@ class StorageLocation {
     updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
   );
 }
+
+
+class PurchaseSupplier {
+  const PurchaseSupplier({
+    required this.id, required this.code, required this.name, required this.active,
+    this.contactPerson, this.phone, this.email, this.address, this.notes,
+    this.createdAt, this.updatedAt,
+  });
+  final String id;
+  final String code;
+  final String name;
+  final bool active;
+  final String? contactPerson;
+  final String? phone;
+  final String? email;
+  final String? address;
+  final String? notes;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory PurchaseSupplier.fromJson(Map<String, dynamic> json) => PurchaseSupplier(
+    id: _requiredString(json, 'id'),
+    code: _requiredString(json, 'code'),
+    name: _requiredString(json, 'name'),
+    active: json['active'] == true,
+    contactPerson: json['contactPerson'] as String?,
+    phone: json['phone'] as String?,
+    email: json['email'] as String?,
+    address: json['address'] as String?,
+    notes: json['notes'] as String?,
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+  );
+}
+
+class PurchaseOrder {
+  const PurchaseOrder({
+    required this.id, required this.orderNumber, required this.supplierId,
+    required this.supplierCode, required this.supplierName, required this.orderDate,
+    required this.lines, this.expectedDeliveryDate, this.notes, this.createdAt,
+    this.updatedAt, this.version = 0,
+  });
+  final String id;
+  final String orderNumber;
+  final String supplierId;
+  final String supplierCode;
+  final String supplierName;
+  final DateTime orderDate;
+  final DateTime? expectedDeliveryDate;
+  final String? notes;
+  final List<PurchaseOrderLine> lines;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final int version;
+
+  factory PurchaseOrder.fromJson(Map<String, dynamic> json) => PurchaseOrder(
+    id: _requiredString(json, 'id'),
+    orderNumber: _requiredString(json, 'orderNumber'),
+    supplierId: _requiredString(json, 'supplierId'),
+    supplierCode: _requiredString(json, 'supplierCode'),
+    supplierName: _requiredString(json, 'supplierName'),
+    orderDate: DateTime.parse(_requiredString(json, 'orderDate')),
+    expectedDeliveryDate: json['expectedDeliveryDate'] == null
+        ? null : DateTime.parse(json['expectedDeliveryDate'].toString()),
+    notes: json['notes'] as String?,
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((v) => PurchaseOrderLine.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList(growable: false),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    version: _intValue(json['version']),
+  );
+}
+
+class PurchaseOrderLine {
+  const PurchaseOrderLine({
+    required this.id, required this.lineNumber, required this.category,
+    required this.description, required this.unitId, required this.unitCode,
+    required this.unitName, required this.orderedQuantity,
+    required this.receivedQuantity, required this.outstandingQuantity,
+    required this.overReceived, this.itemId, this.itemCode, this.itemName,
+  });
+  final String id;
+  final int lineNumber;
+  final String category;
+  final String? itemId;
+  final String? itemCode;
+  final String? itemName;
+  final String description;
+  final String unitId;
+  final String unitCode;
+  final String unitName;
+  final String orderedQuantity;
+  final String receivedQuantity;
+  final String outstandingQuantity;
+  final bool overReceived;
+
+  factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) => PurchaseOrderLine(
+    id: _requiredString(json, 'id'),
+    lineNumber: _intValue(json['lineNumber']),
+    category: _requiredString(json, 'category'),
+    itemId: json['itemId'] as String?,
+    itemCode: json['itemCode'] as String?,
+    itemName: json['itemName'] as String?,
+    description: _requiredString(json, 'description'),
+    unitId: _requiredString(json, 'unitId'),
+    unitCode: _requiredString(json, 'unitCode'),
+    unitName: _requiredString(json, 'unitName'),
+    orderedQuantity: _purchaseDecimal(json['orderedQuantity']),
+    receivedQuantity: _purchaseDecimal(json['receivedQuantity']),
+    outstandingQuantity: _purchaseDecimal(json['outstandingQuantity']),
+    overReceived: json['overReceived'] == true,
+  );
+}
+
+class GoodsReceipt {
+  const GoodsReceipt({
+    required this.id, required this.receiptNumber, required this.purchaseOrderId,
+    required this.purchaseOrderNumber, required this.receiptDate, required this.stage,
+    required this.lines, this.supplierDocumentNumber, this.notes, this.createdAt,
+  });
+  final String id;
+  final String receiptNumber;
+  final String purchaseOrderId;
+  final String purchaseOrderNumber;
+  final DateTime receiptDate;
+  final String stage;
+  final String? supplierDocumentNumber;
+  final String? notes;
+  final List<GoodsReceiptLine> lines;
+  final DateTime? createdAt;
+
+  factory GoodsReceipt.fromJson(Map<String, dynamic> json) => GoodsReceipt(
+    id: _requiredString(json, 'id'),
+    receiptNumber: _requiredString(json, 'receiptNumber'),
+    purchaseOrderId: _requiredString(json, 'purchaseOrderId'),
+    purchaseOrderNumber: _requiredString(json, 'purchaseOrderNumber'),
+    receiptDate: DateTime.parse(_requiredString(json, 'receiptDate')),
+    stage: _requiredString(json, 'stage'),
+    supplierDocumentNumber: json['supplierDocumentNumber'] as String?,
+    notes: json['notes'] as String?,
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((v) => GoodsReceiptLine.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList(growable: false),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+  );
+}
+
+class GoodsReceiptLine {
+  const GoodsReceiptLine({
+    required this.id, required this.purchaseOrderLineId, required this.lineNumber,
+    required this.description, required this.unitCode, required this.receivedQuantity,
+    required this.cumulativeReceivedQuantity, required this.outstandingQuantity,
+    required this.overReceived,
+  });
+  final String id;
+  final String purchaseOrderLineId;
+  final int lineNumber;
+  final String description;
+  final String unitCode;
+  final String receivedQuantity;
+  final String cumulativeReceivedQuantity;
+  final String outstandingQuantity;
+  final bool overReceived;
+
+  factory GoodsReceiptLine.fromJson(Map<String, dynamic> json) => GoodsReceiptLine(
+    id: _requiredString(json, 'id'),
+    purchaseOrderLineId: _requiredString(json, 'purchaseOrderLineId'),
+    lineNumber: _intValue(json['lineNumber']),
+    description: _requiredString(json, 'description'),
+    unitCode: _requiredString(json, 'unitCode'),
+    receivedQuantity: _purchaseDecimal(json['receivedQuantity']),
+    cumulativeReceivedQuantity: _purchaseDecimal(json['cumulativeReceivedQuantity']),
+    outstandingQuantity: _purchaseDecimal(json['outstandingQuantity']),
+    overReceived: json['overReceived'] == true,
+  );
+}
+
+String _purchaseDecimal(Object? value) => value == null ? '0' : value.toString();

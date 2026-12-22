@@ -486,6 +486,108 @@ class ErpApiClient {
     return StorageLocation.fromJson(_asObject(result));
   }
 
+
+  Future<List<PurchaseSupplier>> listPurchaseSuppliers() async {
+    final Object? result = await _send('GET', '/api/purchases/suppliers');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The supplier response was invalid.');
+    return result.map((value) => PurchaseSupplier.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<PurchaseSupplier> createPurchaseSupplier({
+    required String code, required String name, String? contactPerson,
+    String? phone, String? email, String? address, String? notes,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/suppliers',
+      body: <String, Object?>{
+        'code': code.trim(), 'name': name.trim(),
+        if (contactPerson != null && contactPerson.trim().isNotEmpty) 'contactPerson': contactPerson.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'active': true,
+      }, includeCsrf: true);
+    return PurchaseSupplier.fromJson(_asObject(result));
+  }
+
+  Future<PurchaseSupplier> updatePurchaseSupplier({
+    required String id, required String code, required String name, required bool active,
+    String? contactPerson, String? phone, String? email, String? address, String? notes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/purchases/suppliers/\${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(), 'name': name.trim(), 'active': active,
+        if (contactPerson != null && contactPerson.trim().isNotEmpty) 'contactPerson': contactPerson.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return PurchaseSupplier.fromJson(_asObject(result));
+  }
+
+  Future<List<PurchaseOrder>> listPurchaseOrders() async {
+    final Object? result = await _send('GET', '/api/purchases/orders');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The purchase-order response was invalid.');
+    return result.map((value) => PurchaseOrder.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<PurchaseOrder> getPurchaseOrder(String id) async {
+    final Object? result = await _send('GET', '/api/purchases/orders/\${Uri.encodeComponent(id)}');
+    return PurchaseOrder.fromJson(_asObject(result));
+  }
+
+  Future<PurchaseOrder> createPurchaseOrder({
+    required String supplierId,
+    required DateTime orderDate,
+    DateTime? expectedDeliveryDate,
+    String? notes,
+    required List<Map<String, Object?>> lines,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/orders',
+      body: <String, Object?>{
+        'supplierId': supplierId,
+        'orderDate': _dateOnly(orderDate),
+        if (expectedDeliveryDate != null) 'expectedDeliveryDate': _dateOnly(expectedDeliveryDate),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'lines': lines,
+      }, includeCsrf: true);
+    return PurchaseOrder.fromJson(_asObject(result));
+  }
+
+  Future<List<GoodsReceipt>> listGoodsReceipts({String? purchaseOrderId}) async {
+    final String query = purchaseOrderId == null
+        ? ''
+        : '?purchaseOrderId=\${Uri.encodeQueryComponent(purchaseOrderId)}';
+    final Object? result = await _send('GET', '/api/purchases/receipts$query');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The goods-receipt response was invalid.');
+    return result.map((value) => GoodsReceipt.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<GoodsReceipt> getGoodsReceipt(String id) async {
+    final Object? result = await _send('GET', '/api/purchases/receipts/\${Uri.encodeComponent(id)}');
+    return GoodsReceipt.fromJson(_asObject(result));
+  }
+
+  Future<GoodsReceipt> createGoodsReceipt({
+    required String purchaseOrderId,
+    required DateTime receiptDate,
+    String? supplierDocumentNumber,
+    String? notes,
+    required List<Map<String, Object?>> lines,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/receipts',
+      body: <String, Object?>{
+        'purchaseOrderId': purchaseOrderId,
+        'receiptDate': _dateOnly(receiptDate),
+        if (supplierDocumentNumber != null && supplierDocumentNumber.trim().isNotEmpty)
+          'supplierDocumentNumber': supplierDocumentNumber.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'lines': lines,
+      }, includeCsrf: true);
+    return GoodsReceipt.fromJson(_asObject(result));
+  }
+
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
