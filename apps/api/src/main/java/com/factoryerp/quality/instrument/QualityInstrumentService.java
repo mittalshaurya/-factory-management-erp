@@ -80,11 +80,12 @@ public class QualityInstrumentService {
                 List.of()), instrumentId);
         if (rows.isEmpty()) throw new NotFoundException("Quality instrument not found.");
         List<CalibrationView> calibrations = jdbc.query("""
-                SELECT id, certificate_number, calibration_date, due_date, review_date,
-                       reviewed_by_account_id, created_at
-                FROM instrument_calibrations
-                WHERE instrument_id = ?
-                ORDER BY calibration_date DESC, created_at DESC
+                SELECT c.id, c.certificate_number, c.calibration_date, c.due_date, c.review_date,
+                       c.reviewed_by_account_id, a.username AS reviewed_by_username, c.created_at
+                FROM instrument_calibrations c
+                LEFT JOIN user_accounts a ON a.id = c.reviewed_by_account_id
+                WHERE c.instrument_id = ?
+                ORDER BY c.calibration_date DESC, c.created_at DESC
                 """, (rs, row) -> new CalibrationView(
                 rs.getObject("id", UUID.class),
                 rs.getString("certificate_number"),
@@ -92,6 +93,7 @@ public class QualityInstrumentService {
                 rs.getDate("due_date").toLocalDate(),
                 rs.getDate("review_date") == null ? null : rs.getDate("review_date").toLocalDate(),
                 rs.getObject("reviewed_by_account_id", UUID.class),
+                rs.getString("reviewed_by_username"),
                 rs.getTimestamp("created_at").toInstant()), instrumentId);
         QualityInstrumentView instrument = rows.getFirst();
         return new QualityInstrumentView(instrument.id(), instrument.instrumentName(),
