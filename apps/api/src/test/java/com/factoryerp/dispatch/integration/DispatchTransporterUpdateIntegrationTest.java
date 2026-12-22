@@ -1,0 +1,137 @@
+package com.factoryerp.dispatch.integration;
+
+import com.factoryerp.dispatch.persistence.DispatchShipment;
+import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
+import com.factoryerp.dispatch.persistence.DispatchTransporterUpdateRepository;
+import com.factoryerp.dispatch.service.DispatchShipmentService;
+import com.factoryerp.dispatch.service.DispatchTransporterUpdateService;
+import com.factoryerp.security.Role;
+import com.factoryerp.security.RoleRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
+@SpringBootTest
+class DispatchTransporterUpdateIntegrationTest {
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @Autowired private DispatchShipmentService shipmentService;
+    @Autowired private DispatchTransporterUpdateService updateService;
+    @Autowired private DispatchShipmentRepository shipments;
+    @Autowired private DispatchTransporterUpdateRepository updates;
+    @Autowired private UserAccountRepository accounts;
+    @Autowired private RoleRepository roles;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    void recordsAndListsTransporterDiscrepancyAfterFactoryExitWithAuditIdentity() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment(
+                        "sales-request-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(),
+                        "customer-1",
+                        "product-1",
+                        new BigDecimal("100"),
+                        new BigDecimal("100"),
+                        null),
+                admin.getId(),
+                "ADMIN");
+
+        Instant exitAt = Instant.parse("2026-12-22T10:00:00Z");
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED',
+                    transporter_reference = 'transporter-test',
+                    factory_exit_at = ?
+                WHERE id = ?
+                """, Timestamp.from(exitAt), created.id());
+
+        DispatchTransporterUpdateService.TransporterUpdateView recorded = updateService.record(
+                created.id(),
+                new DispatchTransporterUpdateService.RecordTransporterUpdate(
+                        DispatchShipment.Status.class == null ? null :
+                                com.factoryerp.dispatch.persistence.DispatchTransporterUpdate.UpdateType.DISCREPANCY_REPORTED,
+                        null,
+                        "Agra",
+                        exitAt.plusSeconds(3600),
+                        new BigDecimal("2"),
+                        "Two cartons reported damaged by transporter",
+                        "evidence://transport-report-1"),
+                admin.getId());
+
+        assertEquals("DISCREPANCY_REPORTED", recorded.updateType());
+        assertEquals("transporter-test", recorded.transporterReference());
+        assertEquals(new BigDecimal("2.000"), recorded.discrepancyQuantity());
+        assertEquals(1, updateService.list(created.id()).size());
+        assertEquals("DISCREPANCY_REPORTED",
+                shipments.findById(created.id()).orElseThrow().getTransporterDeliveryStatus().name());
+        assertTrue(updates.findAllByShipment_IdOrderByRecordedAtDesc(created.id()).stream()
+                .allMatch(update -> update.getId() != null && update.getRecordedAt() != null));
+    }
+
+    @Test
+    void refusesTransporterUpdatesBeforeDispatchCompletion() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment(
+                        "sales-request-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(),
+                        null,
+                        null,
+                        new BigDecimal("10"),
+                        new BigDecimal("10"),
+                        null),
+                admin.getId(),
+                "ADMIN");
+
+        assertThrows(IllegalStateException.class, () -> updateService.record(
+                created.id(),
+                new DispatchTransporterUpdateService.RecordTransporterUpdate(
+                        com.factoryerp.dispatch.persistence.DispatchTransporterUpdate.UpdateType.STATUS_UPDATE,
+                        "IN_TRANSIT",
+                        null,
+                        Instant.now(),
+                        null,
+                        null,
+                        null),
+                admin.getId()));
+        assertTrue(updateService.list(created.id()).isEmpty());
+    }
+
+    private UserAccount adminAccount() {
+        String suffix = UUID.randomUUID().toString().replace("-", "");
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount account = new UserAccount(
+                null,
+                adminRole,
+                "dispatch-it-admin-" + suffix,
+                passwordEncoder.encode("Integration-Test-Password-25!"));
+        return accounts.saveAndFlush(account);
+    }
+}
