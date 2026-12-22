@@ -228,6 +228,30 @@ public class WarehouseStockService {
         return movement;
     }
 
+    @Transactional(readOnly = true)
+    public List<ReservationView> reservations(UUID itemId) {
+        return jdbc.query("""
+                SELECT id FROM stock_reservations
+                WHERE (CAST(? AS uuid) IS NULL OR item_id = ?)
+                ORDER BY created_at DESC LIMIT 500
+                """, (rs, row) -> reservation(rs.getObject(1, UUID.class)), itemId, itemId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StocktakeView> listStocktakes(String status) {
+        List<UUID> ids = jdbc.query("""
+                SELECT id FROM stocktakes
+                WHERE (? IS NULL OR status = ?)
+                ORDER BY created_at DESC LIMIT 200
+                """, (rs, row) -> rs.getObject(1, UUID.class), status, status);
+        return ids.stream().map(this::stocktake).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StocktakeView getStocktake(UUID id) {
+        return stocktake(id);
+    }
+
     @Transactional
     public StocktakeView createStocktake(StocktakeRequest request, UUID actorId) {
         if (request.lines() == null || request.lines().isEmpty()) {
