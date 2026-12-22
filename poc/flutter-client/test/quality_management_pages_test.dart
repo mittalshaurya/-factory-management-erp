@@ -95,6 +95,8 @@ void main() {
     expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Truck cleanliness'), findsOneWidget);
+    expect(find.text('Truck dryness'), findsOneWidget);
+    expect(find.text('Vehicle suitability'), findsOneWidget);
     expect(find.text('Critical defect count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
