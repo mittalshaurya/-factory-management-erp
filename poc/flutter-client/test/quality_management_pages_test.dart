@@ -13,7 +13,10 @@ class _MemoryStore implements SecureValueStore {
 }
 
 class _QualityApi extends ErpApiClient {
-  _QualityApi() : super(secureStore: _MemoryStore());
+  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[]}) : super(secureStore: _MemoryStore());
+
+  final List<Map<String, dynamic>> pdiReports;
+  final List<Map<String, dynamic>> kraftReports;
 
   @override
   Future<List<Map<String, dynamic>>> listQualityReports({
@@ -37,12 +40,10 @@ class _QualityApi extends ErpApiClient {
   }) async => <Map<String, dynamic>>[];
 
   @override
-  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? dispatchDate, String? search}) async =>
-      <Map<String, dynamic>>[];
+  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? dispatchDate, String? search}) async => pdiReports;
 
   @override
-  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate, String? search}) async =>
-      <Map<String, dynamic>>[];
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate, String? search}) async => kraftReports;
 }
 
 void main() {
@@ -185,6 +186,57 @@ void main() {
     expect(find.text('आने वाले क्राफ्ट पेपर की गुणवत्ता रिपोर्ट'), findsOneWidget);
     expect(find.text('मिल का नाम'), findsOneWidget);
     expect(find.text('रील पंक्तियाँ'), findsOneWidget);
+  });
+
+  testWidgets('saved PDI and kraft reports expose printable copies', (tester) async {
+    final api = _QualityApi(
+      pdiReports: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'customerName': 'Customer A',
+          'productName': 'Carton',
+          'productionDate': '2026-12-22',
+          'dispatchDate': '2026-12-23',
+          'invoiceNumber': 'INV-1',
+          'truckNumber': 'TRUCK-1',
+          'checkerUsername': 'inspector',
+          'boxChecks': <String, dynamic>{'damaged_boxes': 'PASS'},
+          'vehicleChecks': <String, dynamic>{},
+          'defectCounts': <String, dynamic>{},
+        },
+      ],
+      kraftReports: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'millName': 'Mill A',
+          'invoicePackingSlip': 'PACK-1',
+          'receivedDate': '2026-12-23',
+          'inspectorUsername': 'inspector',
+          'reels': <Map<String, dynamic>>[],
+        },
+      ],
+    );
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:report'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customer A · TRUCK-1'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print report'), findsOneWidget);
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Incoming kraft paper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mill A'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print report'), findsOneWidget);
   });
 
   testWidgets('account without Quality permissions sees no module data tabs',
