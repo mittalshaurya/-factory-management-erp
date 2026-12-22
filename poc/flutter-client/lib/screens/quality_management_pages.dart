@@ -397,6 +397,7 @@ class _NewReportDialogState extends State<_NewReportDialog> {
                         controller: remarks,
                         minLines: 2,
                         maxLines: 4,
+                        maxLength: 2000,
                         decoration: InputDecoration(labelText: tr(context, 'Remarks')),
                       ),
                       const SizedBox(height: 12),
