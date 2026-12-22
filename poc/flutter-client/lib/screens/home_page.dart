@@ -8,6 +8,7 @@ import 'employee_pages.dart';
 import 'admin_pages.dart';
 import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
+import 'admin_audit_explorer_page.dart';
 import 'scanner_tools_page.dart';
 
 class HomePage extends StatelessWidget {
@@ -110,16 +111,24 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
-              if (canManageAccounts) ...[
+              if (canManageAccounts || account.hasPermission('audit:read')) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                _HomeAction(
-                  icon: Icons.manage_accounts_outlined,
-                  title: tr(context, 'Account administration'),
-                  subtitle: tr(context, 'Create employee logins, disable or enable access, and reset passwords.'),
-                  onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
-                ),
+                if (canManageAccounts)
+                  _HomeAction(
+                    icon: Icons.manage_accounts_outlined,
+                    title: tr(context, 'Account administration'),
+                    subtitle: tr(context, 'Create employee logins, disable or enable access, and reset passwords.'),
+                    onTap: () => _open(context, AccountAdministrationPage(api: auth.api)),
+                  ),
+                if (account.hasPermission('audit:read'))
+                  _HomeAction(
+                    icon: Icons.manage_search_outlined,
+                    title: tr(context, 'Audit explorer'),
+                    subtitle: tr(context, 'Search the system activity history and review who changed records.'),
+                    onTap: () => _open(context, AdminAuditExplorerPage(api: auth.api)),
+                  ),
               ],
               const SizedBox(height: 16),
               Text(tr(context, 'Proof-of-concept tools'), style: Theme.of(context).textTheme.titleMedium),
