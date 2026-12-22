@@ -57,13 +57,25 @@ public class QualitySourceFormService {
     }
 
     @Transactional(readOnly = true)
-    public List<QualityPdiView> listPdi(LocalDate dispatchDate) {
+    public List<QualityPdiView> listPdi(LocalDate dispatchDate, String search) {
         StringBuilder sql = new StringBuilder(
                 "SELECT r.*, a.username AS checker_username FROM quality_pdi_reports r JOIN user_accounts a ON a.id = r.checker_account_id WHERE 1 = 1");
         List<Object> arguments = new ArrayList<>();
         if (dispatchDate != null) {
-            sql.append(" AND report_date = ?");
+            sql.append(" AND r.report_date = ?");
             arguments.add(dispatchDate);
+        }
+        String term = clean(search);
+        if (term != null) {
+            if (term.length() > 120) throw new IllegalArgumentException("PDI search text must not exceed 120 characters.");
+            String pattern = "%" + term + "%";
+            sql.append("""
+                     AND (COALESCE(r.customer_name, '') ILIKE ?
+                       OR COALESCE(r.product_name, '') ILIKE ?
+                       OR COALESCE(r.invoice_number, '') ILIKE ?
+                       OR COALESCE(r.truck_number, '') ILIKE ?)
+                    """);
+            arguments.addAll(List.of(pattern, pattern, pattern, pattern));
         }
         sql.append(" ORDER BY r.report_date DESC, r.created_at DESC");
         return jdbc.query(sql.toString(), (rs, row) -> new QualityPdiView(
@@ -125,7 +137,7 @@ public class QualitySourceFormService {
     }
 
     @Transactional(readOnly = true)
-    public List<IncomingKraftPaperView> listIncomingKraft(LocalDate receivedDate) {
+    public List<IncomingKraftPaperView> listIncomingKraft(LocalDate receivedDate, String search) {
         StringBuilder sql = new StringBuilder("""
                 SELECT r.*, a.username AS inspector_username, reel.row_number, reel.reel_number, reel.size_inch, reel.weight_kg,
                        reel.actual_gsm, reel.actual_bf
@@ -138,6 +150,19 @@ public class QualitySourceFormService {
         if (receivedDate != null) {
             sql.append(" AND r.report_date = ?");
             arguments.add(receivedDate);
+        }
+        String term = clean(search);
+        if (term != null) {
+            if (term.length() > 120) throw new IllegalArgumentException("Incoming kraft search text must not exceed 120 characters.");
+            String pattern = "%" + term + "%";
+            sql.append("""
+                     AND (COALESCE(r.mill_name, '') ILIKE ?
+                       OR COALESCE(r.invoice_packing_slip, '') ILIKE ?
+                       OR EXISTS (SELECT 1 FROM incoming_kraft_paper_reels search_reel
+                                  WHERE search_reel.report_id = r.id
+                                    AND COALESCE(search_reel.reel_number, '') ILIKE ?))
+                    """);
+            arguments.addAll(List.of(pattern, pattern, pattern));
         }
         sql.append(" ORDER BY r.report_date DESC, r.created_at DESC, reel.row_number");
         List<IncomingKraftPaperView> reports = jdbc.query(sql.toString(), rs -> {
