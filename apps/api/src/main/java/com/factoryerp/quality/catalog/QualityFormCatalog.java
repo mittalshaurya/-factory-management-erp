@@ -149,6 +149,32 @@ public final class QualityFormCatalog {
                     fields("certificate_number|Certificate No.", "calibration_date|Date of Calibration",
                             "due_date|Due Date of Calibration", "review_date|Date of Review",
                             "reviewed_by|Review By")
+            ),
+            new QualityFormDefinition(
+                    QualityFormType.PRE_DISPATCH_INSPECTION,
+                    "Pre-Dispatch Inspection Report (PDI)",
+                    0, false, false,
+                    fields("customer_name|ग्राहक का नाम", "product_name|उत्पाद का नाम",
+                            "production_date|उत्पादन की तिथि", "dispatch_date|डिस्पैच की तिथि",
+                            "invoice_number|इनवॉइस नं.", "truck_number|ट्रक नं."),
+                    fields("box_checks|डिब्बों की गुणवत्ता जाँच",
+                            "vehicle_checks|ट्रक की गुणवत्ता जाँच",
+                            "critical_defects|Critical defect counts",
+                            "major_defects|Major defect counts",
+                            "minor_defects|Minor defect counts")
+            ),
+            new QualityFormDefinition(
+                    QualityFormType.INCOMING_KRAFT_PAPER_INSPECTION,
+                    "Quality Report of Incoming Kraft Paper",
+                    0, true, false,
+                    fields("mill_name|Mill Name", "invoice_packing_slip|Invoice/Packing Slip",
+                            "received_date|Recvd. Date", "mentioned_gsm|Mentioned GSM",
+                            "mentioned_bf|Mentioned BF"),
+                    fields("reel_number|Reel No.", "size_inch|Size (Inch)",
+                            "weight_kg|Weight (K.G.)", "actual_gsm|Actual GSM",
+                            "actual_bf|Actual B.F.", "average_gsm|Average GSM",
+                            "cobb_value|Cobb", "rct_value|R.C.T.", "ash_percentage|Ash Percentage")
+            ),
             )
     );
 
