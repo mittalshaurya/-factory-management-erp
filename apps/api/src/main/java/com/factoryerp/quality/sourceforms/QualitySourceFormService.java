@@ -59,18 +59,18 @@ public class QualitySourceFormService {
     @Transactional(readOnly = true)
     public List<QualityPdiView> listPdi(LocalDate dispatchDate) {
         StringBuilder sql = new StringBuilder(
-                "SELECT * FROM quality_pdi_reports WHERE 1 = 1");
+                "SELECT r.*, a.username AS checker_username FROM quality_pdi_reports r JOIN user_accounts a ON a.id = r.checker_account_id WHERE 1 = 1");
         List<Object> arguments = new ArrayList<>();
         if (dispatchDate != null) {
             sql.append(" AND report_date = ?");
             arguments.add(dispatchDate);
         }
-        sql.append(" ORDER BY report_date DESC, created_at DESC");
+        sql.append(" ORDER BY r.report_date DESC, r.created_at DESC");
         return jdbc.query(sql.toString(), (rs, row) -> new QualityPdiView(
                 rs.getObject("id", UUID.class), rs.getString("customer_name"), rs.getString("product_name"),
                 rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
                 rs.getDate("dispatch_date") == null ? null : rs.getDate("dispatch_date").toLocalDate(),
-                rs.getString("invoice_number"), rs.getString("truck_number"),
+                rs.getString("invoice_number"), rs.getString("truck_number"), rs.getString("checker_username"),
                 parseMap(rs.getString("box_checks")), parseMap(rs.getString("vehicle_checks")),
                 parseMap(rs.getString("defect_counts")), rs.getObject("checker_account_id", UUID.class),
                 rs.getTimestamp("created_at").toInstant()), arguments.toArray());
@@ -79,7 +79,7 @@ public class QualitySourceFormService {
     @Transactional(readOnly = true)
     public QualityPdiView getPdi(UUID id) {
         List<QualityPdiView> rows = jdbc.query("""
-                SELECT * FROM quality_pdi_reports WHERE id = ?
+                SELECT r.*, a.username AS checker_username FROM quality_pdi_reports r JOIN user_accounts a ON a.id = r.checker_account_id WHERE r.id = ?
                 """, (rs, row) -> new QualityPdiView(
                 rs.getObject("id", UUID.class), rs.getString("customer_name"), rs.getString("product_name"),
                 rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
@@ -127,9 +127,10 @@ public class QualitySourceFormService {
     @Transactional(readOnly = true)
     public List<IncomingKraftPaperView> listIncomingKraft(LocalDate receivedDate) {
         StringBuilder sql = new StringBuilder("""
-                SELECT r.*, reel.row_number, reel.reel_number, reel.size_inch, reel.weight_kg,
+                SELECT r.*, a.username AS inspector_username, reel.row_number, reel.reel_number, reel.size_inch, reel.weight_kg,
                        reel.actual_gsm, reel.actual_bf
                 FROM incoming_kraft_paper_reports r
+                JOIN user_accounts a ON a.id = r.inspector_account_id
                 LEFT JOIN incoming_kraft_paper_reels reel ON reel.report_id = r.id
                 WHERE 1 = 1
                 """);
@@ -151,7 +152,7 @@ public class QualitySourceFormService {
                             rs.getString("mentioned_gsm"), rs.getString("mentioned_bf"),
                             rs.getString("average_gsm"), rs.getString("cobb_value"),
                             rs.getString("rct_value"), rs.getString("ash_percentage"),
-                            rs.getObject("inspector_account_id", UUID.class),
+                            rs.getObject("inspector_account_id", UUID.class), rs.getString("inspector_username"),
                             rs.getTimestamp("created_at").toInstant());
                     grouped.put(id, report);
                 }
@@ -170,13 +171,13 @@ public class QualitySourceFormService {
     @Transactional(readOnly = true)
     public IncomingKraftPaperView getIncomingKraft(UUID id) {
         List<IncomingKraftPaperView> rows = jdbc.query("""
-                SELECT * FROM incoming_kraft_paper_reports WHERE id = ?
+                SELECT r.*, a.username AS inspector_username FROM incoming_kraft_paper_reports r JOIN user_accounts a ON a.id = r.inspector_account_id WHERE r.id = ?
                 """, (rs, row) -> new IncomingKraftPaperView(
                 rs.getObject("id", UUID.class), rs.getString("mill_name"), rs.getString("invoice_packing_slip"),
                 rs.getDate("received_date") == null ? null : rs.getDate("received_date").toLocalDate(),
                 rs.getString("mentioned_gsm"), rs.getString("mentioned_bf"), rs.getString("average_gsm"),
                 rs.getString("cobb_value"), rs.getString("rct_value"), rs.getString("ash_percentage"),
-                rs.getObject("inspector_account_id", UUID.class), rs.getTimestamp("created_at").toInstant(),
+                rs.getObject("inspector_account_id", UUID.class), rs.getString("inspector_username"), rs.getTimestamp("created_at").toInstant(),
                 List.of()), id);
         if (rows.isEmpty()) throw new NotFoundException("Incoming kraft paper report not found.");
         List<IncomingKraftPaperReelInput> reels = jdbc.query("""
@@ -188,7 +189,7 @@ public class QualitySourceFormService {
         IncomingKraftPaperView r = rows.getFirst();
         return new IncomingKraftPaperView(r.id(), r.millName(), r.invoicePackingSlip(),
                 r.receivedDate(), r.mentionedGsm(), r.mentionedBf(), r.averageGsm(), r.cobbValue(),
-                r.rctValue(), r.ashPercentage(), r.inspectorAccountId(), r.createdAt(), reels);
+                r.rctValue(), r.ashPercentage(), r.inspectorAccountId(), r.inspectorUsername(), r.createdAt(), reels);
     }
 
     private static java.time.LocalDate rsDate(java.sql.ResultSet rs, String column) {
@@ -210,21 +211,22 @@ public class QualitySourceFormService {
         private final String millName, invoice, mentionedGsm, mentionedBf, averageGsm, cobb, rct, ash;
         private final java.time.LocalDate receivedDate;
         private final UUID inspectorId;
+        private final String inspectorUsername;
         private final java.time.Instant createdAt;
         private final List<IncomingKraftPaperReelInput> reels = new java.util.ArrayList<>();
 
         private IncomingKraftPaperAccumulator(UUID id, String millName,
                 String invoice, java.time.LocalDate receivedDate, String mentionedGsm, String mentionedBf,
                 String averageGsm, String cobb, String rct, String ash, UUID inspectorId,
-                java.time.Instant createdAt) {
+                String inspectorUsername, java.time.Instant createdAt) {
             this.id=id; this.millName=millName; this.invoice=invoice;
             this.receivedDate=receivedDate; this.mentionedGsm=mentionedGsm; this.mentionedBf=mentionedBf;
             this.averageGsm=averageGsm; this.cobb=cobb; this.rct=rct; this.ash=ash;
-            this.inspectorId=inspectorId; this.createdAt=createdAt;
+            this.inspectorId=inspectorId; this.inspectorUsername=inspectorUsername; this.createdAt=createdAt;
         }
         private IncomingKraftPaperView toView() {
             return new IncomingKraftPaperView(id, millName, invoice, receivedDate,
-                    mentionedGsm, mentionedBf, averageGsm, cobb, rct, ash, inspectorId, createdAt, List.copyOf(reels));
+                    mentionedGsm, mentionedBf, averageGsm, cobb, rct, ash, inspectorId, inspectorUsername, createdAt, List.copyOf(reels));
         }
     }
 
