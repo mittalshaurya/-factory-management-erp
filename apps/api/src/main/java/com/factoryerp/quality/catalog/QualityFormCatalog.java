@@ -159,7 +159,7 @@ public final class QualityFormCatalog {
                             "invoice_number|इनवॉइस नं.", "truck_number|ट्रक नं."),
                     fields("box_checks|डिब्बों की गुणवत्ता जाँच",
                             "vehicle_checks|ट्रक की गुणवत्ता जाँच",
-                            "critical_printing_defect_count|Critical — printing defect count (source wording unclear)",
+                            "critical_source_wording_unclear_count|Critical — source wording unclear count",
                             "critical_low_bursting_strength_count|Critical — low bursting strength count",
                             "critical_dimension_variation_count|Critical — dimension variation count",
                             "critical_delamination_count|Critical — delamination count",
