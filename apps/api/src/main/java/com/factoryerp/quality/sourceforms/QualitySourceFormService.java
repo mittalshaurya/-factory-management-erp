@@ -192,11 +192,6 @@ public class QualitySourceFormService {
                 r.rctValue(), r.ashPercentage(), r.inspectorAccountId(), r.inspectorUsername(), r.createdAt(), reels);
     }
 
-    private static java.time.LocalDate rsDate(java.sql.ResultSet rs, String column) {
-        try { return rs.getDate(column).toLocalDate(); }
-        catch (java.sql.SQLException ex) { throw new org.springframework.dao.DataRetrievalFailureException("Could not read Quality date.", ex); }
-    }
-
     private static java.time.LocalDate rsDateNullable(java.sql.ResultSet rs, String column) {
         try {
             java.sql.Date value = rs.getDate(column);
