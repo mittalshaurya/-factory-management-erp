@@ -105,6 +105,45 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     @Test
+    void approvedStocktakePostsAnAuditedAdjustmentAndChangesDerivedBalance() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "WHT" + suffix);
+        String itemId = createItem(admin, "WHTI" + suffix, unitId);
+        String locationId = createLocation(admin, "WHTL" + suffix);
+
+        MvcResult created = mockMvc.perform(post("/api/warehouse/stocktakes").session(admin).with(csrf()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andReturn();
+        String stocktakeId = responseId(created.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/lines").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"locationId\\":\\"" + locationId
+                                + "\\",\\"physicalQuantity\\":50}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[0].bookQuantity").value(0))
+                .andExpect(jsonPath("$.lines[0].variance").value(50));
+
+        mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/submit").session(admin).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"));
+
+        mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/approve").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"reason\\":\\"Opening physical stocktake\\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
+
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(50))
+                .andExpect(jsonPath("$.available").value(50));
+    }
+
+    @Test
     void sameGoodsReceiptLineCannotBeInwardedTwice() throws Exception {
         MockHttpSession admin = session("ADMIN");
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
