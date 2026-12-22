@@ -1155,17 +1155,11 @@ class _PdiDialogState extends State<_PdiDialog> {
     'customerName': TextEditingController(), 'productName': TextEditingController(),
     'productionDate': TextEditingController(), 'dispatchDate': TextEditingController(),
     'invoiceNumber': TextEditingController(), 'truckNumber': TextEditingController(),
-    'critical_1': TextEditingController(text: '0'), 'critical_2': TextEditingController(text: '0'),
-    'critical_3': TextEditingController(text: '0'), 'critical_4': TextEditingController(text: '0'),
-    'major_1': TextEditingController(text: '0'), 'major_2': TextEditingController(text: '0'),
-    'major_3': TextEditingController(text: '0'), 'major_4': TextEditingController(text: '0'),
-    'major_5': TextEditingController(text: '0'), 'major_6': TextEditingController(text: '0'),
-    'minor_1': TextEditingController(text: '0'), 'minor_2': TextEditingController(text: '0'),
-    'minor_3': TextEditingController(text: '0'), 'minor_4': TextEditingController(text: '0'),
   };
   final box = <String, String>{'damaged_boxes':'NOT_ASSESSED','mixed_dirty_boxes':'NOT_ASSESSED',
     'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
   final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','ropes_strapping_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
+  String? error;
   final defectCounts = <String,TextEditingController>{
     'critical': TextEditingController(text: '0'),
     'major': TextEditingController(text: '0'),
@@ -1197,12 +1191,22 @@ class _PdiDialogState extends State<_PdiDialog> {
       check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
       check('Ropes / strapping condition',vehicle,'ropes_strapping_condition'), check('Rope length',vehicle,'rope_length'),
       const SizedBox(height:12), const Text('Production defect counts'),
+      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       for (final item in defectCounts.entries)
         TextField(controller:item.value,keyboardType:TextInputType.number,decoration:InputDecoration(labelText:item.key[0].toUpperCase()+item.key.substring(1)+' defect count')),
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
+        final counts=<String,int>{};
+        for(final item in defectCounts.entries){
+          final parsed=int.tryParse(item.value.text.trim());
+          if(parsed==null||parsed<0){
+            setState(()=>error='Enter a whole, non-negative ${item.key} defect count.');
+            return;
+          }
+          counts[item.key]=parsed;
+        }
         final body=<String,Object?>{
           'reportDate':dateOnly(DateTime.now()),
           'customerName':fields['customerName']!.text.trim(),'productName':fields['productName']!.text.trim(),
@@ -1210,7 +1214,7 @@ class _PdiDialogState extends State<_PdiDialog> {
           if(fields['dispatchDate']!.text.trim().isNotEmpty)'dispatchDate':fields['dispatchDate']!.text.trim(),
           'invoiceNumber':fields['invoiceNumber']!.text.trim(),'truckNumber':fields['truckNumber']!.text.trim(),
           'boxChecks':box,'vehicleChecks':vehicle,
-          'defectCounts':{for(final item in defectCounts.entries)item.key:int.tryParse(item.value.text)??0},
+          'defectCounts':counts,
         };
         Navigator.pop(context,body);
       },child:Text(tr(context,'Submit report'))),
