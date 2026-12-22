@@ -823,7 +823,8 @@ class _InstrumentsTabState extends State<_InstrumentsTab> {
                                   ListTile(
                                     dense: true,
                                     title: Text('Certificate ' + raw['certificateNumber'].toString()),
-                                    subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString()),
+                                    subtitle: Text('Calibrated ' + raw['calibrationDate'].toString() + ' · Due ' + raw['dueDate'].toString() +
+                                        (raw['reviewedByUsername'] == null ? '' : ' · Reviewed by ' + raw['reviewedByUsername'].toString())),
                                   ),
                                 Align(
                                   alignment: Alignment.centerRight,
