@@ -124,7 +124,7 @@ void main() {
             'calibrationDate': '2026-01-01',
             'dueDate': '2027-01-01',
             'reviewDate': '2026-02-01',
-            'reviewBy': 'Quality Manager',
+            'reviewedByUsername': 'quality.manager',
           },
         ],
       },
