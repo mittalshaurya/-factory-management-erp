@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
+
+import '../quality_source_form_pdf.dart';
 
 import '../api/erp_api_client.dart';
 import '../app_localization.dart';
@@ -190,7 +193,15 @@ class _ReportsTabState extends State<_ReportsTab> {
                                         }),
                                       ],
                                     )),
-                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                                    actions: [
+                    TextButton(
+                      onPressed: () => Printing.layoutPdf(
+                        onLayout: (format) => QualitySourceFormPdf.buildPdi(r, format),
+                      ),
+                      child: Text(tr(context, 'Print report')),
+                    ),
+                    TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
+                  ],
                                   )),
                                 );
                               },
@@ -1447,7 +1458,13 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
                   ListTile(dense:true,title:Text(tr(context,'Reel')+' ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
                     subtitle:Text(tr(context,'Size')+': ${raw['sizeInch'] ?? ''} in · '+tr(context,'Weight')+': ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
               ])),
-              actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
+              actions:[
+                TextButton(
+                  onPressed:()=>Printing.layoutPdf(onLayout:(format)=>QualitySourceFormPdf.buildIncomingKraftPaper(r,format)),
+                  child:Text(tr(context,'Print report')),
+                ),
+                TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))
+              ])));
         })),
       ),
     ]),
