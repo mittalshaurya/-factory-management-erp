@@ -142,6 +142,10 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.onHand").value(50))
                 .andExpect(jsonPath("$.available").value(50));
 
+        mockMvc.perform(get("/api/warehouse/stocktakes").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].status").value("APPROVED"));
+
         mockMvc.perform(get("/api/warehouse/movements").session(admin).param("itemId", itemId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].movementType").value("ADJUSTMENT"))
@@ -155,6 +159,14 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
                                 + "\\",\\"reason\\":\\"Move stock to secondary area\\"}"))
                 .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
+                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
+                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
+                                + "\\",\\"reason\\":\\"Move to secondary area\\"}"))
+                .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
                         .param("itemId", itemId).param("locationId", locationId))
