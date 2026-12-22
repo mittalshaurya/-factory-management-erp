@@ -13,19 +13,34 @@ import static org.junit.jupiter.api.Assertions.*;
 class QualityFormCatalogTest {
 
     @Test
-    void exposesSixDistinctFactoryFormTypes() {
+    void exposesEightDistinctFactoryFormTypes() {
         Map<QualityFormType, QualityFormDefinition> forms = QualityFormCatalog.all().stream()
                 .collect(Collectors.toMap(QualityFormDefinition::type, Function.identity()));
 
-        assertEquals(6, forms.size());
+        assertEquals(8, forms.size());
         assertEquals(Set.of(
                 QualityFormType.BOARD_LINE_INSPECTION,
                 QualityFormType.JALI_INSPECTION,
                 QualityFormType.PRINTING_FOLDER_GLUER_INSPECTION,
                 QualityFormType.FOLDER_GLUER_INSPECTION,
                 QualityFormType.GLUE_INSPECTION,
-                QualityFormType.INSTRUMENT_CALIBRATION
+                QualityFormType.INSTRUMENT_CALIBRATION,
+                QualityFormType.PRE_DISPATCH_INSPECTION,
+                QualityFormType.INCOMING_KRAFT_PAPER_INSPECTION
         ), forms.keySet());
+    }
+
+    @Test
+    void newlySuppliedFormsKeepTheirOwnDedicatedStructures() {
+        QualityFormDefinition pdi = QualityFormCatalog.get(QualityFormType.PRE_DISPATCH_INSPECTION);
+        QualityFormDefinition kraft = QualityFormCatalog.get(QualityFormType.INCOMING_KRAFT_PAPER_INSPECTION);
+        assertFalse(pdi.jobCardRequired());
+        assertEquals(0, pdi.observationSlots());
+        assertFalse(kraft.jobCardRequired());
+        assertEquals(0, kraft.observationSlots());
+        assertTrue(kraft.timeSeries());
+        assertTrue(kraft.parameters().stream().anyMatch(p -> p.code().equals("reel_number")));
+        assertTrue(kraft.parameters().stream().anyMatch(p -> p.code().equals("ash_percentage")));
     }
 
     @Test
