@@ -62,6 +62,7 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
     expect(find.text('Filter by dispatch date'), findsOneWidget);
+    expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
@@ -108,6 +109,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Filter by received date'), findsOneWidget);
     expect(find.text('New kraft paper inspection'), findsOneWidget);
+    expect(find.text('Search mill, invoice or reel number'), findsOneWidget);
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
     expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
