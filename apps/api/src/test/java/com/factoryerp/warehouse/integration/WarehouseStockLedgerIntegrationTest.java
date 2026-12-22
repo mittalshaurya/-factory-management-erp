@@ -141,6 +141,11 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.onHand").value(50))
                 .andExpect(jsonPath("$.available").value(50));
+
+        mockMvc.perform(get("/api/warehouse/movements").session(admin).param("itemId", itemId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].movementType").value("ADJUSTMENT"))
+                .andExpect(jsonPath("$[0].quantity").value(50));
     }
 
     @Test
