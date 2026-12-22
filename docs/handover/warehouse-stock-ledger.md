@@ -2,8 +2,8 @@
 
 **Project:** Factory ERP  
 **Repository:** `mittalshaurya/-factory-management-erp`  
-**Branch:** `feature/master-data-warehouse-foundation`  
-**Current branch head when recorded:** `7ff335959bca656207dd39f5baea69d4a6bb36ad`  
+**Branch:** `feature/warehouse-stock-ledger`  
+**Feature branch:** `feature/warehouse-stock-ledger` (branched from the Master Data foundation after Warehouse implementation began).  
 **Approval:** User approved the proposed Warehouse stock schema on 2026-12-22.
 
 ## Scope and ownership
