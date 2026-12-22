@@ -108,6 +108,8 @@ CREATE TABLE warehouse_stocktake_lines (
     CONSTRAINT uq_warehouse_stocktake_line UNIQUE (stocktake_id, item_id, location_id, reel_id)
 );
 CREATE INDEX ix_warehouse_stocktake_line_item ON warehouse_stocktake_lines (item_id, location_id);
+CREATE UNIQUE INDEX uq_warehouse_stocktake_line_without_reel
+    ON warehouse_stocktake_lines (stocktake_id, item_id, location_id) WHERE reel_id IS NULL;
 
 CREATE FUNCTION prevent_warehouse_movement_mutation() RETURNS trigger AS $$
 BEGIN
