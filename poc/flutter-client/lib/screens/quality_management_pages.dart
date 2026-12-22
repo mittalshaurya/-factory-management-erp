@@ -1273,7 +1273,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   // printed defect row, not collapsed into one severity total.
   final defectRows = <String, Map<String, TextEditingController>>{
     'critical': {
-      'printing_defect': TextEditingController(),
+      'source_wording_unclear': TextEditingController(),
       'low_bursting_strength': TextEditingController(),
       'dimension_variation': TextEditingController(),
       'delamination': TextEditingController(),
