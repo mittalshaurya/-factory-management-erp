@@ -61,7 +61,7 @@ void main() {
 
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
-    expect(find.text('Filter by date'), findsOneWidget);
+    expect(find.text('Filter by dispatch date'), findsOneWidget);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
@@ -88,12 +88,12 @@ void main() {
 
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
-    expect(find.text('Filter by date'), findsOneWidget);
+    expect(find.text('Filter by dispatch date'), findsOneWidget);
     expect(find.text('New PDI inspection'), findsOneWidget);
     await tester.tap(find.text('New PDI inspection'));
     await tester.pumpAndSettle();
     expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
-    expect(find.text('Inspection date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Truck cleanliness'), findsOneWidget);
     expect(find.text('Truck dryness'), findsOneWidget);
     expect(find.text('Vehicle suitability'), findsOneWidget);
@@ -105,12 +105,12 @@ void main() {
 
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
-    expect(find.text('Filter by date'), findsOneWidget);
+    expect(find.text('Filter by received date'), findsOneWidget);
     expect(find.text('New kraft paper inspection'), findsOneWidget);
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
     expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
-    expect(find.text('Inspection date (YYYY-MM-DD)'), findsOneWidget);
+    expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Received date (YYYY-MM-DD)'), findsOneWidget);
     await tester.tap(find.text('Reel row 1'));
     await tester.pumpAndSettle();
@@ -143,6 +143,7 @@ void main() {
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Received date (YYYY-MM-DD)'), '2026-12-22');
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
     expect(find.text('Enter at least one reel row.'), findsOneWidget);

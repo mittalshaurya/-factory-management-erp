@@ -79,7 +79,7 @@ class QualitySourceFormIntegrationTest {
         MvcResult pdi = mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","customerName":"Sample Customer",
+                                {"customerName":"Sample Customer",
                                  "productName":"Corrugated Boxes","productionDate":"2026-12-20",
                                  "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
                                  "boxChecks":{"damaged_boxes":"PASS","wet_boxes":"PASS"},
@@ -93,7 +93,7 @@ class QualitySourceFormIntegrationTest {
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"));
-        MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi?reportDate=2026-12-22").session(session))
+        MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi?dispatchDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
         List<?> matchingPdi = com.jayway.jsonpath.JsonPath.read(
                 pdiHistory.getResponse().getContentAsString(),
@@ -103,7 +103,7 @@ class QualitySourceFormIntegrationTest {
         MvcResult kraft = mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","millName":"Sample Mill",
+                                {"millName":"Sample Mill",
                                  "invoicePackingSlip":"PACK-001","receivedDate":"2026-12-22",
                                  "mentionedGsm":"120","mentionedBf":"UNRECORDED","averageGsm":"117.6",
                                  "cobbValue":"43","rctValue":"82","ashPercentage":null,
@@ -121,7 +121,7 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.averageGsm").value("117.6"))
                 .andExpect(jsonPath("$.reels.length()").value(2));
-        MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper?reportDate=2026-12-22").session(session))
+        MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper?receivedDate=2026-12-22").session(session))
                 .andExpect(status().isOk()).andReturn();
         List<?> matchingKraft = com.jayway.jsonpath.JsonPath.read(
                 kraftHistory.getResponse().getContentAsString(),
@@ -147,7 +147,7 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(inspectorSession).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","customerName":"Inspector test",
+                                {"customerName":"Inspector test","productionDate":"2026-12-20","dispatchDate":"2026-12-22",
                                  "boxChecks":{"damaged_boxes":"PASS"},
                                  "vehicleChecks":{"truck_cleanliness":"PASS"},
                                  "defectCounts":{"critical":{"low_bursting_strength":0},"major":{"mixed_boxes":0},"minor":{"dirty_boxes":0}}}
@@ -165,7 +165,7 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(employeeSession).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"reportDate\":\"2026-12-22\"}"))
+                        .content("{\"productionDate\":\"2026-12-20\",\"dispatchDate\":\"2026-12-22\"}"))
                 .andExpect(status().isForbidden());
     }
 
@@ -182,14 +182,14 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","defectCounts":{"critical":{"low_bursting_strength":-1}}}
+                                {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","defectCounts":{"critical":{"low_bursting_strength":-1}}}
                                 """))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","productionDate":"2026-12-22",
+                                {"productionDate":"2026-12-22",
                                  "dispatchDate":"2026-12-21"}
                                 """))
                 .andExpect(status().isBadRequest());
@@ -208,28 +208,28 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","boxChecks":{"invented_check":"PASS"}}
+                                {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","boxChecks":{"invented_check":"PASS"}}
                                 """))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","vehicleChecks":{"truck_cleanliness":"UNKNOWN"}}
+                                {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","vehicleChecks":{"truck_cleanliness":"UNKNOWN"}}
                                 """))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","defectCounts":{"minor":{"invented_row":1}}}
+                                {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","defectCounts":{"minor":{"invented_row":1}}}
                                 """))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","defectCounts":{"critical":{"dimension_variation":1.5}}}
+                                {"productionDate":"2026-12-20","dispatchDate":"2026-12-22","defectCounts":{"critical":{"dimension_variation":1.5}}}
                                 """))
                 .andExpect(status().isBadRequest());
     }
@@ -247,7 +247,7 @@ class QualitySourceFormIntegrationTest {
         mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper").session(login(username)).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"reportDate":"2026-12-22","reels":[
+                                {"receivedDate":"2026-12-22","reels":[
                                   {"rowNumber":1,"reelNumber":"A"},
                                   {"rowNumber":1,"reelNumber":"B"}
                                 ]}

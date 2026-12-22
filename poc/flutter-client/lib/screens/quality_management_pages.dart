@@ -1161,26 +1161,26 @@ class _PdiTabState extends State<_PdiTab> {
   bool loading = true;
   bool saving = false;
   String? error;
-  DateTime? reportDateFilter;
+  DateTime? dispatchDateFilter;
   List<Map<String, dynamic>> reports = const [];
   @override
   void initState() { super.initState(); load(); }
   Future<void> load() async {
     setState(() { loading = true; error = null; });
     try {
-      final rows = await widget.api.listQualityPdiReports(reportDate: reportDateFilter);
+      final rows = await widget.api.listQualityPdiReports(dispatchDate: dispatchDateFilter);
       if (mounted) setState(() => reports = rows);
     } on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
     finally { if (mounted) setState(() => loading = false); }
   }
   Future<void> pickDate() async {
-    final picked = await showDatePicker(context: context, initialDate: reportDateFilter ?? DateTime.now(),
+    final picked = await showDatePicker(context: context, initialDate: dispatchDateFilter ?? DateTime.now(),
         firstDate: DateTime(2000), lastDate: DateTime(2100));
     if (picked == null) return;
-    setState(() => reportDateFilter = picked);
+    setState(() => dispatchDateFilter = picked);
     await load();
   }
-  Future<void> clearDate() async { setState(() => reportDateFilter = null); await load(); }
+  Future<void> clearDate() async { setState(() => dispatchDateFilter = null); await load(); }
   Future<void> create() async {
     final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _PdiDialog());
     if (body == null || saving) return;
@@ -1194,7 +1194,7 @@ class _PdiTabState extends State<_PdiTab> {
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Row(children: [
         OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
-          label: Text(reportDateFilter == null ? tr(context, 'Filter by date') : reportDateFilter!.toIso8601String().substring(0,10))),
+          label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
         TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear filter'))),
       ])),
       Expanded(child: loading ? const Center(child: CircularProgressIndicator())
@@ -1211,7 +1211,7 @@ class _PdiTabState extends State<_PdiTab> {
               return ListTile(
                 leading: const Icon(Icons.local_shipping_outlined),
                 title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
-                subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
+                subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['dispatchDate'].toString()),
                 onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
                   title: Text(tr(context, 'PDI') + ' · ' + (r['invoiceNumber'] ?? '').toString()),
                   content: SizedBox(width: MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 560, child: SingleChildScrollView(child: Column(
@@ -1260,7 +1260,6 @@ class _PdiDialog extends StatefulWidget {
 
 class _PdiDialogState extends State<_PdiDialog> {
   final fields = <String, TextEditingController>{
-    'reportDate': TextEditingController(),
     'customerName': TextEditingController(), 'productName': TextEditingController(),
     'productionDate': TextEditingController(), 'dispatchDate': TextEditingController(),
     'invoiceNumber': TextEditingController(), 'truckNumber': TextEditingController(),
@@ -1294,7 +1293,7 @@ class _PdiDialogState extends State<_PdiDialog> {
     },
   };
   @override
-  void initState() { super.initState(); fields['reportDate']!.text = dateOnly(DateTime.now()); }
+  void initState() { super.initState(); }
   @override
   void dispose() { for (final c in fields.values) { c.dispose(); } for (final rows in defectRows.values) { for (final c in rows.values) { c.dispose(); } } super.dispose(); }
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
@@ -1315,7 +1314,7 @@ class _PdiDialogState extends State<_PdiDialog> {
     return Dialog(child: SizedBox(width: viewport.width < 700 ? viewport.width - 32 : 620, height: viewport.height * 0.9, child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text(tr(context, 'Pre-Dispatch Inspection Report (PDI)'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
-      for (final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
+      for (final item in <String,String>{'customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
         TextField(controller:fields[item.key],decoration:InputDecoration(labelText:tr(context, item.value))),
       const SizedBox(height:12), Text(tr(context, 'Box quality checks')),
       check(tr(context, 'Damaged boxes'),box,'damaged_boxes'), check(tr(context, 'Mixed / dirty boxes'),box,'mixed_dirty_boxes'),
@@ -1337,12 +1336,12 @@ class _PdiDialogState extends State<_PdiDialog> {
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
-        final reportDate=fields['reportDate']!.text.trim();
         final productionDate=fields['productionDate']!.text.trim();
         final dispatchDate=fields['dispatchDate']!.text.trim();
-        if(!validDate(reportDate)){setState(()=>error=tr(context,'Enter the inspection date as YYYY-MM-DD.'));return;}
-        if(productionDate.isNotEmpty&&!validDate(productionDate)){setState(()=>error=tr(context,'Enter the production date as YYYY-MM-DD.'));return;}
-        if(dispatchDate.isNotEmpty&&!validDate(dispatchDate)){setState(()=>error=tr(context,'Enter the dispatch date as YYYY-MM-DD.'));return;}
+        if(productionDate.isEmpty){setState(()=>error=tr(context,'Enter the production date as YYYY-MM-DD.'));return;}
+        if(!validDate(productionDate)){setState(()=>error=tr(context,'Enter the production date as YYYY-MM-DD.'));return;}
+        if(dispatchDate.isEmpty){setState(()=>error=tr(context,'Enter the dispatch date as YYYY-MM-DD.'));return;}
+        if(!validDate(dispatchDate)){setState(()=>error=tr(context,'Enter the dispatch date as YYYY-MM-DD.'));return;}
         if(productionDate.isNotEmpty&&dispatchDate.isNotEmpty&&DateTime.parse(dispatchDate).isBefore(DateTime.parse(productionDate))){setState(()=>error=tr(context,'Dispatch date cannot be before production date.'));return;}
         final counts=<String,Map<String,int>>{};
         for(final severity in defectRows.entries){
@@ -1360,7 +1359,6 @@ class _PdiDialogState extends State<_PdiDialog> {
           counts[severity.key]=rows;
         }
         final body=<String,Object?>{
-          'reportDate':fields['reportDate']!.text.trim(),
           'customerName':fields['customerName']!.text.trim(),'productName':fields['productName']!.text.trim(),
           if(fields['productionDate']!.text.trim().isNotEmpty)'productionDate':fields['productionDate']!.text.trim(),
           if(fields['dispatchDate']!.text.trim().isNotEmpty)'dispatchDate':fields['dispatchDate']!.text.trim(),
@@ -1382,21 +1380,21 @@ class _IncomingKraftTab extends StatefulWidget {
   State<_IncomingKraftTab> createState() => _IncomingKraftTabState();
 }
 class _IncomingKraftTabState extends State<_IncomingKraftTab> {
-  bool loading=true; bool saving=false; String? error; DateTime? reportDateFilter;
+  bool loading=true; bool saving=false; String? error; DateTime? receivedDateFilter;
   List<Map<String,dynamic>> reports=const [];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
     setState(() { loading=true; error=null; });
-    try{final rows=await widget.api.listIncomingKraftPaperReports(reportDate:reportDateFilter);if(mounted)setState(()=>reports=rows);}
+    try{final rows=await widget.api.listIncomingKraftPaperReports(receivedDate:receivedDateFilter);if(mounted)setState(()=>reports=rows);}
     on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
     finally{if(mounted)setState(()=>loading=false);}
   }
   Future<void> pickDate() async {
-    final picked=await showDatePicker(context:context,initialDate:reportDateFilter??DateTime.now(),
+    final picked=await showDatePicker(context:context,initialDate:receivedDateFilter??DateTime.now(),
       firstDate:DateTime(2000),lastDate:DateTime(2100));
-    if(picked==null)return;setState(()=>reportDateFilter=picked);await load();
+    if(picked==null)return;setState(()=>receivedDateFilter=picked);await load();
   }
-  Future<void> clearDate() async {setState(()=>reportDateFilter=null);await load();}
+  Future<void> clearDate() async {setState(()=>receivedDateFilter=null);await load();}
   Future<void> create() async {
     final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());
     if(body==null||saving)return;
@@ -1409,7 +1407,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Row(children:[
         OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
-          label:Text(reportDateFilter==null?tr(context,'Filter by date'):reportDateFilter!.toIso8601String().substring(0,10))),
+          label:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10))),
         TextButton(onPressed:clearDate,child:Text(tr(context,'Clear filter'))),
       ])),
       Expanded(child:loading?const Center(child:CircularProgressIndicator()):error!=null?_ErrorPanel(message:error!,retry:load):
@@ -1417,7 +1415,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
         RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:reports.length,itemBuilder:(context,i){
           final r=reports[i];return ListTile(leading:const Icon(Icons.inventory_2_outlined),
             title:Text((r['millName']??tr(context,'Incoming kraft paper')).toString()),
-            subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
+            subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['receivedDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
             onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
               title:Text(r['millName'].toString()),
               content:SizedBox(width:MediaQuery.sizeOf(context).width < 700 ? MediaQuery.sizeOf(context).width - 64 : 650,child:ListView(shrinkWrap:true,children:[
@@ -1441,10 +1439,10 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
 
 class _IncomingKraftDialog extends StatefulWidget { const _IncomingKraftDialog(); @override State<_IncomingKraftDialog> createState()=>_IncomingKraftDialogState(); }
 class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
-  final header=<String,TextEditingController>{for(final k in ['reportDate','millName','invoicePackingSlip','receivedDate','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
+  final header=<String,TextEditingController>{for(final k in ['millName','invoicePackingSlip','receivedDate','mentionedGsm','mentionedBf','averageGsm','cobbValue','rctValue','ashPercentage'])k:TextEditingController()};
   final rows=<List<TextEditingController>>[];
   String? error;
-  @override void initState(){super.initState();header['reportDate']!.text=dateOnly(DateTime.now());header['receivedDate']!.text=dateOnly(DateTime.now());addRow();}
+  @override void initState(){super.initState();addRow();}
   void addRow(){if(rows.length<200)rows.add(List.generate(5,(_)=>TextEditingController()));}
   @override void dispose(){for(final c in header.values){c.dispose();}for(final row in rows){for(final c in row){c.dispose();}}super.dispose();}
   String dateOnly(DateTime d)=>'${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
@@ -1454,7 +1452,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
     return Dialog(child:SizedBox(width:viewport.width<820?viewport.width-32:760,height:viewport.height*0.9,child:Column(children:[
     Padding(padding:const EdgeInsets.all(16),child:Text(tr(context,'Quality Report of Incoming Kraft Paper'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
-      for(final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
+      for(final item in <String,String>{'millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
         TextField(controller:header[item.key],decoration:InputDecoration(labelText:tr(context,item.value))),
       const SizedBox(height:12),Text(tr(context,'Reel rows')),
       for(int i=0;i<rows.length;i++)ExpansionTile(title:Text(tr(context,'Reel row')+' ${i+1}'),children:[
@@ -1466,16 +1464,15 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
-        final reportDate=header['reportDate']!.text.trim();
         final receivedDate=header['receivedDate']!.text.trim();
-        if(!validDate(reportDate)){setState(()=>error=tr(context,'Enter the inspection date as YYYY-MM-DD.'));return;}
-        if(receivedDate.isNotEmpty&&!validDate(receivedDate)){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
+        if(receivedDate.isEmpty){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
+        if(!validDate(receivedDate)){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
         final reels=<Map<String,Object?>>[];
         for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
           reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
         if(reels.isEmpty){setState(()=>error=tr(context,'Enter at least one reel row.'));return;}
-        Navigator.pop(context,<String,Object?>{'reportDate':reportDate,if(receivedDate.isNotEmpty)'receivedDate':receivedDate,
-          for(final e in header.entries.where((e)=>e.key!='receivedDate'&&e.key!='reportDate'))e.key:e.value.text.trim(),'reels':reels});
+        Navigator.pop(context,<String,Object?>{if(receivedDate.isNotEmpty)'receivedDate':receivedDate,
+          for(final e in header.entries.where((e)=>e.key!='receivedDate'))e.key:e.value.text.trim(),'reels':reels});
       },child:Text(tr(context,'Submit report'))),
     ])),
   ])));

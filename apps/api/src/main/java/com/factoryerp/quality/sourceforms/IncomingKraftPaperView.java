@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record IncomingKraftPaperView(
-        UUID id, LocalDate reportDate, String millName, String invoicePackingSlip,
+        UUID id, String millName, String invoicePackingSlip,
         LocalDate receivedDate, String mentionedGsm, String mentionedBf, String averageGsm,
         String cobbValue, String rctValue, String ashPercentage, UUID inspectorAccountId,
         Instant createdAt, List<IncomingKraftPaperReelInput> reels

@@ -7,10 +7,9 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record IncomingKraftPaperSubmission(
-        @NotNull LocalDate reportDate,
         @Size(max = 200) String millName,
         @Size(max = 120) String invoicePackingSlip,
-        LocalDate receivedDate,
+        @NotNull LocalDate receivedDate,
         @Size(max = 40) String mentionedGsm,
         @Size(max = 40) String mentionedBf,
         @Size(max = 40) String averageGsm,

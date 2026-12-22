@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 
 public record QualityPdiView(
-        UUID id, LocalDate reportDate, String customerName, String productName,
+        UUID id, String customerName, String productName,
         LocalDate productionDate, LocalDate dispatchDate, String invoiceNumber,
         String truckNumber, Map<String, Object> boxChecks, Map<String, Object> vehicleChecks,
         Map<String, Object> defectCounts, UUID checkerAccountId, Instant createdAt

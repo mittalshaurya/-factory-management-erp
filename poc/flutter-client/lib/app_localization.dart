@@ -223,7 +223,6 @@ const Map<String, String> _hindi = <String, String>{
 
   // Quality PDI source form
   'Pre-Dispatch Inspection Report (PDI)': 'डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)',
-  'Inspection date (YYYY-MM-DD)': 'निरीक्षण दिनांक (YYYY-MM-DD)',
   'Customer name': 'ग्राहक का नाम',
   'Product name': 'उत्पाद का नाम',
   'Production date (YYYY-MM-DD)': 'उत्पादन दिनांक (YYYY-MM-DD)',
@@ -327,4 +326,6 @@ const Map<String, String> _hindi = <String, String>{
   'Enter a valid non-negative whole-number defect count.': 'दोषों की संख्या शून्य या उससे अधिक पूर्ण संख्या में दर्ज करें।',
   'Enter the received date as YYYY-MM-DD.': 'प्राप्ति दिनांक YYYY-MM-DD प्रारूप में दर्ज करें।',
   'Enter at least one reel row.': 'कम से कम एक रील पंक्ति दर्ज करें।',
+  'Filter by dispatch date': 'डिस्पैच दिनांक से फ़िल्टर करें',
+  'Filter by received date': 'प्राप्ति दिनांक से फ़िल्टर करें',
 };
