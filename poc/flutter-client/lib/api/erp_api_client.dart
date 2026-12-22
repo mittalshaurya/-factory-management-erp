@@ -556,6 +556,12 @@ class ErpApiClient {
     return WarehouseTransferView.fromJson(_asObject(result));
   }
 
+  Future<List<WarehouseStocktakeView>> listWarehouseStocktakes() async {
+    final Object? result = await _send('GET', '/api/warehouse/stocktakes');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse stocktake response was invalid.');
+    return result.map((value) => WarehouseStocktakeView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<WarehouseStocktakeView> createWarehouseStocktake() async {
     final Object? result = await _send('POST', '/api/warehouse/stocktakes', includeCsrf: true);
     return WarehouseStocktakeView.fromJson(_asObject(result));
