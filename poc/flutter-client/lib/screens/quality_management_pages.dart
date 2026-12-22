@@ -1297,7 +1297,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   String dateOnly(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
-    items: const [
+    items: [
       DropdownMenuItem(value:'NOT_ASSESSED',child:Text(tr(context, 'Not assessed'))),
       DropdownMenuItem(value:'PASS',child:Text(tr(context, 'Pass'))),
       DropdownMenuItem(value:'FAIL',child:Text(tr(context, 'Fail'))),
@@ -1306,7 +1306,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   );
   @override
   Widget build(BuildContext context) => Dialog(child: SizedBox(width:620,height:700,child:Column(children:[
-    Padding(padding:const EdgeInsets.all(16),child:Text('Pre-Dispatch Inspection Report (PDI)',style:Theme.of(context).textTheme.titleLarge)),
+    Padding(padding:const EdgeInsets.all(16),child:Text(tr(context, 'Pre-Dispatch Inspection Report (PDI)'),style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for (final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
         TextField(controller:fields[item.key],decoration:InputDecoration(labelText:tr(context, item.value))),
@@ -1321,7 +1321,7 @@ class _PdiDialogState extends State<_PdiDialog> {
       const SizedBox(height:12), Text(tr(context, 'Production defect counts')),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       for (final severity in defectRows.entries) ...[
-        Text(severity.key[0].toUpperCase()+severity.key.substring(1)),
+        Text(tr(context, severity.key[0].toUpperCase()+severity.key.substring(1))),
         for (final item in severity.value.entries)
           TextField(controller:item.value,keyboardType:TextInputType.number,
             decoration:InputDecoration(labelText:tr(context, '${item.key.replaceAll('_',' ')} count'))),
