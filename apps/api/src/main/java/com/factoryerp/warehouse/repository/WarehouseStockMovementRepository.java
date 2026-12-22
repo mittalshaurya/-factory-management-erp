@@ -22,6 +22,7 @@ public interface WarehouseStockMovementRepository extends JpaRepository<Warehous
                  - COALESCE(SUM(CASE WHEN source_location_id = :locationId THEN quantity ELSE 0 END), 0)
             FROM warehouse_stock_movements
             WHERE item_id = :itemId AND reel_id = :reelId
+              AND (source_location_id = :locationId OR destination_location_id = :locationId)
             """, nativeQuery = true)
     BigDecimal calculateReelOnHand(@Param("itemId") UUID itemId, @Param("locationId") UUID locationId,
                                    @Param("reelId") UUID reelId);
