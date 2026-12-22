@@ -486,6 +486,120 @@ class ErpApiClient {
     return StorageLocation.fromJson(_asObject(result));
   }
 
+  Future<List<WarehouseStockBalance>> getWarehouseStock({
+    required String itemId,
+    String? locationId,
+  }) async {
+    final String query = '/api/warehouse/stock?itemId=${Uri.encodeQueryComponent(itemId)}' +
+        (locationId == null ? '' : '&locationId=${Uri.encodeQueryComponent(locationId)}');
+    final Object? result = await _send('GET', query);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse stock response was invalid.');
+    return result.map((value) => WarehouseStockBalance.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<WarehouseStockMovement>> listWarehouseMovements({String? itemId}) async {
+    final String path = '/api/warehouse/movements' +
+        (itemId == null ? '' : '?itemId=${Uri.encodeQueryComponent(itemId)}');
+    final Object? result = await _send('GET', path);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse movement response was invalid.');
+    return result.map((value) => WarehouseStockMovement.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseStockMovement> issueWarehouseStock({
+    required String itemId,
+    required String sourceLocationId,
+    required double quantityBase,
+    required String sourceType,
+    required String sourceId,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/issues', includeCsrf: true,
+      body: <String, Object?>{'itemId': itemId, 'sourceLocationId': sourceLocationId,
+        'quantityBase': quantityBase, 'sourceType': sourceType, 'sourceId': sourceId,
+        'idempotencyKey': idempotencyKey, 'reason': reason, if (reelId != null) 'reelId': reelId});
+    return WarehouseStockMovement.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStockMovement> transferWarehouseStock({
+    required String itemId,
+    required String sourceLocationId,
+    required String destinationLocationId,
+    required double quantityBase,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/transfers', includeCsrf: true,
+      body: <String, Object?>{'itemId': itemId, 'sourceLocationId': sourceLocationId,
+        'destinationLocationId': destinationLocationId, 'quantityBase': quantityBase,
+        'idempotencyKey': idempotencyKey, 'reason': reason, if (reelId != null) 'reelId': reelId});
+    return WarehouseStockMovement.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseReservation> reserveWarehouseStock({
+    required String itemId,
+    required String locationId,
+    required String sourceType,
+    required String sourceId,
+    required double quantityBase,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/reservations', includeCsrf: true,
+      body: <String, Object?>{'itemId': itemId, 'locationId': locationId, 'sourceType': sourceType,
+        'sourceId': sourceId, 'quantityBase': quantityBase, 'idempotencyKey': idempotencyKey,
+        'reason': reason, if (reelId != null) 'reelId': reelId});
+    return WarehouseReservation.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStockMovement> adjustWarehouseStock({
+    required String itemId,
+    required String locationId,
+    required double deltaBase,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/adjustments', includeCsrf: true,
+      body: <String, Object?>{'itemId': itemId, 'locationId': locationId,
+        'deltaBase': deltaBase, 'idempotencyKey': idempotencyKey, 'reason': reason,
+        if (reelId != null) 'reelId': reelId});
+    return WarehouseStockMovement.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktake> createWarehouseStocktake({
+    required DateTime stocktakeDate,
+    required String itemId,
+    required String locationId,
+    required double physicalQuantityBase,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/stocktakes', includeCsrf: true,
+      body: <String, Object?>{'stocktakeDate': _dateOnly(stocktakeDate),
+        'lines': <Object?>[<String, Object?>{'itemId': itemId, 'locationId': locationId,
+          'physicalQuantityBase': physicalQuantityBase, if (reelId != null) 'reelId': reelId}]});
+    return WarehouseStocktake.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktake> submitWarehouseStocktake(String id) async {
+    final Object? result = await _send('POST', '/api/warehouse/stocktakes/${Uri.encodeComponent(id)}/submit',
+      includeCsrf: true);
+    return WarehouseStocktake.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktake> reviewWarehouseStocktake({
+    required String id,
+    required bool approve,
+    String? reviewNote,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/stocktakes/${Uri.encodeComponent(id)}/review',
+      includeCsrf: true, body: <String, Object?>{'approve': approve, if (reviewNote != null) 'reviewNote': reviewNote});
+    return WarehouseStocktake.fromJson(_asObject(result));
+  }
+
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
