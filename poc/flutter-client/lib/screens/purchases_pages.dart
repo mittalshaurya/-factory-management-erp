@@ -395,7 +395,10 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
   DateTime receiptDate = DateTime.now();
   bool busy = false;
   String? error;
-  PurchaseOrder? get order => widget.orders.where((o) => o.id == orderId).firstOrNull;
+  PurchaseOrder? get order {
+    for (final value in widget.orders) { if (value.id == orderId) return value; }
+    return null;
+  }
   List<PurchaseOrderLine> get orderLines => order?.lines ?? const <PurchaseOrderLine>[];
   @override
   void initState() {

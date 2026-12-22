@@ -131,3 +131,15 @@ Open the latest Flutter client POC workflow run in the repository's Actions tab,
 - Complete encrypted offline cache/outbox, idempotent replay, conflict handling, recovery and backup/restore.
 - Windows/Android release signing, installers and upgrade/uninstall flows.
 - Package licensing/security review and approval of production dependencies.
+
+
+## Purchases Management client POC
+
+The Purchases feature branch adds a permission-gated screen to the disposable Flutter client POC:
+- Supplier listing, creation, editing and active/inactive state.
+- Purchase-order creation with multiple lines and the two supported purchase line categories.
+- Shared unit-of-measure selection from Master Data.
+- Purchase-order details with ordered, cumulative received, outstanding and over-received quantities.
+- Goods-receipt recording against a selected purchase-order line, including partial and over-receipts.
+
+The client uses the secured `/api/purchases/*` endpoints. Permissions remain enforced by the server; the client only hides unavailable actions. Recording a Purchases receipt does not create Warehouse stock. The POC does not implement unapproved pricing, tax, approval, invoice, payment or Quality acceptance rules and is not a production client.
