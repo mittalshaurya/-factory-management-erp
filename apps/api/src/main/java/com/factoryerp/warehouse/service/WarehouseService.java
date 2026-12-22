@@ -214,11 +214,12 @@ public class WarehouseService {
             bookQuantity = movements.calculateLocationOnHand(item.getId(), location.getId());
         }
         if (bookQuantity == null) bookQuantity = BigDecimal.ZERO;
+        UUID requestedReelId = reel == null ? null : reel.getId();
         boolean overlappingCount = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktakeId).stream()
                 .filter(line -> line.getItem().getId().equals(item.getId())
                         && line.getLocation().getId().equals(location.getId()))
-                .anyMatch(line -> reel == null || line.getReel() == null
-                        || line.getReel().getId().equals(reel.getId()));
+                .anyMatch(line -> requestedReelId == null || line.getReel() == null
+                        || line.getReel().getId().equals(requestedReelId));
         if (overlappingCount)
             throw new ConflictException("This item/location is already counted at the same or overlapping reel scope.");
         stocktakeLines.save(new WarehouseStocktakeLine(stocktake, item, location, reel,
