@@ -61,4 +61,54 @@ void main() {
     expect(bytes, isNotEmpty);
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
+
+  test('Job Card Quality report PDF is generated', () async {
+    final bytes = await QualitySourceFormPdf.buildJobReport(<String, dynamic>{
+      'jobCardReference': 'JC-001',
+      'formType': 'JALI_INSPECTION',
+      'reportDate': '2026-12-23',
+      'status': 'PASS',
+      'observations': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'parameterLabel': 'Board moisture',
+          'observationSlot': 1,
+          'valueText': '8%',
+          'deviationStatus': 'PASS',
+          'sourceSpecification': '8% (±2%)',
+          'testMethod': 'Moisture meter',
+        },
+      ],
+    }, PdfPageFormat.a4);
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
+
+  test('Glue Inspection PDF is generated with hourly rows', () async {
+    final bytes = await QualitySourceFormPdf.buildGlueInspection(<String, dynamic>{
+      'reportDate': '2026-12-23',
+      'preparedByAccountId': 'account-1',
+      'authorisedByLabel': 'Shift supervisor',
+      'entries': <Map<String, dynamic>>[
+        <String, dynamic>{
+          'rowNumber': 1,
+          'timeLabel': '9-10 AM',
+          'starchValue': '20',
+          'casticValue': '1',
+          'borexValue': '2',
+          'waterValue': '30',
+          'tankViscosity': '40',
+          'jelPointValue': '5',
+          'tankTemperature': '30',
+          'corrugationViscosity': '35',
+          'panelTemperature': '28',
+          'itemName': 'Sample item',
+          'productionValue': '100',
+        },
+      ],
+    }, PdfPageFormat.a4.landscape);
+
+    expect(bytes, isNotEmpty);
+    expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+  });
 }
