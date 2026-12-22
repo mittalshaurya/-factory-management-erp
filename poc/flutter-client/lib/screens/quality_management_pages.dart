@@ -1159,6 +1159,7 @@ class _PdiTab extends StatefulWidget {
 
 class _PdiTabState extends State<_PdiTab> {
   bool loading = true;
+  bool saving = false;
   String? error;
   DateTime? reportDateFilter;
   List<Map<String, dynamic>> reports = const [];
@@ -1182,9 +1183,11 @@ class _PdiTabState extends State<_PdiTab> {
   Future<void> clearDate() async { setState(() => reportDateFilter = null); await load(); }
   Future<void> create() async {
     final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _PdiDialog());
-    if (body == null) return;
+    if (body == null || saving) return;
+    setState(() { saving = true; error = null; });
     try { await widget.api.submitQualityPdiReport(body); await load(); }
     on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
+    finally { if (mounted) setState(() => saving = false); }
   }
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1243,7 +1246,7 @@ class _PdiTabState extends State<_PdiTab> {
       ),
     ]),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: loading ? null : create, icon: const Icon(Icons.add),
+      onPressed: loading || saving ? null : create, icon: const Icon(Icons.add),
       label: Text(tr(context, 'New PDI inspection')),
     ),
   );
@@ -1379,7 +1382,7 @@ class _IncomingKraftTab extends StatefulWidget {
   State<_IncomingKraftTab> createState() => _IncomingKraftTabState();
 }
 class _IncomingKraftTabState extends State<_IncomingKraftTab> {
-  bool loading=true; String? error; DateTime? reportDateFilter;
+  bool loading=true; bool saving=false; String? error; DateTime? reportDateFilter;
   List<Map<String,dynamic>> reports=const [];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
@@ -1396,8 +1399,11 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   Future<void> clearDate() async {setState(()=>reportDateFilter=null);await load();}
   Future<void> create() async {
     final body=await showDialog<Map<String,Object?>>(context:context,builder:(_)=>const _IncomingKraftDialog());
-    if(body==null)return;try{await widget.api.submitIncomingKraftPaperReport(body);await load();}
+    if(body==null||saving)return;
+    setState(()=>{saving=true;error=null;});
+    try{await widget.api.submitIncomingKraftPaperReport(body);await load();}
     on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
+    finally{if(mounted)setState(()=>saving=false);}
   }
   @override Widget build(BuildContext context)=>Scaffold(
     body:Column(children:[
@@ -1429,7 +1435,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
         })),
       ),
     ]),
-    floatingActionButton:FloatingActionButton.extended(onPressed:loading?null:create,icon:const Icon(Icons.add),label:Text(tr(context,'New kraft paper inspection'))),
+    floatingActionButton:FloatingActionButton.extended(onPressed:loading||saving?null:create,icon:const Icon(Icons.add),label:Text(tr(context,'New kraft paper inspection'))),
   );
 }
 
