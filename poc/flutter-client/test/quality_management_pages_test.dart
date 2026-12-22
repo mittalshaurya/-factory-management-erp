@@ -143,6 +143,10 @@ void main() {
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Submit report'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter at least one reel row.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('PDI source form uses Hindi translations when Hindi is selected',
