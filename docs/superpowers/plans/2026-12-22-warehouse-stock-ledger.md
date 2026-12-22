@@ -1,7 +1,7 @@
 # Warehouse Stock Ledger Foundation — Implementation Plan
 
 **Status:** User approved the proposed logical Warehouse schema on 2026-12-22. Backend implementation is in progress; automated verification is blocked because GitHub Actions jobs are failing before runner steps start and provide no logs.  
-**Branch:** `feature/master-data-warehouse-foundation`  
+**Branch:** `feature/warehouse-stock-ledger-java`  
 **Design:** `docs/superpowers/specs/2026-12-22-warehouse-stock-ledger-design.md`
 
 ## Goal
@@ -67,7 +67,7 @@ Candidate files:
 
 ## Task 4 — POC client
 
-- [ ] Add API response models and contract tests before screens. (Backend contracts/tests added; Flutter POC not started.)
+- [ ] Add API response models and contract tests before screens. (Backend contracts/tests and Flutter POC screens/API client tests added; neither suite is verified yet.)
 - [ ] Add read-only balance/movement views, inward check, issue, transfer, reservation and stocktake forms only once endpoint contracts are stable.
 - [ ] Add bilingual English/Hindi labels.
 - [ ] Show available and on-hand separately; do not let the UI calculate authoritative balances.
