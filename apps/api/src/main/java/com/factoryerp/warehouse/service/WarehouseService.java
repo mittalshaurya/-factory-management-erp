@@ -114,6 +114,19 @@ public class WarehouseService {
                 location.getId(), location.getCode(), onHand, reserved, onHand.subtract(reserved));
     }
 
+    @Transactional(readOnly = true)
+    public List<MovementView> listMovements(UUID itemId) {
+        items.findById(itemId).orElseThrow(() -> new NotFoundException("Item was not found."));
+        return movements.findAllByItem_IdOrderByOccurredAtDesc(itemId).stream()
+                .map(movement -> new MovementView(movement.getId(), movement.getItem().getId(),
+                        movement.getItem().getCode(), movement.getMovementType(), movement.getQuantity(),
+                        movement.getReel() == null ? null : movement.getReel().getId(),
+                        movement.getSourceLocation() == null ? null : movement.getSourceLocation().getId(),
+                        movement.getDestinationLocation() == null ? null : movement.getDestinationLocation().getId(),
+                        movement.getSourceSystem(), movement.getSourceRecordId(),
+                        movement.getReason(), movement.getOccurredAt())).toList();
+    }
+
     @Transactional
     public StocktakeView createStocktake(UUID actorId) {
         UserAccount actor = accounts.findById(actorId)
@@ -250,6 +263,11 @@ public class WarehouseService {
         if (value == null || value.isBlank()) return null;
         return value.trim();
     }
+
+    public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
+                               BigDecimal quantity, UUID reelId, UUID sourceLocationId,
+                               UUID destinationLocationId, String sourceSystem,
+                               UUID sourceRecordId, String reason, java.time.Instant occurredAt) {}
 
     public record StocktakeLineRequest(UUID itemId, UUID locationId, UUID reelId, BigDecimal physicalQuantity) {}
     public record StocktakeLineView(UUID id, UUID itemId, String itemCode, UUID locationId,
