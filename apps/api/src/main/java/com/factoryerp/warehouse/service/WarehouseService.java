@@ -189,6 +189,11 @@ public class WarehouseService {
     }
 
     @Transactional(readOnly = true)
+    public List<StocktakeView> listStocktakes() {
+        return stocktakes.findAllByOrderByCountedAtDesc().stream().map(this::stocktakeView).toList();
+    }
+
+    @Transactional(readOnly = true)
     public StocktakeView getStocktake(UUID stocktakeId) {
         WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
                 .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
