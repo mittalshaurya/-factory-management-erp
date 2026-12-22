@@ -333,4 +333,5 @@ const Map<String, String> _hindi = <String, String>{
   'Clear date': 'दिनांक हटाएँ',
   'Search customer, product, invoice or truck': 'ग्राहक, उत्पाद, इनवॉइस या ट्रक खोजें',
   'Search mill, invoice or reel number': 'मिल, इनवॉइस या रील नंबर खोजें',
+  'Print report': 'रिपोर्ट प्रिंट करें',
 };
