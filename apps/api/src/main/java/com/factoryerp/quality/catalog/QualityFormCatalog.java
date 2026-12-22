@@ -7,7 +7,7 @@ import java.util.stream.Collectors;
 
 /**
  * Version-one catalogue transcribed from the factory's supplied Quality
- * workbooks. Its metadata is persisted by the approved Quality V2 schema.
+ * workbooks and source-form images. Its metadata is persisted by the approved Quality V2 schema.
  * It does not decide tolerance pass/fail outcomes.
  */
 public final class QualityFormCatalog {
