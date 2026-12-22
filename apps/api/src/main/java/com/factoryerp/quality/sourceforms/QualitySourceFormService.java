@@ -1,0 +1,148 @@
+package com.factoryerp.quality.sourceforms;
+
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.NotFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class QualitySourceFormService {
+    private final JdbcTemplate jdbc;
+    private final AuditService audit;
+    private final JsonMapper mapper;
+
+    public QualitySourceFormService(JdbcTemplate jdbc, AuditService audit, JsonMapper mapper) {
+        this.jdbc = jdbc;
+        this.audit = audit;
+        this.mapper = mapper;
+    }
+
+    @Transactional
+    public QualityPdiView submitPdi(QualityPdiSubmission s, UUID actorId) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO quality_pdi_reports
+                (id, report_date, customer_name, product_name, production_date, dispatch_date,
+                 invoice_number, truck_number, box_checks, vehicle_checks, defect_counts, checker_account_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?)
+                """, id, s.reportDate(), clean(s.customerName()), clean(s.productName()),
+                s.productionDate(), s.dispatchDate(), clean(s.invoiceNumber()), clean(s.truckNumber()),
+                json(s.boxChecks()), json(s.vehicleChecks()), json(s.defectCounts()), actorId);
+        audit.record(actorId, "QUALITY_PDI_SUBMITTED", "QUALITY_PDI_REPORT", id,
+                "Pre-dispatch inspection submitted", null,
+                Map.of("reportDate", s.reportDate().toString()));
+        return getPdi(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<QualityPdiView> listPdi() {
+        return jdbc.query("SELECT id FROM quality_pdi_reports ORDER BY report_date DESC, created_at DESC",
+                (rs, row) -> rs.getObject("id", UUID.class)).stream().map(this::getPdi).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public QualityPdiView getPdi(UUID id) {
+        List<QualityPdiView> rows = jdbc.query("""
+                SELECT * FROM quality_pdi_reports WHERE id = ?
+                """, (rs, row) -> new QualityPdiView(
+                rs.getObject("id", UUID.class), rs.getDate("report_date").toLocalDate(),
+                rs.getString("customer_name"), rs.getString("product_name"),
+                rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
+                rs.getDate("dispatch_date") == null ? null : rs.getDate("dispatch_date").toLocalDate(),
+                rs.getString("invoice_number"), rs.getString("truck_number"),
+                parseMap(rs.getString("box_checks")), parseMap(rs.getString("vehicle_checks")),
+                parseMap(rs.getString("defect_counts")), rs.getObject("checker_account_id", UUID.class),
+                rs.getTimestamp("created_at").toInstant()), id);
+        if (rows.isEmpty()) throw new NotFoundException("PDI report not found.");
+        return rows.getFirst();
+    }
+
+    @Transactional
+    public IncomingKraftPaperView submitIncomingKraft(IncomingKraftPaperSubmission s, UUID actorId) {
+        if (s.reels() == null || s.reels().isEmpty()) {
+            throw new IllegalArgumentException("At least one reel row is required.");
+        }
+        var seen = new java.util.HashSet<Integer>();
+        for (IncomingKraftPaperReelInput reel : s.reels()) {
+            if (!seen.add(reel.rowNumber())) throw new IllegalArgumentException("Reel row numbers must be unique.");
+        }
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO incoming_kraft_paper_reports
+                (id, report_date, mill_name, invoice_packing_slip, received_date, mentioned_gsm,
+                 mentioned_bf, average_gsm, cobb_value, rct_value, ash_percentage, inspector_account_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, id, s.reportDate(), clean(s.millName()), clean(s.invoicePackingSlip()),
+                s.receivedDate(), clean(s.mentionedGsm()), clean(s.mentionedBf()), clean(s.averageGsm()),
+                clean(s.cobbValue()), clean(s.rctValue()), clean(s.ashPercentage()), actorId);
+        for (IncomingKraftPaperReelInput reel : s.reels()) {
+            jdbc.update("""
+                    INSERT INTO incoming_kraft_paper_reels
+                    (id, report_id, row_number, reel_number, size_inch, weight_kg, actual_gsm, actual_bf)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), id, reel.rowNumber(), clean(reel.reelNumber()),
+                    clean(reel.sizeInch()), clean(reel.weightKg()), clean(reel.actualGsm()), clean(reel.actualBf()));
+        }
+        audit.record(actorId, "QUALITY_INCOMING_KRAFT_PAPER_SUBMITTED", "INCOMING_KRAFT_PAPER_REPORT", id,
+                "Incoming kraft paper inspection submitted", null,
+                Map.of("reportDate", s.reportDate().toString(), "reelRows", s.reels().size()));
+        return getIncomingKraft(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<IncomingKraftPaperView> listIncomingKraft() {
+        return jdbc.query("SELECT id FROM incoming_kraft_paper_reports ORDER BY report_date DESC, created_at DESC",
+                (rs, row) -> rs.getObject("id", UUID.class)).stream().map(this::getIncomingKraft).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public IncomingKraftPaperView getIncomingKraft(UUID id) {
+        List<IncomingKraftPaperView> rows = jdbc.query("""
+                SELECT * FROM incoming_kraft_paper_reports WHERE id = ?
+                """, (rs, row) -> new IncomingKraftPaperView(
+                rs.getObject("id", UUID.class), rs.getDate("report_date").toLocalDate(),
+                rs.getString("mill_name"), rs.getString("invoice_packing_slip"),
+                rs.getDate("received_date") == null ? null : rs.getDate("received_date").toLocalDate(),
+                rs.getString("mentioned_gsm"), rs.getString("mentioned_bf"), rs.getString("average_gsm"),
+                rs.getString("cobb_value"), rs.getString("rct_value"), rs.getString("ash_percentage"),
+                rs.getObject("inspector_account_id", UUID.class), rs.getTimestamp("created_at").toInstant(),
+                List.of()), id);
+        if (rows.isEmpty()) throw new NotFoundException("Incoming kraft paper report not found.");
+        List<IncomingKraftPaperReelInput> reels = jdbc.query("""
+                SELECT row_number, reel_number, size_inch, weight_kg, actual_gsm, actual_bf
+                FROM incoming_kraft_paper_reels WHERE report_id = ? ORDER BY row_number
+                """, (rs, row) -> new IncomingKraftPaperReelInput(rs.getInt("row_number"),
+                rs.getString("reel_number"), rs.getString("size_inch"), rs.getString("weight_kg"),
+                rs.getString("actual_gsm"), rs.getString("actual_bf")), id);
+        IncomingKraftPaperView r = rows.getFirst();
+        return new IncomingKraftPaperView(r.id(), r.reportDate(), r.millName(), r.invoicePackingSlip(),
+                r.receivedDate(), r.mentionedGsm(), r.mentionedBf(), r.averageGsm(), r.cobbValue(),
+                r.rctValue(), r.ashPercentage(), r.inspectorAccountId(), r.createdAt(), reels);
+    }
+
+    private String json(Map<String, Object> value) {
+        try { return mapper.writeValueAsString(value == null ? Map.of() : value); }
+        catch (JacksonException ex) { throw new IllegalArgumentException("Invalid checklist data.", ex); }
+    }
+
+    private Map<String, Object> parseMap(String value) {
+        try { return mapper.readValue(value, new TypeReference<LinkedHashMap<String, Object>>() {}); }
+        catch (JacksonException ex) { throw new IllegalStateException("Stored Quality checklist data is invalid.", ex); }
+    }
+
+    private static String clean(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}
