@@ -265,6 +265,12 @@ class DispatchPolicyTest {
     }
 
     @Test
+    void negativeOptionalDiscrepancyQuantityIsRejectedForEveryUpdateType() {
+        assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
+                TransporterUpdateType.STATUS_UPDATE, "IN_TRANSIT", quantity("-0.1"), null));
+    }
+
+    @Test
     void failedDeliveryAndReturnRequireAnExplanatoryNote() {
         assertThrows(IllegalArgumentException.class, () -> new TransporterUpdate(
                 TransporterUpdateType.DELIVERY_FAILED, null, null, " "));
