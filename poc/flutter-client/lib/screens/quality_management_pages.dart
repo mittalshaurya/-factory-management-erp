@@ -1315,7 +1315,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   List<Map<String,dynamic>> reports=const [];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
-    setState(()=>loading=true);
+    setState(() { loading=true; error=null; });
     try{final rows=await widget.api.listIncomingKraftPaperReports(reportDate:reportDateFilter);if(mounted)setState(()=>reports=rows);}
     on ApiException catch(e){if(mounted)setState(()=>error=e.message);}
     finally{if(mounted)setState(()=>loading=false);}
