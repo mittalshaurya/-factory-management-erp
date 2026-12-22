@@ -84,11 +84,11 @@ class QualitySourceFormIntegrationTest {
                                  "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
                                  "boxChecks":{"damaged":"NO","wet":"NO"},
                                  "vehicleChecks":{"tarpaulin":"PASS","ropeLength":"PASS"},
-                                 "defectCounts":{"critical":0,"major":1,"minor":2}}
+                                 "defectCounts":{"critical":{"low_bursting_strength":1,"dimension_variation":0},"major":{"overlapping_flaps":1},"minor":{"dirty_boxes":2}}}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.boxChecks.damaged").value("NO"))
-                .andExpect(jsonPath("$.defectCounts.major").value(1))
+                .andExpect(jsonPath("$.defectCounts.critical.low_bursting_strength").value(1))
                 .andReturn();
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
