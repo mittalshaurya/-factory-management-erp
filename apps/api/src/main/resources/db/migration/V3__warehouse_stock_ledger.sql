@@ -138,7 +138,7 @@ CREATE TABLE stocktake_lines (
     physical_quantity_base NUMERIC(20,6) CHECK (physical_quantity_base >= 0),
     variance_base NUMERIC(20,6),
     counted_at TIMESTAMPTZ,
-    CONSTRAINT uq_stocktake_scope UNIQUE (stocktake_id, item_id, location_id, reel_id),
+    CONSTRAINT uq_stocktake_scope UNIQUE NULLS NOT DISTINCT (stocktake_id, item_id, location_id, reel_id),
     CONSTRAINT ck_stocktake_line_count CHECK (
         (physical_quantity_base IS NULL AND variance_base IS NULL AND counted_at IS NULL)
         OR (physical_quantity_base IS NOT NULL AND variance_base IS NOT NULL AND counted_at IS NOT NULL)
@@ -152,3 +152,17 @@ INSERT INTO permissions (code, description) VALUES
     ('warehouse:write', 'Record Warehouse inward, movements, reservations and stocktakes');
 INSERT INTO role_permissions (role_code, permission_code)
 VALUES ('ADMIN', 'warehouse:read'), ('ADMIN', 'warehouse:write');
+
+-- Posted movements are append-only. Corrections must be new linked reversal rows.
+CREATE OR REPLACE FUNCTION reject_stock_movement_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RAISE EXCEPTION 'Stock movements are immutable; create a linked reversal instead.';
+END;
+$$;
+
+CREATE TRIGGER trg_stock_movements_immutable
+BEFORE UPDATE OR DELETE ON stock_movements
+FOR EACH ROW EXECUTE FUNCTION reject_stock_movement_mutation();
