@@ -1204,35 +1204,35 @@ class _PdiTabState extends State<_PdiTab> {
               final boxChecks = Map<String, dynamic>.from(r['boxChecks'] as Map? ?? const {});
               final vehicleChecks = Map<String, dynamic>.from(r['vehicleChecks'] as Map? ?? const {});
               final defectCounts = Map<String, dynamic>.from(r['defectCounts'] as Map? ?? const {});
-              String label(String key) => key.replaceAll('_', ' ');
+              String label(String key) => tr(context, key.replaceAll('_', ' '));
               return ListTile(
                 leading: const Icon(Icons.local_shipping_outlined),
                 title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
                 subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
                 onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
-                  title: Text('PDI · ' + (r['invoiceNumber'] ?? '').toString()),
+                  title: Text(tr(context, 'PDI') + ' · ' + (r['invoiceNumber'] ?? '').toString()),
                   content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Customer: ${r['customerName'] ?? ''}'),
-                      Text('Product: ${r['productName'] ?? ''}'),
-                      Text('Production date: ${r['productionDate'] ?? ''}'),
-                      Text('Dispatch date: ${r['dispatchDate'] ?? ''}'),
-                      Text('Truck: ${r['truckNumber'] ?? ''}'),
-                      const Divider(), const Text('Box quality checks'),
+                      Text(tr(context, 'Customer') + ': ${r['customerName'] ?? ''}'),
+                      Text(tr(context, 'Product') + ': ${r['productName'] ?? ''}'),
+                      Text(tr(context, 'Production date') + ': ${r['productionDate'] ?? ''}'),
+                      Text(tr(context, 'Dispatch date') + ': ${r['dispatchDate'] ?? ''}'),
+                      Text(tr(context, 'Truck') + ': ${r['truckNumber'] ?? ''}'),
+                      const Divider(), Text(tr(context, 'Box quality checks')),
                       for (final e in boxChecks.entries) ListTile(dense: true,
                         title: Text(label(e.key)), trailing: Text(e.value.toString())),
-                      const Divider(), const Text('Vehicle checks'),
+                      const Divider(), Text(tr(context, 'Vehicle checks')),
                       for (final e in vehicleChecks.entries) ListTile(dense: true,
                         title: Text(label(e.key)), trailing: Text(e.value.toString())),
-                      const Divider(), const Text('Production defects'),
+                      const Divider(), Text(tr(context, 'Production defects')),
                       for (final severity in defectCounts.entries) ...[
-                        Text(severity.key.toUpperCase()),
+                        Text(tr(context, severity.key[0].toUpperCase()+severity.key.substring(1))),
                         if (severity.value is Map)
                           for (final e in Map<String, dynamic>.from(severity.value as Map).entries)
                             ListTile(dense: true, title: Text(label(e.key)), trailing: Text(e.value.toString()))
                         else
-                          ListTile(dense: true, title: Text('Total'), trailing: Text(severity.value.toString())),
+                          ListTile(dense: true, title: Text(tr(context, 'Total')), trailing: Text(severity.value.toString())),
                       ],
                     ],
                   ))),
@@ -1298,9 +1298,9 @@ class _PdiDialogState extends State<_PdiDialog> {
   Widget check(String label, Map<String,String> target, String key) => DropdownButtonFormField<String>(
     value: target[key], decoration: InputDecoration(labelText: label),
     items: const [
-      DropdownMenuItem(value:'NOT_ASSESSED',child:Text('Not assessed')),
-      DropdownMenuItem(value:'PASS',child:Text('Pass')),
-      DropdownMenuItem(value:'FAIL',child:Text('Fail')),
+      DropdownMenuItem(value:'NOT_ASSESSED',child:Text(tr(context, 'Not assessed'))),
+      DropdownMenuItem(value:'PASS',child:Text(tr(context, 'Pass'))),
+      DropdownMenuItem(value:'FAIL',child:Text(tr(context, 'Fail'))),
     ],
     onChanged: (v) { if (v != null) setState(() => target[key] = v); },
   );
@@ -1309,22 +1309,22 @@ class _PdiDialogState extends State<_PdiDialog> {
     Padding(padding:const EdgeInsets.all(16),child:Text('Pre-Dispatch Inspection Report (PDI)',style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for (final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','customerName':'Customer name','productName':'Product name','productionDate':'Production date (YYYY-MM-DD)','dispatchDate':'Dispatch date (YYYY-MM-DD)','invoiceNumber':'Invoice number','truckNumber':'Truck number'}.entries)
-        TextField(controller:fields[item.key],decoration:InputDecoration(labelText:item.value)),
-      const SizedBox(height:12), const Text('Box quality checks'),
-      check('Damaged boxes',box,'damaged_boxes'), check('Mixed / dirty boxes',box,'mixed_dirty_boxes'),
-      check('Bird-dropping contamination',box,'bird_dropping_contamination'), check('Wet boxes',box,'wet_boxes'),
-      const SizedBox(height:12), const Text('Truck checks'),
-      check('Truck cleanliness',vehicle,'truck_cleanliness'), check('Truck condition',vehicle,'truck_condition'),
-      check('Truck dryness',vehicle,'truck_dryness'), check('Vehicle suitability',vehicle,'vehicle_suitability'),
-      check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
-      check('Ropes / strapping condition',vehicle,'ropes_strapping_condition'), check('Rope length',vehicle,'rope_length'),
-      const SizedBox(height:12), const Text('Production defect counts'),
+        TextField(controller:fields[item.key],decoration:InputDecoration(labelText:tr(context, item.value))),
+      const SizedBox(height:12), Text(tr(context, 'Box quality checks')),
+      check(tr(context, 'Damaged boxes'),box,'damaged_boxes'), check(tr(context, 'Mixed / dirty boxes'),box,'mixed_dirty_boxes'),
+      check(tr(context, 'Bird-dropping contamination'),box,'bird_dropping_contamination'), check(tr(context, 'Wet boxes'),box,'wet_boxes'),
+      const SizedBox(height:12), Text(tr(context, 'Truck checks')),
+      check(tr(context, 'Truck cleanliness'),vehicle,'truck_cleanliness'), check(tr(context, 'Truck condition'),vehicle,'truck_condition'),
+      check(tr(context, 'Truck dryness'),vehicle,'truck_dryness'), check(tr(context, 'Vehicle suitability'),vehicle,'vehicle_suitability'),
+      check(tr(context, 'Box height'),vehicle,'box_height'), check(tr(context, 'Tarpaulin condition'),vehicle,'tarpaulin_condition'),
+      check(tr(context, 'Ropes / strapping condition'),vehicle,'ropes_strapping_condition'), check(tr(context, 'Rope length'),vehicle,'rope_length'),
+      const SizedBox(height:12), Text(tr(context, 'Production defect counts')),
       if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
       for (final severity in defectRows.entries) ...[
         Text(severity.key[0].toUpperCase()+severity.key.substring(1)),
         for (final item in severity.value.entries)
           TextField(controller:item.value,keyboardType:TextInputType.number,
-            decoration:InputDecoration(labelText:'${item.key.replaceAll('_',' ')} count')),
+            decoration:InputDecoration(labelText:tr(context, '${item.key.replaceAll('_',' ')} count'))),
       ],
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
