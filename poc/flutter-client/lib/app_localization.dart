@@ -106,7 +106,6 @@ const Map<String, String> _hindi = <String, String>{
   'Change language': 'भाषा बदलें',
   'Add employee': 'कर्मचारी जोड़ें',
   'Search name or employee code': 'नाम या कर्मचारी कोड खोजें',
-  'Search': 'खोजें',
   'Show archived employees': 'संग्रहित कर्मचारियों को दिखाएँ',
   'records': 'रिकॉर्ड',
   'Retry': 'पुनः प्रयास करें',
