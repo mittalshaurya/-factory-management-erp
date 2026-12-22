@@ -469,16 +469,18 @@ class ErpApiClient {
     ));
   }
 
-  Future<List<Map<String, dynamic>>> listQualityPdiReports() async {
-    return _asObjectList(await _send('GET', '/api/quality/source-forms/pdi'));
+  Future<List<Map<String, dynamic>>> listQualityPdiReports({DateTime? reportDate}) async {
+    final String suffix = reportDate == null ? '' : '?reportDate=' + _dateOnly(reportDate);
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/pdi' + suffix));
   }
 
   Future<Map<String, dynamic>> submitQualityPdiReport(Map<String, Object?> body) async {
     return _asObject(await _send('POST', '/api/quality/source-forms/pdi', body: body, includeCsrf: true));
   }
 
-  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports() async {
-    return _asObjectList(await _send('GET', '/api/quality/source-forms/incoming-kraft-paper'));
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? reportDate}) async {
+    final String suffix = reportDate == null ? '' : '?reportDate=' + _dateOnly(reportDate);
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/incoming-kraft-paper' + suffix));
   }
 
   Future<Map<String, dynamic>> submitIncomingKraftPaperReport(Map<String, Object?> body) async {
