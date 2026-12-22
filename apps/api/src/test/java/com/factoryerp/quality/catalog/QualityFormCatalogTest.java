@@ -39,7 +39,7 @@ class QualityFormCatalogTest {
         Set<String> pdiDefectRows = pdi.parameters().stream()
                 .map(QualityFieldDefinition::code).collect(Collectors.toSet());
         assertTrue(pdiDefectRows.containsAll(Set.of(
-                "critical_printing_defect_count", "critical_low_bursting_strength_count", "critical_dimension_variation_count",
+                "critical_source_wording_unclear_count", "critical_low_bursting_strength_count", "critical_dimension_variation_count",
                 "critical_delamination_count", "major_overlapping_flaps_count",
                 "major_off_register_die_cutting_count", "major_mixed_boxes_count",
                 "major_improper_creasing_count", "major_less_flute_height_count",
