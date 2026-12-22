@@ -196,6 +196,31 @@ class QualitySourceFormIntegrationTest {
     }
 
     @Test
+    void pdiRejectsUnknownChecklistRowsAndInvalidChecklistStatuses() throws Exception {
+        String username = "quality-source-checks-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","boxChecks":{"invented_check":"PASS"}}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","vehicleChecks":{"truck_cleanliness":"UNKNOWN"}}
+                                """))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void incomingKraftPaperRejectsDuplicateReelRowNumbers() throws Exception {
         String username = "quality-source-duplicate-" + UUID.randomUUID().toString().substring(0, 8);
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
