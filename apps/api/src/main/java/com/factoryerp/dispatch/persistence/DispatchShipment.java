@@ -93,6 +93,13 @@ public class DispatchShipment {
     }
     public void markUpdatedBy(UserAccount actor) { this.updatedBy=actor; }
     public void setQuantityApproval(Map<String,Object> approval) { this.quantityApproval=approval; }
+    public void recordTransporterDeliveryStatus(TransporterDeliveryStatus status, UserAccount actor) {
+        if (this.status != Status.DISPATCH_COMPLETED) {
+            throw new IllegalStateException("Transporter delivery status can be updated only after factory exit");
+        }
+        this.transporterDeliveryStatus = status;
+        this.updatedBy = actor;
+    }
     public UUID getId(){return id;} public String getDispatchReference(){return dispatchReference;}
     public String getSalesDispatchRequestReference(){return salesDispatchRequestReference;}
     public String getSalesOrderReference(){return salesOrderReference;} public String getCustomerReference(){return customerReference;}
