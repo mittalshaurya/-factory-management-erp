@@ -32,8 +32,9 @@ public class QualitySourceFormController {
 
     @GetMapping("/pdi")
     @PreAuthorize("hasAuthority('quality:read')")
-    public List<QualityPdiView> listPdi(@RequestParam(required = false) LocalDate dispatchDate) {
-        return forms.listPdi(dispatchDate);
+    public List<QualityPdiView> listPdi(@RequestParam(required = false) LocalDate dispatchDate,
+                                       @RequestParam(required = false) String search) {
+        return forms.listPdi(dispatchDate, search);
     }
 
     @GetMapping("/pdi/{id}")
@@ -53,8 +54,9 @@ public class QualitySourceFormController {
 
     @GetMapping("/incoming-kraft-paper")
     @PreAuthorize("hasAuthority('quality:read')")
-    public List<IncomingKraftPaperView> listIncomingKraft(@RequestParam(required = false) LocalDate receivedDate) {
-        return forms.listIncomingKraft(receivedDate);
+    public List<IncomingKraftPaperView> listIncomingKraft(@RequestParam(required = false) LocalDate receivedDate,
+                                                           @RequestParam(required = false) String search) {
+        return forms.listIncomingKraft(receivedDate, search);
     }
 
     @GetMapping("/incoming-kraft-paper/{id}")
