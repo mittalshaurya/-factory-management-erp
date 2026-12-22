@@ -117,6 +117,34 @@ void main() {
     expect(find.text('Reel No.'), findsOneWidget);
   });
 
+  testWidgets('PDI and incoming kraft dialogs fit a phone viewport',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = _QualityApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:report'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New PDI inspection'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incoming kraft paper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New kraft paper inspection'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('PDI source form uses Hindi translations when Hindi is selected',
       (tester) async {
     tester.view.physicalSize = const Size(1200, 900);
