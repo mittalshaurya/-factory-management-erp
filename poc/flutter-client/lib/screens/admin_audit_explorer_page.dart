@@ -90,7 +90,7 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
             decoration: InputDecoration(
               labelText: tr(context, 'Action contains'),
               border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.bolt_outlined),
+              prefixIcon: const Icon(Icons.bolt),
             ),
           ),
           const SizedBox(height: 10),
@@ -112,7 +112,7 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
             decoration: InputDecoration(
               labelText: tr(context, 'Actor contains'),
               border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.person_search_outlined),
+              prefixIcon: const Icon(Icons.person_search),
             ),
           ),
           const SizedBox(height: 12),
