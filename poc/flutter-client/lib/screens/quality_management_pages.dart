@@ -1159,15 +1159,26 @@ class _PdiTab extends StatefulWidget {
 class _PdiTabState extends State<_PdiTab> {
   bool loading = true;
   String? error;
+  DateTime? reportDateFilter;
   List<Map<String, dynamic>> reports = const [];
   @override
   void initState() { super.initState(); load(); }
   Future<void> load() async {
     setState(() { loading = true; error = null; });
-    try { final rows = await widget.api.listQualityPdiReports(); if (mounted) setState(() => reports = rows); }
-    on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
+    try {
+      final rows = await widget.api.listQualityPdiReports(reportDate: reportDateFilter);
+      if (mounted) setState(() => reports = rows);
+    } on ApiException catch (e) { if (mounted) setState(() => error = e.message); }
     finally { if (mounted) setState(() => loading = false); }
   }
+  Future<void> pickDate() async {
+    final picked = await showDatePicker(context: context, initialDate: reportDateFilter ?? DateTime.now(),
+        firstDate: DateTime(2000), lastDate: DateTime(2100));
+    if (picked == null) return;
+    setState(() => reportDateFilter = picked);
+    await load();
+  }
+  Future<void> clearDate() async { setState(() => reportDateFilter = null); await load(); }
   Future<void> create() async {
     final body = await showDialog<Map<String, Object?>>(context: context, builder: (_) => const _PdiDialog());
     if (body == null) return;
@@ -1176,26 +1187,34 @@ class _PdiTabState extends State<_PdiTab> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: loading ? const Center(child: CircularProgressIndicator())
-      : error != null ? _ErrorPanel(message: error!, retry: load)
-      : reports.isEmpty ? Center(child: Text(tr(context, 'No PDI reports found.')))
-      : RefreshIndicator(onRefresh: load, child: ListView.builder(
-          itemCount: reports.length,
-          itemBuilder: (context, i) {
-            final r = reports[i];
-            return ListTile(
-              leading: const Icon(Icons.local_shipping_outlined),
-              title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
-              subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
-              onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
-                title: Text('PDI · ' + (r['invoiceNumber'] ?? '').toString()),
-                content: Text('Box checks: ' + (r['boxChecks'] as Map? ?? const {}).toString() +
-                    '\\nVehicle checks: ' + (r['vehicleChecks'] as Map? ?? const {}).toString() +
-                    '\\nDefect counts: ' + (r['defectCounts'] as Map? ?? const {}).toString()),
-                actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
-              )),
-            );
-          })),
+    body: Column(children: [
+      Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+        OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
+          label: Text(reportDateFilter == null ? tr(context, 'Filter by date') : reportDateFilter!.toIso8601String().substring(0,10))),
+        TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear filter'))),
+      ])),
+      Expanded(child: loading ? const Center(child: CircularProgressIndicator())
+        : error != null ? _ErrorPanel(message: error!, retry: load)
+        : reports.isEmpty ? Center(child: Text(tr(context, 'No PDI reports found.')))
+        : RefreshIndicator(onRefresh: load, child: ListView.builder(
+            itemCount: reports.length,
+            itemBuilder: (context, i) {
+              final r = reports[i];
+              return ListTile(
+                leading: const Icon(Icons.local_shipping_outlined),
+                title: Text((r['customerName'] ?? 'PDI').toString() + ' · ' + (r['truckNumber'] ?? '').toString()),
+                subtitle: Text((r['productName'] ?? '').toString() + ' · ' + r['reportDate'].toString()),
+                onTap: () => showDialog<void>(context: context, builder: (_) => AlertDialog(
+                  title: Text('PDI · ' + (r['invoiceNumber'] ?? '').toString()),
+                  content: Text('Box checks: ' + (r['boxChecks'] as Map? ?? const {}).toString() +
+                      '\nVehicle checks: ' + (r['vehicleChecks'] as Map? ?? const {}).toString() +
+                      '\nDefect counts: ' + (r['defectCounts'] as Map? ?? const {}).toString()),
+                  actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                )),
+              );
+            })),
+      ),
+    ]),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: loading ? null : create, icon: const Icon(Icons.add),
       label: Text(tr(context, 'New PDI inspection')),
