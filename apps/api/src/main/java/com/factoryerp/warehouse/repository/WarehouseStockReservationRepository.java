@@ -12,6 +12,8 @@ public interface WarehouseStockReservationRepository extends JpaRepository<Wareh
             SELECT COALESCE(SUM(quantity), 0)
             FROM warehouse_stock_reservations
             WHERE item_id = :itemId AND location_id = :locationId AND status = 'ACTIVE'
+              AND (:reelId IS NULL OR reel_id IS NULL OR reel_id = :reelId)
             """, nativeQuery = true)
-    BigDecimal calculateReserved(@Param("itemId") UUID itemId, @Param("locationId") UUID locationId);
+    BigDecimal calculateReserved(@Param("itemId") UUID itemId, @Param("locationId") UUID locationId,
+                                 @Param("reelId") UUID reelId);
 }
