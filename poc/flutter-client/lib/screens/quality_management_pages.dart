@@ -1399,20 +1399,20 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
         reports.isEmpty?Center(child:Text(tr(context,'No incoming kraft paper reports found.'))):
         RefreshIndicator(onRefresh:load,child:ListView.builder(itemCount:reports.length,itemBuilder:(context,i){
           final r=reports[i];return ListTile(leading:const Icon(Icons.inventory_2_outlined),
-            title:Text((r['millName']??'Incoming kraft paper').toString()),
+            title:Text((r['millName']??tr(context,'Incoming kraft paper')).toString()),
             subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
             onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
               title:Text(r['millName'].toString()),
               content:SizedBox(width:650,child:ListView(shrinkWrap:true,children:[
-                Text('Invoice / Packing Slip: ${r['invoicePackingSlip'] ?? ''}'),
-                Text('Received date: ${r['receivedDate'] ?? ''}'),
-                Text('Mentioned GSM: ${r['mentionedGsm'] ?? ''} · Mentioned BF: ${r['mentionedBf'] ?? ''}'),
-                Text('Average GSM: ${r['averageGsm'] ?? ''} · Cobb: ${r['cobbValue'] ?? ''}'),
-                Text('R.C.T.: ${r['rctValue'] ?? ''} · Ash: ${r['ashPercentage'] ?? ''}'),
-                const Divider(),const Text('Reel observations'),
+                Text(tr(context,'Invoice / Packing Slip')+': ${r['invoicePackingSlip'] ?? ''}'),
+                Text(tr(context,'Received date')+': ${r['receivedDate'] ?? ''}'),
+                Text(tr(context,'Mentioned GSM')+': ${r['mentionedGsm'] ?? ''} · '+tr(context,'Mentioned BF')+': ${r['mentionedBf'] ?? ''}'),
+                Text(tr(context,'Average GSM')+': ${r['averageGsm'] ?? ''} · '+tr(context,'Cobb')+': ${r['cobbValue'] ?? ''}'),
+                Text(tr(context,'R.C.T.')+': ${r['rctValue'] ?? ''} · '+tr(context,'Ash Percentage')+': ${r['ashPercentage'] ?? ''}'),
+                const Divider(),Text(tr(context,'Reel observations')),
                 for(final raw in (r['reels'] as List<dynamic>? ?? const []))
-                  ListTile(dense:true,title:Text('Reel ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
-                    subtitle:Text('Size: ${raw['sizeInch'] ?? ''} in · Weight: ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
+                  ListTile(dense:true,title:Text(tr(context,'Reel')+' ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
+                    subtitle:Text(tr(context,'Size')+': ${raw['sizeInch'] ?? ''} in · '+tr(context,'Weight')+': ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
               ])),
               actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
         })),
@@ -1434,12 +1434,12 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
     Padding(padding:const EdgeInsets.all(16),child:Text('Quality Report of Incoming Kraft Paper',style:Theme.of(context).textTheme.titleLarge)),
     Expanded(child:ListView(padding:const EdgeInsets.all(16),children:[
       for(final item in <String,String>{'reportDate':'Inspection date (YYYY-MM-DD)','millName':'Mill name','invoicePackingSlip':'Invoice / Packing Slip','receivedDate':'Received date (YYYY-MM-DD)','mentionedGsm':'Mentioned GSM','mentionedBf':'Mentioned BF','averageGsm':'Average GSM','cobbValue':'Cobb','rctValue':'R.C.T.','ashPercentage':'Ash Percentage'}.entries)
-        TextField(controller:header[item.key],decoration:InputDecoration(labelText:item.value)),
-      const SizedBox(height:12),const Text('Reel rows'),
-      for(int i=0;i<rows.length;i++)ExpansionTile(title:Text('Reel row ${i+1}'),children:[
-        for(int j=0;j<5;j++)Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(controller:rows[i][j],decoration:InputDecoration(labelText:['Reel No.','Size (Inch)','Weight (K.G.)','Actual GSM','Actual B.F.'][j]))),
+        TextField(controller:header[item.key],decoration:InputDecoration(labelText:tr(context,item.value))),
+      const SizedBox(height:12),Text(tr(context,'Reel rows')),
+      for(int i=0;i<rows.length;i++)ExpansionTile(title:Text(tr(context,'Reel row')+' ${i+1}'),children:[
+        for(int j=0;j<5;j++)Padding(padding:const EdgeInsets.symmetric(horizontal:12),child:TextField(controller:rows[i][j],decoration:InputDecoration(labelText:tr(context,['Reel No.','Size (Inch)','Weight (K.G.)','Actual GSM','Actual B.F.'][j])))),
       ]),
-      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(addRow),icon:const Icon(Icons.add),label:const Text('Add reel row'))),
+      Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>setState(addRow),icon:const Icon(Icons.add),label:Text(tr(context,'Add reel row')))),
     ])),
     Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
