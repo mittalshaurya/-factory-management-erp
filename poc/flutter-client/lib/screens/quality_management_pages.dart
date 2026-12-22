@@ -1235,7 +1235,19 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
           title:Text((r['millName']??'Incoming kraft paper').toString()),
           subtitle:Text((r['invoicePackingSlip']??'').toString()+' · '+r['reportDate'].toString()+' · '+((r['reels'] as List?)?.length??0).toString()+' reels'),
           onTap:()=>showDialog<void>(context:context,builder:(_)=>AlertDialog(
-            title:Text(r['millName'].toString()),content:Text('Mentioned GSM: ${r['mentionedGsm']} · Average GSM: ${r['averageGsm']} · Cobb: ${r['cobbValue']} · R.C.T.: ${r['rctValue']} · Ash: ${r['ashPercentage']}'),
+            title:Text(r['millName'].toString()),
+            content:SizedBox(width:650,child:ListView(shrinkWrap:true,children:[
+              Text('Invoice / Packing Slip: ${r['invoicePackingSlip'] ?? ''}'),
+              Text('Received date: ${r['receivedDate'] ?? ''}'),
+              Text('Mentioned GSM: ${r['mentionedGsm'] ?? ''} · Mentioned BF: ${r['mentionedBf'] ?? ''}'),
+              Text('Average GSM: ${r['averageGsm'] ?? ''} · Cobb: ${r['cobbValue'] ?? ''}'),
+              Text('R.C.T.: ${r['rctValue'] ?? ''} · Ash: ${r['ashPercentage'] ?? ''}'),
+              const Divider(),
+              const Text('Reel observations'),
+              for(final raw in (r['reels'] as List<dynamic>? ?? const []))
+                ListTile(dense:true,title:Text('Reel ${raw['rowNumber']}: ${raw['reelNumber'] ?? ''}'),
+                  subtitle:Text('Size: ${raw['sizeInch'] ?? ''} in · Weight: ${raw['weightKg'] ?? ''} kg · GSM: ${raw['actualGsm'] ?? ''} · BF: ${raw['actualBf'] ?? ''}')),
+            ])),
             actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Close')))])));
       })),
     floatingActionButton:FloatingActionButton.extended(onPressed:loading?null:create,icon:const Icon(Icons.add),label:Text(tr(context,'New kraft paper inspection'))),
