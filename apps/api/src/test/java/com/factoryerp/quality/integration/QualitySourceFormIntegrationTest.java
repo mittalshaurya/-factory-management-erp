@@ -83,7 +83,7 @@ class QualitySourceFormIntegrationTest {
                                  "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
                                  "boxChecks":{"damaged":"NO","wet":"NO"},
                                  "vehicleChecks":{"tarpaulin":"PASS","ropeLength":"PASS"},
-                                 "defectCounts":{"critical":{"count":0},"major":{"count":1},"minor":{"count":2}}}
+                                 "defectCounts":{"critical":0,"major":1,"minor":2}}
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.boxChecks.damaged").value("NO"))
@@ -165,6 +165,32 @@ class QualitySourceFormIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"reportDate\":\"2026-12-22\"}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void pdiRejectsNegativeDefectCountsAndDispatchBeforeProduction() throws Exception {
+        String username = "quality-source-validation-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","defectCounts":{"critical":-1}}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","productionDate":"2026-12-22",
+                                 "dispatchDate":"2026-12-21"}
+                                """))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
