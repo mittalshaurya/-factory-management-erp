@@ -42,12 +42,16 @@ void main() {
     });
 
     Future<void> pumpPage(WidgetTester tester, {required bool canWrite}) async {
-      await tester.pumpWidget(MaterialApp(
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
-        home: AppLocaleScope(
-          controller: localeController,
-          child: MasterDataHomePage(api: api, canWrite: canWrite),
+      await tester.pumpWidget(AnimatedBuilder(
+        animation: localeController,
+        builder: (context, _) => MaterialApp(
+          locale: localeController.locale,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+          home: AppLocaleScope(
+            controller: localeController,
+            child: MasterDataHomePage(api: api, canWrite: canWrite),
+          ),
         ),
       ));
       await tester.pumpAndSettle();
