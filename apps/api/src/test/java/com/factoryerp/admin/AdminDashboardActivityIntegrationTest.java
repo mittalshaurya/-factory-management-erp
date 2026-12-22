@@ -123,6 +123,72 @@ class AdminDashboardActivityIntegrationTest {
     }
 
     @Test
+    void adminCanFilterAndPaginateAuditEventsWithoutReceivingSnapshots() throws Exception {
+        Fixture fixture = fixture();
+        UUID targetEntityId = UUID.randomUUID();
+        UUID otherEntityId = UUID.randomUUID();
+        auditService.record(fixture.admin().getId(), "EMPLOYEE_UPDATED", "EMPLOYEE",
+                targetEntityId, "Profile correction",
+                Map.of("phone", "PRIVATE_BEFORE_VALUE"),
+                Map.of("phone", "PRIVATE_AFTER_VALUE"));
+        auditService.record(fixture.admin().getId(), "ACCOUNT_DISABLED", "USER_ACCOUNT",
+                otherEntityId, "Access removed", null, null);
+
+        MockHttpSession adminSession = login(fixture.admin().getUsername(), TEST_PASSWORD);
+        MvcResult filtered = mockMvc.perform(get("/api/admin/audit/events")
+                        .param("action", "employee_updated")
+                        .param("entityType", "employee")
+                        .param("entityId", targetEntityId.toString())
+                        .param("actor", fixture.admin().getUsername())
+                        .param("size", "1")
+                        .session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(1))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].action").value("EMPLOYEE_UPDATED"))
+                .andExpect(jsonPath("$.items[0].entityId").value(targetEntityId.toString()))
+                .andExpect(jsonPath("$.items[0].actor").value(fixture.admin().getUsername()))
+                .andReturn();
+
+        String body = filtered.getResponse().getContentAsString();
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("PRIVATE_BEFORE_VALUE"));
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("PRIVATE_AFTER_VALUE"));
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("beforeData"));
+        org.junit.jupiter.api.Assertions.assertFalse(body.contains("afterData"));
+
+        mockMvc.perform(get("/api/admin/audit/events")
+                        .param("size", "1")
+                        .session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.hasNext").value(true));
+
+        MockHttpSession employeeSession = login(fixture.employee().getUsername(), TEST_PASSWORD);
+        mockMvc.perform(get("/api/admin/audit/events").session(employeeSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void auditExplorerRejectsInvalidPageAndTimeRange() throws Exception {
+        Fixture fixture = fixture();
+        MockHttpSession adminSession = login(fixture.admin().getUsername(), TEST_PASSWORD);
+
+        mockMvc.perform(get("/api/admin/audit/events")
+                        .param("page", "-1")
+                        .session(adminSession))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/admin/audit/events")
+                        .param("from", "2026-12-23T12:00:00Z")
+                        .param("to", "2026-12-23T12:00:00Z")
+                        .session(adminSession))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void existingAdminSummaryContractRemainsAvailable() throws Exception {
         Fixture fixture = fixture();
         MockHttpSession adminSession = login(fixture.admin().getUsername(), TEST_PASSWORD);
