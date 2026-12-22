@@ -92,6 +92,12 @@ class QualitySourceFormIntegrationTest {
         String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
         mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"));
+        MvcResult pdiHistory = mockMvc.perform(get("/api/quality/source-forms/pdi").session(session))
+                .andExpect(status().isOk()).andReturn();
+        List<?> matchingPdi = com.jayway.jsonpath.JsonPath.read(
+                pdiHistory.getResponse().getContentAsString(),
+                "$[?(@.truckNumber == 'TRUCK-01')]");
+        assertEquals(1, matchingPdi.size());
 
         MvcResult kraft = mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -114,6 +120,15 @@ class QualitySourceFormIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.averageGsm").value("117.6"))
                 .andExpect(jsonPath("$.reels.length()").value(2));
+        MvcResult kraftHistory = mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper").session(session))
+                .andExpect(status().isOk()).andReturn();
+        List<?> matchingKraft = com.jayway.jsonpath.JsonPath.read(
+                kraftHistory.getResponse().getContentAsString(),
+                "$[?(@.invoicePackingSlip == 'PACK-001')]");
+        assertEquals(1, matchingKraft.size());
+        org.junit.jupiter.api.Assertions.assertEquals(2,
+                com.jayway.jsonpath.JsonPath.read(kraftHistory.getResponse().getContentAsString(),
+                        "$[?(@.invoicePackingSlip == 'PACK-001')][0].reels.length()"));
     }
 
     @Test
