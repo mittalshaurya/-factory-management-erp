@@ -45,6 +45,35 @@ public final class DispatchPolicy {
         CRITICAL
     }
 
+    public enum TransporterUpdateType {
+        STATUS_UPDATE,
+        DELIVERY_REPORTED,
+        DISCREPANCY_REPORTED,
+        DELIVERY_FAILED,
+        RETURN_REPORTED
+    }
+
+    /** A transporter-reported event; it never represents Sales customer confirmation. */
+    public record TransporterUpdate(
+            TransporterUpdateType type,
+            String reportedStatus,
+            BigDecimal discrepancyQuantity,
+            String discrepancyNote) {
+        public TransporterUpdate {
+            Objects.requireNonNull(type, "transporter update type is required");
+            if (type == TransporterUpdateType.STATUS_UPDATE) {
+                requireText(reportedStatus, "reported status");
+            }
+            if (type == TransporterUpdateType.DISCREPANCY_REPORTED) {
+                requireNonNegative(discrepancyQuantity, "discrepancy quantity");
+                requireText(discrepancyNote, "discrepancy note");
+            }
+            if (type == TransporterUpdateType.DELIVERY_FAILED || type == TransporterUpdateType.RETURN_REPORTED) {
+                requireText(discrepancyNote, "reason or return note");
+            }
+        }
+    }
+
     public enum ApprovalAuthority {
         ADMIN,
         AUTHORISED_DELEGATE
@@ -332,6 +361,13 @@ public final class DispatchPolicy {
         if (nextStatus == DeliveryStatus.CUSTOMER_DELIVERY_CONFIRMED
                 || nextStatus == DeliveryStatus.NOT_REPORTED) {
             throw new IllegalArgumentException("Dispatch cannot write Sales-owned customer delivery confirmation or reset delivery status");
+        }
+    }
+
+    private static void requireNonNegative(BigDecimal value, String label) {
+        Objects.requireNonNull(value, label + " is required");
+        if (value.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException(label + " cannot be negative");
         }
     }
 
