@@ -93,3 +93,13 @@ Do not invent these rules. Keep them as proposals/open decisions until the facto
 - Detailed spec: docs/superpowers/specs/2026-12-21-purchase-management-design.md
 - Implementation plan: docs/superpowers/plans/2026-12-21-purchase-management.md
 - Flutter POC notes: poc/flutter-client/README.md
+
+
+## Latest verification correction — 2026-12-22
+
+This section supersedes the earlier in-progress notes above.
+
+- Verified code/test head: `decc85007905d94c44b9c5a0cbe658f7914084bf`.
+- Latest Java API CI [run #28](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51012343376) completed successfully: 33 total API tests passed, including 15 Purchases integration tests; zero failures and zero errors.
+- Latest Flutter client CI [run #113](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51012343068): Android analysis and the full widget/POC test suite passed. At the time of this update, Android debug APK build was still in progress; Windows analysis passed and the Windows widget/POC tests were still in progress. Do not claim the Android APK or Windows debug build passed until the workflow reports success.
+- The Master Data Hindi widget test now mirrors the production locale wiring with an AnimatedBuilder and MaterialApp locale property. This is a test harness correction, not a business logic change.
