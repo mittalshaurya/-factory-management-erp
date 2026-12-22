@@ -18,5 +18,6 @@ public record QualityReportSubmission(
         @Size(max = 100) String batchReference,
         @Size(max = 40) String shiftLabel,
         @Size(max = 40) String reportTime,
+        @Size(max = 2000) String remarks,
         @NotEmpty @Valid List<QualityObservationInput> observations
 ) { }
