@@ -117,6 +117,30 @@ void main() {
     expect(find.text('Reel No.'), findsOneWidget);
   });
 
+  testWidgets('PDI source form uses Hindi translations when Hindi is selected',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final api = _QualityApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('hi'),
+      supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:report'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New PDI inspection'));
+    await tester.pumpAndSettle();
+    expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
+    expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
+  });
+
   testWidgets('account without Quality permissions sees no module data tabs',
       (tester) async {
     final api = _QualityApi();
