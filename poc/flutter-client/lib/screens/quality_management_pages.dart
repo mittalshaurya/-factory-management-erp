@@ -1337,10 +1337,10 @@ class _PdiDialogState extends State<_PdiDialog> {
         final reportDate=fields['reportDate']!.text.trim();
         final productionDate=fields['productionDate']!.text.trim();
         final dispatchDate=fields['dispatchDate']!.text.trim();
-        if(!validDate(reportDate)){setState(()=>error='Enter the inspection date as YYYY-MM-DD.');return;}
-        if(productionDate.isNotEmpty&&!validDate(productionDate)){setState(()=>error='Enter the production date as YYYY-MM-DD.');return;}
-        if(dispatchDate.isNotEmpty&&!validDate(dispatchDate)){setState(()=>error='Enter the dispatch date as YYYY-MM-DD.');return;}
-        if(productionDate.isNotEmpty&&dispatchDate.isNotEmpty&&DateTime.parse(dispatchDate).isBefore(DateTime.parse(productionDate))){setState(()=>error='Dispatch date cannot be before production date.');return;}
+        if(!validDate(reportDate)){setState(()=>error=tr(context,'Enter the inspection date as YYYY-MM-DD.'));return;}
+        if(productionDate.isNotEmpty&&!validDate(productionDate)){setState(()=>error=tr(context,'Enter the production date as YYYY-MM-DD.'));return;}
+        if(dispatchDate.isNotEmpty&&!validDate(dispatchDate)){setState(()=>error=tr(context,'Enter the dispatch date as YYYY-MM-DD.'));return;}
+        if(productionDate.isNotEmpty&&dispatchDate.isNotEmpty&&DateTime.parse(dispatchDate).isBefore(DateTime.parse(productionDate))){setState(()=>error=tr(context,'Dispatch date cannot be before production date.'));return;}
         final counts=<String,Map<String,int>>{};
         for(final severity in defectRows.entries){
           final rows=<String,int>{};
@@ -1349,7 +1349,7 @@ class _PdiDialogState extends State<_PdiDialog> {
             if(raw.isEmpty) continue;
             final parsed=int.tryParse(raw);
             if(parsed==null||parsed<0){
-              setState(()=>error='Enter a whole, non-negative count for ${item.key.replaceAll('_',' ')}.');
+              setState(()=>error=tr(context,'Enter a valid non-negative whole-number defect count.'));
               return;
             }
             rows[item.key]=parsed;
@@ -1462,12 +1462,12 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
       FilledButton(onPressed:(){
         final reportDate=header['reportDate']!.text.trim();
         final receivedDate=header['receivedDate']!.text.trim();
-        if(!validDate(reportDate)){setState(()=>error='Enter the inspection date as YYYY-MM-DD.');return;}
-        if(receivedDate.isNotEmpty&&!validDate(receivedDate)){setState(()=>error='Enter the received date as YYYY-MM-DD.');return;}
+        if(!validDate(reportDate)){setState(()=>error=tr(context,'Enter the inspection date as YYYY-MM-DD.'));return;}
+        if(receivedDate.isNotEmpty&&!validDate(receivedDate)){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
         final reels=<Map<String,Object?>>[];
         for(int i=0;i<rows.length;i++){final v=rows[i].map((c)=>c.text.trim()).toList();if(v.every((x)=>x.isEmpty))continue;
           reels.add({'rowNumber':i+1,'reelNumber':v[0],'sizeInch':v[1],'weightKg':v[2],'actualGsm':v[3],'actualBf':v[4]});}
-        if(reels.isEmpty){setState(()=>error='Enter at least one reel row.');return;}
+        if(reels.isEmpty){setState(()=>error=tr(context,'Enter at least one reel row.'));return;}
         Navigator.pop(context,<String,Object?>{'reportDate':reportDate,if(receivedDate.isNotEmpty)'receivedDate':receivedDate,
           for(final e in header.entries.where((e)=>e.key!='receivedDate'&&e.key!='reportDate'))e.key:e.value.text.trim(),'reels':reels});
       },child:Text(tr(context,'Submit report'))),
