@@ -127,10 +127,6 @@ class _WarehouseStockTabState extends State<_WarehouseStockTab> {
         _locations = (results[1] as List<StorageLocation>).where((location) => location.active).toList();
         _itemId ??= _items.isEmpty ? null : _items.first.id;
         _locationId ??= _locations.isEmpty ? null : _locations.first.id;
-        _stocktakes = values[2] as List<WarehouseStocktakeView>;
-        if (_stocktake != null) {
-          _stocktake = _stocktakes.where((value) => value.id == _stocktake!.id).firstOrNull ?? _stocktake;
-        }
       });
       await _loadBalance();
     } catch (error) {
