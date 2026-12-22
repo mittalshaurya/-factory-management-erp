@@ -35,6 +35,14 @@ class _QualityApi extends ErpApiClient {
   Future<List<Map<String, dynamic>>> listGlueInspections({
     DateTime? reportDate,
   }) async => <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> listQualityPdiReports() async =>
+      <Map<String, dynamic>>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports() async =>
+      <Map<String, dynamic>>[];
 }
 
 void main() {
