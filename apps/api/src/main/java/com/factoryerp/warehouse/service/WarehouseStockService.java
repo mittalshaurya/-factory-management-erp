@@ -387,7 +387,7 @@ public class WarehouseStockService {
     }
 
     private StocktakeView stocktake(UUID id) {
-        StocktakeHeader header = jdbc.queryForObject("""
+        List<StocktakeHeader> headers = jdbc.query("""
                 SELECT id,stocktake_date,status,counted_by,submitted_at,approved_by,approved_at,review_note,created_at
                 FROM stocktakes WHERE id = ?
                 """, (rs, row) -> new StocktakeHeader(rs.getObject("id", UUID.class),
@@ -397,6 +397,8 @@ public class WarehouseStockService {
                 rs.getObject("approved_by", UUID.class),
                 rs.getTimestamp("approved_at") == null ? null : rs.getTimestamp("approved_at").toInstant(),
                 rs.getString("review_note"), rs.getTimestamp("created_at").toInstant()), id);
+        if (headers.isEmpty()) throw new NotFoundException("Stocktake not found.");
+        StocktakeHeader header = headers.getFirst();
         return new StocktakeView(header.id(), header.stocktakeDate(), header.status(), header.countedBy(),
                 header.submittedAt(), header.approvedBy(), header.approvedAt(), header.reviewNote(),
                 header.createdAt(), stocktakeLines(id));
@@ -502,7 +504,7 @@ public class WarehouseStockService {
     }
 
     private MovementView movement(UUID id) {
-        return jdbc.queryForObject("""
+        List<MovementView> rows = jdbc.query("""
                 SELECT id,item_id,reel_id,movement_type,quantity_base,source_location_id,
                        destination_location_id,source_system,source_reference_id,idempotency_key,
                        reason,actor_account_id,occurred_at
@@ -514,10 +516,12 @@ public class WarehouseStockService {
                 rs.getString("source_system"), rs.getObject("source_reference_id", UUID.class),
                 rs.getString("idempotency_key"), rs.getString("reason"),
                 rs.getObject("actor_account_id", UUID.class), rs.getTimestamp("occurred_at").toInstant()), id);
+        if (rows.isEmpty()) throw new NotFoundException("Stock movement not found.");
+        return rows.getFirst();
     }
 
     private ReservationView reservation(UUID id) {
-        return jdbc.queryForObject("""
+        List<ReservationView> rows = jdbc.query("""
                 SELECT id,item_id,reel_id,location_id,source_type,source_id,quantity_base,
                        status,idempotency_key,reason,created_by,created_at,closed_by,closed_at
                 FROM stock_reservations WHERE id = ?
@@ -530,6 +534,8 @@ public class WarehouseStockService {
                 rs.getObject("closed_by", UUID.class),
                 rs.getTimestamp("closed_at") == null ? null : rs.getTimestamp("closed_at").toInstant()),
                 id);
+        if (rows.isEmpty()) throw new NotFoundException("Stock reservation not found.");
+        return rows.getFirst();
     }
 
     private Map<String, Object> movementSnapshot(MovementView v) {
