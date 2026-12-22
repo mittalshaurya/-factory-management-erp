@@ -171,6 +171,9 @@ The backend enforces permissions for every route. V2 grants all four Quality per
 - No migration has been applied to the user's local database. Flyway remains disabled by default. No production deployment has occurred.
 
 
+
+- Latest verification note (2026-12-22): GitHub Actions attempts #175/#176 and Flutter POC #153 failed before any job step ran; GitHub reports `runner_id: 0`, empty `steps`, and no job logs. This is runner-allocation infrastructure failure, not evidence of a source/test failure. Rerun after runner availability; do not mark the new changes verified until then.
+
 ## 10. Additional supplied Quality templates — source recovery status
 
 The project history identified three additional factory templates, and on 2026-12-22 the user supplied images of two of them directly in this conversation:
