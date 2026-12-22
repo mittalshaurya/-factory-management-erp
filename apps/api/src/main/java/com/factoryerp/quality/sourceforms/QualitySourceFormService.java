@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -30,6 +31,11 @@ public class QualitySourceFormService {
 
     @Transactional
     public QualityPdiView submitPdi(QualityPdiSubmission s, UUID actorId) {
+        validatePdiChecklist(s.boxChecks(), Set.of("damaged_boxes", "mixed_dirty_boxes",
+                "bird_dropping_contamination", "wet_boxes"), "box");
+        validatePdiChecklist(s.vehicleChecks(), Set.of("truck_cleanliness", "truck_condition",
+                "truck_dryness", "vehicle_suitability", "box_height", "tarpaulin_condition",
+                "ropes_strapping_condition", "rope_length"), "vehicle");
         validatePdiDefectCounts(s.defectCounts());
         if (s.productionDate() != null && s.dispatchDate() != null
                 && s.dispatchDate().isBefore(s.productionDate())) {
@@ -239,9 +245,19 @@ public class QualitySourceFormService {
                 if (rowCounts.size() > 30) {
                     throw new IllegalArgumentException("Each defect category may contain at most 30 source rows.");
                 }
+                Set<String> allowedRows = switch (entry.getKey()) {
+                    case "critical" -> Set.of("printing_defect", "low_bursting_strength",
+                            "dimension_variation", "delamination");
+                    case "major" -> Set.of("overlapping_flaps", "off_register_die_cutting",
+                            "mixed_boxes", "improper_creasing", "less_flute_height",
+                            "partition_plate_dimension_deviation");
+                    case "minor" -> Set.of("off_centered_printing", "colour_or_shade_variation",
+                            "transit_scuffing", "dirty_boxes");
+                    default -> Set.of();
+                };
                 for (Map.Entry<?, ?> row : rowCounts.entrySet()) {
-                    if (!(row.getKey() instanceof String label) || label.isBlank() || label.length() > 120) {
-                        throw new IllegalArgumentException("Each defect row must have a valid source label.");
+                    if (!(row.getKey() instanceof String label) || !allowedRows.contains(label)) {
+                        throw new IllegalArgumentException("Defect row is not part of the supplied PDI form.");
                     }
                     if (row.getValue() != null) {
                         if (!(row.getValue() instanceof Number number)) {
@@ -252,6 +268,19 @@ public class QualitySourceFormService {
                 }
             } else {
                 throw new IllegalArgumentException("Each defect category must contain row counts or an aggregate count.");
+            }
+        }
+    }
+
+    private static void validatePdiChecklist(Map<String, Object> checks, Set<String> allowedKeys, String group) {
+        if (checks == null) return;
+        for (Map.Entry<String, Object> entry : checks.entrySet()) {
+            if (!allowedKeys.contains(entry.getKey())) {
+                throw new IllegalArgumentException("Unknown PDI " + group + " checklist item.");
+            }
+            if (!(entry.getValue() instanceof String status)
+                    || !Set.of("PASS", "FAIL", "NOT_ASSESSED").contains(status)) {
+                throw new IllegalArgumentException("PDI checklist values must be PASS, FAIL or NOT_ASSESSED.");
             }
         }
     }
