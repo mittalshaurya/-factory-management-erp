@@ -1237,7 +1237,7 @@ class _PdiDialogState extends State<_PdiDialog> {
   };
   final box = <String, String>{'damaged_boxes':'NOT_ASSESSED','mixed_dirty_boxes':'NOT_ASSESSED',
     'bird_dropping_contamination':'NOT_ASSESSED','wet_boxes':'NOT_ASSESSED'};
-  final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','ropes_strapping_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
+  final vehicle = <String, String>{'truck_cleanliness':'NOT_ASSESSED','truck_condition':'NOT_ASSESSED','truck_dryness':'NOT_ASSESSED','vehicle_suitability':'NOT_ASSESSED','box_height':'NOT_ASSESSED','tarpaulin_condition':'NOT_ASSESSED','ropes_strapping_condition':'NOT_ASSESSED','rope_length':'NOT_ASSESSED'};
   String? error;
   final defectCounts = <String,TextEditingController>{
     'critical': TextEditingController(text: '0'),
@@ -1269,6 +1269,7 @@ class _PdiDialogState extends State<_PdiDialog> {
       check('Bird-dropping contamination',box,'bird_dropping_contamination'), check('Wet boxes',box,'wet_boxes'),
       const SizedBox(height:12), const Text('Truck checks'),
       check('Truck cleanliness',vehicle,'truck_cleanliness'), check('Truck condition',vehicle,'truck_condition'),
+      check('Truck dryness',vehicle,'truck_dryness'), check('Vehicle suitability',vehicle,'vehicle_suitability'),
       check('Box height',vehicle,'box_height'), check('Tarpaulin condition',vehicle,'tarpaulin_condition'),
       check('Ropes / strapping condition',vehicle,'ropes_strapping_condition'), check('Rope length',vehicle,'rope_length'),
       const SizedBox(height:12), const Text('Production defect counts'),
