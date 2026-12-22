@@ -1,0 +1,126 @@
+package com.factoryerp.quality.integration;
+
+import com.factoryerp.security.Role;
+import com.factoryerp.security.RoleRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
+@SpringBootTest
+@AutoConfigureMockMvc
+class QualitySourceFormIntegrationTest {
+    private static final String PASSWORD = "Quality-Source-Forms-Password-25!";
+    private UUID fixtureAccountId;
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        Flyway.configure()
+                .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration").cleanDisabled(true).load().migrate();
+        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private RoleRepository roles;
+    @Autowired private UserAccountRepository accounts;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JdbcTemplate jdbc;
+
+    @AfterEach
+    void cleanFixtures() {
+        if (fixtureAccountId == null) return;
+        jdbc.update("DELETE FROM incoming_kraft_paper_reels WHERE report_id IN (SELECT id FROM incoming_kraft_paper_reports WHERE inspector_account_id = ?)", fixtureAccountId);
+        jdbc.update("DELETE FROM incoming_kraft_paper_reports WHERE inspector_account_id = ?", fixtureAccountId);
+        jdbc.update("DELETE FROM quality_pdi_reports WHERE checker_account_id = ?", fixtureAccountId);
+    }
+
+    @Test
+    void adminCanSubmitAndRetrievePdiAndIncomingKraftPaperForms() throws Exception {
+        String username = "quality-source-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        admin = accounts.saveAndFlush(admin);
+        fixtureAccountId = admin.getId();
+        MockHttpSession session = login(username);
+
+        MvcResult pdi = mockMvc.perform(post("/api/quality/source-forms/pdi").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","customerName":"Sample Customer",
+                                 "productName":"Corrugated Boxes","productionDate":"2026-12-20",
+                                 "dispatchDate":"2026-12-22","invoiceNumber":"INV-001","truckNumber":"TRUCK-01",
+                                 "boxChecks":{"damaged":"NO","wet":"NO"},
+                                 "vehicleChecks":{"tarpaulin":"PASS","ropeLength":"PASS"},
+                                 "defectCounts":{"critical":{"count":0},"major":{"count":1},"minor":{"count":2}}}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.boxChecks.damaged").value("NO"))
+                .andExpect(jsonPath("$.defectCounts.major.count").value(1))
+                .andReturn();
+        String pdiId = com.jayway.jsonpath.JsonPath.read(pdi.getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(get("/api/quality/source-forms/pdi/" + pdiId).session(session))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.truckNumber").value("TRUCK-01"));
+
+        MvcResult kraft = mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper")
+                        .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reportDate":"2026-12-22","millName":"Sample Mill",
+                                 "invoicePackingSlip":"PACK-001","receivedDate":"2026-12-22",
+                                 "mentionedGsm":"120","mentionedBf":"UNRECORDED","averageGsm":"117.6",
+                                 "cobbValue":"43","rctValue":"82","ashPercentage":null,
+                                 "reels":[
+                                   {"rowNumber":1,"reelNumber":"20912","sizeInch":"61","weightKg":"894","actualGsm":"122","actualBf":null},
+                                   {"rowNumber":2,"reelNumber":"20910","sizeInch":"61","weightKg":"880","actualGsm":"116","actualBf":null}
+                                 ]}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reels.length()").value(2))
+                .andExpect(jsonPath("$.reels[0].reelNumber").value("20912"))
+                .andReturn();
+        String kraftId = com.jayway.jsonpath.JsonPath.read(kraft.getResponse().getContentAsString(), "$.id");
+        mockMvc.perform(get("/api/quality/source-forms/incoming-kraft-paper/" + kraftId).session(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averageGsm").value("117.6"))
+                .andExpect(jsonPath("$.reels.length()").value(2));
+    }
+
+    private MockHttpSession login(String username) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
+    }
+}
