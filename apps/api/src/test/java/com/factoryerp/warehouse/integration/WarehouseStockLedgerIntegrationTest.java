@@ -96,6 +96,12 @@ class WarehouseStockLedgerIntegrationTest {
         mockMvc.perform(get("/api/warehouse/inwards").session(admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == '" + inwardId + "')]").exists());
+
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(0))
+                .andExpect(jsonPath("$.available").value(0));
     }
 
     @Test
