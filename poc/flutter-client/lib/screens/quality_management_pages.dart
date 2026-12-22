@@ -193,7 +193,15 @@ class _ReportsTabState extends State<_ReportsTab> {
                                         }),
                                       ],
                                     )),
-                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Printing.layoutPdf(
+                                          onLayout: (format) => QualitySourceFormPdf.buildJobReport(item, format),
+                                        ),
+                                        child: Text(tr(context, 'Print report')),
+                                      ),
+                                      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
+                                    ],
                                   )),
                                 );
                               },
@@ -1036,7 +1044,15 @@ class _GlueTabState extends State<_GlueTab> {
                                         ],
                                       ),
                                     ),
-                                    actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close')))],
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () => Printing.layoutPdf(
+                                          onLayout: (format) => QualitySourceFormPdf.buildGlueInspection(report, format),
+                                        ),
+                                        child: Text(tr(context, 'Print report')),
+                                      ),
+                                      TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
+                                    ],
                                   ),
                                 ),
                               ),
