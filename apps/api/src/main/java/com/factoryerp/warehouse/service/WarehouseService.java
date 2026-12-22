@@ -111,7 +111,8 @@ public class WarehouseService {
         BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), null);
         if (reserved == null) reserved = BigDecimal.ZERO;
         return new StockBalanceView(item.getId(), item.getCode(), item.getName(),
-                location.getId(), location.getCode(), onHand, reserved, onHand.subtract(reserved));
+                item.getBaseUnit().getCode(), location.getId(), location.getCode(),
+                onHand, reserved, onHand.subtract(reserved));
     }
 
     @Transactional
@@ -159,7 +160,7 @@ public class WarehouseService {
                         "outMovementId", outgoing.getId().toString(),
                         "inMovementId", incoming.getId().toString()));
         return new TransferView(transferGroup, outgoing.getId(), incoming.getId(), item.getId(),
-                request.quantity(), source.getId(), destination.getId());
+                item.getBaseUnit().getCode(), request.quantity(), source.getId(), destination.getId());
     }
 
     @Transactional(readOnly = true)
@@ -299,7 +300,8 @@ public class WarehouseService {
     private StocktakeView stocktakeView(WarehouseStocktake stocktake) {
         List<StocktakeLineView> lines = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktake.getId())
                 .stream().map(line -> new StocktakeLineView(line.getId(), line.getItem().getId(),
-                        line.getItem().getCode(), line.getLocation().getId(), line.getLocation().getCode(),
+                        line.getItem().getCode(), line.getItem().getBaseUnit().getCode(),
+                        line.getLocation().getId(), line.getLocation().getCode(),
                         line.getReel() == null ? null : line.getReel().getId(),
                         line.getBookQuantity(), line.getPhysicalQuantity(),
                         line.getPhysicalQuantity().subtract(line.getBookQuantity()))).toList();
@@ -316,7 +318,7 @@ public class WarehouseService {
     public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
                                   UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
     public record TransferView(UUID transferGroupId, UUID outgoingMovementId, UUID incomingMovementId,
-                               UUID itemId, BigDecimal quantity, UUID sourceLocationId,
+                               UUID itemId, String baseUnitCode, BigDecimal quantity, UUID sourceLocationId,
                                UUID destinationLocationId) {}
 
     public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
@@ -325,15 +327,15 @@ public class WarehouseService {
                                UUID sourceRecordId, String reason, java.time.Instant occurredAt) {}
 
     public record StocktakeLineRequest(UUID itemId, UUID locationId, UUID reelId, BigDecimal physicalQuantity) {}
-    public record StocktakeLineView(UUID id, UUID itemId, String itemCode, UUID locationId,
-                                    String locationCode, UUID reelId, BigDecimal bookQuantity,
+    public record StocktakeLineView(UUID id, UUID itemId, String itemCode, String baseUnitCode,
+                                    UUID locationId, String locationCode, UUID reelId, BigDecimal bookQuantity,
                                     BigDecimal physicalQuantity, BigDecimal variance) {}
     public record StocktakeView(UUID id, String reference, String status,
                                 java.time.Instant countedAt, java.time.Instant submittedAt,
                                 java.time.Instant reviewedAt, String reviewNote,
                                 List<StocktakeLineView> lines) {}
 
-    public record StockBalanceView(UUID itemId, String itemCode, String itemName,
+    public record StockBalanceView(UUID itemId, String itemCode, String itemName, String baseUnitCode,
                                    UUID locationId, String locationCode, BigDecimal onHand,
                                    BigDecimal reserved, BigDecimal available) {}
 
@@ -347,16 +349,15 @@ public class WarehouseService {
                              BigDecimal sourceQuantity, UUID sourceUnitId, String sourceUnitCode,
                              BigDecimal checkedQuantity, UUID checkedUnitId, String checkedUnitCode,
                              UUID locationId, String locationCode, String discrepancyNote,
-                             String status, InstantView recordedAt) {
+                             String status, java.time.Instant recordedAt) {
         static InwardView from(WarehouseInward inward) {
             return new InwardView(inward.getId(), inward.getGoodsReceiptId(), inward.getGoodsReceiptLineId(),
                     inward.getItem().getId(), inward.getItem().getCode(), inward.getItem().getName(),
                     inward.getSourceQuantity(), inward.getSourceUnit().getId(), inward.getSourceUnit().getCode(),
                     inward.getCheckedQuantity(), inward.getCheckedUnit().getId(), inward.getCheckedUnit().getCode(),
                     inward.getLocation().getId(), inward.getLocation().getCode(), inward.getDiscrepancyNote(),
-                    inward.getStatus(), new InstantView(inward.getRecordedAt()));
+                    inward.getStatus(), inward.getRecordedAt());
         }
     }
 
-    public record InstantView(java.time.Instant value) {}
 }
