@@ -10,6 +10,7 @@ import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
+import 'purchases_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -25,6 +26,8 @@ class HomePage extends StatelessWidget {
     final bool canWriteMasterData = account.hasPermission('master:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
+    final bool canReadPurchases = account.hasPermission('purchases:read');
+    final bool canWritePurchases = account.hasPermission('purchases:write');
     final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
     final bool canPreviewWages = account.hasPermission('wage:preview') && canReadEmployees;
     return Scaffold(
@@ -113,6 +116,17 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
+              if (canReadPurchases) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Purchases Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.shopping_cart_outlined,
+                  title: tr(context, 'Purchases Management'),
+                  subtitle: tr(context, 'Manage suppliers, purchase orders and goods receipts.'),
+                  onTap: () => _open(context, PurchasesHomePage(api: auth.api, canWrite: canWritePurchases)),
+                ),
+              ],
               if (canManageAccounts || canReadMasterData) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
