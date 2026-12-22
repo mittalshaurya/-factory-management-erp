@@ -330,4 +330,7 @@ const Map<String, String> _hindi = <String, String>{
   'Filter by received date': 'प्राप्ति दिनांक से फ़िल्टर करें',
   'Checked by': 'जाँचकर्ता',
   'Inspected by': 'निरीक्षक',
+  'Clear date': 'दिनांक हटाएँ',
+  'Search customer, product, invoice or truck': 'ग्राहक, उत्पाद, इनवॉइस या ट्रक खोजें',
+  'Search mill, invoice or reel number': 'मिल, इनवॉइस या रील नंबर खोजें',
 };
