@@ -88,11 +88,12 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isCreated());
 
         String issueKey = "issue-" + suffix;
+        String issueSourceId = UUID.randomUUID().toString();
         MvcResult firstIssue = mockMvc.perform(post("/api/warehouse/issues").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + source
                                 + "\",\"quantityBase\":5,\"sourceType\":\"TEST\",\"sourceId\":\""
-                                + UUID.randomUUID() + "\",\"idempotencyKey\":\"" + issueKey
+                                + issueSourceId + "\",\"idempotencyKey\":\"" + issueKey
                                 + "\",\"reason\":\"Test issue\"}"))
                 .andExpect(status().isCreated()).andReturn();
         String issueId = responseId(firstIssue.getResponse().getContentAsString());
