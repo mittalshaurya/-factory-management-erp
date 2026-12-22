@@ -28,6 +28,11 @@ public class QualitySourceFormService {
 
     @Transactional
     public QualityPdiView submitPdi(QualityPdiSubmission s, UUID actorId) {
+        validatePdiDefectCounts(s.defectCounts());
+        if (s.productionDate() != null && s.dispatchDate() != null
+                && s.dispatchDate().isBefore(s.productionDate())) {
+            throw new IllegalArgumentException("Dispatch date cannot be before production date.");
+        }
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO quality_pdi_reports
@@ -203,6 +208,23 @@ public class QualitySourceFormService {
         private IncomingKraftPaperView toView() {
             return new IncomingKraftPaperView(id, reportDate, millName, invoice, receivedDate,
                     mentionedGsm, mentionedBf, averageGsm, cobb, rct, ash, inspectorId, createdAt, List.copyOf(reels));
+        }
+    }
+
+    private static void validatePdiDefectCounts(Map<String, Object> counts) {
+        if (counts == null || counts.isEmpty()) return;
+        for (String category : counts.keySet()) {
+            if (!List.of("critical", "major", "minor").contains(category)) {
+                throw new IllegalArgumentException("Defect counts may contain only Critical, Major and Minor categories.");
+            }
+            Object value = counts.get(category);
+            if (!(value instanceof Number number)) {
+                throw new IllegalArgumentException("Each defect count must be a whole, non-negative number.");
+            }
+            long count = number.longValue();
+            if (count < 0 || number.doubleValue() != (double) count) {
+                throw new IllegalArgumentException("Each defect count must be a whole, non-negative number.");
+            }
         }
     }
 
