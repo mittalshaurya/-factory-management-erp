@@ -231,6 +231,53 @@ class QualitySourceFormPdf {
     return document.save();
   }
 
+  static Future<Uint8List> buildInstrumentCalibrationRegister(
+    Map<String, dynamic> instrument,
+    PdfPageFormat pageFormat,
+  ) async {
+    final calibrations = instrument['calibrations'] is List
+        ? instrument['calibrations'] as List
+        : const <dynamic>[];
+    final rows = calibrations.map((raw) {
+      final item = _asMap(raw);
+      return <String>[
+        _value(item['certificateNumber']),
+        _value(item['calibrationDate']),
+        _value(item['dueDate']),
+        _value(item['reviewDate']),
+        _value(item['reviewBy']),
+      ];
+    }).toList();
+    final document = pw.Document();
+    document.addPage(pw.MultiPage(
+      pageFormat: pageFormat,
+      margin: const pw.EdgeInsets.all(28),
+      build: (context) => <pw.Widget>[
+        _title('INSTRUMENT CALIBRATION REGISTER'),
+        _fieldTable(<List<String>>[
+          <String>['Instrument', _value(instrument['instrumentName']), 'Manufacturer', _value(instrument['manufacturer'])],
+          <String>['Location', _value(instrument['instrumentLocation']), '', ''],
+        ]),
+        _section('CALIBRATION HISTORY'),
+        if (rows.isEmpty)
+          pw.Text('No calibration certificates recorded.')
+        else
+          pw.TableHelper.fromTextArray(
+            headers: <String>['Certificate No.', 'Calibration date', 'Due date', 'Review date', 'Review by'],
+            data: rows,
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            headerDecoration: const pw.BoxDecoration(color: PdfColors.grey300),
+            cellStyle: const pw.TextStyle(fontSize: 9),
+            cellAlignment: pw.Alignment.centerLeft,
+            border: pw.TableBorder.all(color: PdfColors.grey500, width: 0.5),
+          ),
+        pw.SizedBox(height: 12),
+        _footer(),
+      ],
+    ));
+    return document.save();
+  }
+
   static pw.Widget _title(String value) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: <pw.Widget>[
