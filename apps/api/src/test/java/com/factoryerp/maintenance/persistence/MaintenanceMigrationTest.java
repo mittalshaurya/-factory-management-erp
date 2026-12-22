@@ -15,7 +15,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 class MaintenanceMigrationTest {
 
     @Test
-    void appliesV1AndV2OnDisposablePostgresAndKeepsEmployeeRoleUnchanged() throws Exception {
+    void verifiesMaintenanceSchemaAndTechnicianRoleOnDisposablePostgres() throws Exception {
         String url = System.getenv("ERP_MIGRATION_TEST_DB_URL");
         String username = System.getenv("ERP_MIGRATION_TEST_DB_USERNAME");
         String password = System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD");
@@ -30,8 +30,8 @@ class MaintenanceMigrationTest {
                 .cleanDisabled(true)
                 .load();
 
-        var first = flyway.migrate();
-        assertEquals(3, first.migrationsExecuted);
+        // Another migration test may already have applied the shared disposable database migrations.
+        flyway.migrate();
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection,
