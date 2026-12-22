@@ -1,0 +1,373 @@
+package com.factoryerp.warehouse.service;
+
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.StorageLocation;
+import com.factoryerp.masterdata.domain.UnitOfMeasure;
+import com.factoryerp.masterdata.repository.ItemRepository;
+import com.factoryerp.masterdata.repository.StorageLocationRepository;
+import com.factoryerp.masterdata.repository.UnitOfMeasureRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import com.factoryerp.warehouse.domain.WarehouseInward;
+import com.factoryerp.warehouse.domain.WarehouseStockMovement;
+import com.factoryerp.warehouse.domain.WarehouseStockReel;
+import com.factoryerp.warehouse.domain.WarehouseStocktake;
+import com.factoryerp.warehouse.domain.WarehouseStocktakeLine;
+import com.factoryerp.warehouse.repository.WarehouseInwardRepository;
+import com.factoryerp.warehouse.repository.WarehouseStockMovementRepository;
+import com.factoryerp.warehouse.repository.WarehouseStockReservationRepository;
+import com.factoryerp.warehouse.repository.WarehouseStockReelRepository;
+import com.factoryerp.warehouse.repository.WarehouseStocktakeRepository;
+import com.factoryerp.warehouse.repository.WarehouseStocktakeLineRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import java.math.BigDecimal;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+@Service
+public class WarehouseService {
+    private final WarehouseInwardRepository inwards;
+    private final ItemRepository items;
+    private final UnitOfMeasureRepository units;
+    private final StorageLocationRepository locations;
+    private final UserAccountRepository accounts;
+    private final AuditService audit;
+    private final WarehouseStockMovementRepository movements;
+    private final WarehouseStockReservationRepository reservations;
+    private final WarehouseStockReelRepository reels;
+    private final WarehouseStocktakeRepository stocktakes;
+    private final WarehouseStocktakeLineRepository stocktakeLines;
+
+    public WarehouseService(WarehouseInwardRepository inwards, ItemRepository items,
+                            UnitOfMeasureRepository units, StorageLocationRepository locations,
+                            UserAccountRepository accounts, AuditService audit,
+                            WarehouseStockMovementRepository movements,
+                            WarehouseStockReservationRepository reservations,
+                            WarehouseStockReelRepository reels,
+                            WarehouseStocktakeRepository stocktakes,
+                            WarehouseStocktakeLineRepository stocktakeLines) {
+        this.inwards = inwards;
+        this.items = items;
+        this.units = units;
+        this.locations = locations;
+        this.accounts = accounts;
+        this.audit = audit;
+        this.movements = movements;
+        this.reservations = reservations;
+        this.reels = reels;
+        this.stocktakes = stocktakes;
+        this.stocktakeLines = stocktakeLines;
+    }
+
+    @Transactional(readOnly = true)
+    public List<InwardView> listInwards() {
+        return inwards.findAllByOrderByRecordedAtDesc().stream().map(InwardView::from).toList();
+    }
+
+    @Transactional
+    public InwardView recordInward(InwardRequest request, UUID actorId) {
+        Item item = items.findById(request.itemId())
+                .filter(Item::isActive).orElseThrow(() -> new NotFoundException("Active item was not found."));
+        UnitOfMeasure sourceUnit = units.findById(request.sourceUnitId())
+                .filter(UnitOfMeasure::isActive).orElseThrow(() -> new NotFoundException("Active source unit was not found."));
+        UnitOfMeasure checkedUnit = units.findById(request.checkedUnitId())
+                .filter(UnitOfMeasure::isActive).orElseThrow(() -> new NotFoundException("Active checked unit was not found."));
+        StorageLocation location = locations.findById(request.locationId())
+                .filter(StorageLocation::isActive).orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+
+        WarehouseInward inward = inwards.save(new WarehouseInward(
+                request.goodsReceiptId(), request.goodsReceiptLineId(), item,
+                request.sourceQuantity(), sourceUnit, request.checkedQuantity(), checkedUnit,
+                location, clean(request.discrepancyNote()), actor));
+
+        audit.record(actorId, "WAREHOUSE_INWARD_RECORDED", "WAREHOUSE_INWARD", inward.getId(),
+                inward.getDiscrepancyNote(), null,
+                Map.of("goodsReceiptId", request.goodsReceiptId().toString(),
+                        "goodsReceiptLineId", request.goodsReceiptLineId().toString(),
+                        "itemId", item.getId().toString(),
+                        "sourceQuantity", request.sourceQuantity().toPlainString(),
+                        "checkedQuantity", request.checkedQuantity().toPlainString(),
+                        "locationId", location.getId().toString(),
+                        "status", inward.getStatus()));
+
+        return InwardView.from(inward);
+    }
+
+    @Transactional(readOnly = true)
+    public StockBalanceView getBalance(UUID itemId, UUID locationId) {
+        Item item = items.findById(itemId).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item was not found."));
+        StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        BigDecimal onHand = movements.calculateLocationOnHand(item.getId(), location.getId());
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), null);
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        return new StockBalanceView(item.getId(), item.getCode(), item.getName(),
+                item.getBaseUnit().getCode(), location.getId(), location.getCode(),
+                onHand, reserved, onHand.subtract(reserved));
+    }
+
+    @Transactional
+    public TransferView transferStock(TransferRequest request, UUID actorId) {
+        Item item = items.findByIdForUpdate(request.itemId()).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item was not found."));
+        StorageLocation source = locations.findById(request.sourceLocationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active source location was not found."));
+        StorageLocation destination = locations.findById(request.destinationLocationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active destination location was not found."));
+        if (source.getId().equals(destination.getId()))
+            throw new IllegalArgumentException("Source and destination locations must be different.");
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        WarehouseStockReel reel = null;
+        BigDecimal onHand;
+        if (request.reelId() != null) {
+            reel = reels.findById(request.reelId())
+                    .filter(value -> value.getItem().getId().equals(item.getId()))
+                    .orElseThrow(() -> new NotFoundException("Reel for this item was not found."));
+            onHand = movements.calculateReelOnHand(item.getId(), source.getId(), reel.getId());
+        } else {
+            onHand = movements.calculateLocationOnHand(item.getId(), source.getId());
+        }
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), source.getId(), reel == null ? null : reel.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        BigDecimal available = onHand.subtract(reserved);
+        if (request.quantity().compareTo(available) > 0)
+            throw new ConflictException("Transfer quantity exceeds available stock at the source location.");
+
+        UUID transferGroup = UUID.randomUUID();
+        String baseKey = request.idempotencyKey().trim();
+        WarehouseStockMovement outgoing = movements.save(new WarehouseStockMovement(item, reel,
+                "TRANSFER_OUT", request.quantity(), source, null, "WAREHOUSE_TRANSFER",
+                transferGroup, baseKey + ":OUT", transferGroup, null, clean(request.reason()), actor));
+        WarehouseStockMovement incoming = movements.save(new WarehouseStockMovement(item, reel,
+                "TRANSFER_IN", request.quantity(), null, destination, "WAREHOUSE_TRANSFER",
+                transferGroup, baseKey + ":IN", transferGroup, null, clean(request.reason()), actor));
+        audit.record(actorId, "WAREHOUSE_STOCK_TRANSFERRED", "WAREHOUSE_TRANSFER", transferGroup,
+                clean(request.reason()), null,
+                Map.of("itemId", item.getId().toString(), "quantity", request.quantity().toPlainString(),
+                        "sourceLocationId", source.getId().toString(),
+                        "destinationLocationId", destination.getId().toString(),
+                        "outMovementId", outgoing.getId().toString(),
+                        "inMovementId", incoming.getId().toString()));
+        return new TransferView(transferGroup, outgoing.getId(), incoming.getId(), item.getId(),
+                item.getBaseUnit().getCode(), request.quantity(), source.getId(), destination.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<MovementView> listMovements(UUID itemId) {
+        items.findById(itemId).orElseThrow(() -> new NotFoundException("Item was not found."));
+        return movements.findAllByItem_IdOrderByOccurredAtDesc(itemId).stream()
+                .map(movement -> new MovementView(movement.getId(), movement.getItem().getId(),
+                        movement.getItem().getCode(), movement.getMovementType(), movement.getQuantity(),
+                        movement.getReel() == null ? null : movement.getReel().getId(),
+                        movement.getSourceLocation() == null ? null : movement.getSourceLocation().getId(),
+                        movement.getDestinationLocation() == null ? null : movement.getDestinationLocation().getId(),
+                        movement.getSourceSystem(), movement.getSourceRecordId(),
+                        movement.getReason(), movement.getOccurredAt())).toList();
+    }
+
+    @Transactional
+    public StocktakeView createStocktake(UUID actorId) {
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        String reference = "ST-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        WarehouseStocktake stocktake = stocktakes.save(new WarehouseStocktake(reference, actor));
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_CREATED", "WAREHOUSE_STOCKTAKE",
+                stocktake.getId(), null, null, Map.of("reference", reference, "status", "DRAFT"));
+        return stocktakeView(stocktake);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StocktakeView> listStocktakes() {
+        return stocktakes.findAllByOrderByCountedAtDesc().stream().map(this::stocktakeView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public StocktakeView getStocktake(UUID stocktakeId) {
+        WarehouseStocktake stocktake = stocktakes.findById(stocktakeId)
+                .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
+        return stocktakeView(stocktake);
+    }
+
+    @Transactional
+    public StocktakeView addStocktakeLine(UUID stocktakeId, StocktakeLineRequest request, UUID actorId) {
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
+                .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
+        if (!"DRAFT".equals(stocktake.getStatus())) throw new ConflictException("Only draft stocktakes can be counted.");
+
+        Item item = items.findByIdForUpdate(request.itemId()).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item was not found."));
+        StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        WarehouseStockReel reel = null;
+        BigDecimal bookQuantity;
+        if (request.reelId() != null) {
+            reel = reels.findById(request.reelId())
+                    .filter(value -> value.getItem().getId().equals(item.getId()))
+                    .orElseThrow(() -> new NotFoundException("Reel for this item was not found."));
+            bookQuantity = movements.calculateReelOnHand(item.getId(), location.getId(), reel.getId());
+        } else {
+            bookQuantity = movements.calculateLocationOnHand(item.getId(), location.getId());
+        }
+        if (bookQuantity == null) bookQuantity = BigDecimal.ZERO;
+        UUID requestedReelId = reel == null ? null : reel.getId();
+        boolean overlappingCount = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktakeId).stream()
+                .filter(line -> line.getItem().getId().equals(item.getId())
+                        && line.getLocation().getId().equals(location.getId()))
+                .anyMatch(line -> requestedReelId == null || line.getReel() == null
+                        || line.getReel().getId().equals(requestedReelId));
+        if (overlappingCount)
+            throw new ConflictException("This item/location is already counted at the same or overlapping reel scope.");
+        stocktakeLines.save(new WarehouseStocktakeLine(stocktake, item, location, reel,
+                bookQuantity, request.physicalQuantity()));
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_LINE_RECORDED", "WAREHOUSE_STOCKTAKE",
+                stocktake.getId(), null, null,
+                Map.of("itemId", item.getId().toString(), "locationId", location.getId().toString(),
+                        "bookQuantity", bookQuantity.toPlainString(),
+                        "physicalQuantity", request.physicalQuantity().toPlainString()));
+        return stocktakeView(stocktake);
+    }
+
+    @Transactional
+    public StocktakeView submitStocktake(UUID stocktakeId, UUID actorId) {
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
+                .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
+        if (!stocktakeLines.existsByStocktake_Id(stocktakeId))
+            throw new ConflictException("A stocktake must contain at least one count line.");
+        stocktake.submit();
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_SUBMITTED", "WAREHOUSE_STOCKTAKE",
+                stocktake.getId(), null, Map.of("status", "DRAFT"), Map.of("status", "SUBMITTED"));
+        return stocktakeView(stocktake);
+    }
+
+    @Transactional
+    public StocktakeView approveStocktake(UUID stocktakeId, String reviewNote, UUID actorId) {
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
+                .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
+        if (!"SUBMITTED".equals(stocktake.getStatus()))
+            throw new ConflictException("Only submitted stocktakes can be approved.");
+        String note = clean(reviewNote);
+        if (note == null) throw new IllegalArgumentException("An approval reason is required.");
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+
+        List<WarehouseStocktakeLine> lines = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktakeId);
+        lines.sort(Comparator.comparing((WarehouseStocktakeLine line) -> line.getItem().getId())
+                .thenComparing(line -> line.getLocation().getId())
+                .thenComparing(line -> line.getReel() == null ? new UUID(0L, 0L) : line.getReel().getId()));
+        for (WarehouseStocktakeLine line : lines) {
+            Item item = items.findByIdForUpdate(line.getItem().getId())
+                    .orElseThrow(() -> new NotFoundException("Stocktake item was not found."));
+            BigDecimal current = line.getReel() == null
+                    ? movements.calculateLocationOnHand(item.getId(), line.getLocation().getId())
+                    : movements.calculateReelOnHand(item.getId(), line.getLocation().getId(), line.getReel().getId());
+            if (current == null) current = BigDecimal.ZERO;
+            if (current.compareTo(line.getBookQuantity()) != 0)
+                throw new ConflictException("Stock changed after the count snapshot; recount this line before approval.");
+
+            BigDecimal variance = line.getPhysicalQuantity().subtract(line.getBookQuantity());
+            if (variance.signum() != 0) {
+                movements.save(new WarehouseStockMovement(item, line.getReel(), "ADJUSTMENT",
+                        variance.abs(), variance.signum() < 0 ? line.getLocation() : null,
+                        variance.signum() > 0 ? line.getLocation() : null,
+                        "WAREHOUSE_STOCKTAKE", line.getId(),
+                        "stocktake:" + stocktakeId + ":" + line.getId(), null, null, note, actor));
+            }
+        }
+        stocktake.approve(actor, note);
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_APPROVED", "WAREHOUSE_STOCKTAKE",
+                stocktake.getId(), note, Map.of("status", "SUBMITTED"), Map.of("status", "APPROVED"));
+        return stocktakeView(stocktake);
+    }
+
+    @Transactional
+    public StocktakeView rejectStocktake(UUID stocktakeId, String reviewNote, UUID actorId) {
+        WarehouseStocktake stocktake = stocktakes.findByIdForUpdate(stocktakeId)
+                .orElseThrow(() -> new NotFoundException("Stocktake was not found."));
+        if (!"SUBMITTED".equals(stocktake.getStatus()))
+            throw new ConflictException("Only submitted stocktakes can be rejected.");
+        String note = clean(reviewNote);
+        if (note == null) throw new IllegalArgumentException("A rejection reason is required.");
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        stocktake.reject(actor, note);
+        audit.record(actorId, "WAREHOUSE_STOCKTAKE_REJECTED", "WAREHOUSE_STOCKTAKE",
+                stocktake.getId(), note, Map.of("status", "SUBMITTED"), Map.of("status", "REJECTED"));
+        return stocktakeView(stocktake);
+    }
+
+    private StocktakeView stocktakeView(WarehouseStocktake stocktake) {
+        List<StocktakeLineView> lines = stocktakeLines.findAllByStocktake_IdOrderByIdAsc(stocktake.getId())
+                .stream().map(line -> new StocktakeLineView(line.getId(), line.getItem().getId(),
+                        line.getItem().getCode(), line.getItem().getBaseUnit().getCode(),
+                        line.getLocation().getId(), line.getLocation().getCode(),
+                        line.getReel() == null ? null : line.getReel().getId(),
+                        line.getBookQuantity(), line.getPhysicalQuantity(),
+                        line.getPhysicalQuantity().subtract(line.getBookQuantity()))).toList();
+        return new StocktakeView(stocktake.getId(), stocktake.getReference(), stocktake.getStatus(),
+                stocktake.getCountedAt(), stocktake.getSubmittedAt(), stocktake.getReviewedAt(),
+                stocktake.getReviewNote(), lines);
+    }
+
+    private static String clean(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
+    }
+
+    public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
+                                  UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
+    public record TransferView(UUID transferGroupId, UUID outgoingMovementId, UUID incomingMovementId,
+                               UUID itemId, String baseUnitCode, BigDecimal quantity, UUID sourceLocationId,
+                               UUID destinationLocationId) {}
+
+    public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
+                               BigDecimal quantity, UUID reelId, UUID sourceLocationId,
+                               UUID destinationLocationId, String sourceSystem,
+                               UUID sourceRecordId, String reason, java.time.Instant occurredAt) {}
+
+    public record StocktakeLineRequest(UUID itemId, UUID locationId, UUID reelId, BigDecimal physicalQuantity) {}
+    public record StocktakeLineView(UUID id, UUID itemId, String itemCode, String baseUnitCode,
+                                    UUID locationId, String locationCode, UUID reelId, BigDecimal bookQuantity,
+                                    BigDecimal physicalQuantity, BigDecimal variance) {}
+    public record StocktakeView(UUID id, String reference, String status,
+                                java.time.Instant countedAt, java.time.Instant submittedAt,
+                                java.time.Instant reviewedAt, String reviewNote,
+                                List<StocktakeLineView> lines) {}
+
+    public record StockBalanceView(UUID itemId, String itemCode, String itemName, String baseUnitCode,
+                                   UUID locationId, String locationCode, BigDecimal onHand,
+                                   BigDecimal reserved, BigDecimal available) {}
+
+    public record InwardRequest(UUID goodsReceiptId, UUID goodsReceiptLineId, UUID itemId,
+                                BigDecimal sourceQuantity, UUID sourceUnitId,
+                                BigDecimal checkedQuantity, UUID checkedUnitId,
+                                UUID locationId, String discrepancyNote) {}
+
+    public record InwardView(UUID id, UUID goodsReceiptId, UUID goodsReceiptLineId,
+                             UUID itemId, String itemCode, String itemName,
+                             BigDecimal sourceQuantity, UUID sourceUnitId, String sourceUnitCode,
+                             BigDecimal checkedQuantity, UUID checkedUnitId, String checkedUnitCode,
+                             UUID locationId, String locationCode, String discrepancyNote,
+                             String status, java.time.Instant recordedAt) {
+        static InwardView from(WarehouseInward inward) {
+            return new InwardView(inward.getId(), inward.getGoodsReceiptId(), inward.getGoodsReceiptLineId(),
+                    inward.getItem().getId(), inward.getItem().getCode(), inward.getItem().getName(),
+                    inward.getSourceQuantity(), inward.getSourceUnit().getId(), inward.getSourceUnit().getCode(),
+                    inward.getCheckedQuantity(), inward.getCheckedUnit().getId(), inward.getCheckedUnit().getCode(),
+                    inward.getLocation().getId(), inward.getLocation().getCode(), inward.getDiscrepancyNote(),
+                    inward.getStatus(), inward.getRecordedAt());
+        }
+    }
+
+}

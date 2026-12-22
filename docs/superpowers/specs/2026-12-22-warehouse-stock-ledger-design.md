@@ -1,7 +1,7 @@
 # Warehouse Stock Ledger Foundation — Proposal
 
 **Date:** 2026-12-22  
-**Status:** Proposed design only — NOT an approved database schema. No migration or application code is created by this document.  
+**Status:** Logical schema approved by Shaurya on 2026-12-22 for feature-branch implementation. Exact role matrix, reel-tracking policy and cross-module adapters remain open; no local/production migration is authorised.  
 **Branch:** `feature/master-data-warehouse-foundation`
 
 ## 1. Goal
@@ -128,7 +128,7 @@ Every posting, reversal, reservation, count submission, approval, discrepancy an
 
 ## 10. Approval gates before implementation
 
-The user must approve the logical stock schema before a Flyway migration is created. Migration numbering must be reconciled at branch integration because Purchases has V3/V4 on its separate branch and Maintenance has its own V2/V3. Do not blindly reuse a version number when branches merge.
+The logical stock schema was approved on 2026-12-22. This approval covers the feature branch and disposable CI verification only; it does not authorise applying Flyway to the local or production database. Migration numbering must be reconciled at branch integration because Purchases has V3/V4 on its separate branch and Maintenance has its own V2/V3. Do not blindly reuse a version number when branches merge.
 
 The following factory-specific details remain open:
 - Which item groups are individually reel-tracked versus bulk-counted.

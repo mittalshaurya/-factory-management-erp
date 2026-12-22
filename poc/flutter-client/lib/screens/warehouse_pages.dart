@@ -1,0 +1,455 @@
+import 'package:flutter/material.dart';
+
+import '../api/erp_api_client.dart';
+import '../api/erp_models.dart';
+import '../api/warehouse_models.dart';
+import '../app_localization.dart';
+
+class WarehouseHomePage extends StatelessWidget {
+  const WarehouseHomePage({required this.api, required this.canWrite, super.key});
+  final ErpApiClient api;
+  final bool canWrite;
+
+  @override
+  Widget build(BuildContext context) => DefaultTabController(
+    length: 3,
+    child: Scaffold(
+      appBar: AppBar(
+        title: Text(tr(context, 'Warehouse Management')),
+        actions: const <Widget>[LanguageMenuButton()],
+        bottom: TabBar(tabs: <Widget>[
+          Tab(text: tr(context, 'Stock')),
+          Tab(text: tr(context, 'Inwards')),
+          Tab(text: tr(context, 'Stocktakes')),
+        ]),
+      ),
+      body: TabBarView(children: <Widget>[
+        _WarehouseStockTab(api: api, canWrite: canWrite),
+        _WarehouseInwardsTab(api: api),
+        _WarehouseStocktakeTab(api: api, canWrite: canWrite),
+      ]),
+    ),
+  );
+}
+
+class _WarehouseInwardsTab extends StatefulWidget {
+  const _WarehouseInwardsTab({required this.api});
+  final ErpApiClient api;
+  @override
+  State<_WarehouseInwardsTab> createState() => _WarehouseInwardsTabState();
+}
+
+class _WarehouseInwardsTabState extends State<_WarehouseInwardsTab> {
+  List<WarehouseInwardView> _rows = <WarehouseInwardView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final rows = await widget.api.listWarehouseInwards();
+      if (mounted) setState(() => _rows = rows);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(children: <Widget>[
+      Row(children: <Widget>[
+        Expanded(child: Text(tr(context, 'Physical inward checks'), style: Theme.of(context).textTheme.titleMedium)),
+        IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+      ]),
+      Text(tr(context, 'A receipt stays unavailable until its Quality decision is integrated and recorded.')),
+      const SizedBox(height: 12),
+      Expanded(child: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+          ? _WarehouseError(message: _error!, onRetry: _load)
+          : _rows.isEmpty
+            ? Center(child: Text(tr(context, 'No physical inward checks have been recorded.')))
+            : ListView.separated(
+                itemCount: _rows.length,
+                separatorBuilder: (_, __) => const Divider(),
+                itemBuilder: (context, index) {
+                  final row = _rows[index];
+                  return ListTile(
+                    title: Text('${row.itemCode} · ${row.itemName}'),
+                    subtitle: Text('${tr(context, 'Receipt')}: ${row.goodsReceiptId}\n'
+                      '${tr(context, 'Checked')}: ${row.checkedQuantity} ${row.checkedUnitCode} · '
+                      '${tr(context, 'Location')}: ${row.locationCode}'
+                      '${row.discrepancyNote == null ? '' : '\n${row.discrepancyNote}'}'),
+                    trailing: Chip(label: Text(tr(context, row.status))),
+                  );
+                },
+              )),
+    ]),
+  );
+}
+
+class _WarehouseStockTab extends StatefulWidget {
+  const _WarehouseStockTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+  @override
+  State<_WarehouseStockTab> createState() => _WarehouseStockTabState();
+}
+
+class _WarehouseStockTabState extends State<_WarehouseStockTab> {
+  List<ItemMaster> _items = <ItemMaster>[];
+  List<StorageLocation> _locations = <StorageLocation>[];
+  String? _itemId;
+  String? _locationId;
+  WarehouseStockBalance? _balance;
+  List<WarehouseMovementView> _movements = <WarehouseMovementView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _loadMasters(); }
+
+  Future<void> _loadMasters() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final results = await Future.wait<Object>(<Future<Object>>[
+        widget.api.listItems(), widget.api.listLocations(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _items = (results[0] as List<ItemMaster>).where((item) => item.active).toList();
+        _locations = (results[1] as List<StorageLocation>).where((location) => location.active).toList();
+        _itemId ??= _items.isEmpty ? null : _items.first.id;
+        _locationId ??= _locations.isEmpty ? null : _locations.first.id;
+      });
+      await _loadBalance();
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadBalance() async {
+    if (_itemId == null || _locationId == null) {
+      if (mounted) setState(() { _balance = null; _movements = <WarehouseMovementView>[]; });
+      return;
+    }
+    try {
+      final results = await Future.wait<Object>(<Future<Object>>[
+        widget.api.getWarehouseStock(itemId: _itemId!, locationId: _locationId!),
+        widget.api.listWarehouseMovements(_itemId!),
+      ]);
+      if (mounted) setState(() {
+        _balance = results[0] as WarehouseStockBalance;
+        _movements = results[1] as List<WarehouseMovementView>;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    }
+  }
+
+  Future<void> _transfer() async {
+    if (_itemId == null || _locationId == null || _balance == null) return;
+    final destinations = _locations.where((location) => location.id != _locationId).toList();
+    if (destinations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Add another active location first.'))));
+      return;
+    }
+    final formKey = GlobalKey<FormState>();
+    final quantity = TextEditingController();
+    final reason = TextEditingController();
+    String destinationId = destinations.first.id;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(tr(context, 'Transfer stock')),
+        content: SizedBox(width: 420, child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          DropdownButtonFormField<String>(
+            value: destinationId,
+            decoration: InputDecoration(labelText: tr(context, 'Destination location')),
+            items: destinations.map((location) => DropdownMenuItem(value: location.id, child: Text('${location.code} · ${location.name}'))).toList(),
+            onChanged: (value) { if (value != null) setDialogState(() => destinationId = value); },
+          ),
+          TextFormField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: '${tr(context, 'Quantity')} (${_balance!.baseUnitCode})'),
+            validator: (value) {
+              final parsed = double.tryParse(value ?? '');
+              return parsed == null || parsed <= 0 || parsed > double.parse(_balance!.available)
+                ? tr(context, 'Enter a quantity within available stock.') : null;
+            }),
+          TextFormField(controller: reason, decoration: InputDecoration(labelText: tr(context, 'Reason')),
+            validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a reason.') : null),
+        ]))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              await widget.api.transferWarehouseStock(itemId: _itemId!, sourceLocationId: _locationId!,
+                destinationLocationId: destinationId, quantity: quantity.text.trim(),
+                idempotencyKey: 'ui-transfer-${DateTime.now().microsecondsSinceEpoch}', reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(context, 'Transfer'))),
+        ],
+      )),
+    );
+    quantity.dispose(); reason.dispose();
+    if (result == true) { await _loadBalance(); }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: _loading ? const Center(child: CircularProgressIndicator()) : _error != null
+      ? _WarehouseError(message: _error!, onRetry: _loadMasters)
+      : _items.isEmpty || _locations.isEmpty
+        ? Center(child: Text(tr(context, 'Add active items and storage locations in Master Data first.')))
+        : ListView(children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: _itemId, decoration: InputDecoration(labelText: tr(context, 'Item')),
+              items: _items.map((item) => DropdownMenuItem(value: item.id, child: Text('${item.code} · ${item.name}'))).toList(),
+              onChanged: (value) { setState(() => _itemId = value); _loadBalance(); },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _locationId, decoration: InputDecoration(labelText: tr(context, 'Location')),
+              items: _locations.map((location) => DropdownMenuItem(value: location.id, child: Text('${location.code} · ${location.name}'))).toList(),
+              onChanged: (value) { setState(() => _locationId = value); _loadBalance(); },
+            ),
+            const SizedBox(height: 16),
+            if (_balance != null) Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text('${_balance!.itemCode} · ${_balance!.locationCode}', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              _BalanceValue(label: tr(context, 'On hand'), value: '${_balance!.onHand} ${_balance!.baseUnitCode}'),
+              _BalanceValue(label: tr(context, 'Reserved'), value: '${_balance!.reserved} ${_balance!.baseUnitCode}'),
+              _BalanceValue(label: tr(context, 'Available'), value: '${_balance!.available} ${_balance!.baseUnitCode}'),
+              if (widget.canWrite) Align(alignment: Alignment.centerRight,
+                child: FilledButton.icon(onPressed: _transfer, icon: const Icon(Icons.swap_horiz), label: Text(tr(context, 'Transfer stock')))),
+            ]))),
+            const SizedBox(height: 12),
+            Text(tr(context, 'Movement history'), style: Theme.of(context).textTheme.titleMedium),
+            if (_movements.isEmpty) Text(tr(context, 'No stock movements have been posted.')),
+            ..._movements.map((movement) => ListTile(
+              dense: true,
+              title: Text('${movement.movementType} · ${movement.quantity}'),
+              subtitle: Text('${movement.reason ?? movement.sourceSystem}'),
+            )),
+          ]),
+  );
+}
+
+class _WarehouseStocktakeTab extends StatefulWidget {
+  const _WarehouseStocktakeTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+  @override
+  State<_WarehouseStocktakeTab> createState() => _WarehouseStocktakeTabState();
+}
+
+class _WarehouseStocktakeTabState extends State<_WarehouseStocktakeTab> {
+  List<ItemMaster> _items = <ItemMaster>[];
+  List<StorageLocation> _locations = <StorageLocation>[];
+  String? _itemId, _locationId;
+  WarehouseStocktakeView? _stocktake;
+  List<WarehouseStocktakeView> _stocktakes = <WarehouseStocktakeView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _loadMasters(); }
+
+  Future<void> _loadMasters() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final values = await Future.wait<Object>(<Future<Object>>[
+        widget.api.listItems(), widget.api.listLocations(), widget.api.listWarehouseStocktakes(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _items = (values[0] as List<ItemMaster>).where((value) => value.active).toList();
+        _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
+        _itemId ??= _items.isEmpty ? null : _items.first.id;
+        _locationId ??= _locations.isEmpty ? null : _locations.first.id;
+        _stocktakes = values[2] as List<WarehouseStocktakeView>;
+        if (_stocktake != null) {
+          final matches = _stocktakes.where((value) => value.id == _stocktake!.id).toList();
+          if (matches.isNotEmpty) _stocktake = matches.first;
+        }
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _create() async {
+    try {
+      final value = await widget.api.createWarehouseStocktake();
+      if (mounted) setState(() {
+        _stocktake = value;
+        _stocktakes = <WarehouseStocktakeView>[value, ..._stocktakes];
+      });
+    } catch (error) { if (mounted) setState(() => _error = error.toString()); }
+  }
+
+  Future<void> _addLine() async {
+    if (_stocktake == null || _itemId == null || _locationId == null) return;
+    final quantity = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(tr(context, 'Record physical count')),
+      content: Form(key: formKey, child: TextFormField(controller: quantity,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: tr(context, 'Physical quantity (base unit)')),
+        validator: (value) => double.tryParse(value ?? '') == null || double.parse(value!) < 0
+          ? tr(context, 'Enter zero or a positive quantity.') : null)),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+        FilledButton(onPressed: () async {
+          if (!formKey.currentState!.validate()) return;
+          try {
+            final updated = await widget.api.addWarehouseStocktakeLine(stocktakeId: _stocktake!.id,
+              itemId: _itemId!, locationId: _locationId!, physicalQuantity: quantity.text.trim());
+            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            if (mounted) setState(() {
+              _stocktake = updated;
+              _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+            });
+          } catch (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
+        }, child: Text(tr(context, 'Add count'))),
+      ],
+    ));
+    quantity.dispose();
+    if (result == true && mounted) setState(() {});
+  }
+
+  Future<void> _submit() async {
+    if (_stocktake == null) return;
+    try {
+      final updated = await widget.api.submitWarehouseStocktake(_stocktake!.id);
+      if (mounted) setState(() {
+        _stocktake = updated;
+        _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+      });
+    } catch (error) { if (mounted) setState(() => _error = error.toString()); }
+  }
+
+  Future<void> _review(bool approve) async {
+    if (_stocktake == null) return;
+    final reason = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(tr(context, approve ? 'Approve stocktake' : 'Reject stocktake')),
+      content: Form(key: formKey, child: TextFormField(controller: reason, maxLines: 3,
+        decoration: InputDecoration(labelText: tr(context, 'Reason')),
+        validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a reason.') : null)),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+        FilledButton(onPressed: () async {
+          if (!formKey.currentState!.validate()) return;
+          try {
+            final updated = await widget.api.reviewWarehouseStocktake(
+              stocktakeId: _stocktake!.id, reason: reason.text, approve: approve);
+            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            if (mounted) setState(() {
+              _stocktake = updated;
+              _stocktakes = _stocktakes.map((value) => value.id == updated.id ? updated : value).toList();
+            });
+          } catch (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
+        }, child: Text(tr(context, approve ? 'Approve' : 'Reject'))),
+      ],
+    ));
+    reason.dispose();
+    if (result == true && mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: _loading ? const Center(child: CircularProgressIndicator()) : _error != null
+      ? _WarehouseError(message: _error!, onRetry: _loadMasters)
+      : ListView(children: <Widget>[
+          Row(children: <Widget>[
+            Expanded(child: Text(tr(context, 'Stocktake workflow'), style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(tooltip: tr(context, 'Refresh'), onPressed: _loadMasters, icon: const Icon(Icons.refresh)),
+            if (widget.canWrite) FilledButton.icon(onPressed: _create, icon: const Icon(Icons.add), label: Text(tr(context, 'New stocktake'))),
+          ]),
+          if (_stocktakes.isNotEmpty)
+            DropdownButtonFormField<String>(
+              value: _stocktake?.id,
+              decoration: InputDecoration(labelText: tr(context, 'Select stocktake')),
+              items: _stocktakes.map((value) => DropdownMenuItem(
+                value: value.id, child: Text('${value.reference} · ${tr(context, value.status)}'))).toList(),
+              onChanged: (value) {
+                if (value == null) return;
+                final matches = _stocktakes.where((entry) => entry.id == value).toList();
+                if (matches.isNotEmpty) setState(() => _stocktake = matches.first);
+              },
+            ),
+          if (_stocktake == null) Padding(padding: const EdgeInsets.only(top: 24),
+            child: Text(tr(context, 'Create a stocktake to record physical quantities and submit them for review.')))
+          else ...[
+            Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+              Text(_stocktake!.reference, style: Theme.of(context).textTheme.titleMedium),
+              Text('${tr(context, 'Status')}: ${tr(context, _stocktake!.status)}'),
+              const SizedBox(height: 12),
+              if (_stocktake!.status == 'DRAFT' && widget.canWrite && _items.isNotEmpty && _locations.isNotEmpty) ...[
+                DropdownButtonFormField<String>(value: _itemId, decoration: InputDecoration(labelText: tr(context, 'Item')),
+                  items: _items.map((v) => DropdownMenuItem(value: v.id, child: Text('${v.code} · ${v.name}'))).toList(),
+                  onChanged: (v) => setState(() => _itemId = v)),
+                DropdownButtonFormField<String>(value: _locationId, decoration: InputDecoration(labelText: tr(context, 'Location')),
+                  items: _locations.map((v) => DropdownMenuItem(value: v.id, child: Text('${v.code} · ${v.name}'))).toList(),
+                  onChanged: (v) => setState(() => _locationId = v)),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(onPressed: _addLine, icon: const Icon(Icons.playlist_add), label: Text(tr(context, 'Add count line'))),
+              ],
+              ..._stocktake!.lines.map((line) => ListTile(
+                dense: true,
+                title: Text('${line.itemCode} · ${line.locationCode}'),
+                subtitle: Text('${tr(context, 'Book')}: ${line.bookQuantity} · ${tr(context, 'Physical')}: ${line.physicalQuantity} ${line.baseUnitCode}'),
+                trailing: Text('${tr(context, 'Variance')}: ${line.variance}'),
+              )),
+              if (_stocktake!.status == 'DRAFT' && _stocktake!.lines.isNotEmpty && widget.canWrite)
+                FilledButton(onPressed: _submit, child: Text(tr(context, 'Submit stocktake'))),
+              if (_stocktake!.status == 'SUBMITTED' && widget.canWrite) Wrap(spacing: 8, children: <Widget>[
+                FilledButton(onPressed: () => _review(true), child: Text(tr(context, 'Approve'))),
+                OutlinedButton(onPressed: () => _review(false), child: Text(tr(context, 'Reject'))),
+              ]),
+            ]))),
+          ],
+        ]),
+  );
+}
+
+class _BalanceValue extends StatelessWidget {
+  const _BalanceValue({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(children: <Widget>[Expanded(child: Text(label)), Text(value, style: const TextStyle(fontWeight: FontWeight.w600))]),
+  );
+}
+
+class _WarehouseError extends StatelessWidget {
+  const _WarehouseError({required this.message, required this.onRetry});
+  final String message;
+  final VoidCallback onRetry;
+  @override
+  Widget build(BuildContext context) => Center(child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+    Text(message, textAlign: TextAlign.center),
+    const SizedBox(height: 12),
+    OutlinedButton(onPressed: onRetry, child: Text(tr(context, 'Retry'))),
+  ]));
+}
