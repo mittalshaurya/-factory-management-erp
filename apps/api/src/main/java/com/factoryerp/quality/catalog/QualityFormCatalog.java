@@ -166,7 +166,7 @@ public final class QualityFormCatalog {
             new QualityFormDefinition(
                     QualityFormType.INCOMING_KRAFT_PAPER_INSPECTION,
                     "Quality Report of Incoming Kraft Paper",
-                    0, true, false,
+                    0, false, true, false,
                     fields("mill_name|Mill Name", "invoice_packing_slip|Invoice/Packing Slip",
                             "received_date|Recvd. Date", "mentioned_gsm|Mentioned GSM",
                             "mentioned_bf|Mentioned BF"),
