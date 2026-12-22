@@ -519,7 +519,7 @@ class _ReceiptDialogState extends State<_ReceiptDialog> {
             if (lines.length > 1)
               IconButton(
                 tooltip: tr(context, 'Remove line'),
-                onPressed: busy ? null : () => setState(() => lines.remove(draft).dispose()),
+                onPressed: busy ? null : () => setState(() { lines.remove(draft); draft.dispose(); }),
                 icon: const Icon(Icons.delete_outline),
               ),
           ]),

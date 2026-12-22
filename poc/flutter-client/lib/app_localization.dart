@@ -328,4 +328,11 @@ const Map<String, String> _hindi = <String, String>{
   'Inactive': 'निष्क्रिय',
   'Delivery date cannot be before the order date.': 'डिलीवरी की तारीख आदेश की तारीख से पहले नहीं हो सकती।',
   'Stage': 'चरण',
+
+  'Master item (optional)': 'मास्टर आइटम (वैकल्पिक)',
+  'No linked item': 'कोई लिंक किया हुआ आइटम नहीं',
+  'Receipt date cannot be before the order date.': 'प्राप्ति की तारीख खरीद आदेश की तारीख से पहले नहीं हो सकती।',
+  'A purchase-order line can appear only once in a receipt.': 'एक खरीद आदेश की मद एक ही प्राप्ति में केवल एक बार हो सकती है।',
+  'Select a purchase order.': 'खरीद आदेश चुनें।',
+  'Select a purchase order line.': 'खरीद आदेश की मद चुनें।',
 };

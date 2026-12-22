@@ -143,3 +143,6 @@ The Purchases feature branch adds a permission-gated screen to the disposable Fl
 - Goods-receipt recording against a selected purchase-order line, including partial and over-receipts.
 
 The client uses the secured `/api/purchases/*` endpoints. Permissions remain enforced by the server; the client only hides unavailable actions. Recording a Purchases receipt does not create Warehouse stock. The POC does not implement unapproved pricing, tax, approval, invoice, payment or Quality acceptance rules and is not a production client.
+
+
+Purchases client additions also support optional linking of a PO line to an active Master Data item (using that item's base unit) and recording several PO lines on one goods receipt. These screens remain a development POC and do not create Warehouse stock.
