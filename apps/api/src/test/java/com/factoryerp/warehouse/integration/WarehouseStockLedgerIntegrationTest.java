@@ -102,7 +102,7 @@ class WarehouseStockLedgerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + source
                                 + "\",\"quantityBase\":5,\"sourceType\":\"TEST\",\"sourceId\":\""
-                                + UUID.randomUUID() + "\",\"idempotencyKey\":\"" + issueKey
+                                + issueSourceId + "\",\"idempotencyKey\":\"" + issueKey
                                 + "\",\"reason\":\"Retry\"}"))
                 .andExpect(status().isCreated()).andReturn();
         org.junit.jupiter.api.Assertions.assertEquals(issueId,
