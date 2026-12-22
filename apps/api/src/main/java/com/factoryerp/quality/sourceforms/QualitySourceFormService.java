@@ -84,7 +84,7 @@ public class QualitySourceFormService {
                 rs.getObject("id", UUID.class), rs.getString("customer_name"), rs.getString("product_name"),
                 rs.getDate("production_date") == null ? null : rs.getDate("production_date").toLocalDate(),
                 rs.getDate("dispatch_date") == null ? null : rs.getDate("dispatch_date").toLocalDate(),
-                rs.getString("invoice_number"), rs.getString("truck_number"),
+                rs.getString("invoice_number"), rs.getString("truck_number"), rs.getString("checker_username"),
                 parseMap(rs.getString("box_checks")), parseMap(rs.getString("vehicle_checks")),
                 parseMap(rs.getString("defect_counts")), rs.getObject("checker_account_id", UUID.class),
                 rs.getTimestamp("created_at").toInstant()), id);
