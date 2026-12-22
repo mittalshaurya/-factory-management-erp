@@ -174,7 +174,6 @@ public final class QualityFormCatalog {
                             "weight_kg|Weight (K.G.)", "actual_gsm|Actual GSM",
                             "actual_bf|Actual B.F.", "average_gsm|Average GSM",
                             "cobb_value|Cobb", "rct_value|R.C.T.", "ash_percentage|Ash Percentage")
-            ),
             )
     );
 
