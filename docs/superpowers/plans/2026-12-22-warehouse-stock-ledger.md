@@ -1,6 +1,6 @@
 # Warehouse Stock Ledger Foundation — Implementation Plan
 
-**Status:** Proposed test-first plan; database/schema implementation is blocked pending explicit schema approval.  
+**Status:** User approved the proposed logical Warehouse schema on 2026-12-22. Backend implementation is in progress; automated verification is blocked because GitHub Actions jobs are failing before runner steps start and provide no logs.  
 **Branch:** `feature/master-data-warehouse-foundation`  
 **Design:** `docs/superpowers/specs/2026-12-22-warehouse-stock-ledger-design.md`
 
@@ -21,9 +21,9 @@ Deliver the Warehouse-owned raw-material ledger after the completed Master Data 
 
 ## Task 0 — Explicit schema approval (blocking)
 
-- [ ] Obtain user approval for the logical records in the design (Warehouse inward, optional reel identity, immutable stock movements, reservations, stocktake/count/approval).
-- [ ] Confirm whether this feature may add the Warehouse persistence schema on the feature branch.
-- [ ] Do not create SQL migration/JPA entities until approval is obtained.
+- [x] Obtain user approval for the logical records in the design (Warehouse inward, optional reel identity, immutable stock movements, reservations, stocktake/count/approval) — approved 2026-12-22.
+- [x] Confirm whether this feature may add the Warehouse persistence schema on the feature branch — approved 2026-12-22.
+- [x] SQL migration and JPA entities were added only after approval.
 - [ ] After approval, reconcile the final table list and Flyway version against Purchase V3/V4 and Maintenance V2/V3 during integration planning.
 
 ## Task 1 — Test contracts first (after schema approval)
@@ -60,14 +60,14 @@ Candidate files:
 
 - [ ] Define a Purchases Goods Receipt reference port; validate GR and line identity against the integrated Purchases module on merge.
 - [ ] Define a Quality disposition port; never infer acceptance from a Purchases receipt.
-- [ ] Implement inward, issue, transfer, reserve/release, stocktake/approval and adjustment services.
+- [ ] Implement inward, issue, transfer, reserve/release, stocktake/approval and adjustment services. (Inward, transfer, stocktake and adjustment are implemented; issue/reserve remain gated on source-module validation.)
 - [ ] Implement idempotency keys/source uniqueness and transaction isolation/locking.
 - [ ] Add actor, timestamp, reason and source-reference audit details.
 - [ ] Keep roles Admin-only until the Warehouse role matrix is approved.
 
 ## Task 4 — POC client
 
-- [ ] Add API response models and contract tests before screens.
+- [ ] Add API response models and contract tests before screens. (Backend contracts/tests added; Flutter POC not started.)
 - [ ] Add read-only balance/movement views, inward check, issue, transfer, reservation and stocktake forms only once endpoint contracts are stable.
 - [ ] Add bilingual English/Hindi labels.
 - [ ] Show available and on-hand separately; do not let the UI calculate authoritative balances.
