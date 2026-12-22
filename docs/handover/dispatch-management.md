@@ -40,11 +40,13 @@ The domain policy accepts opaque external references only. It does not create pa
 
 ## Verification checkpoint
 
+- The latest branch push triggered Dispatch API CI run [51157312808](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/51157312808), run #11. It was queued at the last poll; no test result is available yet.
 - Initial Dispatch API CI run [50763683577](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50763683577) was in progress at the last poll. Its Maven step had started; no pass/fail conclusion has yet been verified.
 - The workflow was subsequently updated only by the API README documentation commit. Recheck the branch's newest workflow run and ensure it covers the latest branch head before marking this slice green.
 - No local build or test run is claimed.
 - The schema migration is committed but has not been applied. No local/factory database was changed; Flyway remains disabled by default.
-- JPA entities, repositories, transactional services, secured endpoints, audit integration, API integration tests and Flutter Dispatch screens are still outstanding.
+- Initial JPA shipment entity/repository, transactional create/list/detail service and secured create/list/detail endpoints are now committed. Shipment creation records an audit event. Partial shipment creation is Admin-only and requires a reason; the approval evidence is scoped to the generated Dispatch reference.
+- Full lifecycle operations (Warehouse allocation snapshot, transport assignment, Quality clearance snapshots, challan readiness, loading, factory exit, cancellation and transporter updates), audit coverage for every transition, PostgreSQL integration tests and Flutter Dispatch screens remain outstanding.
 
 ## Next steps
 
