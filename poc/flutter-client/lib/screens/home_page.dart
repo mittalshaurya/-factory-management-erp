@@ -10,6 +10,7 @@ import 'attendance_pages.dart';
 import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
+import 'warehouse_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -23,6 +24,8 @@ class HomePage extends StatelessWidget {
     final bool canManageAccounts = account.hasPermission('accounts:manage');
     final bool canReadMasterData = account.hasPermission('master:read');
     final bool canWriteMasterData = account.hasPermission('master:write');
+    final bool canReadWarehouse = account.hasPermission('warehouse:read');
+    final bool canWriteWarehouse = account.hasPermission('warehouse:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
     final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
@@ -113,7 +116,7 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
-              if (canManageAccounts || canReadMasterData) ...[
+              if (canManageAccounts || canReadMasterData || canReadWarehouse) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -130,6 +133,13 @@ class HomePage extends StatelessWidget {
                     title: tr(context, 'Master Data'),
                     subtitle: tr(context, 'Manage units, item specifications and storage locations.'),
                     onTap: () => _open(context, MasterDataHomePage(api: auth.api, canWrite: canWriteMasterData)),
+                  ),
+                if (canReadWarehouse)
+                  _HomeAction(
+                    icon: Icons.warehouse_outlined,
+                    title: tr(context, 'Warehouse Management'),
+                    subtitle: tr(context, 'View stock, transfers, physical inward checks and stocktakes.'),
+                    onTap: () => _open(context, WarehouseHomePage(api: auth.api, canWrite: canWriteWarehouse)),
                   ),
               ],
               const SizedBox(height: 16),
