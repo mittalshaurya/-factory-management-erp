@@ -1,6 +1,6 @@
 # Dispatch Management — Module Design and Handover
 
-**Status:** Standalone domain-policy slice in progress. Persistence, REST API and client delivery are blocked pending the database/schema and role-permission decisions recorded below.
+**Status:** Domain policy and first branch-local PostgreSQL schema slice implemented. REST API, persistence services, tests and client delivery remain in progress. User approved Dispatch-owned schema and API permissions on this branch; Flyway remains disabled and no database was migrated.
 **Branch:** `feature/dispatch-management-java`
 **Base:** `feature/employee-user-management-java`
 **Requirements source:** Notion — Factory Management Software — Requirements & Decisions.
@@ -59,9 +59,10 @@ The slice uses opaque references to Sales orders, Warehouse allocations, Quality
 
 ## 6. Explicitly deferred until approval or integration
 
-- PostgreSQL/MySQL/other production database decision remains unresolved in the canonical requirements. No production database engine is selected by this branch.
-- No Dispatch schema, JPA entities, Flyway migration, repositories, persistence endpoints or permission seed are created until the user approves the database/schema direction.
-- Admin/delegate role assignment and permission codes must be reconciled with the shared access-control model before endpoints are enabled. The current domain authority enum is not an authorisation check.
+- PostgreSQL is the approved backend database direction in the current project architecture. The additive Dispatch-owned schema is in `V900__dispatch_management.sql`; `V900` is a branch-local collision-avoidance placeholder and must be renumbered during integration.
+- The migration defines shipment, transporter-update and loading-event records; external Sales/Warehouse/Quality references remain opaque strings, not cross-module foreign keys.
+- Dispatch permission codes are `dispatch:read`, `dispatch:write`, `dispatch:approve` and `dispatch:complete`. The migration grants them to ADMIN only. No Dispatch employee or department role is granted access until the shared role matrix is approved.
+- API endpoints must use Spring method security and authenticated principals. Client-supplied authority values are never accepted as proof of Admin/delegate approval; approval authority must be derived from authenticated server-side security.
 - Transporter, vehicle and driver master field lists and numbering rules are not invented.
 - Delivery Challan numbering/template, statutory GST/e-way-bill behaviour and printer integration remain unimplemented.
 - Exact critical/minor inspection criteria are owned by Quality/factory rules and are not guessed.
@@ -70,4 +71,7 @@ The slice uses opaque references to Sales orders, Warehouse allocations, Quality
 
 ## 7. Verification and handover
 
-The next coding checkpoint is the pure-Java policy tests plus the existing API regression suite on a disposable CI database. No local/factory database migration or production deployment is permitted by this work.
+- The domain policy remains database-independent and has JUnit coverage.
+- The additive schema is committed but has not been applied to any database. Flyway remains opt-in and disabled by default.
+- Branch-local migration version `V900` is provisional and must be reconciled with other module branches before integration.
+- The next coding checkpoint is JPA persistence, transactional application services, secured REST endpoints, audit events and PostgreSQL integration tests against a disposable database. No local/factory database migration or production deployment is permitted by this work.
