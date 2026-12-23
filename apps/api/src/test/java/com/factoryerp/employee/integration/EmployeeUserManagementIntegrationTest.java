@@ -66,6 +66,8 @@ class EmployeeUserManagementIntegrationTest {
         registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
         registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.flyway.schemas", () -> "employee_it");
+        registry.add("spring.flyway.default-schema", () -> "employee_it");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("erp.bootstrap.admin.enabled", () -> false);
     }
