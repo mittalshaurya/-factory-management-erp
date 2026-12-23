@@ -77,7 +77,16 @@ The slice uses opaque references to Sales orders, Warehouse allocations, Quality
 - The next coding checkpoint is JPA persistence, transactional application services, secured REST endpoints, audit events and PostgreSQL integration tests against a disposable database. No local/factory database migration or production deployment is permitted by this work.
 
 
-## 8. Transporter update history vertical slice
+## 8. Transport assignment vertical slice
+
+- `PUT /api/dispatch/shipments/{id}/transport` assigns the transporter, vehicle and driver to an existing shipment.
+- The request requires opaque master references plus non-empty detail snapshots for all three assigned records. Dispatch does not create or modify master records.
+- Assignment is accepted only while the shipment is `ASSIGNED`; reassignment after the shipment advances is rejected.
+- Shipment detail responses include the saved transport snapshots so the details used for that shipment remain visible even if a master record changes later.
+- The operation uses `dispatch:write` and records an attributable audit event containing the changed references.
+- The migration's existing snapshot JSONB columns are reused; no schema change or cross-module foreign key is introduced.
+
+## 9. Transporter update history vertical slice
 
 The Dispatch API now provides a first persisted transporter-update history slice:
 
