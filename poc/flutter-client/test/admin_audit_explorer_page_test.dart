@@ -131,4 +131,48 @@ void main() {
     api.close();
     locale.dispose();
   });
+
+  testWidgets('rejects a reversed date range before calling the API', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = StubAuditExplorerApi(AdminAuditSearchPage(
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+      hasNext: false,
+      items: const <AdminDashboardActivity>[],
+    ));
+    final locale = AppLocaleController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppLocaleScope(
+          controller: locale,
+          child: AdminAuditExplorerPage(api: api),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'From (ISO 8601)'),
+      '2026-12-24T00:00:00Z',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'To (exclusive, ISO 8601)'),
+      '2026-12-23T00:00:00Z',
+    );
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('From must be earlier than To.'), findsOneWidget);
+    expect(api.calls, 1);
+
+    api.close();
+    locale.dispose();
+  });
+
 }
