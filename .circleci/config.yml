@@ -19,7 +19,7 @@ jobs:
           name: Wait for disposable PostgreSQL 19
           command: |
             for attempt in $(seq 1 30); do
-              if pg_isready -h 127.0.0.1 -p 5432 -U factoryerp_test -d factory_erp_quality_test; then
+              if (echo > /dev/tcp/127.0.0.1/5432) >/dev/null 2>&1; then
                 exit 0
               fi
               sleep 2
@@ -58,6 +58,7 @@ jobs:
             echo 'export PATH="$HOME/flutter/bin:$PATH"' >> "$BASH_ENV"
             export PATH="$HOME/flutter/bin:$PATH"
             flutter --version
+            yes | flutter doctor --android-licenses
             flutter doctor -v
       - run:
           name: Generate disposable Android and Windows project
