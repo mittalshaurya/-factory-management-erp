@@ -187,6 +187,33 @@ class DispatchTransporterUpdateIntegrationTest {
                 admin.getId()));
     }
 
+    @Test
+    void recordsOneDeliveryChallanAndPreventsReplacementOrPostStartChanges() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment(
+                        "sales-request-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(),
+                        "customer-1",
+                        "product-1",
+                        new BigDecimal("40"),
+                        new BigDecimal("40"),
+                        null),
+                admin.getId(),
+                "ADMIN");
+
+        DispatchShipmentService.ShipmentView recorded = shipmentService.recordDeliveryChallan(
+                created.id(), "DC-2026-001", admin.getId());
+        assertEquals("DC-2026-001", recorded.deliveryChallanReference());
+
+        assertThrows(IllegalStateException.class, () -> shipmentService.recordDeliveryChallan(
+                created.id(), "DC-2026-002", admin.getId()));
+
+        jdbc.update("UPDATE dispatch_shipments SET status = 'READY_TO_LOAD' WHERE id = ?", created.id());
+        assertThrows(IllegalStateException.class, () -> shipmentService.recordDeliveryChallan(
+                created.id(), "DC-2026-001", admin.getId()));
+    }
+
     private UserAccount adminAccount() {
         String suffix = UUID.randomUUID().toString().replace("-", "");
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
