@@ -1,0 +1,81 @@
+version: 2.1
+
+jobs:
+  api-test:
+    docker:
+      - image: cimg/openjdk:25.0
+      - image: postgres:19
+        environment:
+          POSTGRES_DB: factory_erp_migration_test
+          POSTGRES_USER: factoryerp_test
+          POSTGRES_PASSWORD: test-only-password
+    environment:
+      ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/factory_erp_migration_test
+      ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+      ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - maven-v1-{{ checksum "apps/api/pom.xml" }}
+            - maven-v1-
+      - run:
+          name: Wait for PostgreSQL 19
+          command: |
+            for attempt in $(seq 1 60); do
+              if pg_isready -h 127.0.0.1 -p 5432 -U factoryerp_test -d factory_erp_migration_test; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "PostgreSQL did not become ready" >&2
+            exit 1
+      - run:
+          name: Apply and verify fresh PostgreSQL 19 schema
+          command: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml -Dtest=PostgreSql19FlywayMigrationTest test
+      - run:
+          name: Run API unit and integration tests
+          command: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - save_cache:
+          key: maven-v1-{{ checksum "apps/api/pom.xml" }}
+          paths:
+            - ~/.m2/repository
+      - store_test_results:
+          path: apps/api/target/surefire-reports
+      - store_artifacts:
+          path: apps/api/target/surefire-reports
+          destination: api-test-reports
+
+  flutter-test:
+    docker:
+      - image: ghcr.io/cirruslabs/flutter:3.50.3
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Prepare disposable Flutter project
+          command: |
+            python3 poc/flutter-client/scripts/prepare_poc.py "$HOME/factory_employee_client_poc"
+      - run:
+          name: Resolve Flutter dependencies
+          command: cd "$HOME/factory_employee_client_poc" && flutter pub get
+      - run:
+          name: Analyze Flutter source
+          command: cd "$HOME/factory_employee_client_poc" && flutter analyze --no-pub --no-fatal-infos
+      - run:
+          name: Run Flutter tests
+          command: cd "$HOME/factory_employee_client_poc" && flutter test --reporter expanded
+      - run:
+          name: Build Android debug APK
+          command: cd "$HOME/factory_employee_client_poc" && flutter build apk --debug
+      - store_test_results:
+          path: ~/factory_employee_client_poc/test-results
+      - store_artifacts:
+          path: ~/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
+          destination: factory-erp-android-debug.apk
+
+workflows:
+  admin-module:
+    jobs:
+      - api-test
+      - flutter-test
