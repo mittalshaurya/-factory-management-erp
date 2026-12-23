@@ -144,6 +144,49 @@ class DispatchTransporterUpdateIntegrationTest {
         assertTrue(updateService.list(created.id()).isEmpty());
     }
 
+    @Test
+    void assignsTransportWithImmutableShipmentSnapshotsAndRejectsReassignmentAfterStart() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment(
+                        "sales-request-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(),
+                        "customer-1",
+                        "product-1",
+                        new BigDecimal("25"),
+                        new BigDecimal("25"),
+                        null),
+                admin.getId(),
+                "ADMIN");
+
+        DispatchShipmentService.ShipmentView assigned = shipmentService.assignTransport(
+                created.id(),
+                new DispatchShipmentService.AssignTransport(
+                        "transporter-test",
+                        java.util.Map.of("name", "Test Transport Co."),
+                        "vehicle-test",
+                        java.util.Map.of("registration", "UP 00 AB 1234"),
+                        "driver-test",
+                        java.util.Map.of("name", "Test Driver")),
+                admin.getId());
+
+        assertEquals("transporter-test", assigned.transporterReference());
+        assertEquals("UP 00 AB 1234", assigned.vehicleSnapshot().get("registration"));
+        assertEquals("Test Driver", assigned.driverSnapshot().get("name"));
+
+        jdbc.update("UPDATE dispatch_shipments SET status = 'READY_TO_LOAD' WHERE id = ?", assigned.id());
+        assertThrows(IllegalStateException.class, () -> shipmentService.assignTransport(
+                assigned.id(),
+                new DispatchShipmentService.AssignTransport(
+                        "another-transporter",
+                        java.util.Map.of("name", "Another Co."),
+                        "another-vehicle",
+                        java.util.Map.of("registration", "UP 00 XY 9999"),
+                        "another-driver",
+                        java.util.Map.of("name", "Another Driver")),
+                admin.getId()));
+    }
+
     private UserAccount adminAccount() {
         String suffix = UUID.randomUUID().toString().replace("-", "");
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
