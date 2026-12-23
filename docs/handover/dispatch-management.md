@@ -58,6 +58,13 @@ The domain policy accepts opaque external references only. It does not create pa
 6. Add Windows/Android client screens after the API contract is stable.
 7. Integrate only after Sales publishes dispatch-request assignment, Warehouse publishes allocation/release contracts, and Quality publishes authoritative inspection-read contracts.
 
+## 2026-12-23 — Delivery Challan capture slice
+
+- Added `PUT /api/dispatch/shipments/{id}/delivery-challan` with `dispatch:write` authorization.
+- The reference is recorded only while the shipment remains `ASSIGNED`; a different reference cannot replace an existing one.
+- The operation records an audit event and does not advance readiness/loading state or claim Warehouse/Quality clearance.
+- Added a PostgreSQL integration test for capture, replacement rejection and post-start rejection. CI verification is pending for the latest commit.
+
 ## Restrictions
 
 Do not edit other module branches, do not mutate the user's database, do not invent vehicle/driver/transporter master fields or severity criteria, and do not merge cross-module code before the separate integration stage.
