@@ -1,0 +1,109 @@
+version: 2.1
+
+jobs:
+  quality-api:
+    docker:
+      - image: maven:3.9.9-eclipse-temurin-25
+      - image: postgres:19
+        environment:
+          POSTGRES_DB: factory_erp_quality_test
+          POSTGRES_USER: factoryerp_test
+          POSTGRES_PASSWORD: test-only-password
+    environment:
+      ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/factory_erp_quality_test
+      ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+      ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+    steps:
+      - checkout
+      - run:
+          name: Wait for disposable PostgreSQL 19
+          command: |
+            for attempt in $(seq 1 30); do
+              if pg_isready -h 127.0.0.1 -p 5432 -U factoryerp_test -d factory_erp_quality_test; then
+                exit 0
+              fi
+              sleep 2
+            done
+            echo "PostgreSQL did not become ready within 60 seconds." >&2
+            exit 1
+      - restore_cache:
+          keys:
+            - maven-v1-{{ checksum "apps/api/pom.xml" }}
+            - maven-v1-
+      - run:
+          name: Compile and run API tests
+          command: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - save_cache:
+          key: maven-v1-{{ checksum "apps/api/pom.xml" }}
+          paths:
+            - ~/.m2/repository
+      - store_test_results:
+          path: apps/api/target/surefire-reports
+      - store_artifacts:
+          path: apps/api/target/surefire-reports
+          destination: quality-api-test-reports
+
+  flutter-android:
+    docker:
+      - image: cimg/android:2025.01
+    environment:
+      FLUTTER_VERSION: "3.50.3"
+      FLUTTER_POC_DIR: /tmp/factory_employee_client_poc
+    steps:
+      - checkout
+      - run:
+          name: Install Flutter SDK
+          command: |
+            git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/flutter"
+            echo 'export PATH="$HOME/flutter/bin:$PATH"' >> "$BASH_ENV"
+            export PATH="$HOME/flutter/bin:$PATH"
+            flutter --version
+            flutter doctor -v
+      - run:
+          name: Generate disposable Android and Windows project
+          command: |
+            export PATH="$HOME/flutter/bin:$PATH"
+            python3 poc/flutter-client/scripts/prepare_poc.py "$FLUTTER_POC_DIR"
+      - restore_cache:
+          keys:
+            - flutter-pub-v1-{{ checksum "poc/flutter-client/pubspec.yaml" }}
+            - flutter-pub-v1-
+      - run:
+          name: Resolve Flutter dependencies
+          command: |
+            cd "$FLUTTER_POC_DIR"
+            "$HOME/flutter/bin/flutter" pub get
+      - save_cache:
+          key: flutter-pub-v1-{{ checksum "poc/flutter-client/pubspec.yaml" }}
+          paths:
+            - ~/.pub-cache
+      - run:
+          name: Analyze Flutter source
+          command: |
+            cd "$FLUTTER_POC_DIR"
+            "$HOME/flutter/bin/flutter" analyze --no-pub --no-fatal-infos
+      - run:
+          name: Run Flutter widget and POC tests
+          command: |
+            cd "$FLUTTER_POC_DIR"
+            "$HOME/flutter/bin/flutter" test --reporter expanded
+      - run:
+          name: Build Android debug APK
+          command: |
+            cd "$FLUTTER_POC_DIR"
+            "$HOME/flutter/bin/flutter" build apk --debug
+      - store_artifacts:
+          path: /tmp/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
+          destination: factory-employee-client-poc-android-debug.apk
+
+workflows:
+  quality-validation:
+    jobs:
+      - quality-api:
+          filters:
+            branches:
+              only: feature/quality-management
+      - flutter-android:
+          filters:
+            branches:
+              only: feature/quality-management
