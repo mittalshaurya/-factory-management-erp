@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +16,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -67,8 +73,42 @@ public class AdminAuditExplorerController {
 
         Pageable pageable = PageRequest.of(page, effectiveSize,
                 Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
-        Page<AuditEvent> result = auditEvents.searchForAdmin(
-                actionFilter, entityTypeFilter, entityId, actorFilter, from, to, pageable);
+
+        Specification<AuditEvent> filters = (root, query, criteriaBuilder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+
+            if (actionFilter != null) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("action")),
+                        "%" + actionFilter + "%"));
+            }
+            if (entityTypeFilter != null) {
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(root.get("entityType")),
+                        "%" + entityTypeFilter + "%"));
+            }
+            if (entityId != null) {
+                predicates.add(criteriaBuilder.equal(root.get("entityId"), entityId));
+            }
+            if (actorFilter != null) {
+                Join<AuditEvent, ?> actorJoin = root.join("actor", JoinType.LEFT);
+                predicates.add(criteriaBuilder.like(
+                        criteriaBuilder.lower(actorJoin.get("username")),
+                        "%" + actorFilter + "%"));
+            }
+            if (from != null) {
+                predicates.add(criteriaBuilder.greaterThanOrEqualTo(
+                        root.get("occurredAt"), from));
+            }
+            if (to != null) {
+                predicates.add(criteriaBuilder.lessThan(
+                        root.get("occurredAt"), to));
+            }
+
+            return criteriaBuilder.and(predicates.toArray(Predicate[]::new));
+        };
+
+        Page<AuditEvent> result = auditEvents.findAll(filters, pageable);
 
         List<AuditItem> items = result.getContent().stream()
                 .map(AdminAuditExplorerController::toAuditItem)
