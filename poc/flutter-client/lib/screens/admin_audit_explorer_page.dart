@@ -16,7 +16,10 @@ class AdminAuditExplorerPage extends StatefulWidget {
 class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
   final TextEditingController _actionController = TextEditingController();
   final TextEditingController _entityTypeController = TextEditingController();
+  final TextEditingController _entityIdController = TextEditingController();
   final TextEditingController _actorController = TextEditingController();
+  final TextEditingController _fromController = TextEditingController();
+  final TextEditingController _toController = TextEditingController();
 
   AdminAuditSearchPage? _result;
   bool _loading = false;
@@ -33,12 +36,27 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
   void dispose() {
     _actionController.dispose();
     _entityTypeController.dispose();
+    _entityIdController.dispose();
     _actorController.dispose();
+    _fromController.dispose();
+    _toController.dispose();
     super.dispose();
   }
 
   Future<void> _search({bool resetPage = false}) async {
     if (resetPage) _page = 0;
+    final fromText = _fromController.text.trim();
+    final toText = _toController.text.trim();
+    final from = fromText.isEmpty ? null : DateTime.tryParse(fromText);
+    final to = toText.isEmpty ? null : DateTime.tryParse(toText);
+    if ((fromText.isNotEmpty && from == null) || (toText.isNotEmpty && to == null)) {
+      setState(() => _error = tr(context, 'Enter valid ISO 8601 date/time values.'));
+      return;
+    }
+    if (from != null && to != null && !from.isBefore(to)) {
+      setState(() => _error = tr(context, 'From must be earlier than To.'));
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -47,7 +65,10 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
       final result = await widget.api.searchAdminAuditEvents(
         action: _actionController.text,
         entityType: _entityTypeController.text,
+        entityId: _entityIdController.text,
         actor: _actorController.text,
+        from: from,
+        to: to,
         page: _page,
       );
       if (mounted) setState(() => _result = result);
@@ -106,6 +127,17 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
           ),
           const SizedBox(height: 10),
           TextField(
+            controller: _entityIdController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _search(resetPage: true),
+            decoration: InputDecoration(
+              labelText: tr(context, 'Exact record ID'),
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.fingerprint),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
             controller: _actorController,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _search(resetPage: true),
@@ -113,6 +145,31 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
               labelText: tr(context, 'Actor contains'),
               border: const OutlineInputBorder(),
               prefixIcon: const Icon(Icons.person_search),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _fromController,
+            keyboardType: TextInputType.datetime,
+            textInputAction: TextInputAction.next,
+            decoration: InputDecoration(
+              labelText: tr(context, 'From (ISO 8601)'),
+              hintText: '2026-12-23T00:00:00Z',
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.date_range),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _toController,
+            keyboardType: TextInputType.datetime,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _search(resetPage: true),
+            decoration: InputDecoration(
+              labelText: tr(context, 'To (exclusive, ISO 8601)'),
+              hintText: '2026-12-24T00:00:00Z',
+              border: const OutlineInputBorder(),
+              prefixIcon: const Icon(Icons.event),
             ),
           ),
           const SizedBox(height: 12),
@@ -131,7 +188,10 @@ class _AdminAuditExplorerPageState extends State<AdminAuditExplorerPage> {
                     : () {
                         _actionController.clear();
                         _entityTypeController.clear();
+                        _entityIdController.clear();
                         _actorController.clear();
+                        _fromController.clear();
+                        _toController.clear();
                         _search(resetPage: true);
                       },
                 child: Text(tr(context, 'Clear')),
