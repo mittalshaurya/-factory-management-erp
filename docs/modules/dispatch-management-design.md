@@ -111,3 +111,13 @@ The Dispatch API now provides a first persisted transporter-update history slice
 - The PostgreSQL table was already present in the branch-local Dispatch migration; no new migration or live database change was made.
 
 Verification for this slice is pending the next CircleCI run. A PostgreSQL integration test covers recording/listing a transporter discrepancy after factory exit and rejection of updates before factory exit.
+
+
+## 11. Cancellation capture vertical slice
+
+- `PUT /api/dispatch/shipments/{id}/cancel` records a Dispatch cancellation and audit event.
+- Before loading (`ASSIGNED` or `READY_TO_LOAD`), the request requires both the Sales cancellation reference and Warehouse reservation-release reference. Dispatch stores references only; it does not execute either module's cancellation or stock-release operation.
+- During `LOADING`, cancellation requires an authenticated Admin role and a reason. Approval evidence is scoped to the Dispatch reference and retained on the shipment.
+- Completed and already-cancelled shipments cannot be cancelled.
+- The shared authorised-delegate identity/permission contract is not yet available, so this slice deliberately supports Admin only for in-progress cancellation; delegate support remains deferred rather than inferred.
+- The operation is protected by `dispatch:write` and writes an attributable audit event. No new schema or cross-module foreign key is introduced.
