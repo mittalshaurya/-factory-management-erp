@@ -104,9 +104,7 @@ class QualitySourceFormIntegrationTest {
                 pdiHistory.getResponse().getContentAsString(),
                 "$[?(@.truckNumber == 'TRUCK-01')]");
         assertEquals(1, matchingPdi.size());
-        assertEquals(username, com.jayway.jsonpath.JsonPath.read(
-                pdiHistory.getResponse().getContentAsString(),
-                "$[?(@.truckNumber == 'TRUCK-01')][0].checkerUsername"));
+        assertEquals(username, ((java.util.Map<?, ?>) matchingPdi.get(0)).get("checkerUsername"));
 
         MvcResult kraft = mockMvc.perform(post("/api/quality/source-forms/incoming-kraft-paper")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -138,13 +136,8 @@ class QualitySourceFormIntegrationTest {
                 kraftHistory.getResponse().getContentAsString(),
                 "$[?(@.invoicePackingSlip == 'PACK-001')]");
         assertEquals(1, matchingKraft.size());
-        assertEquals(username, com.jayway.jsonpath.JsonPath.read(
-                kraftHistory.getResponse().getContentAsString(),
-                "$[?(@.invoicePackingSlip == 'PACK-001')][0].inspectorUsername"));
-        Number reelCount = com.jayway.jsonpath.JsonPath.read(
-                kraftHistory.getResponse().getContentAsString(),
-                "$[?(@.invoicePackingSlip == 'PACK-001')][0].reels.length()");
-        assertEquals(2, reelCount.intValue());
+        assertEquals(username, ((java.util.Map<?, ?>) matchingKraft.get(0)).get("inspectorUsername"));
+        assertEquals(2, ((java.util.List<?>) ((java.util.Map<?, ?>) matchingKraft.get(0)).get("reels")).size());
     }
 
     @Test
