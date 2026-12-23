@@ -3,7 +3,7 @@ version: 2.1
 jobs:
   quality-api:
     docker:
-      - image: maven:3.9.9-eclipse-temurin-25
+      - image: cimg/openjdk:25.0
       - image: postgres:19
         name: postgres
         environment:
@@ -59,7 +59,14 @@ jobs:
             echo 'export PATH="$HOME/flutter/bin:$PATH"' >> "$BASH_ENV"
             export PATH="$HOME/flutter/bin:$PATH"
             flutter --version
+            set +e
             yes | flutter doctor --android-licenses
+            flutter_license_status=${PIPESTATUS[1]}
+            set -e
+            if [ "$flutter_license_status" -ne 0 ]; then
+              echo "Flutter Android license acceptance failed with status $flutter_license_status." >&2
+              exit "$flutter_license_status"
+            fi
             flutter doctor -v
       - run:
           name: Generate disposable Android and Windows project
