@@ -86,6 +86,15 @@ The slice uses opaque references to Sales orders, Warehouse allocations, Quality
 - The operation uses `dispatch:write` and records an attributable audit event containing the changed references.
 - The migration's existing snapshot JSONB columns are reused; no schema change or cross-module foreign key is introduced.
 
+## 10. Delivery Challan capture vertical slice
+
+- `PUT /api/dispatch/shipments/{id}/delivery-challan` records the Dispatch-owned Delivery Challan reference on a shipment.
+- The reference is required and limited to 120 characters.
+- Capture is restricted to the initial `ASSIGNED` state. A different reference cannot replace an already recorded challan, and the reference cannot be changed after the shipment advances.
+- The endpoint uses `dispatch:write` and records an attributable audit event.
+- Recording a challan does not mark the shipment ready, start loading, or assert that Warehouse allocation or Quality clearance has been verified.
+- No new migration or cross-module dependency is introduced; the existing shipment column is used.
+
 ## 9. Transporter update history vertical slice
 
 The Dispatch API now provides a first persisted transporter-update history slice:
