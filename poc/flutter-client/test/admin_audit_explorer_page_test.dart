@@ -11,6 +11,9 @@ class StubAuditExplorerApi extends ErpApiClient {
   final AdminAuditSearchPage page;
   int calls = 0;
   String? lastActorFilter;
+  String? lastEntityIdFilter;
+  DateTime? lastFrom;
+  DateTime? lastTo;
 
   @override
   Future<AdminAuditSearchPage> searchAdminAuditEvents({
@@ -25,6 +28,9 @@ class StubAuditExplorerApi extends ErpApiClient {
   }) async {
     calls++;
     lastActorFilter = actor;
+    lastEntityIdFilter = entityId;
+    lastFrom = from;
+    lastTo = to;
     return this.page;
   }
 }
@@ -71,10 +77,16 @@ void main() {
     expect(find.textContaining('Profile correction'), findsOneWidget);
     expect(api.calls, 1);
 
-    await tester.enterText(find.byType(TextField).last, 'admin.user');
+    await tester.enterText(find.widgetWithText(TextField, 'Exact record ID'), 'entity-123');
+    await tester.enterText(find.widgetWithText(TextField, 'Actor contains'), 'admin.user');
+    await tester.enterText(find.widgetWithText(TextField, 'From (ISO 8601)'), '2026-12-23T00:00:00Z');
+    await tester.enterText(find.widgetWithText(TextField, 'To (exclusive, ISO 8601)'), '2026-12-24T00:00:00Z');
     await tester.tap(find.text('Search'));
     await tester.pumpAndSettle();
     expect(api.lastActorFilter, 'admin.user');
+    expect(api.lastEntityIdFilter, 'entity-123');
+    expect(api.lastFrom, DateTime.utc(2026, 12, 23));
+    expect(api.lastTo, DateTime.utc(2026, 12, 24));
     expect(api.calls, 2);
 
     api.close();
