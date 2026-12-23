@@ -28,6 +28,17 @@ public class DispatchShipmentController {
     @PreAuthorize("hasAuthority('dispatch:read')")
     public DispatchShipmentService.ShipmentView get(@PathVariable UUID id){return service.get(id);}
 
+    @PutMapping("/{id}/transport")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView assignTransport(@PathVariable UUID id,
+            @Valid @RequestBody AssignTransport body,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.assignTransport(id, new DispatchShipmentService.AssignTransport(
+                body.transporterReference(), body.transporterSnapshot(),
+                body.vehicleReference(), body.vehicleSnapshot(),
+                body.driverReference(), body.driverSnapshot()), actor.getAccountId());
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('dispatch:write')")
     public DispatchShipmentService.ShipmentView create(@Valid @RequestBody CreateShipment body,
@@ -37,6 +48,13 @@ public class DispatchShipmentController {
             body.plannedShipmentQuantity(),body.approvalReason()),actor.getAccountId(),actor.getRoleCode());
     }
 
+    public record AssignTransport(
+        @NotBlank @Size(max=120) String transporterReference,
+        @NotNull Map<String,String> transporterSnapshot,
+        @NotBlank @Size(max=120) String vehicleReference,
+        @NotNull Map<String,String> vehicleSnapshot,
+        @NotBlank @Size(max=120) String driverReference,
+        @NotNull Map<String,String> driverSnapshot) {}
     public record CreateShipment(
         @NotBlank @Size(max=120) String salesDispatchRequestReference,
         @NotBlank @Size(max=120) String salesOrderReference,
