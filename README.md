@@ -58,3 +58,8 @@ scripts/
 ## Security
 
 Never commit credentials, API keys, private certificates, database dumps, customer/employee personal data, live production records or unredacted backups. Never put database passwords or signing secrets in `application.properties`, source code or Notion. Use environment variables or an approved secret store.
+
+
+## Continuous integration
+
+The Quality branch uses CircleCI via `.circleci/config.yml`. Its pipeline runs the Java 25 API tests against a disposable PostgreSQL 19 service and Flutter 3.50.3 analysis/widget tests plus an Android debug APK build. The Quality and Flutter GitHub Actions workflows are manual-only fallbacks. CircleCI project activation and the first successful run must be verified before CI is considered operational.
