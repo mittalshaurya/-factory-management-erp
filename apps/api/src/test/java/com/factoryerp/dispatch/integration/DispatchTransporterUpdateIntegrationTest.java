@@ -31,7 +31,7 @@ class DispatchTransporterUpdateIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        String url = System.getenv("ERP_MIGRATION_TEST_DB_URL");
+        String url = schemaUrl(System.getenv("ERP_MIGRATION_TEST_DB_URL"), "dispatch_it");
         String username = System.getenv("ERP_MIGRATION_TEST_DB_USERNAME");
         String password = System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD");
 
@@ -40,6 +40,8 @@ class DispatchTransporterUpdateIntegrationTest {
         Flyway.configure()
                 .dataSource(url, username, password)
                 .locations("classpath:db/migration")
+                .schemas("dispatch_it")
+                .defaultSchema("dispatch_it")
                 .cleanDisabled(true)
                 .load()
                 .migrate();
@@ -50,6 +52,10 @@ class DispatchTransporterUpdateIntegrationTest {
         registry.add("spring.flyway.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    private static String schemaUrl(String baseUrl, String schema) {
+        return baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
     }
 
     @Autowired private DispatchShipmentService shipmentService;
@@ -99,7 +105,7 @@ class DispatchTransporterUpdateIntegrationTest {
 
         assertEquals("DISCREPANCY_REPORTED", recorded.updateType());
         assertEquals("transporter-test", recorded.transporterReference());
-        assertEquals(new BigDecimal("2.000"), recorded.discrepancyQuantity());
+        assertEquals(0, new BigDecimal("2.000").compareTo(recorded.discrepancyQuantity()));
         assertEquals(1, updateService.list(created.id()).size());
         assertEquals("DISCREPANCY_REPORTED",
                 shipments.findById(created.id()).orElseThrow().getTransporterDeliveryStatus().name());
