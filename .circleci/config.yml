@@ -38,6 +38,18 @@ jobs:
           key: maven-v1-{{ checksum "apps/api/pom.xml" }}
           paths:
             - ~/.m2/repository
+      - run:
+          name: Print API test failure details
+          when: always
+          command: |
+            echo "===== Surefire failure summaries ====="
+            find apps/api/target/surefire-reports -maxdepth 1 -name "TEST-*.xml" -type f -print 2>/dev/null || true
+            for report in apps/api/target/surefire-reports/*.txt; do
+              if [ -f "$report" ]; then
+                echo "===== $report ====="
+                cat "$report"
+              fi
+            done
       - store_test_results:
           path: apps/api/target/surefire-reports
       - store_artifacts:
@@ -90,17 +102,32 @@ jobs:
           name: Analyze Flutter source
           command: |
             cd "$FLUTTER_POC_DIR"
-            "$HOME/flutter/bin/flutter" analyze --no-pub --no-fatal-infos
+            set -o pipefail
+            "$HOME/flutter/bin/flutter" analyze --no-pub --no-fatal-infos 2>&1 | tee "$FLUTTER_POC_DIR/flutter-analyze.log"
       - run:
           name: Run Flutter widget and POC tests
           command: |
             cd "$FLUTTER_POC_DIR"
-            "$HOME/flutter/bin/flutter" test --reporter expanded
+            set -o pipefail
+            "$HOME/flutter/bin/flutter" test --reporter expanded 2>&1 | tee "$FLUTTER_POC_DIR/flutter-test.log"
       - run:
           name: Build Android debug APK
           command: |
             cd "$FLUTTER_POC_DIR"
-            "$HOME/flutter/bin/flutter" build apk --debug
+            set -o pipefail
+            "$HOME/flutter/bin/flutter" build apk --debug 2>&1 | tee "$FLUTTER_POC_DIR/flutter-android-build.log"
+      - store_artifacts:
+          path: /tmp/factory_employee_client_poc/flutter-analyze.log
+          destination: flutter-analyze.log
+          when: always
+      - store_artifacts:
+          path: /tmp/factory_employee_client_poc/flutter-test.log
+          destination: flutter-test.log
+          when: always
+      - store_artifacts:
+          path: /tmp/factory_employee_client_poc/flutter-android-build.log
+          destination: flutter-android-build.log
+          when: always
       - store_artifacts:
           path: /tmp/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
           destination: factory-employee-client-poc-android-debug.apk
