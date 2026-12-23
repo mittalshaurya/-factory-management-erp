@@ -192,3 +192,14 @@ The latest accessible uploaded workbooks additionally confirm that the Jali work
 - Latest Flutter verification attempt (2026-12-23): run #246 was created for the final PDF and history-action changes, but both Android and Windows jobs failed before any step ran; both job step lists are empty and no logs are available. The current environment also has no local Flutter/Dart executable, so these changes are committed but not yet compile/test verified. Do not interpret the runner failure as a source-level test failure.
 
 - Latest calibration-attribution verification (2026-12-23): API run #325 and Flutter run #253 both failed before any step executed; their job step lists are empty and no logs are available. The API test now asserts the reviewer username on calibration history retrieval, and Flutter PDF/widget tests cover the printed reviewer attribution. These changes remain unverified by CI because hosted runners were not allocated.
+
+
+## 11. CI provider — CircleCI
+
+- Primary CI for the Quality branch is CircleCI, configured in `.circleci/config.yml`.
+- The `quality-api` job uses Java 25/Maven and a disposable PostgreSQL 19 service, then runs `mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test`. Surefire test results are retained as CircleCI test results and artifacts.
+- The `flutter-android` job installs Flutter 3.50.3, generates the disposable client project, runs dependency resolution, analysis and widget/POC tests, then builds an Android debug APK and stores it as an artifact.
+- Both jobs are filtered to `feature/quality-management`. No blanket retries are configured.
+- The former GitHub Actions Quality and Flutter workflows remain available only through manual `workflow_dispatch`; they no longer run automatically on pushes/PRs.
+- CircleCI project activation and first pipeline execution have not yet been verified from this environment. The CircleCI integration/CLI is not connected here, and no CircleCI token is available. Do not report a CircleCI run as successful until the project is connected and the first pipeline completes.
+- Windows desktop build is not yet included in the CircleCI pipeline; the Android build and shared Flutter tests run in CircleCI. Retain the manual GitHub workflow only as a fallback while CircleCI project activation is completed; do not mistake it for primary CI.
