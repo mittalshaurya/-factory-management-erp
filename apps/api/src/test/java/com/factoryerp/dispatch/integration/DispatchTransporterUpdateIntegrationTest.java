@@ -214,6 +214,37 @@ class DispatchTransporterUpdateIntegrationTest {
                 created.id(), "DC-2026-001", admin.getId()));
     }
 
+    @Test
+    void cancelsBeforeLoadingOnlyWithSalesAndWarehouseReferences() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment("sales-cancel-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(), null, null,
+                        new BigDecimal("12"), new BigDecimal("12"), null), admin.getId(), "ADMIN");
+        assertThrows(IllegalArgumentException.class, () -> shipmentService.cancel(created.id(),
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", null, null), admin.getId(), "ADMIN"));
+        DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-1", null), admin.getId(), "ADMIN");
+        assertEquals("CANCELLED", cancelled.status());
+        assertThrows(IllegalStateException.class, () -> shipmentService.cancel(created.id(),
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-1", null), admin.getId(), "ADMIN"));
+    }
+
+    @Test
+    void requiresAdminReasonForInProgressCancellation() {
+        UserAccount admin = adminAccount();
+        DispatchShipmentService.ShipmentView created = shipmentService.create(
+                new DispatchShipmentService.CreateShipment("sales-inprogress-" + UUID.randomUUID(),
+                        "sales-order-" + UUID.randomUUID(), null, null,
+                        new BigDecimal("12"), new BigDecimal("12"), null), admin.getId(), "ADMIN");
+        jdbc.update("UPDATE dispatch_shipments SET status = 'LOADING' WHERE id = ?", created.id());
+        assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> shipmentService.cancel(created.id(),
+                new DispatchShipmentService.CancelShipment(null, null, "Stop loading"), admin.getId(), "DISPATCH"));
+        DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
+                new DispatchShipmentService.CancelShipment(null, null, "Stop loading due to safety issue"), admin.getId(), "ADMIN");
+        assertEquals("CANCELLED", cancelled.status());
+    }
+
     private UserAccount adminAccount() {
         String suffix = UUID.randomUUID().toString().replace("-", "");
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
