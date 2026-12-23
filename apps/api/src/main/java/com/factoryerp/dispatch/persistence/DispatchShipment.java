@@ -93,6 +93,23 @@ public class DispatchShipment {
     }
     public void markUpdatedBy(UserAccount actor) { this.updatedBy=actor; }
     public void setQuantityApproval(Map<String,Object> approval) { this.quantityApproval=approval; }
+    public void assignTransport(String transporterRef, Map<String,Object> transporterDetails,
+            String vehicleRef, Map<String,Object> vehicleDetails,
+            String driverRef, Map<String,Object> driverDetails, UserAccount actor) {
+        if (status != Status.ASSIGNED) {
+            throw new IllegalStateException("Transport can be assigned only while the shipment is ASSIGNED");
+        }
+        this.transporterReference = transporterRef;
+        this.transporterSnapshot = Map.copyOf(transporterDetails);
+        this.vehicleReference = vehicleRef;
+        this.vehicleSnapshot = Map.copyOf(vehicleDetails);
+        this.driverReference = driverRef;
+        this.driverSnapshot = Map.copyOf(driverDetails);
+        this.updatedBy = actor;
+    }
+    public Map<String,Object> getTransporterSnapshot(){return transporterSnapshot;}
+    public Map<String,Object> getVehicleSnapshot(){return vehicleSnapshot;}
+    public Map<String,Object> getDriverSnapshot(){return driverSnapshot;}
     public void recordTransporterDeliveryStatus(TransporterDeliveryStatus status, UserAccount actor) {
         if (this.status != Status.DISPATCH_COMPLETED) {
             throw new IllegalStateException("Transporter delivery status can be updated only after factory exit");
