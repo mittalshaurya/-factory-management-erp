@@ -63,6 +63,14 @@ The domain policy accepts opaque external references only. It does not create pa
 Do not edit other module branches, do not mutate the user's database, do not invent vehicle/driver/transporter master fields or severity criteria, and do not merge cross-module code before the separate integration stage.
 
 
+## 2026-12-23 — Transport assignment slice
+
+- Added `PUT /api/dispatch/shipments/{id}/transport` with `dispatch:write` authorization.
+- The service validates transporter, vehicle and driver references and their snapshots through the database-independent Dispatch policy.
+- Assignment is restricted to the initial `ASSIGNED` state, persists snapshots on the shipment, returns those snapshots in shipment detail views and records an audit event.
+- No transporter/vehicle/driver master schema was introduced and no other module's records are mutated.
+- Verification is pending CI for the new commits; no local Maven test run is claimed.
+
 ## 2026-12-23 — Transporter update history slice
 
 - Added `DispatchTransporterUpdate` and its repository over the existing `dispatch_transporter_updates` migration table.
