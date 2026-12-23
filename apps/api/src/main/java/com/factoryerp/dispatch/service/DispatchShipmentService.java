@@ -92,6 +92,37 @@ public class DispatchShipmentService {
         return view(saved);
     }
 
+    @Transactional
+    public ShipmentView cancel(UUID shipmentId, CancelShipment command, UUID actorId, String actorRole) {
+        DispatchShipment shipment = shipments.findById(shipmentId).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        DispatchShipment.Status current = shipment.getStatus();
+        Map<String,Object> approval = null;
+        if (current == DispatchShipment.Status.ASSIGNED || current == DispatchShipment.Status.READY_TO_LOAD) {
+            requireText(command.salesCancellationReference(), "Sales cancellation reference");
+            requireText(command.warehouseReservationReleaseReference(), "Warehouse reservation-release reference");
+            if (command.salesCancellationReference().length() > 120 || command.warehouseReservationReleaseReference().length() > 120)
+                throw new IllegalArgumentException("Cancellation references cannot exceed 120 characters");
+        } else if (current == DispatchShipment.Status.LOADING) {
+            if (!"ADMIN".equals(actorRole)) throw new org.springframework.security.access.AccessDeniedException("In-progress cancellation currently requires an authenticated Admin approval");
+            requireText(command.approvalReason(), "Admin cancellation approval reason");
+            if (command.approvalReason().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters");
+            approval = Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(), "reason", command.approvalReason(), "scopeReference", shipment.getDispatchReference());
+        } else {
+            throw new IllegalStateException("A completed or already-cancelled shipment cannot be cancelled");
+        }
+        UserAccount actor = accounts.getReferenceById(actorId);
+        String previousStatus = current.name();
+        shipment.cancel(command.salesCancellationReference(), command.warehouseReservationReleaseReference(), approval, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_CANCELLED", "DISPATCH_SHIPMENT", saved.getId(), command.approvalReason(),
+                Map.of("status", previousStatus),
+                Map.of("status", "CANCELLED",
+                        "salesCancellationReference", command.salesCancellationReference() == null ? "" : command.salesCancellationReference(),
+                        "warehouseReservationReleaseReference", command.warehouseReservationReleaseReference() == null ? "" : command.warehouseReservationReleaseReference(),
+                        "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
+        return view(saved);
+    }
+
     @Transactional(readOnly=true)
     public List<ShipmentView> list() { return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList(); }
 
@@ -112,6 +143,7 @@ public class DispatchShipmentService {
     private static void requirePositive(BigDecimal value,String label) {
         if(value==null || value.signum()<=0) throw new IllegalArgumentException(label+" must be greater than zero");
     }
+    public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason) {}
     public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,
         String vehicleReference, Map<String,String> vehicleSnapshot,
         String driverReference, Map<String,String> driverSnapshot) {}
