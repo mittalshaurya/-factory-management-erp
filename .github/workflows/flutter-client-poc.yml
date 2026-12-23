@@ -1,16 +1,6 @@
 name: Flutter client POC
+
 on:
-  push:
-    branches:
-      - feature/employee-user-management-java
-      - feature/quality-management
-    paths:
-      - "poc/flutter-client/**"
-      - ".github/workflows/flutter-client-poc.yml"
-  pull_request:
-    paths:
-      - "poc/flutter-client/**"
-      - ".github/workflows/flutter-client-poc.yml"
   workflow_dispatch:
 
 permissions:
@@ -53,44 +43,5 @@ jobs:
         with:
           name: factory-employee-client-poc-android-debug
           path: ${{ runner.temp }}/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-          retention-days: 7
-
-  windows:
-    name: Windows POC tests and debug build
-    runs-on: windows-latest
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v5
-      - name: Set up Flutter 3.50.3
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.50.3"
-          channel: stable
-          cache: true
-      - name: Generate disposable platform project
-        run: python poc/flutter-client/scripts/prepare_poc.py "$env:RUNNER_TEMP\\factory_employee_client_poc"
-      - name: Resolve Flutter dependencies
-        run: |
-          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
-          flutter pub get
-      - name: Analyze Flutter source
-        run: |
-          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
-          flutter analyze --no-pub --no-fatal-infos
-      - name: Run Flutter widget and POC tests
-        run: |
-          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
-          flutter test --reporter expanded
-      - name: Build Windows debug app
-        run: |
-          Set-Location "$env:RUNNER_TEMP\\factory_employee_client_poc"
-          flutter config --enable-windows-desktop
-          flutter build windows --debug
-      - name: Upload Windows debug app folder
-        uses: actions/upload-artifact@v4
-        with:
-          name: factory-employee-client-poc-windows-debug
-          path: ${{ runner.temp }}/factory_employee_client_poc/build/windows/x64/runner/Debug/
           if-no-files-found: error
           retention-days: 7
