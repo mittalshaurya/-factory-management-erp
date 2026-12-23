@@ -48,6 +48,16 @@ public class DispatchShipmentController {
         return service.recordDeliveryChallan(id, body.challanReference(), actor.getAccountId());
     }
 
+    @PutMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView cancel(@PathVariable UUID id,
+            @Valid @RequestBody CancelShipment body,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.cancel(id, new DispatchShipmentService.CancelShipment(
+                body.salesCancellationReference(), body.warehouseReservationReleaseReference(), body.approvalReason()),
+                actor.getAccountId(), actor.getRoleCode());
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('dispatch:write')")
     public DispatchShipmentService.ShipmentView create(@Valid @RequestBody CreateShipment body,
@@ -65,6 +75,8 @@ public class DispatchShipmentController {
         @NotBlank @Size(max=120) String driverReference,
         @NotNull Map<String,String> driverSnapshot) {}
     public record DeliveryChallan(@NotBlank @Size(max=120) String challanReference) {}
+    public record CancelShipment(@Size(max=120) String salesCancellationReference,
+            @Size(max=120) String warehouseReservationReleaseReference, @Size(max=500) String approvalReason) {}
     public record CreateShipment(
         @NotBlank @Size(max=120) String salesDispatchRequestReference,
         @NotBlank @Size(max=120) String salesOrderReference,
