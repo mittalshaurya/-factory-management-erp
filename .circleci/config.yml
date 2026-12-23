@@ -68,7 +68,13 @@ jobs:
           name: Install Android SDK 36 and accept licenses
           command: |
             set -euo pipefail
+            # sdkmanager can finish successfully while the upstream yes process
+            # exits with SIGPIPE after all license prompts have been answered.
+            set +o pipefail
             yes | sdkmanager --licenses >/dev/null
+            sdkmanager_status=$?
+            set -o pipefail
+            test "$sdkmanager_status" -eq 0
             sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run:
           name: Prepare disposable Flutter project
