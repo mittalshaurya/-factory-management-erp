@@ -62,12 +62,16 @@ class EmployeeUserManagementIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.url", () -> schemaUrl(System.getenv("ERP_MIGRATION_TEST_DB_URL"), "employee_it"));
         registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
         registry.add("spring.flyway.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    private static String schemaUrl(String baseUrl, String schema) {
+        return baseUrl + (baseUrl.contains("?") ? "&" : "?") + "currentSchema=" + schema;
     }
 
     @Autowired private MockMvc mockMvc;
@@ -92,10 +96,12 @@ class EmployeeUserManagementIntegrationTest {
         // the CI PostgreSQL service, and test setup must not depend on auto-config ordering.
         Flyway.configure()
                 .dataSource(
-                        System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        schemaUrl(System.getenv("ERP_MIGRATION_TEST_DB_URL"), "employee_it"),
                         System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
                         System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
                 .locations("classpath:db/migration")
+                .schemas("employee_it")
+                .defaultSchema("employee_it")
                 .cleanDisabled(true)
                 .load()
                 .migrate();
