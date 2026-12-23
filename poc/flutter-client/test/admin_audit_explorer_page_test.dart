@@ -92,4 +92,43 @@ void main() {
     api.close();
     locale.dispose();
   });
+
+  testWidgets('rejects invalid date filters before calling the API', (tester) async {
+    tester.view.physicalSize = const Size(1280, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = StubAuditExplorerApi(AdminAuditSearchPage(
+      page: 0,
+      size: 20,
+      totalElements: 0,
+      totalPages: 0,
+      hasNext: false,
+      items: const <AdminDashboardActivity>[],
+    ));
+    final locale = AppLocaleController();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppLocaleScope(
+          controller: locale,
+          child: AdminAuditExplorerPage(api: api),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'From (ISO 8601)'),
+      'not-a-date',
+    );
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enter valid ISO 8601 date/time values.'), findsOneWidget);
+    expect(api.calls, 1);
+
+    api.close();
+    locale.dispose();
+  });
 }
