@@ -40,6 +40,14 @@ public class DispatchShipmentController {
                 body.driverReference(), body.driverSnapshot()), actor.getAccountId());
     }
 
+    @PutMapping("/{id}/delivery-challan")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView recordDeliveryChallan(@PathVariable UUID id,
+            @Valid @RequestBody DeliveryChallan body,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.recordDeliveryChallan(id, body.challanReference(), actor.getAccountId());
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('dispatch:write')")
     public DispatchShipmentService.ShipmentView create(@Valid @RequestBody CreateShipment body,
@@ -56,6 +64,7 @@ public class DispatchShipmentController {
         @NotNull Map<String,String> vehicleSnapshot,
         @NotBlank @Size(max=120) String driverReference,
         @NotNull Map<String,String> driverSnapshot) {}
+    public record DeliveryChallan(@NotBlank @Size(max=120) String challanReference) {}
     public record CreateShipment(
         @NotBlank @Size(max=120) String salesDispatchRequestReference,
         @NotBlank @Size(max=120) String salesOrderReference,
