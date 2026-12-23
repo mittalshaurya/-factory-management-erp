@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
@@ -135,11 +136,15 @@ class AdminDashboardActivityIntegrationTest {
                 otherEntityId, "Access removed", null, null);
 
         MockHttpSession adminSession = login(fixture.admin().getUsername(), TEST_PASSWORD);
+        Instant from = Instant.now().minusSeconds(60);
+        Instant to = Instant.now().plusSeconds(60);
         MvcResult filtered = mockMvc.perform(get("/api/admin/audit/events")
                         .param("action", "employee_updated")
                         .param("entityType", "employee")
                         .param("entityId", targetEntityId.toString())
                         .param("actor", fixture.admin().getUsername())
+                        .param("from", from.toString())
+                        .param("to", to.toString())
                         .param("size", "1")
                         .session(adminSession))
                 .andExpect(status().isOk())
@@ -165,6 +170,13 @@ class AdminDashboardActivityIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.totalPages").value(2))
                 .andExpect(jsonPath("$.hasNext").value(true));
+
+        mockMvc.perform(get("/api/admin/audit/events")
+                        .param("size", "500")
+                        .session(adminSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.size").value(100))
+                .andExpect(jsonPath("$.items.length()").value(2));
 
         MockHttpSession employeeSession = login(fixture.employee().getUsername(), TEST_PASSWORD);
         mockMvc.perform(get("/api/admin/audit/events").session(employeeSession))
