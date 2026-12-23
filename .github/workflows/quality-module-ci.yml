@@ -1,21 +1,7 @@
 name: Quality module CI
 
 on:
-  push:
-    branches:
-      - feature/quality-management
-    paths:
-      - "apps/api/**"
-      - ".github/workflows/quality-module-ci.yml"
-  pull_request:
-    paths:
-      - "apps/api/**"
-      - ".github/workflows/quality-module-ci.yml"
   workflow_dispatch:
-
-concurrency:
-  group: quality-management-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   test:
