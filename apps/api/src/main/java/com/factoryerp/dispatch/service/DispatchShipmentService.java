@@ -85,7 +85,7 @@ public class DispatchShipmentService {
             s.getSalesOrderReference(),s.getCustomerReference(),s.getProductReference(),s.getOrderQuantity(),
             s.getWarehouseAllocationReference(),s.getWarehouseAllocatedQuantity(),s.getPlannedShipmentQuantity(),
             s.getStatus().name(),s.getTransporterReference(),s.getVehicleReference(),s.getDriverReference(),
-            s.getDeliveryChallanReference(),s.getActualLoadedQuantity(),s.getLoadingStartedAt(),s.getFactoryExitAt(),
+            s.getTransporterSnapshot(),s.getVehicleSnapshot(),s.getDriverSnapshot(),s.getDeliveryChallanReference(),s.getActualLoadedQuantity(),s.getLoadingStartedAt(),s.getFactoryExitAt(),
             s.getTransporterDeliveryStatus().name(),s.getCreatedAt(),s.getUpdatedAt(),s.getVersion());
     }
     private static void requireText(String value,String label) {
@@ -104,6 +104,7 @@ public class DispatchShipmentService {
         String salesOrderReference,String customerReference,String productReference,BigDecimal orderQuantity,
         String warehouseAllocationReference,BigDecimal warehouseAllocatedQuantity,BigDecimal plannedShipmentQuantity,
         String status,String transporterReference,String vehicleReference,String driverReference,
+        Map<String,Object> transporterSnapshot,Map<String,Object> vehicleSnapshot,Map<String,Object> driverSnapshot,
         String deliveryChallanReference,BigDecimal actualLoadedQuantity,java.time.Instant loadingStartedAt,
         java.time.Instant factoryExitAt,String transporterDeliveryStatus,java.time.Instant createdAt,
         java.time.Instant updatedAt,long version) {}
