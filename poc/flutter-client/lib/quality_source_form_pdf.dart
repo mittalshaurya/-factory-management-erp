@@ -318,7 +318,7 @@ class QualitySourceFormPdf {
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: <pw.Widget>[
       pw.Divider(color: PdfColors.grey500),
-      const pw.Text(
+      pw.Text(
         'ERP copy generated from the saved inspection record. Values are reproduced as recorded.',
         style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
       ),
