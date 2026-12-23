@@ -74,6 +74,24 @@ public class DispatchShipmentService {
         return view(saved);
     }
 
+    @Transactional
+    public ShipmentView recordDeliveryChallan(UUID shipmentId, String challanReference, UUID actorId) {
+        requireText(challanReference, "Delivery Challan reference");
+        if (challanReference.length() > 120) {
+            throw new IllegalArgumentException("Delivery Challan reference cannot exceed 120 characters");
+        }
+        DispatchShipment shipment = shipments.findById(shipmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        String previous = shipment.getDeliveryChallanReference();
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.assignDeliveryChallan(challanReference, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_CHALLAN_RECORDED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, Map.of("deliveryChallanReference", previous == null ? "" : previous),
+                Map.of("deliveryChallanReference", challanReference));
+        return view(saved);
+    }
+
     @Transactional(readOnly=true)
     public List<ShipmentView> list() { return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList(); }
 
