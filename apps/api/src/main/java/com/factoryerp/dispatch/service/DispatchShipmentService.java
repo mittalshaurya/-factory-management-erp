@@ -50,6 +50,30 @@ public class DispatchShipmentService {
         return view(saved);
     }
 
+    @Transactional
+    public ShipmentView assignTransport(UUID shipmentId, AssignTransport command, UUID actorId) {
+        DispatchShipment shipment = shipments.findById(shipmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        new com.factoryerp.dispatch.domain.DispatchPolicy.TransportAssignment(
+                command.transporterReference(), command.transporterSnapshot(),
+                command.vehicleReference(), command.vehicleSnapshot(),
+                command.driverReference(), command.driverSnapshot());
+        UserAccount actor = accounts.getReferenceById(actorId);
+        String previousTransporter = shipment.getTransporterReference();
+        String previousVehicle = shipment.getVehicleReference();
+        shipment.assignTransport(command.transporterReference(), command.transporterSnapshot(),
+                command.vehicleReference(), command.vehicleSnapshot(),
+                command.driverReference(), command.driverSnapshot(), actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_TRANSPORT_ASSIGNED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, Map.of("transporterReference", previousTransporter == null ? "" : previousTransporter,
+                        "vehicleReference", previousVehicle == null ? "" : previousVehicle),
+                Map.of("transporterReference", command.transporterReference(),
+                        "vehicleReference", command.vehicleReference(),
+                        "driverReference", command.driverReference()));
+        return view(saved);
+    }
+
     @Transactional(readOnly=true)
     public List<ShipmentView> list() { return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList(); }
 
@@ -70,6 +94,9 @@ public class DispatchShipmentService {
     private static void requirePositive(BigDecimal value,String label) {
         if(value==null || value.signum()<=0) throw new IllegalArgumentException(label+" must be greater than zero");
     }
+    public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,
+        String vehicleReference, Map<String,String> vehicleSnapshot,
+        String driverReference, Map<String,String> driverSnapshot) {}
     public record CreateShipment(String salesDispatchRequestReference,String salesOrderReference,
         String customerReference,String productReference,BigDecimal orderQuantity,BigDecimal plannedShipmentQuantity,
         String approvalReason) {}
