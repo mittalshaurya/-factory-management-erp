@@ -23,7 +23,7 @@ jobs:
           name: Wait for PostgreSQL 19
           command: |
             for attempt in $(seq 1 60); do
-              if pg_isready -h 127.0.0.1 -p 5432 -U factoryerp_test -d factory_erp_migration_test; then
+              if (echo > /dev/tcp/127.0.0.1/5432) >/dev/null 2>&1; then
                 exit 0
               fi
               sleep 2
@@ -68,8 +68,6 @@ jobs:
       - run:
           name: Build Android debug APK
           command: cd "$HOME/factory_employee_client_poc" && flutter build apk --debug
-      - store_test_results:
-          path: ~/factory_employee_client_poc/test-results
       - store_artifacts:
           path: ~/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
           destination: factory-erp-android-debug.apk
