@@ -88,3 +88,12 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 - Enforced post-factory-exit recording and an assigned transporter reference. Persisted event history, aggregate transporter delivery status and audit evidence in one transaction.
 - Added domain validation tests and disposable PostgreSQL integration tests.
 - Commits for this slice are on `feature/dispatch-management-java`; CircleCI verification is pending. No migration was applied to a local or factory database.
+
+
+## 2026-12-23 — Cancellation capture slice
+
+- Added `PUT /api/dispatch/shipments/{id}/cancel` with `dispatch:write` authorization.
+- Pre-loading cancellation requires both the Sales cancellation reference and Warehouse reservation-release reference; Dispatch records evidence but does not mutate Sales or Warehouse records.
+- In-progress cancellation while `LOADING` requires authenticated Admin role and a reason; approval is shipment-scoped and audited. Delegate approval is intentionally deferred until the shared delegate permission contract exists.
+- Completed and already-cancelled shipments are rejected. Added disposable PostgreSQL integration coverage for pre-loading evidence and in-progress Admin approval.
+- No migration was applied and no live database was changed. CI verification is pending.
