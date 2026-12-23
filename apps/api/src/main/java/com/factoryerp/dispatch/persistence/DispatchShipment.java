@@ -121,6 +121,18 @@ public class DispatchShipment {
         this.updatedBy = actor;
     }
 
+    public void cancel(String salesCancellationReference, String warehouseReleaseReference, Map<String,Object> approval, UserAccount actor) {
+        if (status == Status.CANCELLED || status == Status.DISPATCH_COMPLETED) throw new IllegalStateException("A completed or already-cancelled shipment cannot be cancelled");
+        this.salesCancellationReference = salesCancellationReference;
+        this.warehouseReservationReleaseReference = warehouseReleaseReference;
+        this.cancellationApproval = approval;
+        this.status = Status.CANCELLED;
+        this.updatedBy = actor;
+    }
+    public String getSalesCancellationReference(){return salesCancellationReference;}
+    public String getWarehouseReservationReleaseReference(){return warehouseReservationReleaseReference;}
+    public Map<String,Object> getCancellationApproval(){return cancellationApproval;}
+
     public void recordTransporterDeliveryStatus(TransporterDeliveryStatus status, UserAccount actor) {
         if (this.status != Status.DISPATCH_COMPLETED) {
             throw new IllegalStateException("Transporter delivery status can be updated only after factory exit");
