@@ -110,6 +110,17 @@ public class DispatchShipment {
     public Map<String,Object> getTransporterSnapshot(){return transporterSnapshot;}
     public Map<String,Object> getVehicleSnapshot(){return vehicleSnapshot;}
     public Map<String,Object> getDriverSnapshot(){return driverSnapshot;}
+    public void assignDeliveryChallan(String challanReference, UserAccount actor) {
+        if (status != Status.ASSIGNED) {
+            throw new IllegalStateException("Delivery Challan can be recorded only while the shipment is ASSIGNED");
+        }
+        if (deliveryChallanReference != null && !deliveryChallanReference.equals(challanReference)) {
+            throw new IllegalStateException("A Delivery Challan is already recorded for this shipment");
+        }
+        this.deliveryChallanReference = challanReference;
+        this.updatedBy = actor;
+    }
+
     public void recordTransporterDeliveryStatus(TransporterDeliveryStatus status, UserAccount actor) {
         if (this.status != Status.DISPATCH_COMPLETED) {
             throw new IllegalStateException("Transporter delivery status can be updated only after factory exit");
