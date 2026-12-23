@@ -50,6 +50,8 @@ class DispatchTransporterUpdateIntegrationTest {
         registry.add("spring.datasource.username", () -> username);
         registry.add("spring.datasource.password", () -> password);
         registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.flyway.schemas", () -> "dispatch_it");
+        registry.add("spring.flyway.default-schema", () -> "dispatch_it");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("erp.bootstrap.admin.enabled", () -> false);
     }
