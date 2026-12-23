@@ -93,18 +93,18 @@ public class DispatchShipment {
     }
     public void markUpdatedBy(UserAccount actor) { this.updatedBy=actor; }
     public void setQuantityApproval(Map<String,Object> approval) { this.quantityApproval=approval; }
-    public void assignTransport(String transporterRef, Map<String,Object> transporterDetails,
-            String vehicleRef, Map<String,Object> vehicleDetails,
-            String driverRef, Map<String,Object> driverDetails, UserAccount actor) {
+    public void assignTransport(String transporterRef, Map<String,String> transporterDetails,
+            String vehicleRef, Map<String,String> vehicleDetails,
+            String driverRef, Map<String,String> driverDetails, UserAccount actor) {
         if (status != Status.ASSIGNED) {
             throw new IllegalStateException("Transport can be assigned only while the shipment is ASSIGNED");
         }
         this.transporterReference = transporterRef;
-        this.transporterSnapshot = Map.copyOf(transporterDetails);
+        this.transporterSnapshot = new java.util.HashMap<>(transporterDetails);
         this.vehicleReference = vehicleRef;
-        this.vehicleSnapshot = Map.copyOf(vehicleDetails);
+        this.vehicleSnapshot = new java.util.HashMap<>(vehicleDetails);
         this.driverReference = driverRef;
-        this.driverSnapshot = Map.copyOf(driverDetails);
+        this.driverSnapshot = new java.util.HashMap<>(driverDetails);
         this.updatedBy = actor;
     }
     public Map<String,Object> getTransporterSnapshot(){return transporterSnapshot;}
