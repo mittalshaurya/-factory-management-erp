@@ -48,10 +48,28 @@ jobs:
 
   flutter-test:
     docker:
-      - image: ghcr.io/cirruslabs/flutter:3.50.3
+      - image: cimg/android:2026.10.1
     working_directory: ~/project
     steps:
       - checkout
+      - run:
+          name: Install pinned Flutter 3.50.3 SDK
+          command: |
+            set -euo pipefail
+            FLUTTER_ARCHIVE_URL="https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.50.3-stable.tar.xz"
+            FLUTTER_ARCHIVE_SHA256="2e33e549e2dc61593bad95296ca55da2bae072c2d84e9c010d80a982037364ce"
+            curl --fail --location --retry 3 "$FLUTTER_ARCHIVE_URL" --output /tmp/flutter.tar.xz
+            echo "$FLUTTER_ARCHIVE_SHA256  /tmp/flutter.tar.xz" | sha256sum --check -
+            tar -xf /tmp/flutter.tar.xz -C "$HOME"
+            echo 'export PATH="$HOME/flutter/bin:$PATH"' >> "$BASH_ENV"
+            export PATH="$HOME/flutter/bin:$PATH"
+            flutter --version
+      - run:
+          name: Install Android SDK 36 and accept licenses
+          command: |
+            set -euo pipefail
+            yes | sdkmanager --licenses >/dev/null
+            sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - run:
           name: Prepare disposable Flutter project
           command: |
