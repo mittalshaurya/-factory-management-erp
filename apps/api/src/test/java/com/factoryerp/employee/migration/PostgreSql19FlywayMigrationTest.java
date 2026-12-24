@@ -12,68 +12,52 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
-/**
- * Runs only when a disposable migration-test database is supplied through
- * environment variables. CI provides PostgreSQL 19; ordinary unit-test runs
- * without that service skip this integration test.
- */
+/** Runs only against the disposable PostgreSQL database supplied by CI. */
 class PostgreSql19FlywayMigrationTest {
-
     @Test
     void appliesTheFreshSchemaAndIsIdempotentOnPostgreSql19() throws Exception {
         String url = System.getenv("ERP_MIGRATION_TEST_DB_URL");
         String username = System.getenv("ERP_MIGRATION_TEST_DB_USERNAME");
         String password = System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD");
+        assumeTrue(url != null && !url.isBlank(), "Disposable PostgreSQL migration DB is required.");
+        assumeTrue(username != null && !username.isBlank(), "Disposable PostgreSQL username is required.");
+        assumeTrue(password != null, "Disposable PostgreSQL password is required.");
 
-        assumeTrue(url != null && !url.isBlank(),
-                "Set ERP_MIGRATION_TEST_DB_URL to run the disposable PostgreSQL migration test.");
-        assumeTrue(username != null && !username.isBlank(),
-                "Set ERP_MIGRATION_TEST_DB_USERNAME to run the disposable PostgreSQL migration test.");
-        assumeTrue(password != null,
-                "Set ERP_MIGRATION_TEST_DB_PASSWORD to run the disposable PostgreSQL migration test.");
-
-        Flyway flyway = Flyway.configure()
-                .dataSource(url, username, password)
-                .locations("classpath:db/migration")
-                .cleanDisabled(true)
-                .load();
-
+        Flyway flyway = Flyway.configure().dataSource(url, username, password)
+                .locations("classpath:db/migration").cleanDisabled(true).load();
         flyway.migrate();
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
-            assertEquals(19, scalarInt(connection,
-                    "SELECT current_setting('server_version_num')::integer / 10000"),
-                    "The disposable CI database must be PostgreSQL 19.");
+            assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(8, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(8, scalarInt(connection,
+            assertEquals(13, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(13, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_corrugated_wip') IS NOT NULL"));
             assertTrue(scalarBoolean(connection,
-                    "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
+                    "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_employee_active_qr')"));
             assertTrue(scalarBoolean(connection,
-                    "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname = 'public' "
-                            + "AND indexname = 'uq_employee_active_qr')"));
+                    "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_production_wip_single_reversal')"));
+            assertTrue(scalarBoolean(connection,
+                    "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ck_production_wip_reversal_link')"));
         }
 
-        // A second run against the same disposable database must not duplicate
-        // seed data or reapply the versioned migration.
         flyway.migrate();
-        assertEquals(1, flyway.info().applied().length);
+        assertEquals(3, flyway.info().applied().length, "V1, V4 and V5 should be applied once.");
         assertEquals(0, flyway.info().pending().length);
     }
 
     private static int scalarInt(Connection connection, String sql) throws Exception {
-        try (PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+        try (PreparedStatement statement = connection.prepareStatement(sql); ResultSet result = statement.executeQuery()) {
             assertTrue(result.next(), "Expected a row for query: " + sql);
             return result.getInt(1);
         }
     }
-
     private static boolean scalarBoolean(Connection connection, String sql) throws Exception {
-        try (PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet result = statement.executeQuery()) {
+        try (PreparedStatement statement = connection.prepareStatement(sql); ResultSet result = statement.executeQuery()) {
             assertTrue(result.next(), "Expected a row for query: " + sql);
             return result.getBoolean(1);
         }
