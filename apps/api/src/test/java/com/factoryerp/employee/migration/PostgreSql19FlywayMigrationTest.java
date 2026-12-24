@@ -31,8 +31,8 @@ class PostgreSql19FlywayMigrationTest {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(29, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(29, scalarInt(connection,
+            assertEquals(33, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(33, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
@@ -63,6 +63,12 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.goods_receipts') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.goods_receipt_lines') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.sales_customers') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_shipments') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_transporter_updates') IS NOT NULL"));
+            assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_loading_events') IS NOT NULL"));
+            assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM permissions WHERE code LIKE 'dispatch:%'"));
+            assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'dispatch:%'"));
+            assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'dispatch:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:write')"));
             assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'sales:%'"));
@@ -80,7 +86,7 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(12, flyway.info().applied().length, "The twelve integrated migrations should be applied once.");
+        assertEquals(13, flyway.info().applied().length, "The thirteen integrated migrations should be applied once.");
         assertEquals(0, flyway.info().pending().length);
     }
 

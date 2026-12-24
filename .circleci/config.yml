@@ -1,0 +1,39 @@
+version: 2.1
+
+jobs:
+  dispatch-api-tests:
+    docker:
+      - image: cimg/openjdk:25.0
+      - image: postgres:19
+        environment:
+          POSTGRES_DB: factory_erp_test
+          POSTGRES_USER: factoryerp_test
+          POSTGRES_PASSWORD: test-only-password
+    working_directory: ~/project
+    environment:
+      ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_test
+      ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+      ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - maven-v1-{{ checksum "apps/api/pom.xml" }}
+            - maven-v1-
+      - run:
+          name: Verify Java and Maven
+          command: |
+            java -version
+            mvn -version
+      - run:
+          name: Compile and run API tests
+          command: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - save_cache:
+          paths:
+            - ~/.m2/repository
+          key: maven-v1-{{ checksum "apps/api/pom.xml" }}
+
+workflows:
+  dispatch-api:
+    jobs:
+      - dispatch-api-tests
