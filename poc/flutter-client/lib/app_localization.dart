@@ -534,4 +534,11 @@ const Map<String, String> _hindi = <String, String>{
   'Recent activity': 'हाल की गतिविधि',
   'No recent activity.': 'हाल की कोई गतिविधि नहीं है।',
   'By': 'कर्ता',
+  'Pending inward': 'लंबित आवक',
+  'Awaiting Quality inspection': 'गुणवत्ता निरीक्षण लंबित',
+  'No inward records are awaiting Quality inspection.': 'गुणवत्ता निरीक्षण के लिए कोई आवक लंबित नहीं है।',
+  'Goods receipt': 'माल प्राप्ति रसीद',
+  'Source quantity': 'प्रारंभिक मात्रा',
+  'Checked quantity': 'जाँची गई मात्रा',
+  'Storage location': 'भंडारण स्थान',
 };
