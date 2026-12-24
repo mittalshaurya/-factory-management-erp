@@ -11,6 +11,9 @@ import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
 import 'warehouse_pages.dart';
+import 'purchases_pages.dart';
+import 'sales_customer_pages.dart';
+import 'admin_audit_explorer_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -26,6 +29,10 @@ class HomePage extends StatelessWidget {
     final bool canWriteMasterData = account.hasPermission('master:write');
     final bool canReadWarehouse = account.hasPermission('warehouse:read');
     final bool canWriteWarehouse = account.hasPermission('warehouse:write');
+    final bool canReadPurchases = account.hasPermission('purchases:read');
+    final bool canWritePurchases = account.hasPermission('purchases:write');
+    final bool canReadSales = account.hasPermission('sales:read');
+    final bool canWriteSales = account.hasPermission('sales:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
     final bool canWriteAttendance = account.hasPermission('attendance:write') && canReadEmployees;
@@ -65,6 +72,27 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (canReadSales) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Sales Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.storefront_outlined,
+                  title: tr(context, 'Paras customers'),
+                  subtitle: tr(context, 'Manage Paras customer records.'),
+                  onTap: () => _open(context, SalesCustomerSectionPage(
+                    api: auth.api, category: 'PARAS', canWrite: canWriteSales,
+                  )),
+                ),
+                _HomeAction(
+                  icon: Icons.business_outlined,
+                  title: tr(context, 'Others customers'),
+                  subtitle: tr(context, 'Manage Others customer records.'),
+                  onTap: () => _open(context, SalesCustomerSectionPage(
+                    api: auth.api, category: 'OTHERS', canWrite: canWriteSales,
+                  )),
+                ),
+              ],
               Text(tr(context, 'Employee & User Management'), style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (canReadEmployees)
@@ -116,7 +144,18 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
-              if (canManageAccounts || canReadMasterData || canReadWarehouse) ...[
+              if (canReadPurchases) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Purchases Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.shopping_cart_outlined,
+                  title: tr(context, 'Purchases Management'),
+                  subtitle: tr(context, 'Manage suppliers, purchase orders and goods receipts.'),
+                  onTap: () => _open(context, PurchasesHomePage(api: auth.api, canWrite: canWritePurchases)),
+                ),
+              ],
+              if (canManageAccounts || canReadMasterData || canReadWarehouse || account.hasPermission('audit:read')) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Administration'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
@@ -140,6 +179,13 @@ class HomePage extends StatelessWidget {
                     title: tr(context, 'Warehouse Management'),
                     subtitle: tr(context, 'View stock, transfers, physical inward checks and stocktakes.'),
                     onTap: () => _open(context, WarehouseHomePage(api: auth.api, canWrite: canWriteWarehouse)),
+                  ),
+                if (account.hasPermission('audit:read'))
+                  _HomeAction(
+                    icon: Icons.manage_search,
+                    title: tr(context, 'Audit explorer'),
+                    subtitle: tr(context, 'Search the system activity history and review who changed records.'),
+                    onTap: () => _open(context, AdminAuditExplorerPage(api: auth.api)),
                   ),
               ],
               const SizedBox(height: 16),
