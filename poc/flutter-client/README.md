@@ -38,7 +38,7 @@ The POC now covers the approved first-release Employee & User Management slice a
 
 The client navigation displays actions according to permissions returned by the signed-in account. Every API request remains authorised by Spring Security; hiding a screen is not a security boundary. Attendance uniqueness, permitted dates, employee status, wage-rate effective dates and correction audit records are enforced by the backend.
 
-## Scanner direction
+## Master Data POC screens (Phase 2)\n\nThe POC includes an Admin-only Master Data section with tabs for Units, Items and Storage Locations. It supports creating/updating/deactivating units and items, item-specific alternate-unit conversion factors, and hierarchical storage locations. Labels are available in English and Hindi. The app shows no preloaded factory records: units, item codes, specifications, conversions, locations and opening quantities must come from approved factory master-data setup. The backend requires `master:read`/`master:write`; hiding actions in the client is not a security boundary. Data is not available from a live factory server in this coding session; the API contract and UI are verified in CI. Master Data implementation details and endpoints are in `docs/handover/master-data-warehouse.md`.\n\n## Scanner direction
 
 - **Windows:** external USB handheld 2D QR scanner, using USB HID keyboard-wedge mode. It sends the decoded value to the focused Flutter scan field. The intended suffix is Enter/CR after each scan; no global keystroke capture is used.
 - **Android:** phone camera scanning through mobile_scanner. This is independent of the Windows USB input path.

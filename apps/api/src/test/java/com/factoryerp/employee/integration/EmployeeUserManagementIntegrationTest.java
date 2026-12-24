@@ -1,6 +1,7 @@
 package com.factoryerp.employee.integration;
 
 import com.factoryerp.attendance.AttendanceService;
+import org.flywaydb.core.Flyway;
 import com.factoryerp.audit.AuditEvent;
 import com.factoryerp.audit.AuditEventRepository;
 import com.factoryerp.employee.domain.AttendanceRecord;
@@ -61,6 +62,15 @@ class EmployeeUserManagementIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        // Migrate here so the schema exists before Hibernate builds repositories.
+        Flyway.configure()
+                .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
         registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
         registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
