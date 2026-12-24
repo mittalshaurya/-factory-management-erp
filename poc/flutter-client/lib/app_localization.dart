@@ -541,4 +541,6 @@ const Map<String, String> _hindi = <String, String>{
   'Source quantity': 'प्रारंभिक मात्रा',
   'Checked quantity': 'जाँची गई मात्रा',
   'Storage location': 'भंडारण स्थान',
+  'Quality Management': 'गुणवत्ता प्रबंधन',
+  'Review inspection reports, instruments and pending inward checks.': 'निरीक्षण रिपोर्ट, उपकरण और लंबित आवक जाँचें।',
 };
