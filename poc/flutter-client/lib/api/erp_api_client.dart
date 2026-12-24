@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
+import 'warehouse_models.dart';
 
 abstract interface class SecureValueStore {
   Future<String?> read(String key);
@@ -342,6 +343,269 @@ class ErpApiClient {
     final String query = 'employeeId=${Uri.encodeQueryComponent(employeeId)}&month=${_monthOnly(month)}';
     final Object? result = await _send('GET', '/api/wages/preview?$query');
     return WagePreview.fromJson(_asObject(result));
+  }
+
+
+  Future<List<UnitOfMeasure>> listUnits() async {
+    final Object? result = await _send('GET', '/api/masters/units');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
+    return result.map((value) => UnitOfMeasure.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<UnitOfMeasure> createUnit({
+    required String code,
+    required String name,
+    required int decimalPlaces,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/units',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(), 'decimalPlaces': decimalPlaces},
+      includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<UnitOfMeasure> updateUnit({
+    required String id,
+    required String code,
+    required String name,
+    required int decimalPlaces,
+    required bool active,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/units/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{'code': code.trim(), 'name': name.trim(),
+        'decimalPlaces': decimalPlaces, 'active': active}, includeCsrf: true);
+    return UnitOfMeasure.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemMaster>> listItems() async {
+    final Object? result = await _send('GET', '/api/masters/items');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item list response was invalid.');
+    return result.map((value) => ItemMaster.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemMaster> createItem({
+    required String code,
+    required String name,
+    required String baseUnitId,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/items',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<ItemMaster> updateItem({
+    required String id,
+    required String code,
+    required String name,
+    required String baseUnitId,
+    required bool active,
+    String? category,
+    String? specificationNotes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/items/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'baseUnitId': baseUnitId,
+        'active': active,
+        if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+      }, includeCsrf: true);
+    return ItemMaster.fromJson(_asObject(result));
+  }
+
+  Future<List<ItemUnitConversion>> listItemConversions(String itemId) async {
+    final Object? result = await _send('GET',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The item conversion response was invalid.');
+    return result.map((value) => ItemUnitConversion.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<ItemUnitConversion> addItemConversion({
+    required String itemId,
+    required String unitId,
+    required double factorToBase,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/masters/items/${Uri.encodeComponent(itemId)}/conversions',
+      body: <String, Object?>{'unitId': unitId, 'factorToBase': factorToBase},
+      includeCsrf: true);
+    return ItemUnitConversion.fromJson(_asObject(result));
+  }
+
+  Future<List<StorageLocation>> listLocations() async {
+    final Object? result = await _send('GET', '/api/masters/locations');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The storage-location response was invalid.');
+    return result.map((value) => StorageLocation.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<StorageLocation> createLocation({
+    required String code,
+    required String name,
+    required String locationType,
+    String? parentId,
+    String? description,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/locations',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        if (parentId != null) 'parentId': parentId,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
+  Future<StorageLocation> updateLocation({
+    required String id,
+    required String code,
+    required String name,
+    required String locationType,
+    required String? parentId,
+    required bool active,
+    String? description,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/locations/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(),
+        'name': name.trim(),
+        'locationType': locationType.trim(),
+        'parentId': parentId,
+        'active': active,
+        if (description != null && description.trim().isNotEmpty) 'description': description.trim(),
+      }, includeCsrf: true);
+    return StorageLocation.fromJson(_asObject(result));
+  }
+
+
+  Future<List<WarehouseInwardView>> listWarehouseInwards() async {
+    final Object? result = await _send('GET', '/api/warehouse/inwards');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse inward response was invalid.');
+    return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseInwardView> recordWarehouseInward({
+    required String goodsReceiptId,
+    required String goodsReceiptLineId,
+    required String itemId,
+    required String sourceQuantity,
+    required String sourceUnitId,
+    required String checkedQuantity,
+    required String checkedUnitId,
+    required String locationId,
+    String? discrepancyNote,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/inwards',
+      body: <String, Object?>{
+        'goodsReceiptId': goodsReceiptId,
+        'goodsReceiptLineId': goodsReceiptLineId,
+        'itemId': itemId,
+        'sourceQuantity': num.parse(sourceQuantity),
+        'sourceUnitId': sourceUnitId,
+        'checkedQuantity': num.parse(checkedQuantity),
+        'checkedUnitId': checkedUnitId,
+        'locationId': locationId,
+        if (discrepancyNote != null && discrepancyNote.trim().isNotEmpty)
+          'discrepancyNote': discrepancyNote.trim(),
+      }, includeCsrf: true);
+    return WarehouseInwardView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStockBalance> getWarehouseStock({required String itemId, required String locationId}) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/stock?itemId=${Uri.encodeQueryComponent(itemId)}&locationId=${Uri.encodeQueryComponent(locationId)}');
+    return WarehouseStockBalance.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseMovementView>> listWarehouseMovements(String itemId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/movements?itemId=${Uri.encodeQueryComponent(itemId)}');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse movement response was invalid.');
+    return result.map((value) => WarehouseMovementView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseTransferView> transferWarehouseStock({
+    required String itemId,
+    required String sourceLocationId,
+    required String destinationLocationId,
+    required String quantity,
+    required String idempotencyKey,
+    required String reason,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/transfers',
+      body: <String, Object?>{
+        'itemId': itemId,
+        'sourceLocationId': sourceLocationId,
+        'destinationLocationId': destinationLocationId,
+        if (reelId != null) 'reelId': reelId,
+        'quantity': num.parse(quantity),
+        'idempotencyKey': idempotencyKey,
+        'reason': reason.trim(),
+      }, includeCsrf: true);
+    return WarehouseTransferView.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseStocktakeView>> listWarehouseStocktakes() async {
+    final Object? result = await _send('GET', '/api/warehouse/stocktakes');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse stocktake response was invalid.');
+    return result.map((value) => WarehouseStocktakeView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseStocktakeView> createWarehouseStocktake() async {
+    final Object? result = await _send('POST', '/api/warehouse/stocktakes', includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> getWarehouseStocktake(String stocktakeId) async {
+    final Object? result = await _send('GET', '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}');
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> addWarehouseStocktakeLine({
+    required String stocktakeId,
+    required String itemId,
+    required String locationId,
+    required String physicalQuantity,
+    String? reelId,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/lines',
+      body: <String, Object?>{
+        'itemId': itemId,
+        'locationId': locationId,
+        if (reelId != null) 'reelId': reelId,
+        'physicalQuantity': num.parse(physicalQuantity),
+      }, includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> submitWarehouseStocktake(String stocktakeId) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/submit', includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseStocktakeView> reviewWarehouseStocktake({
+    required String stocktakeId,
+    required String reason,
+    required bool approve,
+  }) async {
+    final String action = approve ? 'approve' : 'reject';
+    final Object? result = await _send('POST',
+      '/api/warehouse/stocktakes/${Uri.encodeComponent(stocktakeId)}/$action',
+      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true);
+    return WarehouseStocktakeView.fromJson(_asObject(result));
   }
 
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {

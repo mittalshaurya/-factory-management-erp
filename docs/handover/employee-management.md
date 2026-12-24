@@ -2,7 +2,7 @@
 
 **Project:** Factory Management Software / Factory ERP  
 **Repository:** `mittalshaurya/-factory-management-erp`  
-**Branch:** `feature/employee-user-management-java`  
+**Implementation branch:** `feature/employee-user-management-java` (historical module branch)  \n**Current continuation branch:** `feature/master-data-warehouse-foundation`  
 **Client delivery area:** `poc/flutter-client/` — disposable Flutter proof of concept, not the production client.  
 **Requirements source:** [Factory Management Software — Requirements & Decisions](https://app.notion.com/p/4300e3530bda81fc8351df687153e3aa)  
 **Workflow skill:** [Factory ERP Development Workflow](https://app.notion.com/p/4300e3530bda815ebdf3fe3e67d5822f)
@@ -121,11 +121,10 @@ Physical scanner testing is intentionally excluded; the user explicitly asked to
 
 ## Next-session handover procedure
 
-1. Read the Agent Operating Guide (version 0.0.7), enabled Notion skills and Factory ERP Development Workflow Skill.
-2. Fetch the canonical Requirements & Decisions page. Its newest dated section supersedes older broad summaries.
-3. Fetch the latest head of `feature/employee-user-management-java` and inspect this handover plus `poc/flutter-client/README.md`.
-4. Check CI runs for the latest branch commit. Run/build only what can be verified; do not test a physical QR scanner.
-5. Continue the approved Employee Management scope and complete remaining requirements without re-asking permission for every subfeature. Ask one focused question only if a genuine unresolved requirement blocks safe implementation.
-6. Keep code/tests/README/handover files in GitHub; record durable status and decisions in the existing canonical Notion page. Never save credentials, signing keys, passwords or full chat transcripts.
-7. Do not touch `apps/client/`, apply Flyway to the user's local database, enable local migration by default, or claim production readiness.
-
+1. Read the Agent Operating Guide v0.0.7, enabled Notion skills, canonical Requirements & Decisions and Factory ERP Development Workflow Skill.
+2. Continue from the current feature branch referenced by the project roadmap; do not restart Employee Management work.
+3. Employee Management automated POC verification is complete: API CI run [#167](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50761519616) and Flutter POC run [#74](https://github.com/mittalshaurya/-factory-management-erp/actions/runs/50643970624) succeeded. Production gates remain as listed above.
+4. Phase 2 Master Data implementation/handover is recorded in `docs/handover/master-data-warehouse.md`; Supplier/Purchases (supplier records, Admin-approved POs and per-delivery Goods Receipts) is the next module. Preserve Purchases/Warehouse ownership boundaries.
+5. Do not grant permissions based only on department assignment. Until the detailed role/department matrix is approved, new module CRUD is Admin-only.
+6. Keep code, tests, README and handover in GitHub; update the existing canonical Notion memory page with durable checkpoints. Never store credentials, secrets or chat transcripts.
+7. Do not touch `apps/client/`, apply Flyway to the user's local database, test a physical QR scanner, or claim production readiness.
