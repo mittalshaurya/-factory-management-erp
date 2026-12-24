@@ -36,6 +36,8 @@ The Warehouse integration test fixtures have been changed to create real supplie
 
 ### Quality disposition → Warehouse stock availability
 - Existing Warehouse inward schema has `quality_decision_ref` and statuses `AWAITING_QUALITY`, `ACCEPTED`, `HELD`, `REJECTED`.
+- Quality Inspectors with `quality:read` now have a read-only `GET /api/warehouse/inwards/pending-quality` queue. The Quality client exposes this as a Pending inward tab; Warehouse remains the owner of the inward records.
+- The pending queue is visibility only: it does not record an inspection result, change inward status or post stock.
 - Current Quality source forms/report workflows do not yet submit a linked decision to a Warehouse inward.
 - No approved Quality disposition currently changes Warehouse inward status or posts the corresponding stock movement.
 - Required next contract: a Quality-owned decision, linked to the exact inward/receipt line, is recorded and audited; only an accepted disposition may cause Warehouse to post an idempotent `INWARD` movement using the accepted checked quantity. Held/rejected quantities remain unavailable.
