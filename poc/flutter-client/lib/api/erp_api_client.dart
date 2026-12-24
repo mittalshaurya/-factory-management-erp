@@ -622,6 +622,399 @@ class ErpApiClient {
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
 
+  Future<List<Map<String, dynamic>>> listQualityForms() async {
+    return _asObjectList(await _send('GET', '/api/quality/forms'));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityReports({
+    DateTime? reportDate,
+    String? status,
+    String? jobCardReference,
+  }) async {
+    final Map<String, String> query = <String, String>{
+      if (reportDate != null) 'reportDate': _dateOnly(reportDate),
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (jobCardReference != null && jobCardReference.trim().isNotEmpty)
+        'jobCardReference': jobCardReference.trim(),
+    };
+    final String suffix = query.isEmpty ? '' : '?' + Uri(queryParameters: query).query;
+    return _asObjectList(await _send('GET', '/api/quality/reports' + suffix));
+  }
+
+  Future<Map<String, dynamic>> submitQualityReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/reports', body: body, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualitySpecialAttention({String? status}) async {
+    final String suffix = status == null || status.isEmpty
+        ? ''
+        : '?status=' + Uri.encodeQueryComponent(status);
+    return _asObjectList(await _send('GET', '/api/quality/special-attention' + suffix));
+  }
+
+  Future<Map<String, dynamic>> getQualitySpecialAttentionMonthly(int year, int month) async {
+    final Object? result = await _send('GET', '/api/quality/special-attention/monthly?year=' + year.toString() + '&month=' + month.toString());
+    return _asObject(result);
+  }
+
+  Future<Map<String, dynamic>> recordQualitySecondaryInspection({
+    required String caseId,
+    required Map<String, Object?> reportDetails,
+    required String inspectorDecision,
+    required String decisionReason,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/secondary-inspections',
+      body: <String, Object?>{
+        'reportDetails': reportDetails,
+        'inspectorDecision': inspectorDecision,
+        'decisionReason': decisionReason,
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<Map<String, dynamic>> getLatestQualitySecondaryInspection(String caseId) async {
+    return _asObject(await _send(
+      'GET',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/secondary-inspections/latest',
+    ));
+  }
+
+  Future<Map<String, dynamic>> recordQualityAdminReview({
+    required String caseId,
+    String? secondaryInspectionId,
+    required String action,
+    required String reason,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/special-attention/' + Uri.encodeComponent(caseId) + '/admin-reviews',
+      body: <String, Object?>{
+        if (secondaryInspectionId != null) 'secondaryInspectionId': secondaryInspectionId,
+        'action': action,
+        'reason': reason,
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityInstruments() async {
+    return _asObjectList(await _send('GET', '/api/quality/instruments'));
+  }
+
+  Future<Map<String, dynamic>> createQualityInstrument({
+    required String instrumentName,
+    String? manufacturer,
+    String? instrumentLocation,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/instruments',
+      body: <String, Object?>{
+        'instrumentName': instrumentName.trim(),
+        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
+        if (instrumentLocation != null && instrumentLocation.trim().isNotEmpty) 'instrumentLocation': instrumentLocation.trim(),
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<Map<String, dynamic>> addQualityCalibration({
+    required String instrumentId,
+    required String certificateNumber,
+    required DateTime calibrationDate,
+    required DateTime dueDate,
+    DateTime? reviewDate,
+  }) async {
+    return _asObject(await _send(
+      'POST',
+      '/api/quality/instruments/' + Uri.encodeComponent(instrumentId) + '/calibrations',
+      body: <String, Object?>{
+        'certificateNumber': certificateNumber.trim(),
+        'calibrationDate': _dateOnly(calibrationDate),
+        'dueDate': _dateOnly(dueDate),
+        if (reviewDate != null) 'reviewDate': _dateOnly(reviewDate),
+      },
+      includeCsrf: true,
+    ));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityPdiReports({
+    DateTime? dispatchDate, String? search,
+  }) async {
+    final params = <String>[];
+    if (dispatchDate != null) params.add('dispatchDate=' + _dateOnly(dispatchDate));
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=' + Uri.encodeQueryComponent(search.trim()));
+    }
+    final suffix = params.isEmpty ? '' : '?' + params.join('&');
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/pdi' + suffix));
+  }
+
+  Future<Map<String, dynamic>> submitQualityPdiReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/source-forms/pdi', body: body, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({
+    DateTime? receivedDate, String? search,
+  }) async {
+    final params = <String>[];
+    if (receivedDate != null) params.add('receivedDate=' + _dateOnly(receivedDate));
+    if (search != null && search.trim().isNotEmpty) {
+      params.add('search=' + Uri.encodeQueryComponent(search.trim()));
+    }
+    final suffix = params.isEmpty ? '' : '?' + params.join('&');
+    return _asObjectList(await _send('GET', '/api/quality/source-forms/incoming-kraft-paper' + suffix));
+  }
+
+  Future<Map<String, dynamic>> submitIncomingKraftPaperReport(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/source-forms/incoming-kraft-paper', body: body, includeCsrf: true));
+  }
+
+  Future<Map<String, dynamic>> submitGlueInspection(Map<String, Object?> body) async {
+    return _asObject(await _send('POST', '/api/quality/glue-inspections', body: body, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listGlueInspections({DateTime? reportDate}) async {
+    final String suffix = reportDate == null ? '' : '?reportDate=' + _dateOnly(reportDate);
+    return _asObjectList(await _send('GET', '/api/quality/glue-inspections' + suffix));
+  }
+
+  Future<Map<String, dynamic>> getGlueInspection(String reportId) async {
+    return _asObject(await _send('GET', '/api/quality/glue-inspections/' + Uri.encodeComponent(reportId)));
+  }
+
+  static List<Map<String, dynamic>> _asObjectList(Object? value) {
+    if (value is List) {
+      return value.map((item) => _asObject(item)).toList(growable: false);
+    }
+    throw const ApiException(null, 'The factory API list response was invalid.');
+  }
+
+  static String _monthOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}';
+
+  static String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+
+  Future<List<PurchaseSupplier>> listPurchaseSuppliers() async {
+    final Object? result = await _send('GET', '/api/purchases/suppliers');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The supplier response was invalid.');
+    return result.map((value) => PurchaseSupplier.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<PurchaseSupplier> createPurchaseSupplier({
+    required String code, required String name, String? contactPerson,
+    String? phone, String? email, String? address, String? notes,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/suppliers',
+      body: <String, Object?>{
+        'code': code.trim(), 'name': name.trim(),
+        if (contactPerson != null && contactPerson.trim().isNotEmpty) 'contactPerson': contactPerson.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'active': true,
+      }, includeCsrf: true);
+    return PurchaseSupplier.fromJson(_asObject(result));
+  }
+
+  Future<PurchaseSupplier> updatePurchaseSupplier({
+    required String id, required String code, required String name, required bool active,
+    String? contactPerson, String? phone, String? email, String? address, String? notes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/purchases/suppliers/\${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'code': code.trim(), 'name': name.trim(), 'active': active,
+        if (contactPerson != null && contactPerson.trim().isNotEmpty) 'contactPerson': contactPerson.trim(),
+        if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (address != null && address.trim().isNotEmpty) 'address': address.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return PurchaseSupplier.fromJson(_asObject(result));
+  }
+
+  Future<List<PurchaseOrder>> listPurchaseOrders() async {
+    final Object? result = await _send('GET', '/api/purchases/orders');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The purchase-order response was invalid.');
+    return result.map((value) => PurchaseOrder.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<PurchaseOrder> getPurchaseOrder(String id) async {
+    final Object? result = await _send('GET', '/api/purchases/orders/\${Uri.encodeComponent(id)}');
+    return PurchaseOrder.fromJson(_asObject(result));
+  }
+
+  Future<PurchaseOrder> createPurchaseOrder({
+    required String supplierId,
+    required DateTime orderDate,
+    DateTime? expectedDeliveryDate,
+    String? notes,
+    required List<Map<String, Object?>> lines,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/orders',
+      body: <String, Object?>{
+        'supplierId': supplierId,
+        'orderDate': _dateOnly(orderDate),
+        if (expectedDeliveryDate != null) 'expectedDeliveryDate': _dateOnly(expectedDeliveryDate),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'lines': lines,
+      }, includeCsrf: true);
+    return PurchaseOrder.fromJson(_asObject(result));
+  }
+
+  Future<List<GoodsReceipt>> listGoodsReceipts({String? purchaseOrderId}) async {
+    final String query = purchaseOrderId == null
+        ? ''
+        : '?purchaseOrderId=\${Uri.encodeQueryComponent(purchaseOrderId)}';
+    final Object? result = await _send('GET', '/api/purchases/receipts$query');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The goods-receipt response was invalid.');
+    return result.map((value) => GoodsReceipt.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<GoodsReceipt> getGoodsReceipt(String id) async {
+    final Object? result = await _send('GET', '/api/purchases/receipts/\${Uri.encodeComponent(id)}');
+    return GoodsReceipt.fromJson(_asObject(result));
+  }
+
+  Future<GoodsReceipt> createGoodsReceipt({
+    required String purchaseOrderId,
+    required DateTime receiptDate,
+    String? supplierDocumentNumber,
+    String? notes,
+    required List<Map<String, Object?>> lines,
+  }) async {
+    final Object? result = await _send('POST', '/api/purchases/receipts',
+      body: <String, Object?>{
+        'purchaseOrderId': purchaseOrderId,
+        'receiptDate': _dateOnly(receiptDate),
+        if (supplierDocumentNumber != null && supplierDocumentNumber.trim().isNotEmpty)
+          'supplierDocumentNumber': supplierDocumentNumber.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+        'lines': lines,
+      }, includeCsrf: true);
+    return GoodsReceipt.fromJson(_asObject(result));
+  }
+
+  Future<List<SalesCustomer>> listSalesCustomers({
+    required String category,
+    bool? active,
+    String query = '',
+  }) async {
+    final Map<String, String> parameters = <String, String>{'category': category};
+    if (active != null) parameters['active'] = active.toString();
+    if (query.trim().isNotEmpty) parameters['q'] = query.trim();
+    final String path = '/api/sales/customers?${Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', path);
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales customer response was invalid.');
+    }
+    return result
+        .map((value) => SalesCustomer.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
+  Future<SalesCustomer> createSalesCustomer({
+    required String name,
+    required String category,
+  }) async {
+    final Object? result = await _send(
+      'POST',
+      '/api/sales/customers',
+      body: <String, Object?>{'name': name.trim(), 'category': category},
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
+  Future<SalesCustomer> updateSalesCustomer({
+    required String customerId,
+    required String name,
+    required String category,
+    required int version,
+  }) async {
+    final Object? result = await _send(
+      'PUT',
+      '/api/sales/customers/' + Uri.encodeComponent(customerId),
+      body: <String, Object?>{
+        'name': name.trim(),
+        'category': category,
+        'version': version,
+      },
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
+  Future<SalesCustomer> setSalesCustomerActive({
+    required String customerId,
+    required bool active,
+    required int version,
+    String? reason,
+  }) async {
+    final Object? result = await _send(
+      'PATCH',
+      '/api/sales/customers/' + Uri.encodeComponent(customerId) + '/active',
+      body: <String, Object?>{
+        'active': active,
+        'version': version,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      includeCsrf: true,
+    );
+    return SalesCustomer.fromJson(_asObject(result));
+  }
+
+  Future<AdminDashboardActivityFeed> getAdminDashboardActivity({int limit = 20}) async {
+    final int boundedLimit = limit.clamp(1, 50).toInt();
+    final Object? result = await _send(
+      'GET',
+      '/api/admin/dashboard/activity?limit=$boundedLimit',
+    );
+    return AdminDashboardActivityFeed.fromJson(_asObject(result));
+  }
+
+  Future<AdminAuditSearchPage> searchAdminAuditEvents({
+    String? action,
+    String? entityType,
+    String? entityId,
+    String? actor,
+    DateTime? from,
+    DateTime? to,
+    int page = 0,
+    int size = 20,
+  }) async {
+    final Map<String, String> query = <String, String>{
+      'page': page.toString(),
+      'size': size.clamp(1, 100).toString(),
+      if (action != null && action.trim().isNotEmpty) 'action': action.trim(),
+      if (entityType != null && entityType.trim().isNotEmpty) 'entityType': entityType.trim(),
+      if (entityId != null && entityId.trim().isNotEmpty) 'entityId': entityId.trim(),
+      if (actor != null && actor.trim().isNotEmpty) 'actor': actor.trim(),
+      if (from != null) 'from': from.toUtc().toIso8601String(),
+      if (to != null) 'to': to.toUtc().toIso8601String(),
+    };
+    final Uri requestUri = Uri(path: '/api/admin/audit/events', queryParameters: query);
+    final Object? result = await _send('GET', '${requestUri.path}?${requestUri.query}');
+    return AdminAuditSearchPage.fromJson(_asObject(result));
+  }
+
+  static String _monthOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}';
+
+  static String _dateOnly(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-'
+      '${value.month.toString().padLeft(2, '0')}-'
+      '${value.day.toString().padLeft(2, '0')}';
+
   Future<void> logout() async {
     try {
       await _send('POST', '/api/auth/logout', includeCsrf: true);
