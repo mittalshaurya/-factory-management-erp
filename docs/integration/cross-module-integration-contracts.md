@@ -19,7 +19,7 @@ Cross-department visibility is read-only unless a separately approved action gra
 
 ### Purchase goods receipt → Warehouse physical inward
 
-Warehouse inward requests already carry `goodsReceiptId` and `goodsReceiptLineId`. The integrated Warehouse service now validates those identifiers against the authoritative Purchase `GoodsReceiptLine` before recording an inward:
+Warehouse inward requests already carry `goodsReceiptId` and `goodsReceiptLineId`. The integrated Warehouse service now validates those identifiers through a read-only `PurchaseGoodsReceiptLineLookup` integration port. Purchase implements the port in `PurchaseGoodsReceiptLineLookupAdapter`, keeping the Warehouse service independent of Purchase persistence classes:
 
 1. The goods-receipt line must exist.
 2. The line must belong to the supplied goods receipt.
