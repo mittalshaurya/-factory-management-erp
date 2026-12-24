@@ -9,9 +9,7 @@ import com.factoryerp.masterdata.domain.UnitOfMeasure;
 import com.factoryerp.masterdata.repository.ItemRepository;
 import com.factoryerp.masterdata.repository.StorageLocationRepository;
 import com.factoryerp.masterdata.repository.UnitOfMeasureRepository;
-import com.factoryerp.purchases.domain.GoodsReceiptLine;
-import com.factoryerp.purchases.domain.PurchaseOrderLine;
-import com.factoryerp.purchases.repository.GoodsReceiptLineRepository;
+import com.factoryerp.integration.purchase.PurchaseGoodsReceiptLineLookup;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.warehouse.domain.WarehouseInward;
@@ -38,7 +36,7 @@ public class WarehouseService {
     private final WarehouseInwardRepository inwards;
     private final ItemRepository items;
     private final UnitOfMeasureRepository units;
-    private final GoodsReceiptLineRepository goodsReceiptLines;
+    private final PurchaseGoodsReceiptLineLookup purchaseReceiptLines;
     private final StorageLocationRepository locations;
     private final UserAccountRepository accounts;
     private final AuditService audit;
@@ -50,7 +48,7 @@ public class WarehouseService {
 
     public WarehouseService(WarehouseInwardRepository inwards, ItemRepository items,
                             UnitOfMeasureRepository units, StorageLocationRepository locations,
-                            GoodsReceiptLineRepository goodsReceiptLines,
+                            PurchaseGoodsReceiptLineLookup purchaseReceiptLines,
                             UserAccountRepository accounts, AuditService audit,
                             WarehouseStockMovementRepository movements,
                             WarehouseStockReservationRepository reservations,
@@ -61,7 +59,7 @@ public class WarehouseService {
         this.items = items;
         this.units = units;
         this.locations = locations;
-        this.goodsReceiptLines = goodsReceiptLines;
+        this.purchaseReceiptLines = purchaseReceiptLines;
         this.accounts = accounts;
         this.audit = audit;
         this.movements = movements;
@@ -86,19 +84,19 @@ public class WarehouseService {
                 .filter(UnitOfMeasure::isActive).orElseThrow(() -> new NotFoundException("Active checked unit was not found."));
         StorageLocation location = locations.findById(request.locationId())
                 .filter(StorageLocation::isActive).orElseThrow(() -> new NotFoundException("Active storage location was not found."));
-        GoodsReceiptLine receiptLine = goodsReceiptLines.findById(request.goodsReceiptLineId())
-                .orElseThrow(() -> new NotFoundException("Purchase goods-receipt line was not found."));
-        if (!receiptLine.getGoodsReceipt().getId().equals(request.goodsReceiptId())) {
+        PurchaseGoodsReceiptLineLookup.GoodsReceiptLineReference receiptLine =
+                purchaseReceiptLines.findLine(request.goodsReceiptLineId())
+                        .orElseThrow(() -> new NotFoundException("Purchase goods-receipt line was not found."));
+        if (!receiptLine.goodsReceiptId().equals(request.goodsReceiptId())) {
             throw new ConflictException("The goods-receipt line does not belong to the supplied goods receipt.");
         }
-        PurchaseOrderLine purchaseLine = receiptLine.getPurchaseOrderLine();
-        if (purchaseLine.getItem() == null || !purchaseLine.getItem().getId().equals(item.getId())) {
+        if (receiptLine.itemId() == null || !receiptLine.itemId().equals(item.getId())) {
             throw new ConflictException("The Warehouse item must match the item on the Purchase goods-receipt line.");
         }
-        if (!purchaseLine.getUnit().getId().equals(sourceUnit.getId())) {
+        if (!receiptLine.unitId().equals(sourceUnit.getId())) {
             throw new ConflictException("The source unit must match the unit on the Purchase goods-receipt line.");
         }
-        if (receiptLine.getReceivedQuantity().compareTo(request.sourceQuantity()) != 0) {
+        if (receiptLine.receivedQuantity().compareTo(request.sourceQuantity()) != 0) {
             throw new ConflictException("The source quantity must match the received quantity recorded by Purchase.");
         }
         if (inwards.existsByGoodsReceiptLineId(request.goodsReceiptLineId())) {
