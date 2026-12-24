@@ -76,8 +76,9 @@ class WarehouseStockLedgerIntegrationTest {
         String itemId = createItem(admin, "WHI" + suffix, unitId);
         String locationId = createLocation(admin, "WHL" + suffix);
 
-        String receiptId = UUID.randomUUID().toString();
-        String receiptLineId = UUID.randomUUID().toString();
+        ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "100");
+        String receiptId = receipt.receiptId();
+        String receiptLineId = receipt.lineId();
         MvcResult result = mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"goodsReceiptId\":\"" + receiptId + "\","
@@ -195,8 +196,9 @@ class WarehouseStockLedgerIntegrationTest {
         String unitId = createUnit(admin, "WHU" + suffix);
         String itemId = createItem(admin, "WHI" + suffix, unitId);
         String locationId = createLocation(admin, "WHL" + suffix);
-        String receiptId = UUID.randomUUID().toString();
-        String receiptLineId = UUID.randomUUID().toString();
+        ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "10");
+        String receiptId = receipt.receiptId();
+        String receiptLineId = receipt.lineId();
         String body = "{\"goodsReceiptId\":\"" + receiptId + "\","
                 + "\"goodsReceiptLineId\":\"" + receiptLineId + "\","
                 + "\"itemId\":\"" + itemId + "\","
@@ -210,6 +212,44 @@ class WarehouseStockLedgerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());
     }
+
+    private ReceiptRefs createGoodsReceipt(MockHttpSession admin, String suffix,
+                                                String itemId, String unitId, String quantity) throws Exception {
+        MvcResult supplier = mockMvc.perform(post("/api/purchases/suppliers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"SUP" + suffix + "\",\"name\":\"Warehouse test supplier\",\"active\":true}"))
+                .andExpect(status().isCreated()).andReturn();
+        String supplierId = responseId(supplier.getResponse().getContentAsString());
+
+        MvcResult order = mockMvc.perform(post("/api/purchases/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"supplierId\":\"" + supplierId + "\",\"orderDate\":\"2026-12-24\","
+                                + "\"lines\":[{\"category\":\"STANDARD_GOODS\",\"itemId\":\"" + itemId
+                                + "\",\"description\":\"Warehouse test item\",\"unitId\":\"" + unitId
+                                + "\",\"orderedQuantity\":" + quantity + "}]}"))
+                .andExpect(status().isCreated()).andReturn();
+        Matcher orderIds = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"")
+                .matcher(order.getResponse().getContentAsString());
+        if (!orderIds.find()) throw new AssertionError("Expected Purchase order id in response.");
+        String orderId = orderIds.group(1);
+        if (!orderIds.find()) throw new AssertionError("Expected Purchase order line id in response.");
+        String orderLineId = orderIds.group(1);
+
+        MvcResult goodsReceipt = mockMvc.perform(post("/api/purchases/receipts").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"purchaseOrderId\":\"" + orderId + "\",\"receiptDate\":\"2026-12-24\","
+                                + "\"lines\":[{\"purchaseOrderLineId\":\"" + orderLineId
+                                + "\",\"receivedQuantity\":" + quantity + "}]}"))
+                .andExpect(status().isCreated()).andReturn();
+        Matcher receiptIds = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"")
+                .matcher(goodsReceipt.getResponse().getContentAsString());
+        if (!receiptIds.find()) throw new AssertionError("Expected Goods Receipt id in response.");
+        String receiptId = receiptIds.group(1);
+        if (!receiptIds.find()) throw new AssertionError("Expected Goods Receipt line id in response.");
+        return new ReceiptRefs(receiptId, receiptIds.group(1));
+    }
+
+    private record ReceiptRefs(String receiptId, String lineId) {}
 
     private String createUnit(MockHttpSession admin, String code) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
