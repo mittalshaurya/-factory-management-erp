@@ -145,3 +145,5 @@ The isolated `integration/client-consolidation` branch brings the existing emplo
 - Admin includes the bounded audit explorer and recent dashboard activity feed.
 
 This is an integration proof of concept, not a production release. Automated Flutter tests, static analysis, Android build and Windows build are intentionally deferred until the CI credits reload. Do not treat the client consolidation as verified until those checks pass on the integrated branch.
+
+The Quality module also has a read-only **Pending inward** tab. It reads Warehouse inward records awaiting Quality inspection through the cross-module `quality:read` endpoint. Quality can see the receipt/item/quantity/location context; it cannot change Warehouse status or post stock through this view. Quality disposition and accepted-stock posting remain a separate unimplemented integration contract.
