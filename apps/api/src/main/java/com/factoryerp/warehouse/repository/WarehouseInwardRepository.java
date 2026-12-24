@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface WarehouseInwardRepository extends JpaRepository<WarehouseInward, UUID> {
     List<WarehouseInward> findAllByOrderByRecordedAtDesc();
+    List<WarehouseInward> findAllByStatusOrderByRecordedAtDesc(String status);
     boolean existsByGoodsReceiptLineId(UUID goodsReceiptLineId);
 }
