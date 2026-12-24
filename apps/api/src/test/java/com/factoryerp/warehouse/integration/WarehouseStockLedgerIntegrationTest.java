@@ -205,6 +205,19 @@ class WarehouseStockLedgerIntegrationTest {
                 + "\"sourceQuantity\":10,\"sourceUnitId\":\"" + unitId + "\","
                 + "\"checkedQuantity\":10,\"checkedUnitId\":\"" + unitId + "\","
                 + "\"locationId\":\"" + locationId + "\"}";
+        String otherItemId = createItem(admin, "WHX" + suffix, unitId);
+        mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(itemId, otherItemId)))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace("\"sourceQuantity\":10", "\"sourceQuantity\":9")))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.replace(receiptId, UUID.randomUUID().toString())))
+                .andExpect(status().isConflict());
         mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
