@@ -74,6 +74,16 @@ public class WarehouseService {
         return inwards.findAllByOrderByRecordedAtDesc().stream().map(InwardView::from).toList();
     }
 
+    /**
+     * Read-only cross-department queue for Quality inspectors. Warehouse remains
+     * the owner of the inward record and its stock status.
+     */
+    @Transactional(readOnly = true)
+    public List<InwardView> listPendingQualityInwards() {
+        return inwards.findAllByStatusOrderByRecordedAtDesc("AWAITING_QUALITY")
+                .stream().map(InwardView::from).toList();
+    }
+
     @Transactional
     public InwardView recordInward(InwardRequest request, UUID actorId) {
         Item item = items.findById(request.itemId())
