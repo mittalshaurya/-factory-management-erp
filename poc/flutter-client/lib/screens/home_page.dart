@@ -14,6 +14,7 @@ import 'warehouse_pages.dart';
 import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
 import 'admin_audit_explorer_page.dart';
+import 'quality_management_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -32,6 +33,7 @@ class HomePage extends StatelessWidget {
     final bool canReadPurchases = account.hasPermission('purchases:read');
     final bool canWritePurchases = account.hasPermission('purchases:write');
     final bool canReadSales = account.hasPermission('sales:read');
+    final bool canAccessQuality = account.permissions.any((permission) => permission.startsWith('quality:'));
     final bool canWriteSales = account.hasPermission('sales:write');
     final bool canManageQr = account.hasPermission('qr:manage');
     final bool canReadAttendance = account.hasPermission('attendance:read');
@@ -90,6 +92,20 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Manage Others customer records.'),
                   onTap: () => _open(context, SalesCustomerSectionPage(
                     api: auth.api, category: 'OTHERS', canWrite: canWriteSales,
+                  )),
+                ),
+              ],
+              if (canAccessQuality) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Quality Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.fact_check_outlined,
+                  title: tr(context, 'Quality Management'),
+                  subtitle: tr(context, 'Review inspection reports, instruments and pending inward checks.'),
+                  onTap: () => _open(context, QualityManagementPage(
+                    api: auth.api,
+                    permissions: account.permissions.toSet(),
                   )),
                 ),
               ],
