@@ -285,7 +285,6 @@ int _intValue(Object? value) {
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
-
 class UnitOfMeasure {
   const UnitOfMeasure({
     required this.id,
@@ -315,6 +314,8 @@ class UnitOfMeasure {
     updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
   );
 }
+
+
 
 class ItemMaster {
   const ItemMaster({
@@ -358,6 +359,8 @@ class ItemMaster {
   );
 }
 
+
+
 class ItemUnitConversion {
   const ItemUnitConversion({
     required this.id,
@@ -400,6 +403,8 @@ class ItemUnitConversion {
   }
 }
 
+
+
 class StorageLocation {
   const StorageLocation({
     required this.id,
@@ -437,4 +442,329 @@ class StorageLocation {
     createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
     updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
   );
+}
+
+
+
+
+class PurchaseSupplier {
+  const PurchaseSupplier({
+    required this.id, required this.code, required this.name, required this.active,
+    this.contactPerson, this.phone, this.email, this.address, this.notes,
+    this.createdAt, this.updatedAt,
+  });
+  final String id;
+  final String code;
+  final String name;
+  final bool active;
+  final String? contactPerson;
+  final String? phone;
+  final String? email;
+  final String? address;
+  final String? notes;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory PurchaseSupplier.fromJson(Map<String, dynamic> json) => PurchaseSupplier(
+    id: _requiredString(json, 'id'),
+    code: _requiredString(json, 'code'),
+    name: _requiredString(json, 'name'),
+    active: json['active'] == true,
+    contactPerson: json['contactPerson'] as String?,
+    phone: json['phone'] as String?,
+    email: json['email'] as String?,
+    address: json['address'] as String?,
+    notes: json['notes'] as String?,
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+  );
+}
+
+
+
+class PurchaseOrder {
+  const PurchaseOrder({
+    required this.id, required this.orderNumber, required this.supplierId,
+    required this.supplierCode, required this.supplierName, required this.orderDate,
+    required this.lines, this.expectedDeliveryDate, this.notes, this.createdAt,
+    this.updatedAt, this.version = 0,
+  });
+  final String id;
+  final String orderNumber;
+  final String supplierId;
+  final String supplierCode;
+  final String supplierName;
+  final DateTime orderDate;
+  final DateTime? expectedDeliveryDate;
+  final String? notes;
+  final List<PurchaseOrderLine> lines;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final int version;
+
+  factory PurchaseOrder.fromJson(Map<String, dynamic> json) => PurchaseOrder(
+    id: _requiredString(json, 'id'),
+    orderNumber: _requiredString(json, 'orderNumber'),
+    supplierId: _requiredString(json, 'supplierId'),
+    supplierCode: _requiredString(json, 'supplierCode'),
+    supplierName: _requiredString(json, 'supplierName'),
+    orderDate: DateTime.parse(_requiredString(json, 'orderDate')),
+    expectedDeliveryDate: json['expectedDeliveryDate'] == null
+        ? null : DateTime.parse(json['expectedDeliveryDate'].toString()),
+    notes: json['notes'] as String?,
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((v) => PurchaseOrderLine.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList(growable: false),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    version: _intValue(json['version']),
+  );
+}
+
+
+
+class PurchaseOrderLine {
+  const PurchaseOrderLine({
+    required this.id, required this.lineNumber, required this.category,
+    required this.description, required this.unitId, required this.unitCode,
+    required this.unitName, required this.orderedQuantity,
+    required this.receivedQuantity, required this.outstandingQuantity,
+    required this.overReceived, this.itemId, this.itemCode, this.itemName,
+  });
+  final String id;
+  final int lineNumber;
+  final String category;
+  final String? itemId;
+  final String? itemCode;
+  final String? itemName;
+  final String description;
+  final String unitId;
+  final String unitCode;
+  final String unitName;
+  final String orderedQuantity;
+  final String receivedQuantity;
+  final String outstandingQuantity;
+  final bool overReceived;
+
+  factory PurchaseOrderLine.fromJson(Map<String, dynamic> json) => PurchaseOrderLine(
+    id: _requiredString(json, 'id'),
+    lineNumber: _intValue(json['lineNumber']),
+    category: _requiredString(json, 'category'),
+    itemId: json['itemId'] as String?,
+    itemCode: json['itemCode'] as String?,
+    itemName: json['itemName'] as String?,
+    description: _requiredString(json, 'description'),
+    unitId: _requiredString(json, 'unitId'),
+    unitCode: _requiredString(json, 'unitCode'),
+    unitName: _requiredString(json, 'unitName'),
+    orderedQuantity: _purchaseDecimal(json['orderedQuantity']),
+    receivedQuantity: _purchaseDecimal(json['receivedQuantity']),
+    outstandingQuantity: _purchaseDecimal(json['outstandingQuantity']),
+    overReceived: json['overReceived'] == true,
+  );
+}
+
+
+
+class GoodsReceipt {
+  const GoodsReceipt({
+    required this.id, required this.receiptNumber, required this.purchaseOrderId,
+    required this.purchaseOrderNumber, required this.receiptDate, required this.stage,
+    required this.lines, this.supplierDocumentNumber, this.notes, this.createdAt,
+  });
+  final String id;
+  final String receiptNumber;
+  final String purchaseOrderId;
+  final String purchaseOrderNumber;
+  final DateTime receiptDate;
+  final String stage;
+  final String? supplierDocumentNumber;
+  final String? notes;
+  final List<GoodsReceiptLine> lines;
+  final DateTime? createdAt;
+
+  factory GoodsReceipt.fromJson(Map<String, dynamic> json) => GoodsReceipt(
+    id: _requiredString(json, 'id'),
+    receiptNumber: _requiredString(json, 'receiptNumber'),
+    purchaseOrderId: _requiredString(json, 'purchaseOrderId'),
+    purchaseOrderNumber: _requiredString(json, 'purchaseOrderNumber'),
+    receiptDate: DateTime.parse(_requiredString(json, 'receiptDate')),
+    stage: _requiredString(json, 'stage'),
+    supplierDocumentNumber: json['supplierDocumentNumber'] as String?,
+    notes: json['notes'] as String?,
+    lines: (json['lines'] as List<dynamic>? ?? const <dynamic>[])
+        .map((v) => GoodsReceiptLine.fromJson(Map<String, dynamic>.from(v as Map)))
+        .toList(growable: false),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+  );
+}
+
+
+
+class GoodsReceiptLine {
+  const GoodsReceiptLine({
+    required this.id, required this.purchaseOrderLineId, required this.lineNumber,
+    required this.description, required this.unitCode, required this.receivedQuantity,
+    required this.cumulativeReceivedQuantity, required this.outstandingQuantity,
+    required this.overReceived,
+  });
+  final String id;
+  final String purchaseOrderLineId;
+  final int lineNumber;
+  final String description;
+  final String unitCode;
+  final String receivedQuantity;
+  final String cumulativeReceivedQuantity;
+  final String outstandingQuantity;
+  final bool overReceived;
+
+  factory GoodsReceiptLine.fromJson(Map<String, dynamic> json) => GoodsReceiptLine(
+    id: _requiredString(json, 'id'),
+    purchaseOrderLineId: _requiredString(json, 'purchaseOrderLineId'),
+    lineNumber: _intValue(json['lineNumber']),
+    description: _requiredString(json, 'description'),
+    unitCode: _requiredString(json, 'unitCode'),
+    receivedQuantity: _purchaseDecimal(json['receivedQuantity']),
+    cumulativeReceivedQuantity: _purchaseDecimal(json['cumulativeReceivedQuantity']),
+    outstandingQuantity: _purchaseDecimal(json['outstandingQuantity']),
+    overReceived: json['overReceived'] == true,
+  );
+}
+
+
+
+String _purchaseDecimal(Object? value) => value == null ? '0' : value.toString();
+
+
+
+class SalesCustomer {
+  const SalesCustomer({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.active,
+    required this.version,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final bool active;
+  final int version;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory SalesCustomer.fromJson(Map<String, dynamic> json) {
+    final Object? activeValue = json['active'];
+    final Object? versionValue = json['version'];
+    if (activeValue is! bool) {
+      throw const FormatException('The Sales customer response has an invalid active state.');
+    }
+    if (versionValue is! num) {
+      throw const FormatException('The Sales customer response has an invalid version.');
+    }
+    return SalesCustomer(
+      id: _requiredString(json, 'id'),
+      name: _requiredString(json, 'name'),
+      category: _requiredString(json, 'category'),
+      active: activeValue,
+      version: versionValue.toInt(),
+      createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+      updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    );
+  }
+}
+
+
+
+class AdminDashboardActivity {
+  const AdminDashboardActivity({
+    required this.id,
+    required this.action,
+    required this.entityType,
+    required this.entityId,
+    required this.occurredAt,
+    this.actor,
+    this.reason,
+  });
+
+  final String id;
+  final String action;
+  final String entityType;
+  final String entityId;
+  final String? actor;
+  final String? reason;
+  final DateTime occurredAt;
+
+  factory AdminDashboardActivity.fromJson(Map<String, dynamic> json) => AdminDashboardActivity(
+    id: _requiredString(json, 'id'),
+    action: _requiredString(json, 'action'),
+    entityType: _requiredString(json, 'entityType'),
+    entityId: _requiredString(json, 'entityId'),
+    actor: json['actor'] as String?,
+    reason: json['reason'] as String?,
+    occurredAt: DateTime.parse(_requiredString(json, 'occurredAt')),
+  );
+}
+
+
+
+class AdminDashboardActivityFeed {
+  const AdminDashboardActivityFeed({required this.limit, required this.items});
+
+  final int limit;
+  final List<AdminDashboardActivity> items;
+
+  factory AdminDashboardActivityFeed.fromJson(Map<String, dynamic> json) {
+    final Object? rawItems = json['items'];
+    if (rawItems is! List<dynamic>) {
+      throw const FormatException('The Admin activity response has no valid items list.');
+    }
+    return AdminDashboardActivityFeed(
+      limit: _intValue(json['limit']),
+      items: rawItems
+          .map((value) => AdminDashboardActivity.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+    );
+  }
+}
+
+
+
+
+class AdminAuditSearchPage {
+  const AdminAuditSearchPage({
+    required this.page,
+    required this.size,
+    required this.totalElements,
+    required this.totalPages,
+    required this.hasNext,
+    required this.items,
+  });
+
+  final int page;
+  final int size;
+  final int totalElements;
+  final int totalPages;
+  final bool hasNext;
+  final List<AdminDashboardActivity> items;
+
+  factory AdminAuditSearchPage.fromJson(Map<String, dynamic> json) {
+    final Object? rawItems = json['items'];
+    if (rawItems is! List<dynamic>) {
+      throw const FormatException('The Admin audit response has no valid items list.');
+    }
+    return AdminAuditSearchPage(
+      page: _intValue(json['page']),
+      size: _intValue(json['size']),
+      totalElements: _intValue(json['totalElements']),
+      totalPages: _intValue(json['totalPages']),
+      hasNext: json['hasNext'] == true,
+      items: rawItems
+          .map((value) => AdminDashboardActivity.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+    );
+  }
 }
