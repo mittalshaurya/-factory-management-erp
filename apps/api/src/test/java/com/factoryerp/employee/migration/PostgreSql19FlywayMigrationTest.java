@@ -30,9 +30,9 @@ class PostgreSql19FlywayMigrationTest {
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(17, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(17, scalarInt(connection,
+            assertEquals(3, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
+            assertEquals(21, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(21, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
@@ -47,6 +47,13 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stock_reservations') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktakes') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktake_lines') IS NOT NULL"));
+            assertEquals(11, scalarInt(connection, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('quality_reports', 'quality_observations', 'glue_inspection_reports', 'glue_inspection_entries', 'quality_instruments', 'instrument_calibrations', 'quality_special_attention_cases', 'quality_secondary_inspections', 'quality_admin_reviews', 'quality_pdi_reports', 'incoming_kraft_paper_reports')"));
+            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR'"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:read')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:report')"));
+            assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'quality:%'"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:special-attention:review')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:instruments:manage')"));
             assertTrue(scalarBoolean(connection,
                     "SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND indexname='uq_employee_active_qr')"));
             assertTrue(scalarBoolean(connection,
@@ -56,7 +63,7 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(5, flyway.info().applied().length, "V1, V2, V4, V5 and V6 should be applied once.");
+        assertEquals(7, flyway.info().applied().length, "V1, V2, V4, V5, V6, V7 and V8 should be applied once.");
         assertEquals(0, flyway.info().pending().length);
     }
 
