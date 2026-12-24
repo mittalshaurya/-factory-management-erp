@@ -131,3 +131,17 @@ Open the latest Flutter client POC workflow run in the repository's Actions tab,
 - Complete encrypted offline cache/outbox, idempotent replay, conflict handling, recovery and backup/restore.
 - Windows/Android release signing, installers and upgrade/uninstall flows.
 - Package licensing/security review and approval of production dependencies.
+
+## Integrated module client consolidation
+
+The isolated `integration/client-consolidation` branch brings the existing employee/authentication client together with the current Master Data, Warehouse, Quality, Purchase, Sales customer-directory and Admin audit/activity screens.
+
+- Shared API client methods, response models and English/Hindi translations are consolidated across those modules.
+- The home screen exposes module pages according to the permissions returned by the authenticated API account.
+- Warehouse models remain in the dedicated `api/warehouse_models.dart` file.
+- Quality includes the PDI and incoming kraft-paper source forms and report-printing support.
+- Purchase includes suppliers, purchase orders and goods receipts.
+- Sales currently includes Paras and Others customer-directory pages; the Sales Order workflow is not yet implemented.
+- Admin includes the bounded audit explorer and recent dashboard activity feed.
+
+This is an integration proof of concept, not a production release. Automated Flutter tests, static analysis, Android build and Windows build are intentionally deferred until the CI credits reload. Do not treat the client consolidation as verified until those checks pass on the integrated branch.
