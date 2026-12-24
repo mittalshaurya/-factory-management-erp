@@ -176,6 +176,15 @@ import 'warehouse_models.dart';
     return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async {
+    final Object? result = await _send('GET', '/api/warehouse/inwards/pending-quality');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The pending Quality inward response was invalid.');
+    }
+    return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
 
 
   Future<WarehouseInwardView> recordWarehouseInward({
