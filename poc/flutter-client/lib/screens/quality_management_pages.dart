@@ -4,6 +4,7 @@ import 'package:printing/printing.dart';
 import '../quality_source_form_pdf.dart';
 
 import '../api/erp_api_client.dart';
+import '../api/warehouse_models.dart';
 import '../app_localization.dart';
 
 /// Standalone Quality module POC. Final HomePage navigation is deferred to
@@ -24,6 +25,8 @@ class QualityManagementPage extends StatelessWidget {
     if (canRead) {
       tabs.add(Tab(text: tr(context, 'Reports')));
       pages.add(_ReportsTab(api: api, canSubmit: canReport));
+      tabs.add(Tab(text: tr(context, 'Pending inward')));
+      pages.add(_PendingWarehouseInwardsTab(api: api));
       tabs.add(Tab(text: tr(context, 'Instruments')));
       pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
     }
@@ -58,6 +61,80 @@ class QualityManagementPage extends StatelessWidget {
         ),
         body: TabBarView(children: pages),
       ),
+    );
+  }
+}
+
+class _PendingWarehouseInwardsTab extends StatefulWidget {
+  const _PendingWarehouseInwardsTab({required this.api});
+  final ErpApiClient api;
+
+  @override
+  State<_PendingWarehouseInwardsTab> createState() => _PendingWarehouseInwardsTabState();
+}
+
+class _PendingWarehouseInwardsTabState extends State<_PendingWarehouseInwardsTab> {
+  bool loading = true;
+  String? error;
+  List<WarehouseInwardView> inwards = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listPendingQualityWarehouseInwards();
+      if (mounted) setState(() => inwards = result);
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => error = exception.message);
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : error != null
+              ? _ErrorPanel(message: error!, onRetry: load)
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: inwards.isEmpty
+                      ? ListView(
+                          children: <Widget>[
+                            const SizedBox(height: 100),
+                            Center(child: Text(tr(context, 'No inward records are awaiting Quality inspection.'))),
+                          ],
+                        )
+                      : ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: <Widget>[
+                            Text(tr(context, 'Awaiting Quality inspection'),
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 8),
+                            ...inwards.map((inward) => Card(
+                                  child: ListTile(
+                                    title: Text('${inward.itemName} (${inward.itemCode})'),
+                                    subtitle: Text(
+                                      '${tr(context, 'Goods receipt')}: ${inward.goodsReceiptId}\n'
+                                      '${tr(context, 'Source quantity')}: ${inward.sourceQuantity} ${inward.sourceUnitCode}\n'
+                                      '${tr(context, 'Checked quantity')}: ${inward.checkedQuantity} ${inward.checkedUnitCode}\n'
+                                      '${tr(context, 'Storage location')}: ${inward.locationCode}'
+                                      '${inward.discrepancyNote == null ? '' : '\n${inward.discrepancyNote}'}',
+                                    ),
+                                    isThreeLine: true,
+                                    trailing: const Icon(Icons.pending_actions_outlined),
+                                  ),
+                                )),
+                          ],
+                        ),
+                ),
     );
   }
 }
