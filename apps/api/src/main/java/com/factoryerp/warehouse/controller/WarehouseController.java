@@ -46,6 +46,12 @@ public class WarehouseController {
     @PreAuthorize("hasAuthority('warehouse:read')")
     public List<WarehouseService.InwardView> listInwards() { return service.listInwards(); }
 
+    @GetMapping("/inwards/pending-quality")
+    @PreAuthorize("hasAuthority('quality:read')")
+    public List<WarehouseService.InwardView> listPendingQualityInwards() {
+        return service.listPendingQualityInwards();
+    }
+
     @PostMapping("/inwards")
     @PreAuthorize("hasAuthority('warehouse:write')")
     public ResponseEntity<WarehouseService.InwardView> recordInward(
