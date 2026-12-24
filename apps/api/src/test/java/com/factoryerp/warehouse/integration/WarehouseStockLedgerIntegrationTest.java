@@ -98,6 +98,13 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == '" + inwardId + "')]").exists());
 
+        MockHttpSession qualityInspector = session("QUALITY_INSPECTOR");
+        mockMvc.perform(get("/api/warehouse/inwards/pending-quality").session(qualityInspector))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + inwardId + "')]").exists());
+        mockMvc.perform(get("/api/warehouse/inwards").session(qualityInspector))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
                         .param("itemId", itemId).param("locationId", locationId))
                 .andExpect(status().isOk())
