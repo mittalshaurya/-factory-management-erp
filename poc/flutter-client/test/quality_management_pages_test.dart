@@ -1,4 +1,5 @@
 import 'package:factory_employee_client_poc/api/erp_api_client.dart';
+import 'package:factory_employee_client_poc/api/warehouse_models.dart';
 import 'package:factory_employee_client_poc/screens/quality_management_pages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +45,9 @@ class _QualityApi extends ErpApiClient {
 
   @override
   Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate, String? search}) async => kraftReports;
+
+  @override
+  Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async => const <WarehouseInwardView>[];
 }
 
 void main() {
@@ -61,6 +65,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Reports'), findsOneWidget);
+    expect(find.text('Pending inward'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
     expect(find.text('Filter by dispatch date'), findsOneWidget);
     expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
