@@ -77,7 +77,6 @@ CREATE TABLE sales_customer_return_resolutions (
     accounted_quantity NUMERIC(14,3) NOT NULL CHECK (accounted_quantity >= 0),
     reason VARCHAR(1000) NOT NULL CHECK (length(btrim(reason)) > 0),
     reviewed_evidence_reference VARCHAR(240),
-    follow_up_dispatch_request_id UUID REFERENCES sales_dispatch_requests(id) ON DELETE RESTRICT,
     resolved_by UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
     resolved_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_sales_customer_return_resolution_revision
