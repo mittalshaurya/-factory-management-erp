@@ -657,7 +657,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
       )),
     );
     batch.dispose(); job.dispose(); count.dispose();
-    if (saved == true) await _load();
+    if (saved == true && mounted) await _load();
   }
 
   Future<void> _loadBatchDetails(String batchId) async {
@@ -991,7 +991,7 @@ class _WarehouseDispatchAllocationsTabState extends State<_WarehouseDispatchAllo
       return;
     }
     final eligibleBatches = _batches.where((batch) =>
-      batch.status == 'CLEARED' && batch.availableCount >= quantity.toInt()).toList(growable: false);
+      batch.availableCount >= quantity.toInt()).toList(growable: false);
     if (eligibleBatches.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(tr(context, 'No Quality-cleared batch has enough available boxes for this shipment.'))));
