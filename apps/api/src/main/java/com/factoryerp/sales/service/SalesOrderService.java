@@ -340,7 +340,7 @@ public class SalesOrderService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, confirmationId, salesOrderId, requestId, request.dispatchShipmentId(),
                 revision, outcome, delivered, confirmer, evidence, findings, actorId);
-        audit.record(actorId, "SALES_CUSTOMER_DELIVERY_CONFIRMED", "SALES_DISPATCH_DELIVERY",
+        audit.record(actorId, "SALES_CUSTOMER_DELIVERY_OUTCOME_RECORDED", "SALES_DISPATCH_DELIVERY",
                 confirmationId, findings,
                 Map.of("dispatchShipmentId", request.dispatchShipmentId().toString()),
                 Map.of("outcome", outcome, "deliveredQuantity", delivered.toPlainString(),
