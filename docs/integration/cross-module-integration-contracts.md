@@ -9,7 +9,7 @@ Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box
 - Quality Management owns inspection records, dispositions and quality decisions.
 - Production Management owns job cards, production execution and downtime.
 - Maintenance Management owns breakdowns, repairs and technician work.
-- Sales Management owns customer records and, once implemented, customer orders.
+- Sales Management owns customer records, Sales Orders, immutable Box Specification versions and Sales Dispatch Requests.
 - Dispatch Management owns loading, transporter, dispatch checks and dispatch execution.
 - Admin Management owns system-wide audit/oversight; it does not replace department source records.
 
@@ -167,7 +167,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ### Remaining Production integration gates
 
-- Sales now has a DRAFT Sales Order API and versioned Box Specification master. Production still stores its Sales Order reference as text; the authoritative Production foreign-key/selected specification-version link is not yet implemented.
+- Sales has a DRAFT Sales Order API and versioned Box Specification master. New Production Job Cards now store the Sales Order ID and selected Box Specification version ID as nullable scalar references, populated only through the Sales-owned read-only contract. Legacy Job Cards remain unbackfilled.
 - No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
 - Production Job Card completion does not yet consume a Quality-owned final clearance record. Existing Quality reports and special-attention decisions are separate records and do not currently provide one authoritative Job Card completion disposition.
 - Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
@@ -210,3 +210,13 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - The screen does not expose unapproved confirmation/release/cancellation or Sales Dispatch Request workflows.
 - New Sales order/specification permissions remain ADMIN-only. Detailed Sales role/delegate grants remain open.
 - Tests/builds were not run, no migration was applied, and no Windows/Android device validation or deployment was performed. This remains unverified POC source.
+
+
+### Sales Order → Production Job Card
+
+- Added `SalesOrderProductionLookup` as a read-only cross-module contract. The Sales-owned adapter returns the canonical Sales Order, customer, current selected Box Specification version and immutable attribute snapshot, quantity unit, due date and current status.
+- Production exposes `GET /api/production/sales-orders` to Job Card managers and accepts only a Sales Order ID plus planned quantity on new Job Card creation. It does not accept client-authored specification snapshots, order numbers or quantity units.
+- Production stores `sales_order_id` and `sales_box_specification_version_id` as nullable scalar references in V19. No cross-module foreign keys or duplicate Sales records are created. Existing string references remain intact and null scalar IDs are left unbackfilled.
+- One Sales Order can have multiple Job Cards. Each Job Card snapshots the exact specification version selected at creation; later Sales amendments do not mutate existing Job Cards.
+- No aggregate planned-quantity cap or order release gate is enforced: no approved allocation/overproduction rule exists and the current Sales API exposes only DRAFT.
+- Flutter Production POC selects a Sales Order and derives the displayed specification/unit from that record. Tests are added but not run; no migration or deployment was performed.
