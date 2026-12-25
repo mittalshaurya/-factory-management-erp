@@ -136,7 +136,9 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         audit.record(actorId, "WAREHOUSE_FINISHED_BOXES_ALLOCATED_TO_DISPATCH",
                 "DISPATCH_SHIPMENT", dispatchId, null, null,
                 Map.of("allocationReference", allocationReference, "itemId", itemId.toString(),
-                        "locationId", locationId.toString(), "allocatedQuantity", quantity.toPlainString(),
+                        "locationId", locationId.toString(), "batchId", batchId.toString(),
+                        "dispatchProductReference", shipment.productReference() == null ? "" : shipment.productReference(),
+                        "allocatedQuantity", quantity.toPlainString(),
                         "boxCodes", boxes.stream().map(BoxCandidate::boxCode).toList()));
         return new AllocationSnapshot(allocationReference, dispatchId, batchId, itemId, locationId, quantity, "ACTIVE");
     }
