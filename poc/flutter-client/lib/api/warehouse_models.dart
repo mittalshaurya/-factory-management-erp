@@ -32,6 +32,51 @@ class WarehouseInwardView {
   );
 }
 
+class WarehouseReelInput {
+  const WarehouseReelInput({required this.reelLabel, required this.quantity});
+  final String reelLabel, quantity;
+  Map<String, Object?> toJson() => <String, Object?>{
+    'reelLabel': reelLabel.trim(), 'quantity': num.parse(quantity),
+  };
+}
+
+class WarehouseReelView {
+  const WarehouseReelView({required this.id, required this.inwardId, required this.itemId,
+    required this.itemCode, required this.reelLabel, required this.initialQuantity, required this.baseUnitCode});
+  final String id, inwardId, itemId, itemCode, reelLabel, initialQuantity, baseUnitCode;
+
+  factory WarehouseReelView.fromJson(Map<String, dynamic> json) => WarehouseReelView(
+    id: _warehouseString(json, 'id'),
+    inwardId: _warehouseString(json, 'inwardId'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    reelLabel: _warehouseString(json, 'reelLabel'),
+    initialQuantity: _warehouseDecimal(json['initialQuantity']),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+  );
+}
+
+class WarehouseReelBalanceView {
+  const WarehouseReelBalanceView({required this.reelId, required this.reelLabel, required this.itemId,
+    required this.itemCode, required this.baseUnitCode, required this.locationId, required this.locationCode,
+    required this.onHand, required this.reserved, required this.available});
+  final String reelId, reelLabel, itemId, itemCode, baseUnitCode, locationId, locationCode;
+  final String onHand, reserved, available;
+
+  factory WarehouseReelBalanceView.fromJson(Map<String, dynamic> json) => WarehouseReelBalanceView(
+    reelId: _warehouseString(json, 'reelId'),
+    reelLabel: json['reelLabel'] as String? ?? '',
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    onHand: _warehouseDecimal(json['onHand']),
+    reserved: _warehouseDecimal(json['reserved']),
+    available: _warehouseDecimal(json['available']),
+  );
+}
+
 class WarehouseStockBalance {
   const WarehouseStockBalance({
     required this.itemId, required this.itemCode, required this.itemName,
