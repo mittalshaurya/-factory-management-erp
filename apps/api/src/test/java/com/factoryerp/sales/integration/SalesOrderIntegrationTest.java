@@ -365,6 +365,100 @@ class SalesOrderIntegrationTest {
     }
 
     @Test
+    void cancellationAfterProductionStartsHoldsJobAndWipWithoutReleasingStock() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+
+        MvcResult customerResult = mockMvc.perform(post("/api/sales/customers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Cancellation Customer %s","category":"PARAS"}
+                                """.formatted(suffix)))
+                .andExpect(status().isOk()).andReturn();
+        String customerId = stringValue(customerResult.getResponse().getContentAsString(), "id");
+
+        MvcResult unitResult = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"CU%s","name":"Cancellation Unit","decimalPlaces":0}
+                                """.formatted(suffix)))
+                .andExpect(status().isCreated()).andReturn();
+        String unitId = stringValue(unitResult.getResponse().getContentAsString(), "id");
+
+        MvcResult specificationResult = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"specificationCode":"CANCEL-%s","name":"Cancellation test specification",
+                                 "attributes":{},"changeReason":"Cancellation integration fixture"}
+                                """.formatted(suffix)))
+                .andExpect(status().isOk()).andReturn();
+        String specificationVersionId = stringValue(
+                specificationResult.getResponse().getContentAsString(), "latestVersionId");
+
+        MvcResult orderResult = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"salesOrderNumber":"CANCEL-SO-%s","customerId":"%s","salesGroup":"PARAS",
+                                 "boxSpecificationVersionId":"%s","quantity":100,"quantityUnitId":"%s",
+                                 "dueDate":"2027-01-15","notes":"Cancellation hold test"}
+                                """.formatted(suffix, customerId, specificationVersionId, unitId)))
+                .andExpect(status().isOk()).andReturn();
+        String orderId = stringValue(orderResult.getResponse().getContentAsString(), "id");
+
+        MvcResult jobResult = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"jobCardNumber":"CANCEL-JOB-%s","salesOrderId":"%s","plannedQuantity":100}
+                                """.formatted(suffix, orderId)))
+                .andExpect(status().isCreated()).andReturn();
+        String jobId = stringValue(jobResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(post("/api/production/job-cards/{id}/material-ready", jobId)
+                        .session(admin).with(csrf()))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/production/job-cards/{id}/stage-runs", jobId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"stage":"CORRUGATION","operationDate":"2026-12-26",
+                                 "inputQuantity":10,"outputQuantity":9,"wastageQuantity":1,"unit":"CU%s"}
+                                """.formatted(suffix)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/sales/orders/{id}/cancel", orderId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"reason":"Customer cancelled after Production had started"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$.jobCardsHeld").value(1))
+                .andExpect(jsonPath("$.dispositionStatus").value("ON_HOLD_PENDING_ADMIN_DISPOSITION"));
+
+        assertEquals("CANCELLED", jdbc.queryForObject(
+                "SELECT status FROM production_job_cards WHERE id = ?", String.class, UUID.fromString(jobId)));
+        assertNotNull(jdbc.queryForObject(
+                "SELECT cancellation_hold_id FROM production_job_cards WHERE id = ?", UUID.class, UUID.fromString(jobId)));
+        assertNotNull(jdbc.queryForObject(
+                "SELECT cancellation_hold_id FROM production_corrugated_wip WHERE job_card_id = ?", UUID.class, UUID.fromString(jobId)));
+        assertEquals("CANCELLED", jdbc.queryForObject(
+                "SELECT status FROM sales_orders WHERE id = ?", String.class, UUID.fromString(orderId)));
+        assertEquals(1L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sales_order_cancellations WHERE sales_order_id = ?",
+                Long.class, UUID.fromString(orderId)));
+
+        mockMvc.perform(post("/api/production/job-cards/{id}/corrugated-wip/receive", jobId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"quantity":1,"unit":"CU%s","palletReference":"CANCEL-HOLD",
+                                 "reason":"Must be blocked after cancellation"}
+                                """.formatted(suffix)))
+                .andExpect(status().isConflict());
+        assertEquals(0L, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM production_corrugated_wip_movements WHERE job_card_id = ?",
+                Long.class, UUID.fromString(jobId)));
+    }
+
+    @Test
     void employeeDoesNotInheritSalesOrderOrSpecificationPermissions() throws Exception {
         MockHttpSession employee = session("EMPLOYEE");
 
