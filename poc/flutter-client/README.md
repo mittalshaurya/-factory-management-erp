@@ -147,3 +147,15 @@ The isolated `integration/client-consolidation` branch brings the existing emplo
 This is an integration proof of concept, not a production release. Automated Flutter tests, static analysis, Android build and Windows build are intentionally deferred until the CI credits reload. Do not treat the client consolidation as verified until those checks pass on the integrated branch.
 
 The Quality module's **Pending inward** tab now lets users with `quality:inward:inspect` record an ACCEPT, HOLD or REJECT decision with inspection findings and accepted quantity. The Quality API records the inspection; Warehouse applies its own inward status and posts an idempotent stock movement for accepted quantity only. The existing `quality:read` queue remains read-only for users without the dedicated inspection permission.
+
+
+## Finished-box Quality and Maintenance client additions
+
+The current `integration/full-erp` POC also includes:
+
+- Quality Management **Finished boxes** tab: read pending/held Warehouse QR boxes, view prior per-box Quality decisions, and record APPROVED / HELD / REJECTED with mandatory inspection findings. Only the Quality Inspector permission exposes the decision controls.
+- Maintenance Management navigation and screen: report breakdowns, assign active Maintenance technicians, start repair, record machine-test pass/fail, review spare-part movements and record spare parts physically used during an in-progress repair.
+- Maintenance spare-part selection reads accepted reel availability through the Maintenance API. The assigned technician's issue is posted to the Warehouse immutable movement ledger; the client does not calculate or own stock.
+- English and Hindi labels were added for both workflows.
+
+These additions are source-only and unverified. Java and Flutter tests have been added but not run; no Flutter analyze, Windows/Android build, database migration or deployment has been performed. The current Maintenance reel selector includes accepted reels for all active items because Master Data has not yet approved a controlled spare-parts item category. Operator selection remains a data-quality gate.
