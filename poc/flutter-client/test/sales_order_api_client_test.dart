@@ -139,6 +139,16 @@ void main() {
           response.write(jsonEncode(order));
         } else if (request.method == 'PUT' && request.uri.path == '/api/sales/orders/order-1') {
           response.write(jsonEncode(<String, Object?>{...order, 'quantity': 1500, 'revisionNumber': 2, 'version': 1}));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/sales/orders/order-1/cancel') {
+          response.write(jsonEncode(<String, Object?>{
+            'cancellationId': 'cancellation-1', 'salesOrderId': 'order-1',
+            'salesOrderNumber': 'SO-100', 'orderStatus': 'CANCELLED',
+            'jobCardsHeld': 1, 'availableWipHeld': 0,
+            'finishedBoxesHeld': 2, 'reservationsHeld': 2,
+            'dispatchShipmentsHeld': 1,
+            'dispositionStatus': 'ON_HOLD_PENDING_ADMIN_DISPOSITION',
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/sales/orders/order-1/versions') {
           response.write(jsonEncode(<Object?>[<String, Object?>{
             'id': 'order-version-1', 'salesOrderId': 'order-1', 'versionNumber': 1,
@@ -212,6 +222,20 @@ void main() {
       final history = await api.listBoxSpecificationVersions('spec-1');
       expect(history.single.versionNumber, 1);
       expect(history.single.changeReason, 'Initial');
+    });
+
+    test('cancels a Sales Order through a non-allocatable operational hold', () async {
+      final result = await api.cancelSalesOrder(
+        salesOrderId: 'order-1',
+        reason: 'Production already started; customer cancelled',
+      );
+      expect(result['orderStatus'], 'CANCELLED');
+      expect(result['jobCardsHeld'], 1);
+      expect(result['finishedBoxesHeld'], 2);
+      expect(result['dispositionStatus'], 'ON_HOLD_PENDING_ADMIN_DISPOSITION');
+      expect(method, 'POST');
+      expect(path, '/api/sales/orders/order-1/cancel');
+      expect(body?['reason'], 'Production already started; customer cancelled');
     });
 
     test('reads customer delivery evidence and records Admin discrepancy disposition', () async {
