@@ -108,7 +108,7 @@ class ProductionManagementIntegrationTest {
         // Sales version tables are intentionally append-only (DELETE triggers).
         // The disposable PostgreSQL suite truncates only the related Sales fixture
         // tables together so test cleanup does not weaken those immutability rules.
-        jdbc.execute("TRUNCATE TABLE sales_order_versions, sales_orders, "
+        jdbc.execute("TRUNCATE TABLE sales_dispatch_requests, sales_order_versions, sales_orders, "
                 + "sales_box_specification_versions, sales_box_specifications, sales_customers");
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureUnitIds.clear();
