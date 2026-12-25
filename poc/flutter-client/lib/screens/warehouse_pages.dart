@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
@@ -469,6 +470,8 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
   List<ItemMaster> _items = <ItemMaster>[];
   List<StorageLocation> _locations = <StorageLocation>[];
   List<WarehouseFinishedBoxBatchView> _batches = <WarehouseFinishedBoxBatchView>[];
+  final Map<String, WarehouseFinishedBoxBatchView> _batchDetails = <String, WarehouseFinishedBoxBatchView>{};
+  final Set<String> _loadingBatchDetails = <String>{};
   WarehouseFinishedBoxView? _scannedBox;
   bool _loading = true;
   String? _error;
@@ -492,6 +495,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
         _items = (values[0] as List<ItemMaster>).where((value) => value.active).toList();
         _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
         _batches = values[2] as List<WarehouseFinishedBoxBatchView>;
+        _batchDetails.clear();
       });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -561,6 +565,20 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
     if (saved == true) await _load();
   }
 
+  Future<void> _loadBatchDetails(String batchId) async {
+    if (_batchDetails.containsKey(batchId) || _loadingBatchDetails.contains(batchId)) return;
+    setState(() => _loadingBatchDetails.add(batchId));
+    try {
+      final details = await widget.api.getWarehouseFinishedBoxBatch(batchId);
+      if (mounted) setState(() => _batchDetails[batchId] = details);
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) setState(() => _loadingBatchDetails.remove(batchId));
+    }
+  }
+
   Future<void> _scanBox() async {
     final code = _scanController.text.trim();
     if (code.isEmpty) return;
@@ -610,11 +628,24 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
               '${tr(context, 'Held')}: ${batch.heldCount} · '
               '${tr(context, 'Rejected')}: ${batch.rejectedCount}'),
             trailing: Chip(label: Text(tr(context, batch.status))),
-            children: batch.boxes.map((box) => ListTile(
-              dense: true, leading: const Icon(Icons.qr_code_2),
-              title: SelectableText(box.boxCode),
-              subtitle: Text(tr(context, box.status)),
-            )).toList(),
+            onExpansionChanged: (expanded) {
+              if (expanded) _loadBatchDetails(batch.id);
+            },
+            children: _loadingBatchDetails.contains(batch.id)
+              ? const <Widget>[Padding(
+                  padding: EdgeInsets.all(16),
+                  child: LinearProgressIndicator(),
+                )]
+              : (_batchDetails[batch.id]?.boxes ?? const <WarehouseFinishedBoxView>[])
+                  .map((box) => ListTile(
+                    dense: true,
+                    leading: SizedBox(
+                      width: 64, height: 64,
+                      child: QrImageView(data: box.boxCode, size: 64),
+                    ),
+                    title: SelectableText(box.boxCode),
+                    subtitle: Text(tr(context, box.status)),
+                  )).toList(),
           ))),
         ]),
   );

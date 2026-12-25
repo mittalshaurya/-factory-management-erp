@@ -559,6 +559,13 @@ const Map<String, String> _hindi = <String, String>{
   'Job Card': 'जॉब कार्ड',
   'Boxes': 'बॉक्स',
   'Pending Quality': 'गुणवत्ता लंबित',
+  'PENDING_QUALITY': 'गुणवत्ता लंबित',
+  'PARTIALLY_CLEARED': 'आंशिक रूप से स्वीकृत',
+  'CLEARED': 'स्वीकृत',
+  'REJECTED': 'अस्वीकृत',
+  'HELD': 'रोक पर',
+  'AVAILABLE': 'उपलब्ध',
+
 
   'Review inspection reports, instruments and pending inward checks.': 'निरीक्षण रिपोर्ट, उपकरण और लंबित आवक जाँचें।',
 };
