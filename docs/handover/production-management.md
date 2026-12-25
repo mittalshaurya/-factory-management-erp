@@ -1,14 +1,13 @@
 # Production Management — Handover
 
-**Branch:** `feature/production-management-java`  
-**Base:** `feature/employee-user-management-java` baseline commit `7f374200faa262ad8c46b185b00a94e896a1ca3f`  
-**Status:** Initial backend and schema implemented; WIP reversal and disposable PostgreSQL integration coverage added. PR remains draft and must not be merged until parallel migrations are reconciled.
+**Branch:** `integration/full-erp`  
+**Status:** Production backend and POC are integrated with Warehouse, Quality and Sales reference contracts. Source and tests are committed; the current consolidated integration changes remain unverified because tests/builds are intentionally deferred.
 
 ## Implemented
 
 - Additive PostgreSQL V4 migration creates Job Cards, combined corrugated WIP balance and movement ledger, stage records, bundle records, rework records and Admin-only Production permissions.
 - V5 adds a self-reference and unique partial index so each original WIP movement can have at most one linked reversal; a database check ensures only REVERSAL movements carry that reference.
-- Job Cards preserve external Sales Order references, specification version/snapshot, planned quantity/unit and material-readiness state.
+- New Job Cards resolve an authoritative Sales Order and its currently selected immutable Box Specification version through the Sales-owned read contract. Production stores scalar Sales IDs plus the canonical order number, version label and specification snapshot. Existing Job Cards retain their legacy string references and are not silently backfilled.
 - A zero WIP balance is created in the Job Card transaction. This removes the concurrent first-receipt insert race for Job Cards created through the service. WIP receipts require a recorded Corrugation stage; issues require a material-ready Job Card.
 - Production stage records are dated by actual operation date and retain machine, shift, authenticated operator, input/output/wastage and unit.
 - Corrugated WIP uses one combined balance per Job Card. Receipts and printing/slotting issues create separate movement rows; issue and reversal operations use a pessimistic row lock and reject negative balances.
@@ -37,8 +36,8 @@
 4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
 5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
 6. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
-7. Production Flutter screens remain gated by the existing Windows/Android client POC. Do not create the production Flutter project until physical QR scanner, printer, encrypted storage, offline recovery and installer checks pass on representative hardware; then integrate Production screens under the agreed shared-client process.
-8. Resolve migration ordering when merging module branches: this branch adds V4 and V5 while parallel branches independently used migration versions. Do not merge blindly; reconcile versions in the integration branch.
+7. Production Flutter screens are present in the shared Flutter POC and now select Sales Orders directly. They remain POC source and have not been physically validated on Windows/Android; production packaging still depends on the shared client/hardware gates.
+8. The consolidated integration branch uses V19 for the additive Production-to-Sales scalar links. Do not transplant isolated module migrations or renumber migrations independently.
 9. Schedule entries and detailed job costing are not implemented in this increment.
 
 ## Files
@@ -50,3 +49,18 @@
 - Domain test: `apps/api/src/test/java/com/factoryerp/production/domain/ProductionRulesTest.java`
 - PostgreSQL integration test: `apps/api/src/test/java/com/factoryerp/production/integration/ProductionManagementIntegrationTest.java`
 - CI: `.github/workflows/production-management-ci.yml`
+
+
+## 2026-12-25 — Sales Order → Production Job Card integration
+
+- Consolidated branch: `integration/full-erp`.
+- Added V19 `V19__production_sales_order_links.sql` with nullable scalar `sales_order_id` and `sales_box_specification_version_id` columns plus a paired-nullability check and Sales Order index.
+- No cross-module foreign keys were added. Existing Job Cards retain their prior `sales_order_reference`, `specification_version` and `specification_snapshot` values; their new IDs remain NULL. No guessed backfill was run.
+- Added the read-only `SalesOrderProductionLookup` contract and Sales-owned adapter. Production does not query Sales tables directly.
+- `GET /api/production/sales-orders` supplies the Sales Order number, customer, current selected immutable Box Specification version, quantity/unit, due date and current status to users who can manage Job Cards.
+- `POST /api/production/job-cards` now requires a Sales Order ID and planned quantity. Production derives the canonical order number, specification version, immutable JSON snapshot and quantity unit from Sales; the client cannot submit or forge these values.
+- One Sales Order may have multiple Job Cards. No aggregate Job Card quantity cap was introduced because the approved records do not define allocation/overproduction rules. The current Sales lifecycle only has DRAFT; no additional release/confirmation gate was invented.
+- A Job Card keeps the exact specification version snapshot selected when it was created. Later Sales amendments do not rewrite existing Production records.
+- Updated the Production Flutter POC to select an existing Sales Order and show its customer, specification version, ordered quantity/unit and due date. Manual specification snapshot and unit entry were removed from Job Card creation.
+- Added PostgreSQL integration coverage for one-order-to-many-Job-Cards, snapshot retention and unknown Sales Order rejection, plus Flutter model tests. Tests were not run.
+- No Java build, Flutter analyze/test/build, migration application, local/factory database change or deployment was run. Commits use `[skip ci]`; no passing CI status is claimed.
