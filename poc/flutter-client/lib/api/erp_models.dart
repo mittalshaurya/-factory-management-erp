@@ -1123,13 +1123,14 @@ class SalesDispatchRequestView {
     required this.productReference, required this.boxSpecificationVersionId,
     required this.quantityUnitCode, required this.orderQuantity,
     required this.plannedShipmentQuantity, required this.status,
-    this.dispatchShipmentId, this.dispatchReference, this.createdAt, this.version = 0,
+    this.dispatchShipmentId, this.dispatchReference, this.cancellationReference,
+    this.cancellationReason, this.cancelledAt, this.cancelledBy, this.createdAt, this.version = 0,
   });
   final String id, requestReference, salesOrderId, salesOrderNumber;
   final String customerReference, customerName, productReference, boxSpecificationVersionId;
   final String quantityUnitCode, orderQuantity, plannedShipmentQuantity, status;
-  final String? dispatchShipmentId, dispatchReference;
-  final DateTime? createdAt;
+  final String? dispatchShipmentId, dispatchReference, cancellationReference, cancellationReason, cancelledBy;
+  final DateTime? cancelledAt, createdAt;
   final int version;
 
   factory SalesDispatchRequestView.fromJson(Map<String, dynamic> json) => SalesDispatchRequestView(
@@ -1147,6 +1148,10 @@ class SalesDispatchRequestView {
     status: _requiredString(json, 'status'),
     dispatchShipmentId: json['dispatchShipmentId'] as String?,
     dispatchReference: json['dispatchReference'] as String?,
+    cancellationReference: json['cancellationReference'] as String?,
+    cancellationReason: json['cancellationReason'] as String?,
+    cancelledAt: _dispatchDateTime(json['cancelledAt']),
+    cancelledBy: json['cancelledBy'] as String?,
     createdAt: _dispatchDateTime(json['createdAt']),
     version: (json['version'] as num?)?.toInt() ?? 0,
   );
