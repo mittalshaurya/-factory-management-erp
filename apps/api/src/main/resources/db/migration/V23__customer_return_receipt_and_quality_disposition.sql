@@ -55,6 +55,12 @@ CREATE INDEX ix_warehouse_customer_return_receipts_return
 ALTER TABLE warehouse_customer_return_receipts
     ADD COLUMN returned_finished_box_id UUID UNIQUE
         REFERENCES warehouse_finished_boxes(id) ON DELETE RESTRICT;
+ALTER TABLE warehouse_finished_boxes
+    ADD COLUMN customer_return_receipt_id UUID UNIQUE
+        REFERENCES warehouse_customer_return_receipts(id) ON DELETE RESTRICT;
+CREATE INDEX ix_finished_boxes_customer_return
+    ON warehouse_finished_boxes(customer_return_receipt_id)
+    WHERE customer_return_receipt_id IS NOT NULL;
 ALTER TABLE warehouse_customer_return_receipts
     ADD CONSTRAINT ck_customer_return_replacement_box CHECK (
         (receipt_status = 'QUALITY_APPROVED' AND returned_finished_box_id IS NOT NULL)
@@ -70,12 +76,6 @@ ALTER TABLE warehouse_finished_boxes
 
 -- Every Quality-approved return receives a fresh QR identity. The original dispatched
 -- box row and its ISSUE movement are never reactivated or overwritten.
-ALTER TABLE warehouse_finished_boxes
-    ADD COLUMN customer_return_receipt_id UUID UNIQUE
-        REFERENCES warehouse_customer_return_receipts(id) ON DELETE RESTRICT;
-CREATE INDEX ix_finished_boxes_customer_return
-    ON warehouse_finished_boxes(customer_return_receipt_id)
-    WHERE customer_return_receipt_id IS NOT NULL;
 
 
 CREATE TABLE quality_customer_return_inspections (
