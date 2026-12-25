@@ -128,6 +128,51 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     if (saved == true && mounted) await _load();
   }
 
+  Future<void> _acknowledgeSalesOrderReview(ProductionJobCardView jobCard) async {
+    final note = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Review Sales Order amendment')),
+        content: SizedBox(width: 460, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text(tr(dialogContext, 'Review the latest Sales Order revision. This acknowledgement does not change the Job Card quantity or its original specification snapshot.')),
+            const SizedBox(height: 12),
+            TextFormField(controller: note, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Production review note'),
+                border: const OutlineInputBorder()),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a review note.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.acknowledgeProductionSalesOrderReview(
+                jobCardId: jobCard.id, reviewNote: note.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Mark reviewed'))),
+        ],
+      )),
+    );
+    note.dispose();
+    if (saved == true && mounted) await _load();
+  }
+
   Future<void> _showMaterialIssues(ProductionJobCardView jobCard) async {
     try {
       final issues = await widget.api.listProductionMaterialIssues(jobCard.id);
@@ -254,7 +299,20 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                 + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.quantityUnit
                 + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))),
               children: <Widget>[
+                if (job.salesOrderReviewRequired) Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: Text(
+                    tr(context, 'Sales Order amendment requires Production review')
+                      + ' · ' + tr(context, 'Revision') + ' '
+                      + (job.salesOrderRevisionPending?.toString() ?? '—'),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error,
+                      fontWeight: FontWeight.w600),
+                  ),
+                ),
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
+                  if (widget.canManage && job.salesOrderReviewRequired)
+                    OutlinedButton.icon(onPressed: () => _acknowledgeSalesOrderReview(job),
+                      icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Mark reviewed'))),
                   OutlinedButton.icon(onPressed: () => _showMaterialIssues(job),
                     icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Warehouse material issues'))),
                   if (widget.canReadQuality) OutlinedButton.icon(
