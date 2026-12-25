@@ -79,7 +79,7 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - New item create/update API requests require one of the three controlled types. The Master Data POC provides the selector and displays legacy unclassified rows explicitly.
 - Maintenance's available-reel selector now includes only active items classified as `SPARE_PART`; Warehouse also revalidates that type when posting a Maintenance issue. Warehouse remains the sole owner of the immutable ISSUE/reversal movements and stock balances.
 - Warehouse finished-box batch receipt now accepts only active `FINISHED_GOOD` items whose base unit code is `BOX`. The check is enforced at the Warehouse service boundary, not merely in the client.
-- Existing permissions and module ownership are unchanged. No migration has been applied to a local/factory database. Tests/builds remain unrun while CI credits are deferred.
+- Existing permissions and module ownership are unchanged. No migration has been applied to a local/factory database. No tests were manually started. Opening/updating draft PR #19 automatically triggered eight workflow runs across two PR head commits (four workflows per commit); all eight completed with failure. Job logs were unavailable through the connected GitHub interface, so the cause is not diagnosed and these results do not establish a code-level failure. No further CI reruns are planned until usage is available.
 
 ### Sales orders → Production job cards → Dispatch
 - The Sales module now has initial Box Specification and Sales Order APIs in addition to the customer directory. Box Specification masters/versions and Sales Order create/read/amend/history endpoints are permission-gated and audited. Flutter screens remain to be implemented.
