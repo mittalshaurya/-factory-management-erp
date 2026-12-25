@@ -147,6 +147,15 @@ public class WarehouseController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.reverseMaterialIssue(movementId, input.reason(), actor.getAccountId()));
     }
 
+    @PostMapping("/maintenance-spare-parts/{breakdownId}/{movementId}/reverse")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseService.MovementView> reverseMaintenanceSparePartIssue(
+            @PathVariable UUID breakdownId, @PathVariable UUID movementId,
+            @Valid @RequestBody ReviewInput input, @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                service.reverseMaintenanceSparePartIssue(breakdownId, movementId, input.reason(), actor.getAccountId()));
+    }
+
     @GetMapping("/stocktakes")
     @PreAuthorize("hasAuthority('warehouse:read')")
     public List<WarehouseService.StocktakeView> listStocktakes() {
