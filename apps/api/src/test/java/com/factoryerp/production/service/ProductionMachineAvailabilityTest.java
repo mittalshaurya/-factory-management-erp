@@ -3,6 +3,7 @@ package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.integration.maintenance.MaintenanceMachineAvailabilityLookup;
+import com.factoryerp.integration.quality.ProductionJobCardQualityLookup;
 import com.factoryerp.integration.sales.SalesOrderProductionLookup;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.production.domain.ProductionJobCard;
@@ -40,12 +41,13 @@ class ProductionMachineAvailabilityTest {
         ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
         SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
         MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        ProductionJobCardQualityLookup quality = mock(ProductionJobCardQualityLookup.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         UUID jobId = UUID.randomUUID();
         UUID actorId = UUID.randomUUID();
         String machine = "Corrugator-01";
 
-        when(jobs.findById(jobId)).thenReturn(Optional.of(job));
+        when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
         when(job.isMaterialReady()).thenReturn(true);
         when(job.getQuantityUnit()).thenReturn("BOX");
         when(maintenance.findBlockingBreakdown(machine)).thenReturn(Optional.of(
@@ -54,7 +56,7 @@ class ProductionMachineAvailabilityTest {
                         Instant.parse("2026-12-25T08:00:00Z"))));
 
         ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
-                reworks, audit, warehouse, sales, maintenance);
+                reworks, audit, warehouse, sales, quality, maintenance);
 
         assertThrows(ConflictException.class, () -> service.recordStage(jobId, ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 25), machine, "DAY", BigDecimal.TEN,
