@@ -214,7 +214,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
                 WHERE r.source_system = ? AND r.source_record_id = ?
-                  AND r.status = 'ACTIVE' AND b.status = 'AVAILABLE' AND b.box_code = ?
+                  AND r.status = 'ACTIVE' AND b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL AND b.box_code = ?
                 FOR UPDATE OF r, b
                 """, this::reservationRow, allocationReference, dispatchId, code);
         if (rows.isEmpty()) throw new ConflictException("This QR box is not part of the active Warehouse allocation for this shipment.");
