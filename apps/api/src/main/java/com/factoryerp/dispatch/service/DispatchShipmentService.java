@@ -470,8 +470,12 @@ public class DispatchShipmentService {
     }
 
     private DispatchShipment lockShipment(UUID shipmentId) {
-        return shipments.findByIdForUpdate(shipmentId)
+        DispatchShipment shipment = shipments.findByIdForUpdate(shipmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        if (shipment.getCancellationHoldId() != null) {
+            throw new ConflictException("Dispatch execution is blocked by Sales Order cancellation hold " + shipment.getCancellationHoldId());
+        }
+        return shipment;
     }
 
     private ShipmentView view(DispatchShipment s) {
