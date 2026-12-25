@@ -27,6 +27,7 @@ public class ProductionController {
   return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderId(),request.plannedQuantity(),id));
  }
  @GetMapping("/job-cards") public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
+ @PostMapping("/job-cards/{id}/complete") public JobCardView complete(@PathVariable UUID id,Authentication auth){return JobCardView.of(service.completeJobCard(id,actor(auth,"production:job-cards:manage")));}
  @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
   actor(auth,"production:job-cards:manage");
   return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
