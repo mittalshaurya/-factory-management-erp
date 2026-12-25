@@ -14,6 +14,9 @@ import com.factoryerp.production.repository.ProductionBundleRepository;
 import com.factoryerp.production.repository.ProductionReworkRepository;
 import com.factoryerp.production.repository.ProductionStageRecordRepository;
 import com.factoryerp.production.service.ProductionService;
+import com.factoryerp.sales.domain.CustomerCategory;
+import com.factoryerp.sales.service.SalesOrderService;
+import org.springframework.jdbc.core.JdbcTemplate;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -41,6 +44,8 @@ import org.springframework.test.context.DynamicPropertySource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -85,6 +90,14 @@ class ProductionManagementIntegrationTest {
     @Autowired private DepartmentRepository departments;
     @Autowired private RoleRepository roles;
     @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private JdbcTemplate jdbc;
+    @Autowired private SalesOrderService salesOrders;
+
+    private final List<UUID> fixtureOrderIds = new ArrayList<>();
+    private final List<UUID> fixtureSpecificationIds = new ArrayList<>();
+    private final List<UUID> fixtureSpecificationVersionIds = new ArrayList<>();
+    private final List<UUID> fixtureCustomerIds = new ArrayList<>();
+    private final List<UUID> fixtureUnitIds = new ArrayList<>();
 
 
     @AfterEach
@@ -96,6 +109,17 @@ class ProductionManagementIntegrationTest {
         movements.deleteAllInBatch();
         balances.deleteAllInBatch();
         jobs.deleteAllInBatch();
+        fixtureOrderIds.forEach(id -> jdbc.update("DELETE FROM sales_order_versions WHERE sales_order_id = ?", id));
+        fixtureOrderIds.forEach(id -> jdbc.update("DELETE FROM sales_orders WHERE id = ?", id));
+        fixtureSpecificationVersionIds.forEach(id -> jdbc.update("DELETE FROM sales_box_specification_versions WHERE id = ?", id));
+        fixtureSpecificationIds.forEach(id -> jdbc.update("DELETE FROM sales_box_specifications WHERE id = ?", id));
+        fixtureCustomerIds.forEach(id -> jdbc.update("DELETE FROM sales_customers WHERE id = ?", id));
+        fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
+        fixtureOrderIds.clear();
+        fixtureSpecificationVersionIds.clear();
+        fixtureSpecificationIds.clear();
+        fixtureCustomerIds.clear();
+        fixtureUnitIds.clear();
         accounts.deleteAllInBatch();
     }
 
@@ -106,8 +130,8 @@ class ProductionManagementIntegrationTest {
                 "production-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
 
         String jobNumber = "P-IT-" + UUID.randomUUID().toString().substring(0, 12);
-        var job = production.createJobCard(jobNumber, "SO-IT-1", "SPEC-1",
-                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
+        var order = createSalesOrderFixture(actorId);
+        var job = production.createJobCard(jobNumber, order.id(), new BigDecimal("100"), actorId);
         assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
         production.confirmMaterialReady(job.getId(), actorId);
         assertThrows(ConflictException.class, () -> production.receiveCorrugatedWip(job.getId(),
@@ -172,8 +196,9 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-report-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-REPORT-" + UUID.randomUUID().toString().substring(0, 12), "SO-REPORT-1", "SPEC-1",
-                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
+        var order = createSalesOrderFixture(actorId);
+        var job = production.createJobCard("P-REPORT-" + UUID.randomUUID().toString().substring(0, 12),
+                order.id(), new BigDecimal("100"), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         LocalDate operationDate = LocalDate.of(2026, 12, 20);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
@@ -192,8 +217,9 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-routing-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID().toString().substring(0, 12), "SO-ROUTE-1", "SPEC-1",
-                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
+        var order = createSalesOrderFixture(actorId);
+        var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID().toString().substring(0, 12),
+                order.id(), new BigDecimal("100"), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
 
         assertThrows(ConflictException.class, () -> production.recordBundles(job.getId(), 1, actorId));
@@ -207,8 +233,9 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-consumed-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
-        var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID().toString().substring(0, 12), "SO-CONSUMED-1", "SPEC-1",
-                "{\"size\":\"test\"}", new BigDecimal("100"), "SHEETS", actorId);
+        var order = createSalesOrderFixture(actorId);
+        var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID().toString().substring(0, 12),
+                order.id(), new BigDecimal("100"), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
@@ -235,4 +262,77 @@ class ProductionManagementIntegrationTest {
                 () -> production.reverseWipMovement(issue.getId(), "Attempt after consumption", actorId));
         assertEquals(new BigDecimal("80.000"), production.currentWip(job.getId()));
     }
+
+    private SalesOrderService.SalesOrderView createSalesOrderFixture(UUID actorId) {
+        String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+        UUID unitId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID specificationId = UUID.randomUUID();
+        UUID specificationVersionId = UUID.randomUUID();
+        fixtureUnitIds.add(unitId);
+        fixtureCustomerIds.add(customerId);
+        fixtureSpecificationIds.add(specificationId);
+        fixtureSpecificationVersionIds.add(specificationVersionId);
+
+        jdbc.update("""
+                INSERT INTO units_of_measure (id, code, name, decimal_places, active)
+                VALUES (?, ?, 'Test unit', 0, TRUE)
+                """, unitId, "U" + token);
+        jdbc.update("""
+                INSERT INTO sales_customers (id, name, category, active)
+                VALUES (?, ?, 'PARAS', TRUE)
+                """, customerId, "Test customer " + token);
+        jdbc.update("""
+                INSERT INTO sales_box_specifications
+                    (id, specification_code, name, active, created_by, updated_by)
+                VALUES (?, ?, 'Test specification', TRUE, ?, ?)
+                """, specificationId, "SPEC-" + token, actorId, actorId);
+        jdbc.update("""
+                INSERT INTO sales_box_specification_versions
+                    (id, specification_id, version_number, attributes, change_reason, created_by)
+                VALUES (?, ?, 1, '{"size":"test"}'::jsonb, 'Integration fixture', ?)
+                """, specificationVersionId, specificationId, actorId);
+
+        SalesOrderService.SalesOrderView order = salesOrders.createOrder(
+                new SalesOrderService.CreateOrderCommand(
+                        "SO-" + token, customerId, CustomerCategory.PARAS, specificationVersionId,
+                        new BigDecimal("100"), unitId, LocalDate.of(2027, 1, 10), null),
+                actorId);
+        fixtureOrderIds.add(order.id());
+        return order;
+    }
+
+    @Test
+    void jobCardsUseTheSalesOrderSpecificationSnapshotAndOneOrderCanHaveMultipleJobs() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-sales-link-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
+
+        var first = production.createJobCard("P-LINK-A-" + UUID.randomUUID().toString().substring(0, 8),
+                order.id(), new BigDecimal("40"), actorId);
+        var second = production.createJobCard("P-LINK-B-" + UUID.randomUUID().toString().substring(0, 8),
+                order.id(), new BigDecimal("60"), actorId);
+
+        assertEquals(order.id(), first.getSalesOrderId());
+        assertEquals(order.id(), second.getSalesOrderId());
+        assertEquals(order.boxSpecificationVersionId(), first.getSalesBoxSpecificationVersionId());
+        assertEquals(order.boxSpecificationVersionId(), second.getSalesBoxSpecificationVersionId());
+        assertEquals(order.salesOrderNumber(), first.getSalesOrderReference());
+        assertTrue(first.getSpecificationSnapshot().contains("SPEC-"));
+        assertEquals(jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?", String.class,
+                order.quantityUnitId()), first.getQuantityUnit());
+    }
+
+    @Test
+    void jobCardCreationRejectsAnUnknownSalesOrder() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-sales-missing-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+
+        assertThrows(com.factoryerp.common.NotFoundException.class,
+                () -> production.createJobCard("P-MISSING-" + UUID.randomUUID().toString().substring(0, 8),
+                        UUID.randomUUID(), new BigDecimal("10"), actorId));
+    }
+
 }
