@@ -227,6 +227,115 @@ public class SalesOrderService {
                 rs.getTimestamp("changed_at").toInstant()), id);
     }
 
+    @Transactional(readOnly = true)
+    public List<SalesDispatchRequestView> dispatchRequests(UUID salesOrderId) {
+        getOrder(salesOrderId);
+        return jdbc.query("""
+                SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
+                       customer_reference, customer_name_snapshot, product_reference,
+                       box_specification_version_id, quantity_unit_code, order_quantity,
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
+                       created_at, version
+                FROM sales_dispatch_requests
+                WHERE sales_order_id = ?
+                ORDER BY created_at, id
+                """, (rs, row) -> new SalesDispatchRequestView(
+                rs.getObject("id", UUID.class), rs.getString("request_reference"),
+                rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
+                rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
+                rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
+                rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), salesOrderId);
+    }
+
+    @Transactional
+    public SalesDispatchRequestView createDispatchRequest(UUID salesOrderId, BigDecimal plannedShipmentQuantity, UUID actorId) {
+        if (plannedShipmentQuantity == null || plannedShipmentQuantity.signum() <= 0) {
+            throw new IllegalArgumentException("Planned shipment quantity must be greater than zero.");
+        }
+        SalesDispatchOrderCurrent order = jdbc.query("""
+                SELECT so.sales_order_number, so.customer_id, c.name AS customer_name,
+                       so.box_specification_version_id, s.specification_code,
+                       sv.version_number AS specification_version_number,
+                       so.order_quantity, so.quantity_unit_id, u.code AS quantity_unit_code, so.status
+                FROM sales_orders so
+                JOIN sales_customers c ON c.id = so.customer_id
+                JOIN sales_box_specification_versions sv ON sv.id = so.box_specification_version_id
+                JOIN sales_box_specifications s ON s.id = sv.specification_id
+                JOIN units_of_measure u ON u.id = so.quantity_unit_id
+                WHERE so.id = ?
+                FOR UPDATE OF so
+                """, (rs, row) -> new SalesDispatchOrderCurrent(
+                rs.getString("sales_order_number"),
+                rs.getObject("customer_id", UUID.class),
+                rs.getString("customer_name"),
+                rs.getObject("box_specification_version_id", UUID.class),
+                rs.getString("specification_code"),
+                rs.getInt("specification_version_number"),
+                rs.getBigDecimal("order_quantity"),
+                rs.getObject("quantity_unit_id", UUID.class),
+                rs.getString("quantity_unit_code"),
+                rs.getString("status")), salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Order not found."));
+        if ("CLOSED".equalsIgnoreCase(order.status()) || "CANCELLED".equalsIgnoreCase(order.status())) {
+            throw new ConflictException("A closed or cancelled Sales Order cannot receive another Dispatch Request.");
+        }
+        if (plannedShipmentQuantity.compareTo(order.orderQuantity()) > 0) {
+            throw new ConflictException("A shipment request cannot exceed the Sales Order quantity.");
+        }
+        BigDecimal alreadyRequested = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(planned_shipment_quantity), 0)
+                FROM sales_dispatch_requests
+                WHERE sales_order_id = ? AND status <> 'CANCELLED'
+                """, BigDecimal.class, salesOrderId);
+        if ((alreadyRequested == null ? BigDecimal.ZERO : alreadyRequested).add(plannedShipmentQuantity)
+                .compareTo(order.orderQuantity()) > 0) {
+            throw new ConflictException("Active Dispatch Requests cannot exceed the remaining Sales Order quantity.");
+        }
+
+        UUID requestId = UUID.randomUUID();
+        String requestReference = requestId.toString();
+        String productReference = order.specificationCode() + "-v" + order.specificationVersionNumber();
+        jdbc.update("""
+                INSERT INTO sales_dispatch_requests
+                    (id, sales_order_id, sales_customer_id, box_specification_version_id, quantity_unit_id,
+                     request_reference, sales_order_number_snapshot, customer_reference, customer_name_snapshot,
+                     product_reference, quantity_unit_code, order_quantity, planned_shipment_quantity,
+                     created_by, updated_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, requestId, salesOrderId, order.customerId(), order.boxSpecificationVersionId(),
+                order.quantityUnitId(), requestReference, order.salesOrderNumber(), order.customerId().toString(),
+                order.customerName(), productReference, order.quantityUnitCode(), order.orderQuantity(),
+                plannedShipmentQuantity, actorId, actorId);
+        audit.record(actorId, "SALES_DISPATCH_REQUEST_CREATED", "SALES_DISPATCH_REQUEST", requestId,
+                null, null, Map.of("requestReference", requestReference,
+                        "salesOrderId", salesOrderId.toString(),
+                        "salesOrderReference", order.salesOrderNumber(),
+                        "plannedShipmentQuantity", plannedShipmentQuantity.toPlainString(),
+                        "orderQuantity", order.orderQuantity().toPlainString(),
+                        "quantityUnit", order.quantityUnitCode(),
+                        "productReference", productReference));
+        return jdbc.query("""
+                SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
+                       customer_reference, customer_name_snapshot, product_reference,
+                       box_specification_version_id, quantity_unit_code, order_quantity,
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
+                       created_at, version
+                FROM sales_dispatch_requests WHERE id = ?
+                """, (rs, row) -> new SalesDispatchRequestView(
+                rs.getObject("id", UUID.class), rs.getString("request_reference"),
+                rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
+                rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
+                rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
+                rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), requestId)
+                .stream().findFirst().orElseThrow();
+    }
+
     @Transactional
     public SalesOrderView createOrder(CreateOrderCommand command, UUID actorId) {
         String number = required(command.salesOrderNumber(), 60, "Sales Order number");
@@ -480,6 +589,14 @@ public class SalesOrderService {
     public record SalesOrderVersionView(UUID id, UUID salesOrderId, int versionNumber,
                                         UUID boxSpecificationVersionId, Map<String, Object> snapshot,
                                         String changeReason, UUID changedBy, Instant changedAt) {}
+    public record SalesDispatchRequestView(UUID id, String requestReference, UUID salesOrderId,
+            String salesOrderNumber, String customerReference, String customerName, String productReference,
+            UUID boxSpecificationVersionId, String quantityUnitCode, BigDecimal orderQuantity,
+            BigDecimal plannedShipmentQuantity, String status, UUID dispatchShipmentId,
+            String dispatchReference, Instant createdAt, long version) {}
+    private record SalesDispatchOrderCurrent(String salesOrderNumber, UUID customerId, String customerName,
+            UUID boxSpecificationVersionId, String specificationCode, int specificationVersionNumber,
+            BigDecimal orderQuantity, UUID quantityUnitId, String quantityUnitCode, String status) {}
 
     private record SpecificationMaster(String code, String name, boolean active, long version) {}
     private record OrderCurrent(String number, UUID customerId, CustomerCategory group, UUID specificationVersionId,
