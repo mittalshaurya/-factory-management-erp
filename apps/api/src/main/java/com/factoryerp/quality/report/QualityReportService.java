@@ -4,6 +4,7 @@ import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.common.ConflictException;
+import com.factoryerp.integration.production.ProductionJobCardLookup;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,11 +40,14 @@ public class QualityReportService {
     private final JdbcTemplate jdbc;
     private final AuditService audit;
     private final JsonMapper objectMapper;
+    private final ProductionJobCardLookup productionJobs;
 
-    public QualityReportService(JdbcTemplate jdbc, AuditService audit, JsonMapper objectMapper) {
+    public QualityReportService(JdbcTemplate jdbc, AuditService audit, JsonMapper objectMapper,
+                                ProductionJobCardLookup productionJobs) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.objectMapper = objectMapper;
+        this.productionJobs = productionJobs;
     }
 
     @Transactional
@@ -53,6 +57,9 @@ public class QualityReportService {
             throw new IllegalArgumentException(
                     "This endpoint accepts only the four job-level inspection forms. Use the dedicated Glue Inspection or Calibration workflow.");
         }
+        ProductionJobCardLookup.JobCardReference productionJob = productionJobs
+                .findJobCardByNumber(submission.jobCardReference().trim())
+                .orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
         Map<String, QualityFieldDefinition> allowedParameters = definition.parameters().stream()
                 .collect(Collectors.toMap(QualityFieldDefinition::code, Function.identity()));
 
@@ -125,7 +132,7 @@ public class QualityReportService {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
                 """,
                 reportId, submission.formType().name(), submission.reportDate(),
-                submission.jobCardReference().trim(), trimToNull(submission.jobName()),
+                productionJob.jobCardNumber(), trimToNull(submission.jobName()),
                 trimToNull(submission.batchReference()), trimToNull(submission.shiftLabel()),
                 trimToNull(submission.reportTime()), headerDataJson(submission.remarks()),
                 inspectorAccountId, reportStatus, Timestamp.from(submittedAt));
@@ -163,7 +170,7 @@ public class QualityReportService {
 
         Map<String, Object> auditData = new LinkedHashMap<>();
         auditData.put("formType", submission.formType().name());
-        auditData.put("jobCardReference", submission.jobCardReference().trim());
+        auditData.put("jobCardReference", productionJob.jobCardNumber());
         auditData.put("observationCount", submission.observations().size());
         auditData.put("status", reportStatus);
         audit.record(inspectorAccountId, flagged ? "QUALITY_REPORT_FLAGGED" : "QUALITY_REPORT_SUBMITTED",
