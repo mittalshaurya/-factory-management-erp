@@ -133,7 +133,9 @@ public class WarehouseFinishedBoxService {
         return jdbc.query("""
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
-                       ba.location_id, l.code AS location_code, ba.box_count, ba.status,
+                       ba.location_id, l.code AS location_code, ba.box_count,
+                       CASE WHEN COUNT(b.id) FILTER (WHERE b.cancellation_hold_id IS NOT NULL) > 0
+                            THEN 'CANCELLATION_HOLD' ELSE ba.status END AS status,
                        COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL
                            AND NOT EXISTS (
                                SELECT 1 FROM warehouse_stock_reservations r
@@ -183,7 +185,9 @@ public class WarehouseFinishedBoxService {
         List<FinishedBoxBatchView> batches = jdbc.query("""
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
-                       ba.location_id, l.code AS location_code, ba.box_count, ba.status,
+                       ba.location_id, l.code AS location_code, ba.box_count,
+                       CASE WHEN COUNT(b.id) FILTER (WHERE b.cancellation_hold_id IS NOT NULL) > 0
+                            THEN 'CANCELLATION_HOLD' ELSE ba.status END AS status,
                        COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL
                            AND NOT EXISTS (
                                SELECT 1 FROM warehouse_stock_reservations r
