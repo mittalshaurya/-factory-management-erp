@@ -131,7 +131,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 - No approved Master Data classification maps Dispatch product references to finished-goods item codes. Warehouse currently requires an operator to select the matching batch; the API records the product reference and selected batch for audit.
 - Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
 - Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
-- Transporter delivery confirmation and Sales delivery closure are not yet connected.
+- Dispatch can record transporter update, delivery-reported or discrepancy-reported status after factory exit, with an evidence reference for delivery/discrepancy. Sales delivery closure is not yet connected.
 - Scanned-box cancellation/return is blocked pending a Warehouse return contract.
 
 ### Verification state
