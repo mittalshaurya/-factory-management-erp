@@ -555,7 +555,9 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                       && (shipment == null || shipment.status == 'DISPATCH_COMPLETED');
                     final canResolve = orderOpen && widget.canWrite && confirmation != null
                       && (confirmation.outcome == 'PARTIAL_DELIVERY'
-                        || confirmation.outcome == 'DISCREPANCY_REPORTED');
+                        || confirmation.outcome == 'DISCREPANCY_REPORTED'
+                        || confirmation.outcome == 'FAILED'
+                        || confirmation.outcome == 'REFUSED');
                     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                       ListTile(
                         title: Text('${request.requestReference} · ${tr(context, request.status)}'),
