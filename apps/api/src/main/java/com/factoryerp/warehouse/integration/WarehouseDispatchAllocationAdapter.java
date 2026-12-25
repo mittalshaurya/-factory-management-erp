@@ -64,7 +64,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
     @Override
     @Transactional
     public AllocationSnapshot allocate(UUID dispatchId, UUID batchId, UUID itemId, UUID locationId, UUID actorId) {
-        var shipment = dispatch.findShipment(dispatchId)
+        var shipment = dispatch.findShipmentForUpdate(dispatchId)
                 .orElseThrow(() -> new NotFoundException("Dispatch shipment was not found."));
         if (!"ASSIGNED".equals(shipment.status())) throw new ConflictException("Finished boxes can be allocated only to an ASSIGNED shipment.");
         if (shipment.warehouseAllocationReference() != null) {
