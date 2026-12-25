@@ -48,7 +48,8 @@ public class ProductionSalesOrderChangeAdapter implements ProductionSalesOrderCh
                         sales_order_revision_pending = ?,
                         sales_order_reviewed_at = NULL,
                         sales_order_reviewed_by = NULL,
-                        sales_order_review_note = NULL
+                        sales_order_review_note = NULL,
+                        version = version + 1
                     WHERE id = ?
                     """, revisionNumber, job.id());
             audit.record(actorId, "SALES_ORDER_AMENDMENT_REVIEW_REQUIRED", "PRODUCTION_JOB_CARD",
