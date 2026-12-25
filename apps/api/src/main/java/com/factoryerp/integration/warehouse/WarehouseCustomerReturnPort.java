@@ -1,0 +1,25 @@
+package com.factoryerp.integration.warehouse;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Warehouse-owned receipt and stock disposition contract for physically returned customer boxes. */
+public interface WarehouseCustomerReturnPort {
+    List<CustomerReturnReceipt> receive(UUID salesCustomerReturnId, UUID dispatchShipmentId,
+            List<String> boxCodes, UUID actorId);
+    Optional<CustomerReturnSnapshot> findReceipt(UUID receiptId);
+    List<CustomerReturnSnapshot> listPendingQuality();
+    void recordQualityDisposition(UUID receiptId, UUID qualityDecisionId,
+            CustomerReturnQualityDisposition disposition, UUID inspectorAccountId);
+
+    enum CustomerReturnQualityDisposition { APPROVED, HELD, REJECTED }
+
+    record CustomerReturnReceipt(UUID id, UUID salesCustomerReturnId, UUID dispatchShipmentId,
+            UUID originalFinishedBoxId, String originalBoxCode, UUID itemId, UUID locationId,
+            String receiptStatus, UUID stockMovementId) {}
+
+    record CustomerReturnSnapshot(UUID id, UUID salesCustomerReturnId, UUID dispatchShipmentId,
+            UUID originalFinishedBoxId, String originalBoxCode, UUID itemId, String itemCode,
+            String itemName, UUID locationId, String locationCode, String receiptStatus) {}
+}
