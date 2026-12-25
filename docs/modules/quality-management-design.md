@@ -85,7 +85,7 @@ Quality owns:
 - Special-attention cases, secondary inspection records, Admin review/override evidence and monthly flagged-case outcomes.
 
 Integration points to defer to the final integration chat:
-- Job Card identity and Production batch/quantity/range references. Until Production is integrated, keep a stable external reference value; do not create a foreign key against an unfinished module.
+- Job Card identity is now validated through the Production-owned read-only lookup port when submitting the four job-level Quality reports. Keep the scalar Job Card reference; no cross-module foreign key is introduced. Production batch/quantity/range references and final Quality clearance remain separate integration work.
 - Employee/Account identity for Inspector, reviewer and Admin. Use the authenticated principal in API operations; do not create another employee/account model.
 - Finished-stock release hold/disposition event. Quality determines the hold/disposition; Warehouse/Stock owns inventory movement and release posting.
 - Dashboard/report aggregation outside the Quality module.
@@ -203,3 +203,15 @@ The latest accessible uploaded workbooks additionally confirm that the Jali work
 - The former GitHub Actions Quality and Flutter workflows remain available only through manual `workflow_dispatch`; they no longer run automatically on pushes/PRs.
 - CircleCI project activation and first pipeline execution have not yet been verified from this environment. The CircleCI integration/CLI is not connected here, and no CircleCI token is available. Do not report a CircleCI run as successful until the project is connected and the first pipeline completes.
 - Windows desktop build is not yet included in the CircleCI pipeline; the Android build and shared Flutter tests run in CircleCI. Retain the manual GitHub workflow only as a fallback while CircleCI project activation is completed; do not mistake it for primary CI.
+
+
+## Production Job Card reference integration — 2026-12-25
+
+The consolidated `integration/full-erp` branch now validates Quality job-level report references against the authoritative Production Job Card registry.
+
+- The Quality report endpoint calls the `ProductionJobCardLookup` port by exact Job Card number before writing a report.
+- A missing Job Card is rejected; a valid reference is canonicalised to the Production Job Card number in the report and audit event.
+- Production owns Job Card persistence. Quality remains owner of report and observation records.
+- No new table, migration or cross-module foreign key was added.
+- This does not create a final Quality clearance or define which forms are mandatory for a job. Those remain gated by the approved workflow and inspection rules.
+- Tests were added but not run; no build or migration was run.
