@@ -768,3 +768,64 @@ class AdminAuditSearchPage {
     );
   }
 }
+
+
+class DispatchShipmentView {
+  const DispatchShipmentView({
+    required this.id, required this.dispatchReference, required this.salesDispatchRequestReference,
+    required this.salesOrderReference, required this.customerReference, required this.productReference,
+    required this.orderQuantity, required this.plannedShipmentQuantity, required this.status,
+    required this.warehouseAllocatedQuantity, required this.actualLoadedQuantity,
+    required this.finalBoxQualityResult, required this.finalBoxQualitySeverity,
+    required this.vehicleQualityResult, required this.vehicleQualitySeverity,
+    required this.transporterDeliveryStatus, this.warehouseAllocationReference,
+    this.transporterReference, this.vehicleReference, this.driverReference,
+    this.deliveryChallanReference, this.finalBoxQualityReference, this.vehicleQualityReference,
+    this.warehouseReservationReleaseReference, this.loadingStartedAt, this.factoryExitAt,
+    this.createdAt, this.updatedAt,
+  });
+
+  final String id, dispatchReference, salesDispatchRequestReference, salesOrderReference;
+  final String customerReference, productReference, orderQuantity, plannedShipmentQuantity, status;
+  final String warehouseAllocatedQuantity, actualLoadedQuantity;
+  final String finalBoxQualityResult, finalBoxQualitySeverity, vehicleQualityResult, vehicleQualitySeverity;
+  final String transporterDeliveryStatus;
+  final String? warehouseAllocationReference, transporterReference, vehicleReference, driverReference;
+  final String? deliveryChallanReference, finalBoxQualityReference, vehicleQualityReference;
+  final String? warehouseReservationReleaseReference;
+  final DateTime? loadingStartedAt, factoryExitAt, createdAt, updatedAt;
+
+  factory DispatchShipmentView.fromJson(Map<String, dynamic> json) => DispatchShipmentView(
+    id: _requiredString(json, 'id'),
+    dispatchReference: _requiredString(json, 'dispatchReference'),
+    salesDispatchRequestReference: _requiredString(json, 'salesDispatchRequestReference'),
+    salesOrderReference: _requiredString(json, 'salesOrderReference'),
+    customerReference: json['customerReference'] as String? ?? '',
+    productReference: json['productReference'] as String? ?? '',
+    orderQuantity: _dispatchDecimal(json['orderQuantity']),
+    plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
+    status: _requiredString(json, 'status'),
+    warehouseAllocatedQuantity: _dispatchDecimal(json['warehouseAllocatedQuantity']),
+    actualLoadedQuantity: _dispatchDecimal(json['actualLoadedQuantity']),
+    finalBoxQualityResult: json['finalBoxQualityResult'] as String? ?? 'NOT_RECORDED',
+    finalBoxQualitySeverity: json['finalBoxQualitySeverity'] as String? ?? 'NONE',
+    vehicleQualityResult: json['vehicleQualityResult'] as String? ?? 'NOT_RECORDED',
+    vehicleQualitySeverity: json['vehicleQualitySeverity'] as String? ?? 'NONE',
+    transporterDeliveryStatus: json['transporterDeliveryStatus'] as String? ?? 'PENDING',
+    warehouseAllocationReference: json['warehouseAllocationReference'] as String?,
+    transporterReference: json['transporterReference'] as String?,
+    vehicleReference: json['vehicleReference'] as String?,
+    driverReference: json['driverReference'] as String?,
+    deliveryChallanReference: json['deliveryChallanReference'] as String?,
+    finalBoxQualityReference: json['finalBoxQualityReference'] as String?,
+    vehicleQualityReference: json['vehicleQualityReference'] as String?,
+    warehouseReservationReleaseReference: json['warehouseReservationReleaseReference'] as String?,
+    loadingStartedAt: _dispatchDateTime(json['loadingStartedAt']),
+    factoryExitAt: _dispatchDateTime(json['factoryExitAt']),
+    createdAt: _dispatchDateTime(json['createdAt']),
+    updatedAt: _dispatchDateTime(json['updatedAt']),
+  );
+}
+
+String _dispatchDecimal(Object? value) => value == null ? '0' : value.toString();
+DateTime? _dispatchDateTime(Object? value) => value == null ? null : DateTime.tryParse(value.toString());
