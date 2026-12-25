@@ -134,7 +134,7 @@ Open the latest Flutter client POC workflow run in the repository's Actions tab,
 
 ## Integrated module client consolidation
 
-The isolated `integration/client-consolidation` branch brings the existing employee/authentication client together with the current Master Data, Warehouse, Quality, Purchase, Sales customer-directory and Admin audit/activity screens.
+The current consolidated client is on `integration/full-erp`. It brings the existing employee/authentication client together with the Master Data, Warehouse, Quality, Purchase, Sales customer-directory, Admin, Production, Dispatch and Maintenance screens.
 
 - Shared API client methods, response models and English/Hindi translations are consolidated across those modules.
 - The home screen exposes module pages according to the permissions returned by the authenticated API account.
