@@ -97,6 +97,6 @@ Repository branch: `feature/masterdata-item-classification`, based on `integrati
 - Maintenance availability is filtered to active `SPARE_PART` items, and Warehouse validates the type again before issue.
 - Finished-box receipt is restricted to active `FINISHED_GOOD` items with base unit code `BOX`. No unit conversion or alternate box-unit alias is assumed.
 - No role grants or ownership boundaries changed. No factory records were seeded and no database was migrated.
-- Backend and Flutter test source has been updated, but tests/analyze/build have not been run because CI usage remains deferred. No merge or deployment occurred.
+- Backend and Flutter test source has been updated. No tests were manually started. Opening/updating draft PR #19 automatically triggered eight workflow runs across two PR head commits (four workflows per commit); all eight completed with failure. Job logs were unavailable through the connected GitHub interface, so the cause is not diagnosed and these results do not establish a code-level failure. No further CI reruns are planned until usage is available. No merge or deployment occurred.
 
 Resume: classify actual legacy item records using factory-approved data, then run PostgreSQL/Flyway, backend tests, Flutter analyze/widget tests and platform builds when CI capacity is available. Do not infer classifications from the old free-text category.
