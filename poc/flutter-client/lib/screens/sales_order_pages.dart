@@ -10,8 +10,9 @@ String _salesDate(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
 class SalesOrdersPage extends StatefulWidget {
-  const SalesOrdersPage({required this.api, required this.canWrite, super.key});
+  const SalesOrdersPage({required this.api, required this.group, required this.canWrite, super.key});
   final ErpApiClient api;
+  final String group;
   final bool canWrite;
 
   @override
@@ -36,19 +37,15 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     setState(() { _loading = true; _error = null; });
     try {
       final results = await Future.wait<Object>(<Future<Object>>[
-        widget.api.listSalesOrders(status: _status),
-        widget.api.listSalesCustomers(category: 'PARAS', active: null),
-        widget.api.listSalesCustomers(category: 'OTHERS', active: null),
+        widget.api.listSalesOrders(group: widget.group, status: _status),
+        widget.api.listSalesCustomers(category: widget.group, active: null),
         widget.api.listBoxSpecifications(active: true),
       ]);
       if (!mounted) return;
       setState(() {
         _orders = results[0] as List<SalesOrder>;
-        _customers = <SalesCustomer>[
-          ...(results[1] as List<SalesCustomer>),
-          ...(results[2] as List<SalesCustomer>),
-        ];
-        _specifications = results[3] as List<BoxSpecification>;
+        _customers = results[1] as List<SalesCustomer>;
+        _specifications = results[2] as List<BoxSpecification>;
       });
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
@@ -279,7 +276,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(tr(context, 'Sales Orders')),
+    appBar: AppBar(title: Text(tr(context, widget.group == 'PARAS' ? 'Paras Sales Orders' : 'Others Sales Orders')),
       actions: <Widget>[
         PopupMenuButton<String>(
           tooltip: tr(context, 'Filter orders'),
