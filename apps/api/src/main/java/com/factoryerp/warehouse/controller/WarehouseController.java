@@ -56,7 +56,7 @@ public class WarehouseController {
             @Valid @RequestBody DispatchAllocationInput input,
             @AuthenticationPrincipal ErpPrincipal actor) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.allocateFinishedBoxesForDispatch(
-                input.dispatchShipmentId(), input.itemId(), input.locationId(), actor.getAccountId()));
+                input.dispatchShipmentId(), input.batchId(), input.itemId(), input.locationId(), actor.getAccountId()));
     }
 
     @GetMapping("/movements")
