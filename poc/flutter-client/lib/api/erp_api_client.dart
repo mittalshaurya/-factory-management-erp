@@ -1379,10 +1379,17 @@ import 'warehouse_models.dart';
       .toList(growable: false);
   }
 
-  Future<List<WarehouseCustomerReturnReceipt>> listPendingCustomerReturnQuality() async {
+  Future<List<WarehouseCustomerReturnQualityItem>> listPendingCustomerReturnQuality() async {
     final Object? result = await _send('GET', '/api/quality/customer-return-inspections/pending');
     if (result is! List<dynamic>) throw const ApiException(null, 'The pending customer-return Quality list was invalid.');
-    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
+    return result.map((value) => WarehouseCustomerReturnQualityItem.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
+  }
+
+  Future<List<WarehouseCustomerReturnQueueItem>> listWarehouseCustomerReturns() async {
+    final Object? result = await _send('GET', '/api/warehouse/customer-returns');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse customer-return queue was invalid.');
+    return result.map((value) => WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic>.from(value as Map)))
       .toList(growable: false);
   }
 
