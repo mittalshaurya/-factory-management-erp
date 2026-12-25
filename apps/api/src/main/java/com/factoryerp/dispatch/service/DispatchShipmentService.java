@@ -1,25 +1,42 @@
 package com.factoryerp.dispatch.service;
 
 import com.factoryerp.audit.AuditService;
+import com.factoryerp.dispatch.domain.DispatchPolicy;
 import com.factoryerp.dispatch.persistence.DispatchShipment;
 import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
+import com.factoryerp.integration.quality.QualityPdiDispatchLookup;
+import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class DispatchShipmentService {
     private final DispatchShipmentRepository shipments;
     private final UserAccountRepository accounts;
     private final AuditService audit;
+    private final WarehouseDispatchAllocationPort warehouse;
+    private final QualityPdiDispatchLookup qualityPdi;
+    private final JdbcTemplate jdbc;
 
-    public DispatchShipmentService(DispatchShipmentRepository shipments, UserAccountRepository accounts, AuditService audit) {
-        this.shipments=shipments; this.accounts=accounts; this.audit=audit;
+    public DispatchShipmentService(DispatchShipmentRepository shipments, UserAccountRepository accounts,
+            AuditService audit, WarehouseDispatchAllocationPort warehouse,
+            QualityPdiDispatchLookup qualityPdi, JdbcTemplate jdbc) {
+        this.shipments = shipments;
+        this.accounts = accounts;
+        this.audit = audit;
+        this.warehouse = warehouse;
+        this.qualityPdi = qualityPdi;
+        this.jdbc = jdbc;
     }
 
     @Transactional
@@ -31,57 +48,49 @@ public class DispatchShipmentService {
         if (command.plannedShipmentQuantity().compareTo(command.orderQuantity()) > 0) {
             throw new IllegalArgumentException("Planned shipment quantity cannot exceed Sales order quantity");
         }
-        UserAccount actor=accounts.getReferenceById(actorId);
-        boolean partial=command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0;
-        if (partial && (!"ADMIN".equals(actorRole) || command.approvalReason()==null || command.approvalReason().isBlank())) {
+        UserAccount actor = accounts.getReferenceById(actorId);
+        boolean partial = command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0;
+        if (partial && (!"ADMIN".equals(actorRole) || command.approvalReason() == null || command.approvalReason().isBlank())) {
             throw new org.springframework.security.access.AccessDeniedException("Partial dispatch requires an authenticated Admin approval and reason");
         }
-        String reference="DSP-"+UUID.randomUUID().toString().substring(0,8).toUpperCase();
-        DispatchShipment shipment=new DispatchShipment(reference,
-            command.salesDispatchRequestReference(), command.salesOrderReference(),
-            command.customerReference(), command.productReference(), command.orderQuantity(),
-            command.plannedShipmentQuantity(), actor);
-        if(partial) shipment.setQuantityApproval(Map.of("authority","ADMIN","approverAccountId",actorId.toString(),
-            "reason",command.approvalReason(),"approvedQuantity",command.plannedShipmentQuantity().toPlainString(),
-            "scopeReference",reference));
-        DispatchShipment saved=shipments.save(shipment);
-        audit.record(actorId,"DISPATCH_CREATED","DISPATCH_SHIPMENT",saved.getId(),null,null,
-            Map.of("dispatchReference",reference,"salesOrderReference",command.salesOrderReference(),"status","ASSIGNED"));
+        String reference = "DSP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        DispatchShipment shipment = new DispatchShipment(reference,
+                command.salesDispatchRequestReference(), command.salesOrderReference(),
+                command.customerReference(), command.productReference(), command.orderQuantity(),
+                command.plannedShipmentQuantity(), actor);
+        if (partial) shipment.setQuantityApproval(Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(),
+                "reason", command.approvalReason(), "approvedQuantity", command.plannedShipmentQuantity().toPlainString(),
+                "scopeReference", reference));
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_CREATED", "DISPATCH_SHIPMENT", saved.getId(), null, null,
+                Map.of("dispatchReference", reference, "salesOrderReference", command.salesOrderReference(), "status", "ASSIGNED"));
         return view(saved);
     }
 
     @Transactional
     public ShipmentView assignTransport(UUID shipmentId, AssignTransport command, UUID actorId) {
-        DispatchShipment shipment = shipments.findById(shipmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
-        new com.factoryerp.dispatch.domain.DispatchPolicy.TransportAssignment(
-                command.transporterReference(), command.transporterSnapshot(),
-                command.vehicleReference(), command.vehicleSnapshot(),
-                command.driverReference(), command.driverSnapshot());
+        DispatchShipment shipment = lockShipment(shipmentId);
+        new DispatchPolicy.TransportAssignment(command.transporterReference(), command.transporterSnapshot(),
+                command.vehicleReference(), command.vehicleSnapshot(), command.driverReference(), command.driverSnapshot());
         UserAccount actor = accounts.getReferenceById(actorId);
         String previousTransporter = shipment.getTransporterReference();
         String previousVehicle = shipment.getVehicleReference();
         shipment.assignTransport(command.transporterReference(), command.transporterSnapshot(),
-                command.vehicleReference(), command.vehicleSnapshot(),
-                command.driverReference(), command.driverSnapshot(), actor);
+                command.vehicleReference(), command.vehicleSnapshot(), command.driverReference(), command.driverSnapshot(), actor);
         DispatchShipment saved = shipments.save(shipment);
         audit.record(actorId, "DISPATCH_TRANSPORT_ASSIGNED", "DISPATCH_SHIPMENT", saved.getId(),
                 null, Map.of("transporterReference", previousTransporter == null ? "" : previousTransporter,
                         "vehicleReference", previousVehicle == null ? "" : previousVehicle),
                 Map.of("transporterReference", command.transporterReference(),
-                        "vehicleReference", command.vehicleReference(),
-                        "driverReference", command.driverReference()));
+                        "vehicleReference", command.vehicleReference(), "driverReference", command.driverReference()));
         return view(saved);
     }
 
     @Transactional
     public ShipmentView recordDeliveryChallan(UUID shipmentId, String challanReference, UUID actorId) {
         requireText(challanReference, "Delivery Challan reference");
-        if (challanReference.length() > 120) {
-            throw new IllegalArgumentException("Delivery Challan reference cannot exceed 120 characters");
-        }
-        DispatchShipment shipment = shipments.findById(shipmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        if (challanReference.length() > 120) throw new IllegalArgumentException("Delivery Challan reference cannot exceed 120 characters");
+        DispatchShipment shipment = lockShipment(shipmentId);
         String previous = shipment.getDeliveryChallanReference();
         UserAccount actor = accounts.getReferenceById(actorId);
         shipment.assignDeliveryChallan(challanReference, actor);
@@ -93,69 +102,332 @@ public class DispatchShipmentService {
     }
 
     @Transactional
+    public ShipmentView recordQualityPdi(UUID shipmentId, UUID reportId, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        if (shipment.getStatus() != DispatchShipment.Status.ASSIGNED) {
+            throw new IllegalStateException("Quality PDI can be attached only while shipment is ASSIGNED");
+        }
+        if (shipment.getFinalBoxQualityReference() != null && !shipment.getFinalBoxQualityReference().equals(reportId.toString())) {
+            throw new IllegalStateException("A different Quality PDI is already attached; reinspection replacement requires an approved workflow");
+        }
+        var pdi = qualityPdi.getDispatchPdi(reportId);
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.recordQualityInspections(reportId.toString(),
+                DispatchShipment.InspectionResult.valueOf(pdi.boxResult()),
+                DispatchShipment.InspectionSeverity.valueOf(pdi.boxSeverity()),
+                reportId.toString(),
+                DispatchShipment.InspectionResult.valueOf(pdi.vehicleResult()),
+                DispatchShipment.InspectionSeverity.valueOf(pdi.vehicleSeverity()), actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_QUALITY_PDI_ATTACHED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, null, Map.of("qualityPdiReference", reportId.toString(),
+                        "boxResult", pdi.boxResult(), "boxSeverity", pdi.boxSeverity(),
+                        "vehicleResult", pdi.vehicleResult(), "vehicleSeverity", pdi.vehicleSeverity()));
+        return view(saved);
+    }
+
+    @Transactional
+    public ShipmentView overrideQuality(UUID shipmentId, QualityOverride command, UUID actorId, String actorRole) {
+        if (!"ADMIN".equals(actorRole)) {
+            throw new org.springframework.security.access.AccessDeniedException("Quality inspection override currently requires an authenticated Admin");
+        }
+        requireText(command.reason(), "Quality override reason");
+        if (command.reason().length() > 500) throw new IllegalArgumentException("Quality override reason cannot exceed 500 characters");
+        DispatchShipment shipment = lockShipment(shipmentId);
+        if (shipment.getStatus() != DispatchShipment.Status.ASSIGNED) throw new IllegalStateException("Quality override can be recorded only while shipment is ASSIGNED");
+        boolean box = "BOX".equalsIgnoreCase(command.inspectionType());
+        if (!box && !"VEHICLE".equalsIgnoreCase(command.inspectionType())) throw new IllegalArgumentException("Inspection type must be BOX or VEHICLE");
+        DispatchShipment.InspectionResult result = box ? shipment.getFinalBoxQualityResult() : shipment.getVehicleQualityResult();
+        DispatchShipment.InspectionSeverity severity = box ? shipment.getFinalBoxQualitySeverity() : shipment.getVehicleQualitySeverity();
+        String reportReference = box ? shipment.getFinalBoxQualityReference() : shipment.getVehicleQualityReference();
+        Map<String,Object> previous = box ? shipment.getFinalBoxQualityOverride() : shipment.getVehicleQualityOverride();
+        if (result != DispatchShipment.InspectionResult.FAILED || severity != DispatchShipment.InspectionSeverity.MINOR
+                || reportReference == null) {
+            throw new IllegalStateException("Only a recorded Minor inspection failure can be overridden; Critical failures remain blocked");
+        }
+        if (previous != null) throw new IllegalStateException("An inspection override is already recorded for this Quality report");
+        UserAccount actor = accounts.getReferenceById(actorId);
+        Map<String,Object> evidence = Map.of("authority", "ADMIN", "approverReference", actorId.toString(),
+                "reason", command.reason(), "scopeReference", reportReference);
+        shipment.recordQualityOverride(box, evidence, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_MINOR_QUALITY_FAILURE_OVERRIDDEN", "DISPATCH_SHIPMENT", saved.getId(),
+                command.reason(), null, Map.of("inspectionType", box ? "BOX" : "VEHICLE",
+                        "qualityReportReference", reportReference, "authority", "ADMIN"));
+        return view(saved);
+    }
+
+    @Transactional
+    public ShipmentView markReadyToLoad(UUID shipmentId, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        assertLoadingReadiness(shipment, DispatchShipment.Status.READY_TO_LOAD);
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.markReadyToLoad(actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_READY_TO_LOAD", "DISPATCH_SHIPMENT", saved.getId(),
+                null, Map.of("status", "ASSIGNED"), Map.of("status", "READY_TO_LOAD"));
+        return view(saved);
+    }
+
+    @Transactional
+    public ShipmentView startLoading(UUID shipmentId, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        assertLoadingReadiness(shipment, DispatchShipment.Status.READY_TO_LOAD);
+        UserAccount actor = accounts.getReferenceById(actorId);
+        Instant now = Instant.now();
+        shipment.startLoading(now, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        jdbc.update("""
+                INSERT INTO dispatch_loading_events (id, dispatch_id, event_type, quantity, event_at, note, recorded_by)
+                VALUES (?, ?, 'LOADING_STARTED', NULL, ?, NULL, ?)
+                """, UUID.randomUUID(), shipmentId, now, actorId);
+        audit.record(actorId, "DISPATCH_LOADING_STARTED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, Map.of("status", "READY_TO_LOAD"), Map.of("status", "LOADING", "loadingStartedAt", now.toString()));
+        return view(saved);
+    }
+
+    @Transactional
+    public ShipmentView scanBox(UUID shipmentId, String boxCode, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        if (shipment.getStatus() != DispatchShipment.Status.LOADING) throw new IllegalStateException("QR boxes can be scanned only while shipment is LOADING");
+        requireText(shipment.getWarehouseAllocationReference(), "Warehouse allocation reference");
+        var allocatedBox = warehouse.validateAllocatedBox(shipmentId, shipment.getWarehouseAllocationReference(), boxCode);
+        String note = "BOX:" + allocatedBox.boxCode();
+        Boolean alreadyScanned = jdbc.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM dispatch_loading_events
+                    WHERE dispatch_id = ? AND event_type = 'QUANTITY_RECORDED' AND note = ?
+                )
+                """, Boolean.class, shipmentId, note);
+        if (Boolean.TRUE.equals(alreadyScanned)) return view(shipment);
+        BigDecimal nextQuantity = (shipment.getActualLoadedQuantity() == null ? BigDecimal.ZERO : shipment.getActualLoadedQuantity())
+                .add(BigDecimal.ONE);
+        if (nextQuantity.compareTo(shipment.getPlannedShipmentQuantity()) > 0
+                || nextQuantity.compareTo(shipment.getWarehouseAllocatedQuantity()) > 0) {
+            throw new IllegalStateException("Scanned boxes cannot exceed the approved shipment or Warehouse allocation quantity");
+        }
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.recordLoadedBox(actor);
+        DispatchShipment saved = shipments.save(shipment);
+        Instant now = Instant.now();
+        jdbc.update("""
+                INSERT INTO dispatch_loading_events (id, dispatch_id, event_type, quantity, event_at, note, recorded_by)
+                VALUES (?, ?, 'QUANTITY_RECORDED', 1, ?, ?, ?)
+                """, UUID.randomUUID(), shipmentId, now, note, actorId);
+        audit.record(actorId, "DISPATCH_FINISHED_BOX_SCANNED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, null, Map.of("boxCode", allocatedBox.boxCode(),
+                        "actualLoadedQuantity", saved.getActualLoadedQuantity().toPlainString()));
+        return view(saved);
+    }
+
+    @Transactional
+    public ShipmentView completeDispatch(UUID shipmentId, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        Instant exitAt = Instant.now();
+        DispatchPolicy.assertCanCompleteDispatch(shipment.getDispatchReference(),
+                DispatchPolicy.DispatchStatus.valueOf(shipment.getStatus().name()),
+                quantityPlan(shipment), shipment.getActualLoadedQuantity(), exitAt);
+        List<String> boxCodes = jdbc.queryForList("""
+                SELECT note FROM dispatch_loading_events
+                WHERE dispatch_id = ? AND event_type = 'QUANTITY_RECORDED' AND note LIKE 'BOX:%'
+                ORDER BY event_at ASC, id ASC
+                """, String.class, shipmentId).stream().map(note -> note.substring(4)).toList();
+        if (shipment.getActualLoadedQuantity() == null
+                || shipment.getActualLoadedQuantity().compareTo(BigDecimal.valueOf(boxCodes.size())) != 0) {
+            throw new IllegalStateException("Every loaded finished box must have a unique QR scan before factory exit");
+        }
+        var consumption = warehouse.consumeAllocation(shipmentId, shipment.getWarehouseAllocationReference(), boxCodes, actorId);
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.completeDispatch(exitAt, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        jdbc.update("""
+                INSERT INTO dispatch_loading_events (id, dispatch_id, event_type, quantity, event_at, note, recorded_by)
+                VALUES (?, ?, 'FACTORY_EXIT', NULL, ?, ?, ?)
+                """, UUID.randomUUID(), shipmentId, exitAt, consumption.issueReference(), actorId);
+        audit.record(actorId, "DISPATCH_FACTORY_EXIT_COMPLETED", "DISPATCH_SHIPMENT", saved.getId(),
+                null, Map.of("actualLoadedQuantity", shipment.getActualLoadedQuantity().toPlainString()),
+                Map.of("status", "DISPATCH_COMPLETED", "warehouseIssueReference", consumption.issueReference(),
+                        "issuedBoxCount", consumption.issuedBoxCount()));
+        return view(saved);
+    }
+
+    @Transactional
     public ShipmentView cancel(UUID shipmentId, CancelShipment command, UUID actorId, String actorRole) {
-        DispatchShipment shipment = shipments.findById(shipmentId).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        DispatchShipment shipment = lockShipment(shipmentId);
         DispatchShipment.Status current = shipment.getStatus();
         Map<String,Object> approval = null;
         if (current == DispatchShipment.Status.ASSIGNED || current == DispatchShipment.Status.READY_TO_LOAD) {
             requireText(command.salesCancellationReference(), "Sales cancellation reference");
-            requireText(command.warehouseReservationReleaseReference(), "Warehouse reservation-release reference");
-            if (command.salesCancellationReference().length() > 120 || command.warehouseReservationReleaseReference().length() > 120)
-                throw new IllegalArgumentException("Cancellation references cannot exceed 120 characters");
+            if (command.salesCancellationReference().length() > 120) throw new IllegalArgumentException("Sales cancellation reference cannot exceed 120 characters");
         } else if (current == DispatchShipment.Status.LOADING) {
             if (!"ADMIN".equals(actorRole)) throw new org.springframework.security.access.AccessDeniedException("In-progress cancellation currently requires an authenticated Admin approval");
             requireText(command.approvalReason(), "Admin cancellation approval reason");
             if (command.approvalReason().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters");
-            approval = Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(), "reason", command.approvalReason(), "scopeReference", shipment.getDispatchReference());
+            if (shipment.getActualLoadedQuantity() != null && shipment.getActualLoadedQuantity().signum() > 0) {
+                throw new IllegalStateException("Scanned boxes must be returned to Warehouse before an in-progress shipment can be cancelled");
+            }
+            approval = Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(),
+                    "reason", command.approvalReason(), "scopeReference", shipment.getDispatchReference());
         } else {
             throw new IllegalStateException("A completed or already-cancelled shipment cannot be cancelled");
         }
+
+        var release = warehouse.releaseAllocation(shipmentId, shipment.getWarehouseAllocationReference(), actorId);
+        if (command.warehouseReservationReleaseReference() != null
+                && !command.warehouseReservationReleaseReference().isBlank()
+                && !command.warehouseReservationReleaseReference().equals(release.releaseReference())) {
+            throw new IllegalArgumentException("Supplied Warehouse release reference does not match the completed Warehouse release transaction");
+        }
+        DispatchPolicy.assertCanCancel(shipment.getDispatchReference(),
+                DispatchPolicy.DispatchStatus.valueOf(current.name()), command.salesCancellationReference(),
+                release.releaseReference(), approval == null ? null : new DispatchPolicy.AuthorityApproval(
+                        DispatchPolicy.ApprovalAuthority.ADMIN, actorId.toString(), command.approvalReason(),
+                        shipment.getDispatchReference()));
         UserAccount actor = accounts.getReferenceById(actorId);
         String previousStatus = current.name();
-        shipment.cancel(command.salesCancellationReference(), command.warehouseReservationReleaseReference(), approval, actor);
+        shipment.cancel(command.salesCancellationReference(), release.releaseReference(), approval, actor);
         DispatchShipment saved = shipments.save(shipment);
         audit.record(actorId, "DISPATCH_CANCELLED", "DISPATCH_SHIPMENT", saved.getId(), command.approvalReason(),
                 Map.of("status", previousStatus),
                 Map.of("status", "CANCELLED",
                         "salesCancellationReference", command.salesCancellationReference() == null ? "" : command.salesCancellationReference(),
-                        "warehouseReservationReleaseReference", command.warehouseReservationReleaseReference() == null ? "" : command.warehouseReservationReleaseReference(),
+                        "warehouseReservationReleaseReference", release.releaseReference(),
+                        "releasedBoxCount", release.releasedBoxCount(),
                         "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
         return view(saved);
     }
 
-    @Transactional(readOnly=true)
-    public List<ShipmentView> list() { return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList(); }
+    @Transactional(readOnly = true)
+    public List<WarehouseDispatchAllocationPort.AllocatedBox> listAllocatedBoxes(UUID shipmentId) {
+        DispatchShipment shipment = shipments.findById(shipmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        if (shipment.getWarehouseAllocationReference() == null) return List.of();
+        return warehouse.listAllocatedBoxes(shipmentId, shipment.getWarehouseAllocationReference());
+    }
 
-    @Transactional(readOnly=true)
-    public ShipmentView get(UUID id) { return view(shipments.findById(id).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"))); }
+    @Transactional(readOnly = true)
+    public List<ShipmentView> list() {
+        return shipments.findAllByOrderByCreatedAtDesc().stream().map(this::view).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ShipmentView get(UUID id) {
+        return view(shipments.findById(id).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found")));
+    }
+
+    private void assertLoadingReadiness(DispatchShipment shipment, DispatchShipment.Status expectedStatus) {
+        if (shipment.getStatus() != (expectedStatus == DispatchShipment.Status.READY_TO_LOAD
+                ? DispatchShipment.Status.ASSIGNED : expectedStatus)) {
+            throw new IllegalStateException("Shipment is not at the correct stage for loading readiness");
+        }
+        requireText(shipment.getWarehouseAllocationReference(), "Warehouse allocation reference");
+        var allocation = warehouse.getAllocation(shipment.getId(), shipment.getWarehouseAllocationReference());
+        if (!"ACTIVE".equals(allocation.status())
+                || shipment.getWarehouseAllocatedQuantity() == null
+                || allocation.allocatedQuantity().compareTo(shipment.getWarehouseAllocatedQuantity()) != 0) {
+            throw new IllegalStateException("Warehouse allocation is not active or does not match the Dispatch allocation snapshot");
+        }
+        DispatchPolicy.LoadingReadiness readiness = new DispatchPolicy.LoadingReadiness(
+                shipment.getDispatchReference(), DispatchPolicy.DispatchStatus.READY_TO_LOAD,
+                shipment.getWarehouseAllocationReference(), quantityPlan(shipment),
+                transportAssignment(shipment), qualityGate(shipment.getFinalBoxQualityReference(),
+                        shipment.getFinalBoxQualityResult(), shipment.getFinalBoxQualitySeverity(),
+                        shipment.getFinalBoxQualityOverride()),
+                qualityGate(shipment.getVehicleQualityReference(), shipment.getVehicleQualityResult(),
+                        shipment.getVehicleQualitySeverity(), shipment.getVehicleQualityOverride()),
+                shipment.getDeliveryChallanReference());
+        DispatchPolicy.assertCanStartLoading(readiness);
+    }
+
+    private DispatchPolicy.QuantityPlan quantityPlan(DispatchShipment shipment) {
+        DispatchPolicy.QuantityApproval approval = null;
+        Map<String,Object> value = shipment.getQuantityApproval();
+        if (value != null) {
+            DispatchPolicy.AuthorityApproval evidence = new DispatchPolicy.AuthorityApproval(
+                    DispatchPolicy.ApprovalAuthority.valueOf(String.valueOf(value.get("authority"))),
+                    String.valueOf(value.get("approverAccountId")), String.valueOf(value.get("reason")),
+                    String.valueOf(value.get("scopeReference")));
+            approval = new DispatchPolicy.QuantityApproval(
+                    new BigDecimal(String.valueOf(value.get("approvedQuantity"))), evidence);
+        }
+        return new DispatchPolicy.QuantityPlan(shipment.getDispatchReference(), shipment.getOrderQuantity(),
+                shipment.getWarehouseAllocatedQuantity(), shipment.getPlannedShipmentQuantity(), approval);
+    }
+
+    private DispatchPolicy.TransportAssignment transportAssignment(DispatchShipment shipment) {
+        if (shipment.getTransporterReference() == null || shipment.getVehicleReference() == null
+                || shipment.getDriverReference() == null) return null;
+        return new DispatchPolicy.TransportAssignment(shipment.getTransporterReference(),
+                stringMap(shipment.getTransporterSnapshot()), shipment.getVehicleReference(),
+                stringMap(shipment.getVehicleSnapshot()), shipment.getDriverReference(),
+                stringMap(shipment.getDriverSnapshot()));
+    }
+
+    private DispatchPolicy.QualityGate qualityGate(String reference, DispatchShipment.InspectionResult result,
+            DispatchShipment.InspectionSeverity severity, Map<String,Object> overrideMap) {
+        DispatchPolicy.InspectionResult policyResult = DispatchPolicy.InspectionResult.valueOf(result.name());
+        DispatchPolicy.InspectionSeverity policySeverity = DispatchPolicy.InspectionSeverity.valueOf(severity.name());
+        DispatchPolicy.InspectionOverride override = null;
+        if (overrideMap != null) {
+            DispatchPolicy.AuthorityApproval evidence = new DispatchPolicy.AuthorityApproval(
+                    DispatchPolicy.ApprovalAuthority.valueOf(String.valueOf(overrideMap.get("authority"))),
+                    String.valueOf(overrideMap.get("approverReference")), String.valueOf(overrideMap.get("reason")),
+                    String.valueOf(overrideMap.get("scopeReference")));
+            override = new DispatchPolicy.InspectionOverride(evidence);
+        }
+        return new DispatchPolicy.QualityGate(reference, policyResult, policySeverity, override);
+    }
+
+    private Map<String,String> stringMap(Map<String,Object> source) {
+        if (source == null) return Map.of();
+        return source.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey,
+                entry -> entry.getValue() == null ? "" : String.valueOf(entry.getValue())));
+    }
+
+    private DispatchShipment lockShipment(UUID shipmentId) {
+        return shipments.findByIdForUpdate(shipmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+    }
 
     private ShipmentView view(DispatchShipment s) {
-        return new ShipmentView(s.getId(),s.getDispatchReference(),s.getSalesDispatchRequestReference(),
-            s.getSalesOrderReference(),s.getCustomerReference(),s.getProductReference(),s.getOrderQuantity(),
-            s.getWarehouseAllocationReference(),s.getWarehouseAllocatedQuantity(),s.getPlannedShipmentQuantity(),
-            s.getStatus().name(),s.getTransporterReference(),s.getVehicleReference(),s.getDriverReference(),
-            s.getTransporterSnapshot(),s.getVehicleSnapshot(),s.getDriverSnapshot(),s.getDeliveryChallanReference(),s.getActualLoadedQuantity(),s.getLoadingStartedAt(),s.getFactoryExitAt(),
-            s.getTransporterDeliveryStatus().name(),s.getCreatedAt(),s.getUpdatedAt(),s.getVersion());
+        return new ShipmentView(s.getId(), s.getDispatchReference(), s.getSalesDispatchRequestReference(),
+                s.getSalesOrderReference(), s.getCustomerReference(), s.getProductReference(), s.getOrderQuantity(),
+                s.getWarehouseAllocationReference(), s.getWarehouseAllocatedQuantity(), s.getPlannedShipmentQuantity(),
+                s.getStatus().name(), s.getTransporterReference(), s.getVehicleReference(), s.getDriverReference(),
+                s.getTransporterSnapshot(), s.getVehicleSnapshot(), s.getDriverSnapshot(), s.getDeliveryChallanReference(),
+                s.getActualLoadedQuantity(), s.getLoadingStartedAt(), s.getFactoryExitAt(),
+                s.getFinalBoxQualityReference(), s.getFinalBoxQualityResult().name(), s.getFinalBoxQualitySeverity().name(),
+                s.getFinalBoxQualityOverride(), s.getVehicleQualityReference(), s.getVehicleQualityResult().name(),
+                s.getVehicleQualitySeverity().name(), s.getVehicleQualityOverride(),
+                s.getWarehouseReservationReleaseReference(), s.getQuantityApproval(),
+                s.getTransporterDeliveryStatus().name(), s.getCreatedAt(), s.getUpdatedAt(), s.getVersion());
     }
-    private static void requireText(String value,String label) {
-        if(value==null || value.isBlank()) throw new IllegalArgumentException(label+" is required");
+
+    private static void requireText(String value, String label) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException(label + " is required");
     }
-    private static void requirePositive(BigDecimal value,String label) {
-        if(value==null || value.signum()<=0) throw new IllegalArgumentException(label+" must be greater than zero");
+
+    private static void requirePositive(BigDecimal value, String label) {
+        if (value == null || value.signum() <= 0) throw new IllegalArgumentException(label + " must be greater than zero");
     }
+
     public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason) {}
+    public record QualityOverride(String inspectionType, String reason) {}
     public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,
-        String vehicleReference, Map<String,String> vehicleSnapshot,
-        String driverReference, Map<String,String> driverSnapshot) {}
-    public record CreateShipment(String salesDispatchRequestReference,String salesOrderReference,
-        String customerReference,String productReference,BigDecimal orderQuantity,BigDecimal plannedShipmentQuantity,
+        String vehicleReference, Map<String,String> vehicleSnapshot, String driverReference, Map<String,String> driverSnapshot) {}
+    public record CreateShipment(String salesDispatchRequestReference, String salesOrderReference,
+        String customerReference, String productReference, BigDecimal orderQuantity, BigDecimal plannedShipmentQuantity,
         String approvalReason) {}
-    public record ShipmentView(UUID id,String dispatchReference,String salesDispatchRequestReference,
-        String salesOrderReference,String customerReference,String productReference,BigDecimal orderQuantity,
-        String warehouseAllocationReference,BigDecimal warehouseAllocatedQuantity,BigDecimal plannedShipmentQuantity,
-        String status,String transporterReference,String vehicleReference,String driverReference,
-        Map<String,Object> transporterSnapshot,Map<String,Object> vehicleSnapshot,Map<String,Object> driverSnapshot,
-        String deliveryChallanReference,BigDecimal actualLoadedQuantity,java.time.Instant loadingStartedAt,
-        java.time.Instant factoryExitAt,String transporterDeliveryStatus,java.time.Instant createdAt,
-        java.time.Instant updatedAt,long version) {}
+    public record ShipmentView(UUID id, String dispatchReference, String salesDispatchRequestReference,
+        String salesOrderReference, String customerReference, String productReference, BigDecimal orderQuantity,
+        String warehouseAllocationReference, BigDecimal warehouseAllocatedQuantity, BigDecimal plannedShipmentQuantity,
+        String status, String transporterReference, String vehicleReference, String driverReference,
+        Map<String,Object> transporterSnapshot, Map<String,Object> vehicleSnapshot, Map<String,Object> driverSnapshot,
+        String deliveryChallanReference, BigDecimal actualLoadedQuantity, Instant loadingStartedAt,
+        Instant factoryExitAt, String finalBoxQualityReference, String finalBoxQualityResult,
+        String finalBoxQualitySeverity, Map<String,Object> finalBoxQualityOverride,
+        String vehicleQualityReference, String vehicleQualityResult, String vehicleQualitySeverity,
+        Map<String,Object> vehicleQualityOverride, String warehouseReservationReleaseReference,
+        Map<String,Object> quantityApproval, String transporterDeliveryStatus, Instant createdAt,
+        Instant updatedAt, long version) {}
 }
