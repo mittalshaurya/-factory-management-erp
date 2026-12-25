@@ -67,6 +67,12 @@ class SalesOrderSchemaIntegrationTest {
                 """, Integer.class));
         assertEquals(1, triggerCount("sales_customer_returns"));
         assertEquals(1, triggerCount("sales_customer_return_resolutions"));
+        assertEquals(1, jdbc.queryForObject("""
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'sales_customer_return_resolutions'
+                  AND column_name = 'follow_up_dispatch_request_id'
+                """, Integer.class));
         assertEquals(1, triggerCount("quality_customer_return_inspections"));
         String movementTypeConstraint = jdbc.queryForObject("""
                 SELECT pg_get_constraintdef(oid)
