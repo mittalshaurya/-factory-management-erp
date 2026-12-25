@@ -15,6 +15,9 @@ public interface WarehouseCustomerReturnPort {
 
     enum CustomerReturnQualityDisposition { APPROVED, HELD, REJECTED }
 
+    record ReturnReceiptSummary(long receivedBoxCount, long pendingQualityCount,
+            long qualityApprovedCount, long qualityRejectedCount) {}
+
     record CustomerReturnReceipt(UUID id, UUID salesCustomerReturnId, UUID dispatchShipmentId,
             UUID originalFinishedBoxId, String originalBoxCode, UUID itemId, UUID locationId,
             String receiptStatus, UUID stockMovementId) {}
