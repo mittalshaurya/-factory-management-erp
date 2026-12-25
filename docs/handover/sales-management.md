@@ -201,3 +201,12 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
 
 **Remaining integration/verification gates:** partial-dispatch approval currently accepts Admin only; the approved delegate list/role assignment remains undefined. Post-Warehouse-allocation quantity-change request/approval is not implemented. Run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.
+
+## 2026-12-26 — Post-start Sales Order cancellation operational hold (V25)
+
+- Added an Admin-authorised Sales endpoint, `POST /api/sales/orders/{id}/cancel`, requiring a reason and limited to orders with linked Production already started.
+- The immutable Sales cancellation record snapshots linked Job Cards, available WIP, finished-box counts, active reservations and Dispatch shipments. Sales Order and active Sales Dispatch Requests become CANCELLED in the same transaction as module-owned holds.
+- Closed/already-cancelled orders, open customer returns, missing linked Job Cards, pre-start production and any factory-exited Dispatch shipment block the command. A factory-exited shipment must be resolved through customer delivery/return first.
+- The Sales Orders POC now warns that affected WIP, finished boxes and reserved stock become non-allocatable and are not automatically released, scrapped or reassigned. English/Hindi copy and API/widget test source were added.
+- Admin disposition/release mapping and related-cost treatment remain open. The current implementation intentionally has no hold-clear operation, so held stock cannot re-enter normal allocation until that workflow is approved and implemented.
+- V25 and all new source/tests are on `integration/full-erp-source-consolidation`. No tests/builds/CI were run, no migration was applied to a database, and no deployment occurred.
