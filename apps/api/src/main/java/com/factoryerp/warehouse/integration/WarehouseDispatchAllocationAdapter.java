@@ -62,13 +62,13 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
 
     @Override
     @Transactional
-    public AllocationSnapshot allocate(UUID dispatchId, UUID itemId, UUID locationId, UUID actorId) {
+    public AllocationSnapshot allocate(UUID dispatchId, UUID batchId, UUID itemId, UUID locationId, UUID actorId) {
         var shipment = dispatch.findShipment(dispatchId)
                 .orElseThrow(() -> new NotFoundException("Dispatch shipment was not found."));
         if (!"ASSIGNED".equals(shipment.status())) throw new ConflictException("Finished boxes can be allocated only to an ASSIGNED shipment.");
         if (shipment.warehouseAllocationReference() != null) {
             AllocationSnapshot existing = getAllocation(dispatchId, shipment.warehouseAllocationReference());
-            if (!itemId.equals(existing.itemId()) || !locationId.equals(existing.locationId())
+            if (!batchId.equals(existing.batchId()) || !itemId.equals(existing.itemId()) || !locationId.equals(existing.locationId())
                     || shipment.plannedShipmentQuantity().compareTo(existing.allocatedQuantity()) != 0) {
                 throw new ConflictException("A different Warehouse allocation already exists for this shipment.");
             }
@@ -100,7 +100,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                 SELECT b.id, b.box_code
                 FROM warehouse_finished_boxes b
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
-                WHERE ba.item_id = ? AND ba.location_id = ? AND b.status = 'AVAILABLE'
+                WHERE ba.id = ? AND ba.item_id = ? AND ba.location_id = ? AND b.status = 'AVAILABLE'
                   AND b.stock_movement_id IS NOT NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM warehouse_stock_reservations r
@@ -115,7 +115,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                 LIMIT ?
                 FOR UPDATE OF b SKIP LOCKED
                 """, (rs, row) -> new BoxCandidate(
-                rs.getObject("id", UUID.class), rs.getString("box_code")), itemId, locationId, boxCount);
+                rs.getObject("id", UUID.class), rs.getString("box_code")), batchId, itemId, locationId, boxCount);
         if (boxes.size() != boxCount) {
             throw new ConflictException("Not enough unallocated, Quality-approved QR boxes are available at this location.");
         }
@@ -138,7 +138,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                 Map.of("allocationReference", allocationReference, "itemId", itemId.toString(),
                         "locationId", locationId.toString(), "allocatedQuantity", quantity.toPlainString(),
                         "boxCodes", boxes.stream().map(BoxCandidate::boxCode).toList()));
-        return new AllocationSnapshot(allocationReference, dispatchId, itemId, locationId, quantity, "ACTIVE");
+        return new AllocationSnapshot(allocationReference, dispatchId, batchId, itemId, locationId, quantity, "ACTIVE");
     }
 
 
@@ -179,7 +179,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         ReservationRow first = rows.getFirst();
         BigDecimal quantity = rows.stream().map(ReservationRow::quantity).reduce(BigDecimal.ZERO, BigDecimal::add);
         String status = rows.stream().map(ReservationRow::status).distinct().count() == 1 ? first.status() : "MIXED";
-        return new AllocationSnapshot(allocationReference, dispatchId, first.itemId(), first.locationId(), quantity, status);
+        return new AllocationSnapshot(allocationReference, dispatchId, first.batchId(), first.itemId(), first.locationId(), quantity, status);
     }
 
     @Override
@@ -196,10 +196,11 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         String code = boxCode == null ? "" : boxCode.trim();
         if (code.isEmpty()) throw new IllegalArgumentException("Box QR code is required.");
         List<ReservationRow> rows = jdbc.query("""
-                SELECT b.id AS box_id, b.box_code, r.item_id, r.location_id, r.status
+                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.status
                 FROM warehouse_stock_reservations r
                 JOIN warehouse_finished_boxes b
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
+                JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
                 WHERE r.source_system = ? AND r.source_record_id = ?
                   AND r.status = 'ACTIVE' AND b.status = 'AVAILABLE' AND b.box_code = ?
                 FOR UPDATE OF r, b
@@ -301,10 +302,11 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
 
     private List<ReservationRow> reservationRows(UUID dispatchId, String allocationReference, boolean lock) {
         String sql = """
-                SELECT b.id AS box_id, b.box_code, r.item_id, r.location_id, r.quantity, r.status
+                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity, r.status
                 FROM warehouse_stock_reservations r
                 JOIN warehouse_finished_boxes b
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
+                JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
                 WHERE r.source_system = ? AND r.source_record_id = ?
                 ORDER BY b.created_at ASC, b.id ASC
                 """ + (lock ? " FOR UPDATE OF r, b" : "");
@@ -313,7 +315,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
 
     private ReservationRow reservationRow(ResultSet rs, int row) throws SQLException {
         return new ReservationRow(rs.getObject("box_id", UUID.class), rs.getString("box_code"),
-                rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
+                rs.getObject("batch_id", UUID.class), rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                 rs.getBigDecimal("quantity"), rs.getString("status"));
     }
 
@@ -326,6 +328,6 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
     }
 
     private record BoxCandidate(UUID id, String boxCode) {}
-    private record ReservationRow(UUID boxId, String boxCode, UUID itemId, UUID locationId,
+    private record ReservationRow(UUID boxId, String boxCode, UUID batchId, UUID itemId, UUID locationId,
                                   BigDecimal quantity, String status) {}
 }
