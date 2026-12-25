@@ -84,3 +84,19 @@ Implement Supplier Master, PO and Goods Receipt records as the next increment, b
 4. Create Supplier/Purchases design and implementation plan, then add PostgreSQL-backed contract tests before the V3 migration and API.
 5. Keep Warehouse as the sole owner of stock balances/movements; do not apply Flyway to the user's local database.
 6. Update this handover and the existing canonical Notion project-memory page with verified evidence only.
+
+
+## Controlled item classification — approved integration increment (2026-12-25)
+
+Repository branch: `feature/masterdata-item-classification`, based on `integration/full-erp`.
+
+- Approved item types: `RAW_MATERIAL`, `FINISHED_GOOD`, `SPARE_PART`.
+- V24 adds nullable `items.item_type`, constrained to those values and indexed with active status. The pre-existing free-text `category` remains unchanged.
+- Legacy items are deliberately left unclassified. Existing category text is not reliable enough to auto-map; an Admin must explicitly classify each legacy item before it is eligible for the typed Warehouse/Maintenance workflow.
+- New Master Data API create/update calls require an item type. The Flutter POC includes a required selector and shows unclassified legacy rows.
+- Maintenance availability is filtered to active `SPARE_PART` items, and Warehouse validates the type again before issue.
+- Finished-box receipt is restricted to active `FINISHED_GOOD` items with base unit code `BOX`. No unit conversion or alternate box-unit alias is assumed.
+- No role grants or ownership boundaries changed. No factory records were seeded and no database was migrated.
+- Backend and Flutter test source has been updated, but tests/analyze/build have not been run because CI usage remains deferred. No merge or deployment occurred.
+
+Resume: classify actual legacy item records using factory-approved data, then run PostgreSQL/Flyway, backend tests, Flutter analyze/widget tests and platform builds when CI capacity is available. Do not infer classifications from the old free-text category.
