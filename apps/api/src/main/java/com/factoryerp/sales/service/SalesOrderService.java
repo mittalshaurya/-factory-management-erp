@@ -687,19 +687,11 @@ public class SalesOrderService {
                 """, Long.class, returnId) > 0) {
             throw new ConflictException("This customer return already has a final Admin disposition.");
         }
-        long received = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM warehouse_customer_return_receipts
-                WHERE sales_customer_return_id = ?
-                """, Long.class, returnId);
-        long pending = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM warehouse_customer_return_receipts
-                WHERE sales_customer_return_id = ?
-                  AND receipt_status IN ('PENDING_QUALITY','HELD')
-                """, Long.class, returnId);
-        long approved = jdbc.queryForObject("""
-                SELECT COUNT(*) FROM warehouse_customer_return_receipts
-                WHERE sales_customer_return_id = ? AND receipt_status = 'QUALITY_APPROVED'
-                """, Long.class, returnId);
+        WarehouseCustomerReturnPort.ReturnReceiptSummary receiptSummary =
+                warehouseCustomerReturns.getSummary(returnId);
+        long received = receiptSummary.receivedBoxCount();
+        long pending = receiptSummary.pendingQualityCount();
+        long approved = receiptSummary.qualityApprovedCount();
         if (customerReturn.requestedQuantity().stripTrailingZeros().scale() > 0
                 || received != customerReturn.requestedQuantity().longValueExact() || pending > 0) {
             throw new ConflictException("Warehouse must receive every reported box and Quality must finish every inspection before Admin can resolve the return.");
@@ -762,19 +754,14 @@ public class SalesOrderService {
     }
 
     private List<SalesCustomerReturnView> customerReturnViews(UUID salesOrderId, UUID returnId) {
-        return jdbc.query("""
+        List<SalesCustomerReturnView> salesRows = jdbc.query("""
                 SELECT cr.id, cr.return_reference, cr.sales_order_id, cr.sales_dispatch_request_id,
                        cr.dispatch_shipment_id, cr.requested_quantity, cr.customer_findings,
                        cr.evidence_reference, cr.reported_by, cr.reported_at,
-                       COUNT(wr.id) AS received_box_count,
-                       COUNT(wr.id) FILTER (WHERE wr.receipt_status IN ('PENDING_QUALITY','HELD')) AS pending_quality_count,
-                       COUNT(wr.id) FILTER (WHERE wr.receipt_status = 'QUALITY_APPROVED') AS quality_approved_count,
-                       COUNT(wr.id) FILTER (WHERE wr.receipt_status = 'REJECTED') AS quality_rejected_count,
                        resolution.id AS resolution_id, resolution.disposition,
                        resolution.accounted_quantity, resolution.reason AS resolution_reason,
                        resolution.reviewed_evidence_reference, resolution.resolved_by, resolution.resolved_at
                 FROM sales_customer_returns cr
-                LEFT JOIN warehouse_customer_return_receipts wr ON wr.sales_customer_return_id = cr.id
                 LEFT JOIN LATERAL (
                     SELECT id, disposition, accounted_quantity, reason, reviewed_evidence_reference,
                            resolved_by, resolved_at
@@ -784,7 +771,6 @@ public class SalesOrderService {
                     LIMIT 1
                 ) resolution ON TRUE
                 WHERE cr.sales_order_id = ? AND (? IS NULL OR cr.id = ?)
-                GROUP BY cr.id, resolution.id
                 ORDER BY cr.reported_at DESC
                 """, (rs, row) -> {
                     SalesCustomerReturnResolutionView resolution = rs.getObject("resolution_id", UUID.class) == null
@@ -793,13 +779,6 @@ public class SalesOrderService {
                             rs.getBigDecimal("accounted_quantity"), rs.getString("resolution_reason"),
                             rs.getString("reviewed_evidence_reference"),
                             rs.getObject("resolved_by", UUID.class), rs.getTimestamp("resolved_at").toInstant());
-                    long received = rs.getLong("received_box_count");
-                    long pending = rs.getLong("pending_quality_count");
-                    String status = resolution != null ? "RESOLVED_" + resolution.disposition()
-                            : pending > 0 ? "QUALITY_PENDING"
-                            : received == 0 ? "REPORTED"
-                            : received < rs.getBigDecimal("requested_quantity").longValue() ? "PARTIALLY_RECEIVED"
-                            : "QUALITY_COMPLETE";
                     return new SalesCustomerReturnView(
                             rs.getObject("id", UUID.class), rs.getString("return_reference"),
                             rs.getObject("sales_order_id", UUID.class),
@@ -807,9 +786,22 @@ public class SalesOrderService {
                             rs.getObject("dispatch_shipment_id", UUID.class),
                             rs.getBigDecimal("requested_quantity"), rs.getString("customer_findings"),
                             rs.getString("evidence_reference"), rs.getObject("reported_by", UUID.class),
-                            rs.getTimestamp("reported_at").toInstant(), status, received, pending,
-                            rs.getLong("quality_approved_count"), rs.getLong("quality_rejected_count"), resolution);
+                            rs.getTimestamp("reported_at").toInstant(), "REPORTED", 0, 0, 0, 0, resolution);
                 }, salesOrderId, returnId, returnId);
+        return salesRows.stream().map(value -> {
+            WarehouseCustomerReturnPort.ReturnReceiptSummary summary =
+                    warehouseCustomerReturns.getSummary(value.id());
+            String status = value.resolution() != null ? "RESOLVED_" + value.resolution().disposition()
+                    : summary.pendingQualityCount() > 0 ? "QUALITY_PENDING"
+                    : summary.receivedBoxCount() == 0 ? "REPORTED"
+                    : summary.receivedBoxCount() < value.requestedQuantity().longValue()
+                        ? "PARTIALLY_RECEIVED" : "QUALITY_COMPLETE";
+            return new SalesCustomerReturnView(value.id(), value.returnReference(), value.salesOrderId(),
+                    value.salesDispatchRequestId(), value.dispatchShipmentId(), value.requestedQuantity(),
+                    value.customerFindings(), value.evidenceReference(), value.reportedBy(), value.reportedAt(),
+                    status, summary.receivedBoxCount(), summary.pendingQualityCount(),
+                    summary.qualityApprovedCount(), summary.qualityRejectedCount(), value.resolution());
+        }).toList();
     }
 
     @Transactional
