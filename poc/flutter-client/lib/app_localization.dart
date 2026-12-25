@@ -707,4 +707,11 @@ const Map<String, String> _hindi = <String, String>{
 
   'Enter a positive quantity.': 'सकारात्मक मात्रा दर्ज करें।',
 
+  'Create a Sales Order before creating a Production Job Card.': 'Production Job Card बनाने से पहले Sales Order बनाएँ।',
+  'Sales Order': 'बिक्री आदेश',
+  'Select a Sales Order.': 'बिक्री आदेश चुनें।',
+  'Specification': 'विनिर्देश',
+  'Sales Order quantity': 'बिक्री आदेश की मात्रा',
+  'One Sales Order can have multiple Production Job Cards. The selected specification version is snapshotted automatically.': 'एक बिक्री आदेश से कई Production Job Cards बनाए जा सकते हैं। चुने गए विनिर्देश संस्करण का स्नैपशॉट अपने-आप सुरक्षित होगा।',
+
 };
