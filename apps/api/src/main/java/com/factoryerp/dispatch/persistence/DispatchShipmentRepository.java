@@ -16,4 +16,6 @@ public interface DispatchShipmentRepository extends JpaRepository<DispatchShipme
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from DispatchShipment s where s.id = :id")
     Optional<DispatchShipment> findByIdForUpdate(@Param("id") UUID id);
+
+    List<DispatchShipment> findAllByStatusAndWarehouseAllocationReferenceIsNullOrderByCreatedAtDesc(DispatchShipment.Status status);
 }
