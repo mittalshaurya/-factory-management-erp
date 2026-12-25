@@ -31,7 +31,8 @@ public class QualityFinishedBoxInspectionService {
     public QualityFinishedBoxInspectionView record(QualityFinishedBoxInspectionSubmission submission,
                                                    UUID inspectorAccountId) {
         if (submission == null || submission.warehouseFinishedBoxId() == null
-                || submission.disposition() == null || inspectorAccountId == null) {
+                || submission.disposition() == null || inspectorAccountId == null
+                || submission.idempotencyKey() == null || submission.idempotencyKey().isBlank()) {
             throw new IllegalArgumentException("Finished box, disposition and inspector are required.");
         }
         String notes = submission.inspectionNotes() == null ? "" : submission.inspectionNotes().trim();
