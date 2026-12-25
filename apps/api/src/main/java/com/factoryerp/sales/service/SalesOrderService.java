@@ -3,6 +3,7 @@ package com.factoryerp.sales.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.production.ProductionSalesOrderChangePort;
 import com.factoryerp.integration.dispatch.DispatchDeliveryLookup;
+import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort;
 import com.factoryerp.integration.dispatch.DispatchSalesRequestCancellationPort;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
@@ -37,17 +38,20 @@ public class SalesOrderService {
     private final ProductionSalesOrderChangePort productionChanges;
     private final DispatchSalesRequestCancellationPort dispatchCancellations;
     private final DispatchDeliveryLookup dispatchDeliveryLookup;
+    private final WarehouseCustomerReturnPort warehouseCustomerReturns;
 
     public SalesOrderService(JdbcTemplate jdbc, AuditService audit, JsonMapper json,
                              ProductionSalesOrderChangePort productionChanges,
                              DispatchSalesRequestCancellationPort dispatchCancellations,
-                             DispatchDeliveryLookup dispatchDeliveryLookup) {
+                             DispatchDeliveryLookup dispatchDeliveryLookup,
+                             WarehouseCustomerReturnPort warehouseCustomerReturns) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
         this.productionChanges = productionChanges;
         this.dispatchCancellations = dispatchCancellations;
         this.dispatchDeliveryLookup = dispatchDeliveryLookup;
+        this.warehouseCustomerReturns = warehouseCustomerReturns;
     }
 
     @Transactional(readOnly = true)
