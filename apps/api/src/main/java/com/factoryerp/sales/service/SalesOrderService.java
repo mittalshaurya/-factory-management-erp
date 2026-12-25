@@ -112,7 +112,7 @@ public class SalesOrderService {
             String code, String name, Map<String, Object> attributes, String reason, UUID actorId) {
         String cleanCode = required(code, 64, "Specification code");
         String cleanName = required(name, 180, "Specification name");
-        Map<String, Object> cleanAttributes = attributes == null ? Map.of() : Map.copyOf(attributes);
+        Map<String, Object> cleanAttributes = attributes == null ? Map.of() : new LinkedHashMap<>(attributes);
         String cleanReason = reason == null || reason.isBlank()
                 ? "Initial specification creation" : required(reason, 500, "Change reason");
         UUID id = UUID.randomUUID();
@@ -139,7 +139,7 @@ public class SalesOrderService {
     @Transactional
     public BoxSpecificationView addSpecificationVersion(
             UUID id, Map<String, Object> attributes, String reason, long expectedVersion, UUID actorId) {
-        Map<String, Object> cleanAttributes = attributes == null ? Map.of() : Map.copyOf(attributes);
+        Map<String, Object> cleanAttributes = attributes == null ? Map.of() : new LinkedHashMap<>(attributes);
         String cleanReason = required(reason, 500, "Change reason");
         SpecificationMaster master = jdbc.query("""
                 SELECT specification_code, name, active, version
