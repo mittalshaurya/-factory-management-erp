@@ -214,13 +214,13 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
             throw new IllegalArgumentException("Return receipt, Quality decision and inspector are required.");
         }
         ReturnRow receipt = jdbc.query("""
-                SELECT id, sales_customer_return_id, original_box_code, item_id, location_id,
+                SELECT id, sales_customer_return_id, original_finished_box_id, original_box_code, item_id, location_id,
                        receipt_status, quality_decision_reference, stock_movement_id
                 FROM warehouse_customer_return_receipts
                 WHERE id = ?
                 FOR UPDATE
                 """, (rs, row) -> new ReturnRow(rs.getObject("id", UUID.class),
-                rs.getObject("sales_customer_return_id", UUID.class), rs.getString("original_box_code"),
+                rs.getObject("sales_customer_return_id", UUID.class), rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                 rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                 rs.getString("receipt_status"), rs.getObject("quality_decision_reference", UUID.class),
                 rs.getObject("stock_movement_id", UUID.class)), receiptId).stream().findFirst()
@@ -236,6 +236,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         }
         UUID movementId = null;
         UUID returnedBoxId = null;
+        String returnedBoxCodeForAudit = null;
         if (disposition == CustomerReturnQualityDisposition.APPROVED) {
             movementId = UUID.randomUUID();
             jdbc.update("""
@@ -258,6 +259,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
             UUID newBoxId = UUID.randomUUID();
             String returnedBatchReference = "RET-BATCH-" + returnedBatchId;
             String returnedBoxCode = "RET-" + newBoxId;
+            returnedBoxCodeForAudit = returnedBoxCode;
             jdbc.update("""
                     INSERT INTO warehouse_finished_box_batches
                         (id, batch_reference, production_job_card_reference, item_id, location_id,
@@ -286,7 +288,9 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 "WAREHOUSE_CUSTOMER_RETURN_RECEIPT", receiptId, null,
                 Map.of("receiptStatus", receipt.status()),
                 Map.of("receiptStatus", target, "qualityDecisionReference", decisionId.toString(),
-                        "stockMovementId", movementId == null ? "" : movementId.toString()));
+                        "stockMovementId", movementId == null ? "" : movementId.toString(),
+                        "returnedFinishedBoxId", returnedBoxId == null ? "" : returnedBoxId.toString(),
+                        "returnedBoxCode", returnedBoxCodeForAudit == null ? "" : returnedBoxCodeForAudit));
     }
 
     private CustomerReturnSnapshot snapshot(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
@@ -300,6 +304,6 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
     }
 
     private record BoxRow(UUID id, String code, UUID itemId, UUID locationId) {}
-    private record ReturnRow(UUID id, UUID returnId, String boxCode, UUID itemId, UUID locationId,
+    private record ReturnRow(UUID id, UUID returnId, UUID originalBoxId, String boxCode, UUID itemId, UUID locationId,
             String status, UUID decisionId, UUID movementId) {}
 }
