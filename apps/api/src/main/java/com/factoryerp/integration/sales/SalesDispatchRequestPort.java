@@ -10,6 +10,7 @@ public interface SalesDispatchRequestPort {
     List<DispatchRequestSnapshot> listAssignedRequests();
     Optional<DispatchRequestSnapshot> findRequest(UUID requestId);
     void recordDispatchCreated(UUID requestId, UUID dispatchShipmentId, String dispatchReference, UUID actorId);
+    void recordDispatchCancelled(UUID requestId, String cancellationReference, String reason, UUID actorId);
 
     record DispatchRequestSnapshot(
             UUID id,
