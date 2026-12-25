@@ -176,6 +176,65 @@ import 'warehouse_models.dart';
     return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+
+  Future<List<WarehouseReelView>> registerWarehouseInwardReels({
+    required String inwardId, required List<WarehouseReelInput> reels,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/inwards/${Uri.encodeComponent(inwardId)}/reels',
+      body: <String, Object?>{'reels': reels.map((value) => value.toJson()).toList()},
+      includeCsrf: true);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse reel registration response was invalid.');
+    return result.map((value) => WarehouseReelView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<WarehouseReelView>> listWarehouseInwardReels(String inwardId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/inwards/${Uri.encodeComponent(inwardId)}/reels');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse reel response was invalid.');
+    return result.map((value) => WarehouseReelView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseReelBalanceView> getWarehouseReelBalance({
+    required String reelId, required String locationId,
+  }) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/reels/${Uri.encodeComponent(reelId)}/balance?locationId=${Uri.encodeQueryComponent(locationId)}');
+    return WarehouseReelBalanceView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseMovementView> issueWarehouseMaterialToJobCard({
+    required String jobCardId, required String reelId, required String locationId,
+    required String quantity, required String idempotencyKey, required String reason,
+    String? fifoOverrideReason,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/material-issues',
+      body: <String, Object?>{
+        'jobCardId': jobCardId, 'reelId': reelId, 'locationId': locationId,
+        'quantity': num.parse(quantity), 'idempotencyKey': idempotencyKey,
+        'reason': reason.trim(),
+        if (fifoOverrideReason != null && fifoOverrideReason.trim().isNotEmpty)
+          'fifoOverrideReason': fifoOverrideReason.trim(),
+      }, includeCsrf: true);
+    return WarehouseMovementView.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseMovementView>> listWarehouseMaterialIssues(String jobCardId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/material-issues?jobCardId=${Uri.encodeQueryComponent(jobCardId)}');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Job Card material issue response was invalid.');
+    return result.map((value) => WarehouseMovementView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseMovementView> reverseWarehouseMaterialIssue({
+    required String movementId, required String reason,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/material-issues/${Uri.encodeComponent(movementId)}/reverse',
+      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true);
+    return WarehouseMovementView.fromJson(_asObject(result));
+  }
+
   Future<WarehouseFinishedBoxBatchView> receiveWarehouseFinishedBoxBatch({
     required String batchReference,
     required String productionJobCardReference,
