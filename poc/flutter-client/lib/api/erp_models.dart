@@ -1217,3 +1217,115 @@ class SalesDeliveryConfirmation {
     );
   }
 }
+
+
+class SalesCustomerReturnResolution {
+  const SalesCustomerReturnResolution({required this.id, required this.disposition,
+    required this.accountedQuantity, required this.reason, this.reviewedEvidenceReference,
+    this.resolvedBy, this.resolvedAt});
+  final String id, disposition, accountedQuantity, reason;
+  final String? reviewedEvidenceReference, resolvedBy;
+  final DateTime? resolvedAt;
+
+  factory SalesCustomerReturnResolution.fromJson(Map<String, dynamic> json) =>
+      SalesCustomerReturnResolution(
+        id: _requiredString(json, 'id'),
+        disposition: _requiredString(json, 'disposition'),
+        accountedQuantity: _dispatchDecimal(json['accountedQuantity']),
+        reason: _requiredString(json, 'reason'),
+        reviewedEvidenceReference: json['reviewedEvidenceReference'] as String?,
+        resolvedBy: json['resolvedBy'] as String?,
+        resolvedAt: _dispatchDateTime(json['resolvedAt']),
+      );
+}
+
+class SalesCustomerReturn {
+  const SalesCustomerReturn({required this.id, required this.returnReference,
+    required this.salesOrderId, required this.salesDispatchRequestId,
+    required this.dispatchShipmentId, required this.requestedQuantity,
+    required this.customerFindings, required this.reportedBy, required this.status,
+    required this.receivedBoxCount, required this.pendingQualityCount,
+    required this.qualityApprovedCount, required this.qualityRejectedCount,
+    this.evidenceReference, this.reportedAt, this.resolution});
+  final String id, returnReference, salesOrderId, salesDispatchRequestId, dispatchShipmentId;
+  final String requestedQuantity, customerFindings, reportedBy, status;
+  final String? evidenceReference;
+  final DateTime? reportedAt;
+  final int receivedBoxCount, pendingQualityCount, qualityApprovedCount, qualityRejectedCount;
+  final SalesCustomerReturnResolution? resolution;
+
+  factory SalesCustomerReturn.fromJson(Map<String, dynamic> json) {
+    final Object? raw = json['resolution'];
+    return SalesCustomerReturn(
+      id: _requiredString(json, 'id'),
+      returnReference: _requiredString(json, 'returnReference'),
+      salesOrderId: _requiredString(json, 'salesOrderId'),
+      salesDispatchRequestId: _requiredString(json, 'salesDispatchRequestId'),
+      dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
+      requestedQuantity: _dispatchDecimal(json['requestedQuantity']),
+      customerFindings: _requiredString(json, 'customerFindings'),
+      evidenceReference: json['evidenceReference'] as String?,
+      reportedBy: _requiredString(json, 'reportedBy'),
+      reportedAt: _dispatchDateTime(json['reportedAt']),
+      status: _requiredString(json, 'status'),
+      receivedBoxCount: (json['receivedBoxCount'] as num).toInt(),
+      pendingQualityCount: (json['pendingQualityCount'] as num).toInt(),
+      qualityApprovedCount: (json['qualityApprovedCount'] as num).toInt(),
+      qualityRejectedCount: (json['qualityRejectedCount'] as num).toInt(),
+      resolution: raw is Map
+        ? SalesCustomerReturnResolution.fromJson(Map<String, dynamic>.from(raw)) : null,
+    );
+  }
+}
+
+class WarehouseCustomerReturnReceipt {
+  const WarehouseCustomerReturnReceipt({required this.id, required this.salesCustomerReturnId,
+    required this.dispatchShipmentId, required this.originalFinishedBoxId,
+    required this.originalBoxCode, required this.itemId, required this.locationId,
+    required this.receiptStatus, this.stockMovementId});
+  final String id, salesCustomerReturnId, dispatchShipmentId, originalFinishedBoxId;
+  final String originalBoxCode, itemId, locationId, receiptStatus;
+  final String? stockMovementId;
+
+  factory WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnReceipt(
+        id: _requiredString(json, 'id'),
+        salesCustomerReturnId: _requiredString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _requiredString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _requiredString(json, 'originalBoxCode'),
+        itemId: _requiredString(json, 'itemId'),
+        locationId: _requiredString(json, 'locationId'),
+        receiptStatus: _requiredString(json, 'receiptStatus'),
+        stockMovementId: json['stockMovementId'] as String?,
+      );
+}
+
+class QualityCustomerReturnInspection {
+  const QualityCustomerReturnInspection({required this.id,
+    required this.warehouseCustomerReturnReceiptId, required this.salesCustomerReturnId,
+    required this.originalFinishedBoxId, required this.originalBoxCode,
+    required this.itemId, required this.disposition, required this.inspectionNotes,
+    required this.inspectorAccountId, this.itemCode, this.itemName, this.inspectedAt});
+  final String id, warehouseCustomerReturnReceiptId, salesCustomerReturnId;
+  final String originalFinishedBoxId, originalBoxCode, itemId, disposition, inspectionNotes;
+  final String inspectorAccountId;
+  final String? itemCode, itemName;
+  final DateTime? inspectedAt;
+
+  factory QualityCustomerReturnInspection.fromJson(Map<String, dynamic> json) =>
+      QualityCustomerReturnInspection(
+        id: _requiredString(json, 'id'),
+        warehouseCustomerReturnReceiptId: _requiredString(json, 'warehouseCustomerReturnReceiptId'),
+        salesCustomerReturnId: _requiredString(json, 'salesCustomerReturnId'),
+        originalFinishedBoxId: _requiredString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _requiredString(json, 'originalBoxCode'),
+        itemId: _requiredString(json, 'itemId'),
+        itemCode: json['itemCode'] as String?,
+        itemName: json['itemName'] as String?,
+        disposition: _requiredString(json, 'disposition'),
+        inspectionNotes: _requiredString(json, 'inspectionNotes'),
+        inspectorAccountId: _requiredString(json, 'inspectorAccountId'),
+        inspectedAt: _dispatchDateTime(json['inspectedAt']),
+      );
+}
