@@ -325,6 +325,13 @@ class ProductionManagementIntegrationTest {
                 order.id(), new BigDecimal("40"), actorId);
         var second = production.createJobCard("P-REVIEW-B-" + UUID.randomUUID().toString().substring(0, 8),
                 order.id(), new BigDecimal("60"), actorId);
+        String unitCode = jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?",
+                String.class, order.quantityUnitId());
+        String legacySnapshot = "{\\"legacy\\":true}";
+        var legacy = jobs.saveAndFlush(new com.factoryerp.production.domain.ProductionJobCard(
+                "P-LEGACY-" + UUID.randomUUID().toString().substring(0, 8),
+                order.salesOrderNumber(), "LEGACY-SPEC", legacySnapshot, new BigDecimal("20"), unitCode));
+        balances.saveAndFlush(new com.factoryerp.production.domain.CorrugatedWipBalance(legacy.getId(), unitCode));
         String originalSnapshot = first.getSpecificationSnapshot();
         UUID originalSpecificationVersion = first.getSalesBoxSpecificationVersionId();
 
@@ -335,8 +342,12 @@ class ProductionManagementIntegrationTest {
 
         var firstFlagged = jobs.findById(first.getId()).orElseThrow();
         var secondFlagged = jobs.findById(second.getId()).orElseThrow();
+        var legacyFlagged = jobs.findById(legacy.getId()).orElseThrow();
         assertTrue(firstFlagged.isSalesOrderReviewRequired());
         assertTrue(secondFlagged.isSalesOrderReviewRequired());
+        assertTrue(legacyFlagged.isSalesOrderReviewRequired());
+        assertNull(legacyFlagged.getSalesOrderId());
+        assertEquals(legacySnapshot, legacyFlagged.getSpecificationSnapshot());
         assertEquals(amended.revisionNumber(), firstFlagged.getSalesOrderRevisionPending());
         assertEquals(order.revisionNumber(), firstFlagged.getSalesOrderRevisionAtCreation());
         assertEquals(originalSpecificationVersion, firstFlagged.getSalesBoxSpecificationVersionId());
