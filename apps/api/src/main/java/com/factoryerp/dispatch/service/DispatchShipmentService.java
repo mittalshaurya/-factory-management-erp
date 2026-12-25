@@ -72,6 +72,14 @@ public class DispatchShipmentService {
         DispatchShipment shipment = lockShipment(shipmentId);
         new DispatchPolicy.TransportAssignment(command.transporterReference(), command.transporterSnapshot(),
                 command.vehicleReference(), command.vehicleSnapshot(), command.driverReference(), command.driverSnapshot());
+        if (shipment.getFinalBoxQualityReference() != null) {
+            var pdi = qualityPdi.getDispatchPdi(UUID.fromString(shipment.getFinalBoxQualityReference()));
+            String assignedRegistration = command.vehicleSnapshot().get("registrationNumber");
+            if (assignedRegistration != null && !assignedRegistration.isBlank()
+                    && !assignedRegistration.trim().equalsIgnoreCase(pdi.truckNumber().trim())) {
+                throw new IllegalStateException("Assigned vehicle registration does not match the attached Quality PDI truck number.");
+            }
+        }
         UserAccount actor = accounts.getReferenceById(actorId);
         String previousTransporter = shipment.getTransporterReference();
         String previousVehicle = shipment.getVehicleReference();
