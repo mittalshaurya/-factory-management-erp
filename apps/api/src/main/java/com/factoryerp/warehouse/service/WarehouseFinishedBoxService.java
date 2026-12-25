@@ -3,6 +3,7 @@ package com.factoryerp.warehouse.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.integration.production.ProductionFinishedBoxOutputLookup;
 import com.factoryerp.masterdata.domain.Item;
 import com.factoryerp.masterdata.domain.StorageLocation;
 import com.factoryerp.masterdata.repository.ItemRepository;
@@ -29,15 +30,18 @@ public class WarehouseFinishedBoxService {
     private final StorageLocationRepository locations;
     private final UserAccountRepository accounts;
     private final AuditService audit;
+    private final ProductionFinishedBoxOutputLookup productionOutputs;
 
     public WarehouseFinishedBoxService(JdbcTemplate jdbc, ItemRepository items,
                                        StorageLocationRepository locations,
-                                       UserAccountRepository accounts, AuditService audit) {
+                                       UserAccountRepository accounts, AuditService audit,
+                                       ProductionFinishedBoxOutputLookup productionOutputs) {
         this.jdbc = jdbc;
         this.items = items;
         this.locations = locations;
         this.accounts = accounts;
         this.audit = audit;
+        this.productionOutputs = productionOutputs;
     }
 
     @Transactional
@@ -48,6 +52,25 @@ public class WarehouseFinishedBoxService {
         if (request.boxCount() == null || request.boxCount() < 1 || request.boxCount() > MAX_BOXES_PER_BATCH) {
             throw new IllegalArgumentException("Box count must be between 1 and " + MAX_BOXES_PER_BATCH + ".");
         }
+        var productionOutput = productionOutputs.findByJobCardNumberForUpdate(jobCardReference)
+                .orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
+        if ("CANCELLED".equals(productionOutput.status())) {
+            throw new ConflictException("Finished boxes cannot be received against a cancelled Production Job Card.");
+        }
+        if (productionOutput.bundledBoxCount() < 1) {
+            throw new ConflictException("Production has not recorded any finished bundles for this Job Card.");
+        }
+        Long previouslyRegistered = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(box_count), 0)
+                FROM warehouse_finished_box_batches
+                WHERE lower(production_job_card_reference) = lower(?)
+                """, Long.class, productionOutput.jobCardNumber());
+        long alreadyReceived = previouslyRegistered == null ? 0L : previouslyRegistered;
+        if (alreadyReceived + request.boxCount() > productionOutput.bundledBoxCount()) {
+            throw new ConflictException("Finished-box receipt would exceed the boxes recorded in Production bundles.");
+        }
+        jobCardReference = productionOutput.jobCardNumber();
+
         Item item = items.findById(request.itemId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active finished-box item was not found."));
         StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
