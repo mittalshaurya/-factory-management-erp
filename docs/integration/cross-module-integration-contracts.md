@@ -167,7 +167,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ### Remaining Production integration gates
 
-- No authoritative Sales Order record/lifecycle exists yet; Production still stores the Sales Order reference as text.
+- Sales now has a DRAFT Sales Order API and versioned Box Specification master. Production still stores its Sales Order reference as text; the authoritative Production foreign-key/selected specification-version link is not yet implemented.
 - No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
 - Production Job Card completion does not yet consume a Quality-owned final clearance record. Existing Quality reports and special-attention decisions are separate records and do not currently provide one authoritative Job Card completion disposition.
 - Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
@@ -199,3 +199,14 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Warehouse stores the canonical Job Card number as a scalar reference. It does not duplicate Production bundle data or introduce a cross-module foreign key.
 - This validates quantity against recorded Production bundles, not the finished-good SKU mapping. Master Data still needs a controlled finished-goods classification/base-unit contract.
 - Java adapter and Warehouse service tests were added but not run. No build, migration or deployment was run; the branch remains unverified.
+
+
+## Sales Order and Box Specification Flutter POC
+
+- The Sales module now has permission-gated Flutter POC screens for Sales Orders and reusable Box Specifications, in addition to the Paras/Others customer directory.
+- Sales Orders support DRAFT creation, list/status filter, quantity/due-date amendments with a mandatory reason, and immutable revision history. Order creation selects an active customer, a latest Box Specification version and an active unit.
+- Box Specifications support search, create, flexible JSON attributes, append-version with a reason and immutable version history.
+- API models and client methods, English/Hindi labels, API contract tests and screen widget tests were added.
+- The screen does not expose unapproved confirmation/release/cancellation or Sales Dispatch Request workflows.
+- New Sales order/specification permissions remain ADMIN-only. Detailed Sales role/delegate grants remain open.
+- Tests/builds were not run, no migration was applied, and no Windows/Android device validation or deployment was performed. This remains unverified POC source.
