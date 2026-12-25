@@ -50,7 +50,7 @@ All Warehouse permissions are Admin-only for the initial implementation. New per
 - Production and Maintenance own Job Cards/maintenance records. Stock issue is not exposed until the corresponding source-reference validation contract is integrated.
 - Reservations are represented in the schema and included in available-balance calculation, but reserve/release APIs remain gated until Sales/Production/Dispatch source records can be validated.
 - Reel entity/table exists, but reel creation and mandatory reel-tracking rules remain open pending accepted inward integration and the per-item tracking policy.
-- Finished-box storage and Dispatch remain separate modules.
+- Finished-box storage and Dispatch remain separate owning modules connected through the Warehouse allocation/issue port. Sales delivery confirmation and V23 customer returns extend the same ledger without duplicating balances.
 
 ## Migration and environment safety
 
@@ -77,7 +77,7 @@ Flutter API contract tests were added for stock balance parsing, CSRF-protected 
 
 1. Restore/diagnose GitHub Actions runner availability and obtain a successful Java 25/PostgreSQL 19 CI run.
 2. Obtain successful Flutter analysis/tests and Android/Windows debug builds for the new POC screens.
-3. Integrate the Purchases receipt adapter and Quality acceptance reference before enabling accepted inward stock posting.
+3. Continue verifying the Purchases receipt adapter and Quality acceptance reference before enabling accepted inward stock posting.
 4. Integrate Production/Maintenance source validation before adding stock issues; integrate Sales/Dispatch/Production sources before enabling reservations.
 5. Reconcile migration versions and permissions when module branches are integrated.
 6. Keep local/production migrations and deployment out of scope unless separately approved.
