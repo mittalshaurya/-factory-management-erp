@@ -339,6 +339,10 @@ class ProductionManagementIntegrationTest {
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         new BigDecimal("120"), null, null, null,
                         "Increase order quantity", order.version()), actorId);
+        SalesOrderService.SalesOrderView amendedAgain = salesOrders.amendOrder(order.id(),
+                new SalesOrderService.AmendOrderCommand(null, null, null, null,
+                        null, null, LocalDate.of(2027, 1, 20), null,
+                        "Move requested due date", amended.version()), actorId);
 
         var firstFlagged = jobs.findById(first.getId()).orElseThrow();
         var secondFlagged = jobs.findById(second.getId()).orElseThrow();
@@ -348,7 +352,7 @@ class ProductionManagementIntegrationTest {
         assertTrue(legacyFlagged.isSalesOrderReviewRequired());
         assertNull(legacyFlagged.getSalesOrderId());
         assertEquals(legacySnapshot, legacyFlagged.getSpecificationSnapshot());
-        assertEquals(amended.revisionNumber(), firstFlagged.getSalesOrderRevisionPending());
+        assertEquals(amendedAgain.revisionNumber(), firstFlagged.getSalesOrderRevisionPending());
         assertEquals(order.revisionNumber(), firstFlagged.getSalesOrderRevisionAtCreation());
         assertEquals(originalSpecificationVersion, firstFlagged.getSalesBoxSpecificationVersionId());
         assertEquals(originalSnapshot, firstFlagged.getSpecificationSnapshot());
@@ -358,7 +362,7 @@ class ProductionManagementIntegrationTest {
         var reviewed = jobs.findById(first.getId()).orElseThrow();
         assertFalse(reviewed.isSalesOrderReviewRequired());
         assertNull(reviewed.getSalesOrderRevisionPending());
-        assertEquals(amended.revisionNumber(), reviewed.getSalesOrderReviewedRevision());
+        assertEquals(amendedAgain.revisionNumber(), reviewed.getSalesOrderReviewedRevision());
         assertEquals(reviewNote, reviewed.getSalesOrderReviewNote());
         assertEquals(originalSpecificationVersion, reviewed.getSalesBoxSpecificationVersionId());
         assertEquals(originalSnapshot, reviewed.getSpecificationSnapshot());
