@@ -156,6 +156,7 @@ public class WarehouseService {
                 .filter(c -> c.getUnit().getId().equals(inward.getCheckedUnit().getId())).findFirst()
                 .orElseThrow(() -> new ConflictException("No approved item conversion exists for the inward checked unit."));
         BigDecimal enteredTotal = BigDecimal.ZERO;
+        BigDecimal baseTotal = BigDecimal.ZERO;
         java.util.Set<String> labels = new java.util.HashSet<>();
         List<WarehouseStockReel> saved = new java.util.ArrayList<>();
         for (ReelInput input : inputs) {
@@ -166,9 +167,13 @@ public class WarehouseService {
             enteredTotal = enteredTotal.add(input.quantity());
             BigDecimal baseQuantity = input.quantity().multiply(conversion.getFactorToBase()).setScale(6, java.math.RoundingMode.HALF_UP);
             if (baseQuantity.signum() <= 0) throw new IllegalArgumentException("A reel quantity rounds to zero in the item's base unit.");
+            baseTotal = baseTotal.add(baseQuantity);
             saved.add(reels.save(new WarehouseStockReel(inward, item, label, baseQuantity)));
         }
         if (enteredTotal.compareTo(inward.getCheckedQuantity()) != 0) throw new ConflictException("The sum of reel quantities must exactly match the checked inward quantity.");
+        BigDecimal expectedBaseTotal = inward.getCheckedQuantity().multiply(conversion.getFactorToBase())
+                .setScale(6, java.math.RoundingMode.HALF_UP);
+        if (baseTotal.compareTo(expectedBaseTotal) != 0) throw new ConflictException("The registered reel weights do not reconcile to the checked quantity in the item's base unit.");
         audit.record(actorId, "WAREHOUSE_INWARD_REELS_REGISTERED", "WAREHOUSE_INWARD", inwardId, null, null,
                 Map.of("reelCount", saved.size(), "checkedQuantity", inward.getCheckedQuantity().toPlainString(),
                         "checkedUnit", inward.getCheckedUnit().getCode()));
@@ -236,10 +241,9 @@ public class WarehouseService {
                 .stream().filter(candidate -> {
                     BigDecimal candidateOnHand = movements.calculateReelOnHand(item.getId(), location.getId(), candidate.getId());
                     BigDecimal candidateReserved = reservations.calculateReserved(item.getId(), location.getId(), candidate.getId());
-                    return candidateOnHand != null && candidateReserved != null
-                            ? candidateOnHand.compareTo(candidateReserved) > 0
-                            : (candidateOnHand != null ? candidateOnHand : BigDecimal.ZERO)
-                                .compareTo(candidateReserved == null ? BigDecimal.ZERO : candidateReserved) > 0;
+                    BigDecimal candidateAvailable = (candidateOnHand == null ? BigDecimal.ZERO : candidateOnHand)
+                            .subtract(candidateReserved == null ? BigDecimal.ZERO : candidateReserved);
+                    return candidateAvailable.signum() > 0;
                 }).findFirst().orElse(null);
         String fifoOverrideReason = clean(request.fifoOverrideReason());
         if (firstFifoReel != null && !firstFifoReel.getId().equals(reel.getId()) && fifoOverrideReason == null) {
