@@ -177,6 +177,7 @@ public class QualityFinishedBoxInspectionService {
                 JOIN items i ON i.id = ba.item_id
                 JOIN storage_locations l ON l.id = ba.location_id
                 WHERE b.id = ?
+                FOR UPDATE OF b
                 """, (rs, row) -> new BoxSnapshot(
                 rs.getObject("id", UUID.class), rs.getString("box_code"), rs.getString("status"),
                 rs.getObject("batch_id", UUID.class), rs.getString("batch_reference"),
