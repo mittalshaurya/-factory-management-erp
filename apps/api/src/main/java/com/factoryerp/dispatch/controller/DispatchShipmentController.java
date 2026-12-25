@@ -132,7 +132,7 @@ public class DispatchShipmentController {
     public record QualityOverride(@NotBlank @Pattern(regexp="(?i)^(BOX|VEHICLE)$") String inspectionType,
                 @NotBlank @Size(max=500) String reason) {}
     public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
-    public record TransporterDeliveryStatusInput(@NotBlank @Pattern(regexp="(?i)UPDATE_RECORDED|DELIVERY_REPORTED|DISCREPANCY_REPORTED") String status,
+    public record TransporterDeliveryStatusInput(@NotBlank @Pattern(regexp="(?i)^(UPDATE_RECORDED|DELIVERY_REPORTED|DISCREPANCY_REPORTED)$") String status,
             @Size(max=120) String evidenceReference, @Size(max=500) String notes) {}
     public record AssignTransport(
         @NotBlank @Size(max=120) String transporterReference,
