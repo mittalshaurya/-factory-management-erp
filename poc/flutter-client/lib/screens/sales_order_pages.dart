@@ -717,6 +717,10 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                             Text('${tr(context, 'Customer return')}: ${customerReturn.returnReference} · ${tr(context, customerReturn.status)} · ${customerReturn.receivedBoxCount}/${customerReturn.requestedQuantity}'),
+                            Text(customerReturn.customerFindings),
+                            if (customerReturn.evidenceReference != null && customerReturn.evidenceReference!.isNotEmpty)
+                              Text('${tr(context, 'Return evidence reference')}: ${customerReturn.evidenceReference}'),
+                            Text('${tr(context, 'Quality approved')}: ${customerReturn.qualityApprovedCount} · ${tr(context, 'Quality rejected')}: ${customerReturn.qualityRejectedCount} · ${tr(context, 'Quality pending')}: ${customerReturn.pendingQualityCount}'),
                             if (customerReturn.resolution != null)
                               Text('${tr(context, 'Admin disposition')}: ${tr(context, customerReturn.resolution!.disposition)} · ${customerReturn.resolution!.accountedQuantity}'
                                 + (customerReturn.resolution!.followUpDispatchRequestId == null ? ''
