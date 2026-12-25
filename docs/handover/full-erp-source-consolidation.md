@@ -36,6 +36,9 @@
 - Post-Warehouse-allocation Dispatch quantity-change request/approval is not implemented; it must preserve Warehouse allocation ownership and use the approved Admin/delegate authority.
 - Detailed Sales role/delegate grants remain Admin-only pending the role matrix.
 
+- Dispatch cancellation/recall after one or more boxes have been scanned remains blocked. The V23 customer-delivery return workflow is not a substitute for a Warehouse/Dispatch return-to-stock contract for an in-progress cancelled shipment.
+- Maintenance machine master/QR registration and shared photo/document attachments are not implemented. The initial-version requirement is recorded, but machine identity fields, attachment schema/storage, retention and module permissions need an approved design before new tables or storage are added.
+
 ## Verification and safety boundary
 
 - No tests, builds, CI workflows or Flyway migrations were run for this combined branch under the current CI-credit deferral.
