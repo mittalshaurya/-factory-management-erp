@@ -269,6 +269,131 @@ public class WarehouseService {
 
 
     @Transactional(readOnly = true)
+    public List<ReelBalanceView> listAvailableMaintenanceSparePartReels() {
+        return locations.findAllByOrderByCodeAsc().stream()
+                .filter(StorageLocation::isActive)
+                .flatMap(location -> listAvailableReels(location.getId()).stream())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MovementView> listMaintenanceSparePartMovements(UUID breakdownId) {
+        if (breakdownId == null) throw new IllegalArgumentException("Maintenance breakdown is required.");
+        return movements.findAllBySourceSystemAndSourceRecordIdOrderByOccurredAtDesc(
+                        "MAINTENANCE_BREAKDOWN", breakdownId)
+                .stream().map(this::movementView).toList();
+    }
+
+    @Transactional
+    public MovementView issueSparePartToMaintenance(MaintenanceSparePartIssueRequest request, UUID actorId) {
+        if (request == null || request.breakdownId() == null)
+            throw new IllegalArgumentException("Maintenance breakdown is required.");
+        if (request.quantity() == null || request.quantity().signum() <= 0)
+            throw new IllegalArgumentException("Spare-part issue quantity must be positive.");
+        String key = clean(request.idempotencyKey());
+        if (key == null || key.length() > 160)
+            throw new IllegalArgumentException("An idempotency key of at most 160 characters is required.");
+        String reason = clean(request.reason());
+        if (reason == null) throw new IllegalArgumentException("A spare-part issue reason is required.");
+
+        WarehouseStockReel reelSnapshot = reels.findById(request.reelId())
+                .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
+                .filter(value -> value.getItem().getId().equals(item.getId()))
+                .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        if (!"ACCEPTED".equals(reel.getInward().getStatus()))
+            throw new ConflictException("Only Quality-accepted reels can be issued as Maintenance spare parts.");
+        StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+
+        var existing = movements.findByIdempotencyKey(key);
+        if (existing.isPresent()) {
+            WarehouseStockMovement previous = existing.get();
+            boolean same = "ISSUE".equals(previous.getMovementType())
+                    && "MAINTENANCE_BREAKDOWN".equals(previous.getSourceSystem())
+                    && request.breakdownId().equals(previous.getSourceRecordId())
+                    && reel.getId().equals(previous.getReel() == null ? null : previous.getReel().getId())
+                    && item.getId().equals(previous.getItem().getId())
+                    && location.getId().equals(previous.getSourceLocation() == null ? null : previous.getSourceLocation().getId())
+                    && request.quantity().compareTo(previous.getQuantity()) == 0
+                    && reason.equals(previous.getReason());
+            if (!same) throw new ConflictException("The idempotency key was already used for a different stock movement.");
+            return movementView(previous);
+        }
+
+        BigDecimal onHand = movements.calculateReelOnHand(item.getId(), location.getId(), reel.getId());
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), reel.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        BigDecimal available = onHand.subtract(reserved);
+        if (request.quantity().compareTo(available) > 0)
+            throw new ConflictException("Spare-part issue quantity exceeds the available reel balance.");
+
+        WarehouseStockReel firstFifoReel = reels.findAllByItem_IdAndInward_StatusOrderByCreatedAtAsc(item.getId(), "ACCEPTED")
+                .stream().filter(candidate -> {
+                    BigDecimal candidateOnHand = movements.calculateReelOnHand(item.getId(), location.getId(), candidate.getId());
+                    BigDecimal candidateReserved = reservations.calculateReserved(item.getId(), location.getId(), candidate.getId());
+                    BigDecimal candidateAvailable = (candidateOnHand == null ? BigDecimal.ZERO : candidateOnHand)
+                            .subtract(candidateReserved == null ? BigDecimal.ZERO : candidateReserved);
+                    return candidateAvailable.signum() > 0;
+                }).findFirst().orElse(null);
+        String fifoOverrideReason = clean(request.fifoOverrideReason());
+        if (firstFifoReel != null && !firstFifoReel.getId().equals(reel.getId()) && fifoOverrideReason == null)
+            throw new ConflictException("FIFO requires issuing the oldest available reel. Provide a recorded override reason to issue a different reel.");
+
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        WarehouseStockMovement movement = movements.save(new WarehouseStockMovement(item, reel, "ISSUE",
+                request.quantity(), location, null, "MAINTENANCE_BREAKDOWN", request.breakdownId(),
+                key, null, null, reason, actor));
+        audit.record(actorId, "WAREHOUSE_SPARE_PART_ISSUED_TO_MAINTENANCE", "MAINTENANCE_BREAKDOWN",
+                request.breakdownId(), reason, null,
+                Map.of("itemId", item.getId().toString(), "itemCode", item.getCode(),
+                        "reelId", reel.getId().toString(), "reelLabel", reel.getReelLabel() == null ? "" : reel.getReelLabel(),
+                        "quantity", request.quantity().toPlainString(), "unit", item.getBaseUnit().getCode(),
+                        "locationId", location.getId().toString(), "movementId", movement.getId().toString(),
+                        "fifoMode", firstFifoReel == null || firstFifoReel.getId().equals(reel.getId()) ? "FIFO" : "OVERRIDE",
+                        "fifoOverrideReason", fifoOverrideReason == null ? "" : fifoOverrideReason));
+        return movementView(movement);
+    }
+
+    @Transactional
+    public MovementView reverseMaintenanceSparePartIssue(UUID breakdownId, UUID movementId, String reason, UUID actorId) {
+        WarehouseStockMovement original = movements.findById(movementId)
+                .orElseThrow(() -> new NotFoundException("Maintenance spare-part movement was not found."));
+        if (!"ISSUE".equals(original.getMovementType())
+                || !"MAINTENANCE_BREAKDOWN".equals(original.getSourceSystem())
+                || !breakdownId.equals(original.getSourceRecordId())
+                || original.getReel() == null || original.getSourceLocation() == null) {
+            throw new ConflictException("Only an original spare-part issue for this Maintenance breakdown can be reversed.");
+        }
+        String note = clean(reason);
+        if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
+        var existing = movements.findByReversalOf_Id(original.getId());
+        if (existing.isPresent()) return movementView(existing.get());
+        items.findByIdForUpdate(original.getItem().getId())
+                .orElseThrow(() -> new NotFoundException("Warehouse item was not found."));
+        WarehouseStockReel reel = reels.findByIdForUpdate(original.getReel().getId())
+                .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        String key = "warehouse-maintenance-spare-part-reversal:" + original.getId();
+        var byKey = movements.findByIdempotencyKey(key);
+        if (byKey.isPresent()) return movementView(byKey.get());
+        WarehouseStockMovement reversal = movements.save(new WarehouseStockMovement(original.getItem(), reel,
+                "REVERSAL", original.getQuantity(), null, original.getSourceLocation(),
+                "MAINTENANCE_BREAKDOWN", breakdownId, key, null, original, note, actor));
+        audit.record(actorId, "WAREHOUSE_MAINTENANCE_SPARE_PART_ISSUE_REVERSED",
+                "MAINTENANCE_BREAKDOWN", breakdownId, note,
+                Map.of("originalMovementId", original.getId().toString()),
+                Map.of("reversalMovementId", reversal.getId().toString(),
+                        "quantity", original.getQuantity().toPlainString()));
+        return movementView(reversal);
+    }
+
+    @Transactional(readOnly = true)
     public List<WarehouseDispatchAllocationPort.EligibleDispatchShipment> listEligibleDispatchShipments() {
         return dispatchAllocations.listEligibleDispatchShipments();
     }
@@ -589,6 +714,7 @@ public class WarehouseService {
     public record ReelView(UUID id, UUID inwardId, UUID itemId, String itemCode, String reelLabel, BigDecimal initialQuantity, String baseUnitCode) {}
     public record ReelBalanceView(UUID reelId, String reelLabel, UUID itemId, String itemCode, String baseUnitCode, UUID locationId, String locationCode, BigDecimal onHand, BigDecimal reserved, BigDecimal available) {}
     public record MaterialIssueRequest(UUID jobCardId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason, String fifoOverrideReason) {}
+    public record MaintenanceSparePartIssueRequest(UUID breakdownId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason, String fifoOverrideReason) {}
     public record IssueableJobCardView(UUID id, String jobCardNumber, String status) {}
 
     public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
