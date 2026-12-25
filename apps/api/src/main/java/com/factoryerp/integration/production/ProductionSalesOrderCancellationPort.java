@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /** Sales invokes this Production-owned hold command; Production retains Job Card/WIP ownership. */
 public interface ProductionSalesOrderCancellationPort {
-    ProductionHoldSnapshot placeCancellationHold(UUID salesOrderId, String salesOrderNumber,
+    ProductionHoldSnapshot placeCancellationHold(UUID salesOrderId, List<String> salesOrderNumbers,
             UUID cancellationId, String reason, UUID actorId);
 
     record JobCardSnapshot(UUID id, String jobCardNumber, String priorStatus, BigDecimal availableWip) {}
