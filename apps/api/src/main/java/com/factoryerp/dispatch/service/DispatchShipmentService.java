@@ -110,6 +110,12 @@ public class DispatchShipmentService {
         if (reportId.toString().equals(shipment.getFinalBoxQualityReference())) return view(shipment);
         String previousPdiReference = shipment.getFinalBoxQualityReference();
         var pdi = qualityPdi.getDispatchPdi(reportId);
+        Object assignedRegistration = shipment.getVehicleSnapshot() == null
+                ? null : shipment.getVehicleSnapshot().get("registrationNumber");
+        if (assignedRegistration != null && !String.valueOf(assignedRegistration).isBlank()
+                && !String.valueOf(assignedRegistration).trim().equalsIgnoreCase(pdi.truckNumber().trim())) {
+            throw new IllegalStateException("Selected Quality PDI truck number does not match the assigned Dispatch vehicle registration.");
+        }
         UserAccount actor = accounts.getReferenceById(actorId);
         shipment.recordQualityInspections(reportId.toString(),
                 DispatchShipment.InspectionResult.valueOf(pdi.boxResult()),
@@ -122,7 +128,8 @@ public class DispatchShipmentService {
                 null, Map.of("previousQualityPdiReference", previousPdiReference == null ? "" : previousPdiReference),
                 Map.of("qualityPdiReference", reportId.toString(),
                         "boxResult", pdi.boxResult(), "boxSeverity", pdi.boxSeverity(),
-                        "vehicleResult", pdi.vehicleResult(), "vehicleSeverity", pdi.vehicleSeverity()));
+                        "vehicleResult", pdi.vehicleResult(), "vehicleSeverity", pdi.vehicleSeverity(),
+                        "pdiTruckNumber", pdi.truckNumber(), "pdiDispatchDate", pdi.dispatchDate().toString()));
         return view(saved);
     }
 
