@@ -651,6 +651,119 @@ import 'warehouse_models.dart';
 
 
 
+
+  Future<List<DispatchShipmentView>> listDispatchShipments() async {
+    final Object? result = await _send('GET', '/api/dispatch/shipments');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Dispatch shipment response was invalid.');
+    return result.map((value) => DispatchShipmentView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<DispatchShipmentView> createDispatchShipment({
+    required String salesDispatchRequestReference, required String salesOrderReference,
+    String? customerReference, String? productReference,
+    required String orderQuantity, required String plannedShipmentQuantity, String? approvalReason,
+  }) async {
+    final Object? result = await _send('POST', '/api/dispatch/shipments',
+      body: <String, Object?>{
+        'salesDispatchRequestReference': salesDispatchRequestReference.trim(),
+        'salesOrderReference': salesOrderReference.trim(),
+        if (customerReference != null && customerReference.trim().isNotEmpty) 'customerReference': customerReference.trim(),
+        if (productReference != null && productReference.trim().isNotEmpty) 'productReference': productReference.trim(),
+        'orderQuantity': num.parse(orderQuantity),
+        'plannedShipmentQuantity': num.parse(plannedShipmentQuantity),
+        if (approvalReason != null && approvalReason.trim().isNotEmpty) 'approvalReason': approvalReason.trim(),
+      }, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> assignDispatchTransport({
+    required String shipmentId, required String transporterReference,
+    required Map<String, String> transporterSnapshot, required String vehicleReference,
+    required Map<String, String> vehicleSnapshot, required String driverReference,
+    required Map<String, String> driverSnapshot,
+  }) async {
+    final Object? result = await _send('PUT', '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/transport',
+      body: <String, Object?>{
+        'transporterReference': transporterReference.trim(), 'transporterSnapshot': transporterSnapshot,
+        'vehicleReference': vehicleReference.trim(), 'vehicleSnapshot': vehicleSnapshot,
+        'driverReference': driverReference.trim(), 'driverSnapshot': driverSnapshot,
+      }, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> recordDispatchDeliveryChallan(String shipmentId, String challanReference) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/delivery-challan',
+      body: <String, Object?>{'challanReference': challanReference.trim()}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> attachDispatchQualityPdi(String shipmentId, String reportId) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/quality-pdi',
+      body: <String, Object?>{'reportId': reportId}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> overrideDispatchQuality({
+    required String shipmentId, required String inspectionType, required String reason,
+  }) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/quality-override',
+      body: <String, Object?>{'inspectionType': inspectionType, 'reason': reason.trim()}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> markDispatchReadyToLoad(String shipmentId) async {
+    final Object? result = await _send('POST',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/ready-to-load',
+      body: <String, Object?>{}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> startDispatchLoading(String shipmentId) async {
+    final Object? result = await _send('POST',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/loading/start',
+      body: <String, Object?>{}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> scanDispatchBox(String shipmentId, String boxCode) async {
+    final Object? result = await _send('POST',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/loading/scan-box',
+      body: <String, Object?>{'boxCode': boxCode.trim()}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> completeDispatchFactoryExit(String shipmentId) async {
+    final Object? result = await _send('POST',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/factory-exit',
+      body: <String, Object?>{}, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<DispatchShipmentView> cancelDispatchShipment({
+    required String shipmentId, String? salesCancellationReference, String? approvalReason,
+  }) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/cancel',
+      body: <String, Object?>{
+        if (salesCancellationReference != null && salesCancellationReference.trim().isNotEmpty)
+          'salesCancellationReference': salesCancellationReference.trim(),
+        if (approvalReason != null && approvalReason.trim().isNotEmpty) 'approvalReason': approvalReason.trim(),
+      }, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseAllocatedBoxView>> listDispatchAllocatedBoxes(String shipmentId) async {
+    final Object? result = await _send('GET',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/warehouse-allocation/boxes');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Dispatch allocation box response was invalid.');
+    return result.map((value) => WarehouseAllocatedBoxView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<Map<String, dynamic>> submitQualityPdiReport(Map<String, Object?> body) async {
     return _asObject(await _send('POST', '/api/quality/source-forms/pdi', body: body, includeCsrf: true));
   }
