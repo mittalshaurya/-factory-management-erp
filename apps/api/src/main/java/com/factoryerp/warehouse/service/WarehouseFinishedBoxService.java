@@ -58,6 +58,9 @@ public class WarehouseFinishedBoxService {
         if ("CANCELLED".equals(productionOutput.status())) {
             throw new ConflictException("Finished boxes cannot be received against a cancelled Production Job Card.");
         }
+        if ("COMPLETED".equals(productionOutput.status())) {
+            throw new ConflictException("Finished boxes cannot be added after final Production Job Card completion.");
+        }
         if (productionOutput.bundledBoxCount() < 1) {
             throw new ConflictException("Production has not recorded any finished bundles for this Job Card.");
         }
