@@ -148,7 +148,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult firstRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":700}"))
+                        .content("""
+                                {"plannedShipmentQuantity":700}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(700))
@@ -158,7 +160,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult secondRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":800}"))
+                        .content("""
+                                {"plannedShipmentQuantity":800}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
@@ -167,7 +171,9 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":1}"))
+                        .content("""
+                                {"plannedShipmentQuantity":1}
+                                """))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
@@ -180,7 +186,9 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"approvalReason\\":\\"Admin approved this shipment-specific partial dispatch\\"}"))
+                        .content("""
+                                {"approvalReason":"Admin approved this shipment-specific partial dispatch"}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.salesDispatchRequestReference").value(firstRequestReference))
                 .andExpect(jsonPath("$.salesOrderReference").value("SO-" + suffix))
@@ -198,7 +206,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult secondShipmentResult = mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", secondRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"approvalReason\":\"Admin approved the second shipment-specific partial dispatch\"}"))
+                        .content("""
+                                {"approvalReason":"Admin approved the second shipment-specific partial dispatch"}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
                 .andReturn();
@@ -274,7 +284,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult followUpRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":50}"))
+                        .content("""
+                                {"plannedShipmentQuantity":50}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(50))
                 .andReturn();
@@ -284,7 +296,9 @@ class SalesOrderIntegrationTest {
         MvcResult followUpShipmentResult = mockMvc.perform(post(
                         "/api/dispatch/shipments/from-sales-request/{requestId}", followUpRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"approvalReason\\":\\"Admin approved redelivery of the remaining 50 units\\"}"))
+                        .content("""
+                                {"approvalReason":"Admin approved redelivery of the remaining 50 units"}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(50))
                 .andReturn();
