@@ -811,7 +811,7 @@ class DispatchShipmentView {
     finalBoxQualitySeverity: json['finalBoxQualitySeverity'] as String? ?? 'NONE',
     vehicleQualityResult: json['vehicleQualityResult'] as String? ?? 'NOT_RECORDED',
     vehicleQualitySeverity: json['vehicleQualitySeverity'] as String? ?? 'NONE',
-    transporterDeliveryStatus: json['transporterDeliveryStatus'] as String? ?? 'PENDING',
+    transporterDeliveryStatus: json['transporterDeliveryStatus'] as String? ?? 'NOT_REPORTED',
     warehouseAllocationReference: json['warehouseAllocationReference'] as String?,
     transporterReference: json['transporterReference'] as String?,
     vehicleReference: json['vehicleReference'] as String?,
