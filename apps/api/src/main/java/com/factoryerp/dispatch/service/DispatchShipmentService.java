@@ -335,16 +335,19 @@ public class DispatchShipmentService {
                         "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
         // New Sales-owned requests use their UUID as the immutable Dispatch reference.
         // Legacy shipment references remain supported without attempting a false link.
+        UUID salesRequestId = null;
         try {
-            UUID requestId = UUID.fromString(shipment.getSalesDispatchRequestReference());
-            if (salesRequests.findRequest(requestId).filter(request -> "DISPATCH_CREATED".equals(request.status())).isPresent()) {
-                requireText(command.salesCancellationReference(), "Sales cancellation reference");
-                salesRequests.recordDispatchCancelled(requestId, command.salesCancellationReference(),
-                        command.approvalReason() == null ? "Cancellation recorded by Dispatch" : command.approvalReason(),
-                        actorId);
-            }
+            salesRequestId = UUID.fromString(shipment.getSalesDispatchRequestReference());
         } catch (IllegalArgumentException ignored) {
             // Historical free-text request references are not authoritative UUID links.
+        }
+        if (salesRequestId != null
+                && salesRequests.findRequest(salesRequestId)
+                .filter(request -> "DISPATCH_CREATED".equals(request.status())).isPresent()) {
+            requireText(command.salesCancellationReference(), "Sales cancellation reference");
+            salesRequests.recordDispatchCancelled(salesRequestId, command.salesCancellationReference(),
+                    command.approvalReason() == null ? "Cancellation recorded by Dispatch" : command.approvalReason(),
+                    actorId);
         }
         return view(saved);
     }
