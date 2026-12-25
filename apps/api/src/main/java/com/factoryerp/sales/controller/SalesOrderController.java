@@ -173,7 +173,7 @@ public class SalesOrderController {
             @Size(max = 4000) String notes) {}
 
     public record ConfirmDeliveryInput(
-            @NotBlank @Pattern(regexp="(?i)^(DELIVERED|PARTIAL_DELIVERY|DISCREPANCY_REPORTED|FAILED|REFUSED|RETURN_REPORTED)$")
+            @NotBlank @Pattern(regexp="(?i)^(DELIVERED|PARTIAL_DELIVERY|DISCREPANCY_REPORTED|FAILED|REFUSED)$")
             String outcome,
             @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal deliveredQuantity,
             @NotBlank @Size(max = 160) String customerConfirmer,
