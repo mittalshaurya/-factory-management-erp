@@ -2,6 +2,7 @@ package com.factoryerp.sales.service;
 
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.production.ProductionSalesOrderChangePort;
+import com.factoryerp.integration.dispatch.DispatchDeliveryLookup;
 import com.factoryerp.integration.dispatch.DispatchSalesRequestCancellationPort;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
@@ -35,15 +36,18 @@ public class SalesOrderService {
     private final JsonMapper json;
     private final ProductionSalesOrderChangePort productionChanges;
     private final DispatchSalesRequestCancellationPort dispatchCancellations;
+    private final DispatchDeliveryLookup dispatchDeliveryLookup;
 
     public SalesOrderService(JdbcTemplate jdbc, AuditService audit, JsonMapper json,
                              ProductionSalesOrderChangePort productionChanges,
-                             DispatchSalesRequestCancellationPort dispatchCancellations) {
+                             DispatchSalesRequestCancellationPort dispatchCancellations,
+                             DispatchDeliveryLookup dispatchDeliveryLookup) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
         this.productionChanges = productionChanges;
         this.dispatchCancellations = dispatchCancellations;
+        this.dispatchDeliveryLookup = dispatchDeliveryLookup;
     }
 
     @Transactional(readOnly = true)
@@ -258,6 +262,289 @@ public class SalesOrderService {
     }
 
     @Transactional
+    public SalesDeliveryConfirmationView confirmDelivery(UUID salesOrderId, UUID requestId,
+            ConfirmDeliveryCommand command, UUID actorId) {
+        OrderCurrent order = lockOrderForDelivery(salesOrderId);
+        if ("CLOSED".equalsIgnoreCase(order.status()) || "CANCELLED".equalsIgnoreCase(order.status())) {
+            throw new ConflictException("A closed or cancelled Sales Order cannot accept another delivery confirmation.");
+        }
+        SalesDispatchRequestCurrent request = jdbc.query("""
+                SELECT status, dispatch_shipment_id
+                FROM sales_dispatch_requests
+                WHERE id = ? AND sales_order_id = ?
+                FOR UPDATE
+                """, (rs, row) -> new SalesDispatchRequestCurrent(
+                rs.getString("status"), rs.getObject("dispatch_shipment_id", UUID.class)),
+                requestId, salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Dispatch Request not found."));
+        if (!"DISPATCH_CREATED".equals(request.status()) || request.dispatchShipmentId() == null) {
+            throw new ConflictException("Customer delivery can be confirmed only for a Dispatch-created shipment.");
+        }
+        DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
+                .findShipment(request.dispatchShipmentId())
+                .orElseThrow(() -> new NotFoundException("Linked Dispatch shipment not found."));
+        if (!"DISPATCH_COMPLETED".equals(shipment.status()) || shipment.factoryExitAt() == null
+                || shipment.actualLoadedQuantity() == null || shipment.actualLoadedQuantity().signum() <= 0) {
+            throw new ConflictException("Customer delivery confirmation is available only after Dispatch records factory exit and actual loaded quantity.");
+        }
+
+        String outcome = required(command.outcome(), 32, "Delivery outcome").toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("DELIVERED", "PARTIAL_DELIVERY", "DISCREPANCY_REPORTED",
+                "FAILED", "REFUSED", "RETURN_REPORTED").contains(outcome)) {
+            throw new IllegalArgumentException("Unsupported customer delivery outcome.");
+        }
+        BigDecimal delivered = command.deliveredQuantity();
+        if (delivered == null || delivered.signum() < 0
+                || delivered.compareTo(shipment.actualLoadedQuantity()) > 0) {
+            throw new IllegalArgumentException("Delivered quantity must be between zero and the actual loaded quantity.");
+        }
+        String confirmer = required(command.customerConfirmer(), 160, "Customer confirmer");
+        String evidence = cleanOptional(command.evidenceReference());
+        String findings = cleanOptional(command.customerFindings());
+        switch (outcome) {
+            case "DELIVERED" -> {
+                if (delivered.compareTo(shipment.actualLoadedQuantity()) != 0 || findings != null) {
+                    throw new IllegalArgumentException("DELIVERED requires the full loaded quantity and no unresolved customer finding.");
+                }
+            }
+            case "PARTIAL_DELIVERY" -> {
+                if (delivered.compareTo(shipment.actualLoadedQuantity()) >= 0 || findings == null) {
+                    throw new IllegalArgumentException("PARTIAL_DELIVERY requires a short quantity and customer-side findings.");
+                }
+            }
+            case "DISCREPANCY_REPORTED" -> {
+                if (findings == null) throw new IllegalArgumentException("Customer-side findings are required for a delivery discrepancy.");
+            }
+            case "FAILED", "REFUSED" -> {
+                if (delivered.signum() != 0 || findings == null) {
+                    throw new IllegalArgumentException("FAILED or REFUSED requires zero delivered quantity and customer-side findings.");
+                }
+            }
+            case "RETURN_REPORTED" -> {
+                if (findings == null) throw new IllegalArgumentException("Customer-side findings are required for a reported return.");
+            }
+            default -> throw new IllegalArgumentException("Unsupported customer delivery outcome.");
+        }
+
+        Integer revision = jdbc.queryForObject("""
+                SELECT COALESCE(MAX(revision_number), 0) + 1
+                FROM sales_dispatch_delivery_confirmations
+                WHERE sales_dispatch_request_id = ?
+                """, Integer.class, requestId);
+        UUID confirmationId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO sales_dispatch_delivery_confirmations
+                    (id, sales_order_id, sales_dispatch_request_id, dispatch_shipment_id,
+                     revision_number, outcome, delivered_quantity, customer_confirmer,
+                     evidence_reference, customer_findings, recorded_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, confirmationId, salesOrderId, requestId, request.dispatchShipmentId(),
+                revision, outcome, delivered, confirmer, evidence, findings, actorId);
+        audit.record(actorId, "SALES_CUSTOMER_DELIVERY_CONFIRMED", "SALES_DISPATCH_DELIVERY",
+                confirmationId, findings,
+                Map.of("dispatchShipmentId", request.dispatchShipmentId().toString()),
+                Map.of("outcome", outcome, "deliveredQuantity", delivered.toPlainString(),
+                        "customerConfirmer", confirmer,
+                        "evidenceReference", evidence == null ? "" : evidence,
+                        "customerFindings", findings == null ? "" : findings,
+                        "revisionNumber", revision));
+        closeOrderIfFulfilled(salesOrderId, actorId);
+        return getDeliveryConfirmation(salesOrderId, requestId);
+    }
+
+    @Transactional
+    public SalesDeliveryConfirmationView resolveDeliveryDiscrepancy(UUID salesOrderId, UUID requestId,
+            DeliveryResolutionCommand command, UUID actorId, String actorRole) {
+        if (!"ADMIN".equals(actorRole)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Delivery discrepancy disposition currently requires an authenticated Admin.");
+        }
+        OrderCurrent order = lockOrderForDelivery(salesOrderId);
+        if ("CLOSED".equalsIgnoreCase(order.status()) || "CANCELLED".equalsIgnoreCase(order.status())) {
+            throw new ConflictException("A closed or cancelled Sales Order cannot accept a delivery resolution.");
+        }
+        SalesDeliveryConfirmationCurrent confirmation = jdbc.query("""
+                SELECT id, dispatch_shipment_id, outcome, delivered_quantity
+                FROM sales_dispatch_delivery_confirmations
+                WHERE sales_order_id = ? AND sales_dispatch_request_id = ?
+                ORDER BY revision_number DESC
+                LIMIT 1
+                FOR UPDATE
+                """, (rs, row) -> new SalesDeliveryConfirmationCurrent(
+                rs.getObject("id", UUID.class), rs.getObject("dispatch_shipment_id", UUID.class),
+                rs.getString("outcome"), rs.getBigDecimal("delivered_quantity")),
+                salesOrderId, requestId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Customer delivery confirmation not found."));
+        if (!"PARTIAL_DELIVERY".equals(confirmation.outcome())
+                && !"DISCREPANCY_REPORTED".equals(confirmation.outcome())) {
+            throw new ConflictException("Admin disposition is available only for a reported quantity or delivery discrepancy.");
+        }
+        DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
+                .findShipment(confirmation.dispatchShipmentId())
+                .orElseThrow(() -> new NotFoundException("Linked Dispatch shipment not found."));
+        BigDecimal shortfall = shipment.actualLoadedQuantity().subtract(confirmation.deliveredQuantity());
+        BigDecimal accounted = command.accountedQuantity();
+        if (accounted == null || accounted.signum() < 0 || accounted.compareTo(shortfall) > 0) {
+            throw new IllegalArgumentException("Dispositioned quantity must be between zero and the unconfirmed loaded quantity.");
+        }
+        String disposition = required(command.disposition(), 120, "Discrepancy disposition");
+        String reason = required(command.reason(), 1000, "Admin resolution reason");
+        String evidence = cleanOptional(command.reviewedEvidenceReference());
+        Integer revision = jdbc.queryForObject("""
+                SELECT COALESCE(MAX(revision_number), 0) + 1
+                FROM sales_dispatch_delivery_resolutions
+                WHERE delivery_confirmation_id = ?
+                """, Integer.class, confirmation.id());
+        UUID resolutionId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO sales_dispatch_delivery_resolutions
+                    (id, delivery_confirmation_id, revision_number, disposition,
+                     accounted_quantity, reason, reviewed_evidence_reference, resolved_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, resolutionId, confirmation.id(), revision, disposition, accounted, reason, evidence, actorId);
+        audit.record(actorId, "SALES_DELIVERY_DISCREPANCY_RESOLVED", "SALES_DISPATCH_DELIVERY",
+                confirmation.id(), reason,
+                Map.of("outcome", confirmation.outcome(), "deliveredQuantity",
+                        confirmation.deliveredQuantity().toPlainString()),
+                Map.of("disposition", disposition, "accountedQuantity", accounted.toPlainString(),
+                        "reviewedEvidenceReference", evidence == null ? "" : evidence,
+                        "resolutionRevision", revision));
+        closeOrderIfFulfilled(salesOrderId, actorId);
+        return getDeliveryConfirmation(salesOrderId, requestId);
+    }
+
+    @Transactional(readOnly = true)
+    public SalesDeliveryConfirmationView getDeliveryConfirmation(UUID salesOrderId, UUID requestId) {
+        return jdbc.query("""
+                SELECT c.id, c.sales_order_id, c.sales_dispatch_request_id, c.dispatch_shipment_id,
+                       c.revision_number, c.outcome, c.delivered_quantity, c.customer_confirmer,
+                       c.evidence_reference, c.customer_findings, c.recorded_by, c.confirmed_at,
+                       r.id AS resolution_id, r.revision_number AS resolution_revision,
+                       r.disposition, r.accounted_quantity, r.reason AS resolution_reason,
+                       r.reviewed_evidence_reference, r.resolved_by, r.resolved_at
+                FROM sales_dispatch_delivery_confirmations c
+                LEFT JOIN LATERAL (
+                    SELECT id, revision_number, disposition, accounted_quantity, reason,
+                           reviewed_evidence_reference, resolved_by, resolved_at
+                    FROM sales_dispatch_delivery_resolutions
+                    WHERE delivery_confirmation_id = c.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) r ON TRUE
+                WHERE c.sales_order_id = ? AND c.sales_dispatch_request_id = ?
+                ORDER BY c.revision_number DESC
+                LIMIT 1
+                """, (rs, row) -> {
+                    UUID resolutionId = rs.getObject("resolution_id", UUID.class);
+                    SalesDeliveryResolutionView resolution = resolutionId == null ? null
+                            : new SalesDeliveryResolutionView(resolutionId,
+                                    rs.getInt("resolution_revision"), rs.getString("disposition"),
+                                    rs.getBigDecimal("accounted_quantity"), rs.getString("resolution_reason"),
+                                    rs.getString("reviewed_evidence_reference"),
+                                    rs.getObject("resolved_by", UUID.class),
+                                    rs.getTimestamp("resolved_at").toInstant());
+                    return new SalesDeliveryConfirmationView(
+                            rs.getObject("id", UUID.class), rs.getObject("sales_order_id", UUID.class),
+                            rs.getObject("sales_dispatch_request_id", UUID.class),
+                            rs.getObject("dispatch_shipment_id", UUID.class), rs.getInt("revision_number"),
+                            rs.getString("outcome"), rs.getBigDecimal("delivered_quantity"),
+                            rs.getString("customer_confirmer"), rs.getString("evidence_reference"),
+                            rs.getString("customer_findings"), rs.getObject("recorded_by", UUID.class),
+                            rs.getTimestamp("confirmed_at").toInstant(), resolution);
+                }, salesOrderId, requestId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Customer delivery confirmation not found."));
+    }
+
+    private OrderCurrent lockOrderForDelivery(UUID salesOrderId) {
+        return jdbc.query("""
+                SELECT sales_order_number, customer_id, sales_group, box_specification_version_id,
+                       order_quantity, quantity_unit_id, due_date, status, notes, revision_number, version
+                FROM sales_orders
+                WHERE id = ?
+                FOR UPDATE
+                """, (rs, row) -> new OrderCurrent(
+                rs.getString("sales_order_number"), rs.getObject("customer_id", UUID.class),
+                CustomerCategory.valueOf(rs.getString("sales_group")),
+                rs.getObject("box_specification_version_id", UUID.class), rs.getBigDecimal("order_quantity"),
+                rs.getObject("quantity_unit_id", UUID.class), rs.getObject("due_date", LocalDate.class),
+                rs.getString("status"), rs.getString("notes"), rs.getInt("revision_number"), rs.getLong("version")),
+                salesOrderId).stream().findFirst().orElseThrow(() -> new NotFoundException("Sales Order not found."));
+    }
+
+    private void closeOrderIfFulfilled(UUID salesOrderId, UUID actorId) {
+        DeliveryClosureCheck check = jdbc.query("""
+                SELECT so.order_quantity,
+                       COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED') AS dispatched_count,
+                       COUNT(dr.id) FILTER (WHERE dr.status = 'ASSIGNED') AS assigned_count,
+                       COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED' AND c.id IS NULL) AS missing_confirmation_count,
+                       COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED'
+                           AND c.outcome IN ('FAILED','REFUSED','RETURN_REPORTED')) AS blocked_outcome_count,
+                       COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED'
+                           AND c.outcome IN ('PARTIAL_DELIVERY','DISCREPANCY_REPORTED') AND r.id IS NULL) AS unresolved_count,
+                       COALESCE(SUM(CASE WHEN dr.status = 'DISPATCH_CREATED'
+                           THEN COALESCE(c.delivered_quantity, 0) + COALESCE(r.accounted_quantity, 0)
+                           ELSE 0 END), 0) AS accounted_quantity
+                FROM sales_orders so
+                LEFT JOIN sales_dispatch_requests dr
+                    ON dr.sales_order_id = so.id AND dr.status <> 'CANCELLED'
+                LEFT JOIN LATERAL (
+                    SELECT id, outcome, delivered_quantity
+                    FROM sales_dispatch_delivery_confirmations
+                    WHERE sales_dispatch_request_id = dr.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) c ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT id, accounted_quantity
+                    FROM sales_dispatch_delivery_resolutions
+                    WHERE delivery_confirmation_id = c.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) r ON TRUE
+                WHERE so.id = ?
+                GROUP BY so.order_quantity
+                """, (rs, row) -> new DeliveryClosureCheck(
+                rs.getBigDecimal("order_quantity"), rs.getLong("dispatched_count"),
+                rs.getLong("assigned_count"), rs.getLong("missing_confirmation_count"),
+                rs.getLong("blocked_outcome_count"), rs.getLong("unresolved_count"),
+                rs.getBigDecimal("accounted_quantity")), salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Order not found."));
+        if (check.dispatchedCount() == 0 || check.assignedCount() > 0
+                || check.missingConfirmationCount() > 0 || check.blockedOutcomeCount() > 0
+                || check.unresolvedCount() > 0
+                || check.accountedQuantity().compareTo(check.orderQuantity()) != 0) {
+            return;
+        }
+        OrderCurrent current = lockOrderForDelivery(salesOrderId);
+        if ("CLOSED".equalsIgnoreCase(current.status()) || "CANCELLED".equalsIgnoreCase(current.status())) return;
+        int revision = current.revisionNumber() + 1;
+        String reason = "Full required quantity accounted for; customer delivery confirmed and discrepancies dispositioned";
+        Map<String, Object> snapshot = orderSnapshot(current.number(), current.customerId(), current.group(),
+                current.specificationVersionId(), current.quantity(), current.unitId(), current.dueDate(),
+                "CLOSED", current.notes(), revision);
+        jdbc.update("""
+                UPDATE sales_orders
+                SET status = 'CLOSED', closed_at = CURRENT_TIMESTAMP, closed_by = ?,
+                    updated_by = ?, updated_at = CURRENT_TIMESTAMP,
+                    revision_number = ?, version = version + 1
+                WHERE id = ? AND version = ?
+                """, actorId, actorId, revision, salesOrderId, current.version());
+        UUID versionId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO sales_order_versions
+                    (id, sales_order_id, version_number, box_specification_version_id,
+                     snapshot, change_reason, changed_by)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
+                """, versionId, salesOrderId, revision, current.specificationVersionId(),
+                writeJson(snapshot), reason, actorId);
+        audit.record(actorId, "SALES_ORDER_CLOSED", "SALES_ORDER", salesOrderId, reason,
+                orderSnapshot(current.number(), current.customerId(), current.group(),
+                        current.specificationVersionId(), current.quantity(), current.unitId(),
+                        current.dueDate(), current.status(), current.notes(), current.revisionNumber()),
+                snapshot);
+    }
+
+    @Transactional
     public SalesDispatchRequestView cancelDispatchRequest(UUID salesOrderId, UUID requestId,
             String cancellationReference, String reason, UUID actorId, String actorRole) {
         String reference = required(cancellationReference, 120, "Sales cancellation reference");
@@ -458,6 +745,9 @@ public class SalesOrderService {
                 .orElseThrow(() -> new NotFoundException("Sales Order not found."));
         if (current.version() != command.expectedVersion()) {
             throw new ConflictException("This Sales Order changed in another session. Refresh and retry.");
+        }
+        if ("CLOSED".equalsIgnoreCase(current.status()) || "CANCELLED".equalsIgnoreCase(current.status())) {
+            throw new ConflictException("A closed or cancelled Sales Order cannot be amended.");
         }
         String number = command.salesOrderNumber() == null
                 ? current.number() : required(command.salesOrderNumber(), 60, "Sales Order number");
@@ -660,6 +950,23 @@ public class SalesOrderService {
     public record SalesOrderVersionView(UUID id, UUID salesOrderId, int versionNumber,
                                         UUID boxSpecificationVersionId, Map<String, Object> snapshot,
                                         String changeReason, UUID changedBy, Instant changedAt) {}
+    public record ConfirmDeliveryCommand(String outcome, BigDecimal deliveredQuantity,
+            String customerConfirmer, String evidenceReference, String customerFindings) {}
+    public record DeliveryResolutionCommand(String disposition, BigDecimal accountedQuantity,
+            String reason, String reviewedEvidenceReference) {}
+    public record SalesDeliveryConfirmationView(UUID id, UUID salesOrderId, UUID salesDispatchRequestId,
+            UUID dispatchShipmentId, int revisionNumber, String outcome, BigDecimal deliveredQuantity,
+            String customerConfirmer, String evidenceReference, String customerFindings,
+            UUID recordedBy, Instant confirmedAt, SalesDeliveryResolutionView resolution) {}
+    public record SalesDeliveryResolutionView(UUID id, int revisionNumber, String disposition,
+            BigDecimal accountedQuantity, String reason, String reviewedEvidenceReference,
+            UUID resolvedBy, Instant resolvedAt) {}
+    private record SalesDispatchRequestCurrent(String status, UUID dispatchShipmentId) {}
+    private record SalesDeliveryConfirmationCurrent(UUID id, UUID dispatchShipmentId,
+            String outcome, BigDecimal deliveredQuantity) {}
+    private record DeliveryClosureCheck(BigDecimal orderQuantity, long dispatchedCount,
+            long assignedCount, long missingConfirmationCount, long blockedOutcomeCount,
+            long unresolvedCount, BigDecimal accountedQuantity) {}
     public record SalesDispatchRequestView(UUID id, String requestReference, UUID salesOrderId,
             String salesOrderNumber, String customerReference, String customerName, String productReference,
             UUID boxSpecificationVersionId, String quantityUnitCode, BigDecimal orderQuantity,
