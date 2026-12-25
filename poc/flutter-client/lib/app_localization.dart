@@ -822,4 +822,5 @@ const Map<String, String> _hindi = <String, String>{
   "Record Quality inspection": "गुणवत्ता निरीक्षण दर्ज करें",
   "No returned boxes awaiting Quality inspection.": "गुणवत्ता निरीक्षण के लिए कोई वापस आया बॉक्स लंबित नहीं है।",
   "Returned box QR codes must be nonblank and unique.": "वापस आए बॉक्स के QR कोड खाली या दोहराए हुए नहीं होने चाहिए。",
+  'Follow-up Dispatch Request': 'अनुवर्ती Dispatch अनुरोध',
 };
