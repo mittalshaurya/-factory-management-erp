@@ -298,6 +298,8 @@ public class SalesOrderService {
         UUID requestId = UUID.randomUUID();
         String requestReference = requestId.toString();
         String productReference = order.specificationCode() + "-v" + order.specificationVersionNumber();
+        String customerReference = order.customerName().length() <= 120
+                ? order.customerName() : order.customerId().toString();
         jdbc.update("""
                 INSERT INTO sales_dispatch_requests
                     (id, sales_order_id, sales_customer_id, box_specification_version_id, quantity_unit_id,
@@ -306,7 +308,7 @@ public class SalesOrderService {
                      created_by, updated_by)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, requestId, salesOrderId, order.customerId(), order.boxSpecificationVersionId(),
-                order.quantityUnitId(), requestReference, order.salesOrderNumber(), order.customerId().toString(),
+                order.quantityUnitId(), requestReference, order.salesOrderNumber(), customerReference,
                 order.customerName(), productReference, order.quantityUnitCode(), order.orderQuantity(),
                 plannedShipmentQuantity, actorId, actorId);
         audit.record(actorId, "SALES_DISPATCH_REQUEST_CREATED", "SALES_DISPATCH_REQUEST", requestId,
