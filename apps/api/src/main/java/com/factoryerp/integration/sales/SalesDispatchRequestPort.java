@@ -1,0 +1,27 @@
+package com.factoryerp.integration.sales;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Sales-owned dispatch request lookup and handoff recorder used by Dispatch. */
+public interface SalesDispatchRequestPort {
+    List<DispatchRequestSnapshot> listAssignedRequests();
+    Optional<DispatchRequestSnapshot> findRequest(UUID requestId);
+    void recordDispatchCreated(UUID requestId, UUID dispatchShipmentId, String dispatchReference, UUID actorId);
+
+    record DispatchRequestSnapshot(
+            UUID id,
+            String requestReference,
+            UUID salesOrderId,
+            String salesOrderNumber,
+            String customerReference,
+            String productReference,
+            BigDecimal orderQuantity,
+            BigDecimal plannedShipmentQuantity,
+            String quantityUnitCode,
+            String status,
+            UUID dispatchShipmentId,
+            String dispatchReference) {}
+}
