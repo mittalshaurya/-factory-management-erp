@@ -91,6 +91,71 @@ public class DispatchShipment {
         this.createdBy=actor;
         this.updatedBy=actor;
     }
+
+    public void recordWarehouseAllocation(String allocationReference, BigDecimal allocatedQuantity, UserAccount actor) {
+        if (status != Status.ASSIGNED) throw new IllegalStateException("Warehouse allocation can be recorded only while shipment is ASSIGNED");
+        if (allocationReference == null || allocationReference.isBlank()) throw new IllegalArgumentException("Warehouse allocation reference is required");
+        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0) throw new IllegalArgumentException("Warehouse allocated quantity must be positive");
+        if (warehouseAllocationReference != null && !warehouseAllocationReference.equals(allocationReference)) {
+            throw new IllegalStateException("A different Warehouse allocation is already recorded for this shipment");
+        }
+        if (warehouseAllocatedQuantity != null && warehouseAllocatedQuantity.compareTo(allocatedQuantity) != 0) {
+            throw new IllegalStateException("Warehouse allocated quantity cannot be changed after allocation");
+        }
+        this.warehouseAllocationReference = allocationReference;
+        this.warehouseAllocatedQuantity = allocatedQuantity;
+        this.updatedBy = actor;
+    }
+
+    public void recordQualityInspections(String boxReference, InspectionResult boxResult, InspectionSeverity boxSeverity,
+            String vehicleReference, InspectionResult vehicleResult, InspectionSeverity vehicleSeverity, UserAccount actor) {
+        if (status != Status.ASSIGNED) throw new IllegalStateException("Quality PDI can be attached only while shipment is ASSIGNED");
+        this.finalBoxQualityReference = boxReference;
+        this.finalBoxQualityResult = boxResult;
+        this.finalBoxQualitySeverity = boxSeverity;
+        this.finalBoxQualityOverride = null;
+        this.vehicleQualityReference = vehicleReference;
+        this.vehicleQualityResult = vehicleResult;
+        this.vehicleQualitySeverity = vehicleSeverity;
+        this.vehicleQualityOverride = null;
+        this.updatedBy = actor;
+    }
+
+    public void recordQualityOverride(boolean boxInspection, Map<String,Object> override, UserAccount actor) {
+        if (status != Status.ASSIGNED) throw new IllegalStateException("Quality override can be recorded only while shipment is ASSIGNED");
+        if (override == null || override.isEmpty()) throw new IllegalArgumentException("Quality override evidence is required");
+        if (boxInspection) this.finalBoxQualityOverride = new java.util.HashMap<>(override);
+        else this.vehicleQualityOverride = new java.util.HashMap<>(override);
+        this.updatedBy = actor;
+    }
+
+    public void markReadyToLoad(UserAccount actor) {
+        if (status != Status.ASSIGNED) throw new IllegalStateException("Only an ASSIGNED shipment can become READY_TO_LOAD");
+        this.status = Status.READY_TO_LOAD;
+        this.updatedBy = actor;
+    }
+
+    public void startLoading(Instant startedAt, UserAccount actor) {
+        if (status != Status.READY_TO_LOAD) throw new IllegalStateException("Shipment must be READY_TO_LOAD before loading starts");
+        this.status = Status.LOADING;
+        this.loadingStartedAt = startedAt;
+        this.actualLoadedQuantity = BigDecimal.ZERO;
+        this.updatedBy = actor;
+    }
+
+    public void recordLoadedBox(UserAccount actor) {
+        if (status != Status.LOADING) throw new IllegalStateException("Boxes can be scanned only while shipment is LOADING");
+        this.actualLoadedQuantity = (this.actualLoadedQuantity == null ? BigDecimal.ZERO : this.actualLoadedQuantity).add(BigDecimal.ONE);
+        this.updatedBy = actor;
+    }
+
+    public void completeDispatch(Instant factoryExitAt, UserAccount actor) {
+        if (status != Status.LOADING) throw new IllegalStateException("Only a LOADING shipment can complete factory exit");
+        this.status = Status.DISPATCH_COMPLETED;
+        this.factoryExitAt = factoryExitAt;
+        this.updatedBy = actor;
+    }
+
     public void markUpdatedBy(UserAccount actor) { this.updatedBy=actor; }
     public void setQuantityApproval(Map<String,Object> approval) { this.quantityApproval=approval; }
     public void assignTransport(String transporterRef, Map<String,String> transporterDetails,
@@ -146,6 +211,15 @@ public class DispatchShipment {
     public String getProductReference(){return productReference;} public BigDecimal getOrderQuantity(){return orderQuantity;}
     public String getWarehouseAllocationReference(){return warehouseAllocationReference;}
     public BigDecimal getWarehouseAllocatedQuantity(){return warehouseAllocatedQuantity;}
+    public Map<String,Object> getQuantityApproval(){return quantityApproval;}
+    public String getFinalBoxQualityReference(){return finalBoxQualityReference;}
+    public InspectionResult getFinalBoxQualityResult(){return finalBoxQualityResult;}
+    public InspectionSeverity getFinalBoxQualitySeverity(){return finalBoxQualitySeverity;}
+    public Map<String,Object> getFinalBoxQualityOverride(){return finalBoxQualityOverride;}
+    public String getVehicleQualityReference(){return vehicleQualityReference;}
+    public InspectionResult getVehicleQualityResult(){return vehicleQualityResult;}
+    public InspectionSeverity getVehicleQualitySeverity(){return vehicleQualitySeverity;}
+    public Map<String,Object> getVehicleQualityOverride(){return vehicleQualityOverride;}
     public BigDecimal getPlannedShipmentQuantity(){return plannedShipmentQuantity;} public Status getStatus(){return status;}
     public String getTransporterReference(){return transporterReference;} public String getVehicleReference(){return vehicleReference;}
     public String getDriverReference(){return driverReference;} public String getDeliveryChallanReference(){return deliveryChallanReference;}
