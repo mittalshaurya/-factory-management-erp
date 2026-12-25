@@ -208,13 +208,16 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         String code = boxCode == null ? "" : boxCode.trim();
         if (code.isEmpty()) throw new IllegalArgumentException("Box QR code is required.");
         List<ReservationRow> rows = jdbc.query("""
-                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity, r.status
+                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity,
+                       CASE WHEN b.cancellation_hold_id IS NOT NULL OR r.cancellation_hold_id IS NOT NULL
+                            THEN 'HELD' ELSE r.status END AS status
                 FROM warehouse_stock_reservations r
                 JOIN warehouse_finished_boxes b
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
                 WHERE r.source_system = ? AND r.source_record_id = ?
-                  AND r.status = 'ACTIVE' AND b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL AND b.box_code = ?
+                  AND r.status = 'ACTIVE' AND r.cancellation_hold_id IS NULL
+                  AND b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL AND b.box_code = ?
                 FOR UPDATE OF r, b
                 """, this::reservationRow, allocationReference, dispatchId, code);
         if (rows.isEmpty()) throw new ConflictException("This QR box is not part of the active Warehouse allocation for this shipment.");
