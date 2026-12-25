@@ -53,6 +53,12 @@ public class WarehouseFinishedBoxController {
         return service.scanBox(boxCode);
     }
 
+    @GetMapping("/finished-boxes/pending-quality")
+    @PreAuthorize("hasAuthority('quality:read')")
+    public List<WarehouseFinishedBoxService.PendingQualityBoxView> listPendingQualityBoxes() {
+        return service.listPendingQualityBoxes();
+    }
+
     public record ReceiveFinishedBoxBatchInput(
             @NotBlank @Size(max = 80) String batchReference,
             @NotBlank @Size(max = 120) String productionJobCardReference,

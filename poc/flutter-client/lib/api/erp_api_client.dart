@@ -209,6 +209,15 @@ import 'warehouse_models.dart';
     return WarehouseFinishedBoxBatchView.fromJson(_asObject(result));
   }
 
+  Future<List<WarehousePendingQualityBoxView>> listPendingQualityFinishedBoxes() async {
+    final Object? result = await _send('GET', '/api/warehouse/finished-boxes/pending-quality');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The pending finished-box Quality queue response was invalid.');
+    }
+    return result.map((value) => WarehousePendingQualityBoxView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<WarehouseFinishedBoxView> scanWarehouseFinishedBox(String boxCode) async {
     final Object? result = await _send('GET',
       '/api/warehouse/finished-boxes/' + Uri.encodeComponent(boxCode));

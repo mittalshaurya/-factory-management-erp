@@ -111,6 +111,27 @@ public class WarehouseFinishedBoxService {
     }
 
     @Transactional(readOnly = true)
+    public List<PendingQualityBoxView> listPendingQualityBoxes() {
+        return jdbc.query("""
+                SELECT b.id, b.box_code, b.status, ba.id AS batch_id, ba.batch_reference,
+                       ba.production_job_card_reference, ba.item_id, i.item_code, i.name AS item_name,
+                       u.code AS base_unit_code, ba.location_id, l.code AS location_code
+                FROM warehouse_finished_boxes b
+                JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
+                JOIN items i ON i.id = ba.item_id
+                JOIN units_of_measure u ON u.id = i.base_unit_id
+                JOIN storage_locations l ON l.id = ba.location_id
+                WHERE b.status IN ('PENDING_QUALITY', 'HELD')
+                ORDER BY ba.created_at ASC, b.box_code ASC
+                """, (rs, row) -> new PendingQualityBoxView(
+                rs.getObject("id", UUID.class), rs.getString("box_code"), rs.getString("status"),
+                rs.getObject("batch_id", UUID.class), rs.getString("batch_reference"),
+                rs.getString("production_job_card_reference"), rs.getObject("item_id", UUID.class),
+                rs.getString("item_code"), rs.getString("item_name"), rs.getString("base_unit_code"),
+                rs.getObject("location_id", UUID.class), rs.getString("location_code")));
+    }
+
+    @Transactional(readOnly = true)
     public FinishedBoxBatchView getBatch(UUID batchId) {
         List<FinishedBoxBatchView> batches = jdbc.query("""
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
@@ -184,6 +205,11 @@ public class WarehouseFinishedBoxService {
 
     public record ReceiveBatchRequest(String batchReference, String productionJobCardReference,
                                       UUID itemId, UUID locationId, Integer boxCount) {}
+    public record PendingQualityBoxView(UUID boxId, String boxCode, String status,
+                                        UUID batchId, String batchReference,
+                                        String productionJobCardReference, UUID itemId,
+                                        String itemCode, String itemName, String baseUnitCode,
+                                        UUID locationId, String locationCode) {}
     public record FinishedBoxBatchView(UUID id, String batchReference, String productionJobCardReference,
                                        UUID itemId, String itemCode, String itemName, String baseUnitCode,
                                        UUID locationId, String locationCode, int boxCount,

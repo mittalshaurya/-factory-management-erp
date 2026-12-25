@@ -37,7 +37,7 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Warehouse now has a finished-box batch registry and individual box QR identifiers. Each batch is linked to an opaque Production Job Card reference, a Master Data Item and a Warehouse storage location.
 - Every box starts in PENDING_QUALITY. Batch registration creates no stock movement and does not increase available stock.
 - Quality owns each box's APPROVED / HELD / REJECTED outcome. The WarehouseFinishedBoxQualityPort is the internal command contract; Warehouse updates its own box state and posts one immutable INWARD movement only for an approved box.
-- The Quality-owned Box Quality workflow and authoritative Production output/quantity validation are not yet connected. The new Quality port is not exposed as a Warehouse self-approval endpoint.
+- Quality can read the pending/held box queue with quality:read. The Quality-owned Box Quality workflow and authoritative Production output/quantity validation are not yet connected. The new Quality port is not exposed as a Warehouse self-approval endpoint.
 - Sales Order reservations and Dispatch issue remain gated until Sales publishes an authoritative order contract and Dispatch consumes a Warehouse allocation.
 
 ## Remaining cross-module contracts

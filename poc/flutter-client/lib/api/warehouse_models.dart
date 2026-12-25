@@ -214,3 +214,30 @@ class WarehouseFinishedBoxBatchView {
       .toList(growable: false),
   );
 }
+
+
+class WarehousePendingQualityBoxView {
+  const WarehousePendingQualityBoxView({
+    required this.boxId, required this.boxCode, required this.status,
+    required this.batchId, required this.batchReference, required this.productionJobCardReference,
+    required this.itemId, required this.itemCode, required this.itemName, required this.baseUnitCode,
+    required this.locationId, required this.locationCode,
+  });
+  final String boxId, boxCode, status, batchId, batchReference, productionJobCardReference;
+  final String itemId, itemCode, itemName, baseUnitCode, locationId, locationCode;
+
+  factory WarehousePendingQualityBoxView.fromJson(Map<String, dynamic> json) => WarehousePendingQualityBoxView(
+    boxId: _warehouseString(json, 'boxId'),
+    boxCode: _warehouseString(json, 'boxCode'),
+    status: _warehouseString(json, 'status'),
+    batchId: _warehouseString(json, 'batchId'),
+    batchReference: _warehouseString(json, 'batchReference'),
+    productionJobCardReference: _warehouseString(json, 'productionJobCardReference'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+  );
+}

@@ -27,7 +27,8 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 - Pending and held boxes do not create stock movements and do not contribute to usable stock.
 - WarehouseFinishedBoxQualityPort is the internal Quality → Warehouse command contract. Quality owns the outcome (APPROVED, HELD, REJECTED); Warehouse owns the box state and stock ledger.
 - An APPROVED outcome posts one immutable Warehouse INWARD movement of one item base unit for that box. HELD and REJECTED outcomes post no stock. The operation is transactional and idempotent for a repeated decision reference.
-- The Quality adapter updates the batch's derived clearance status and writes an audit event.
+- The Warehouse Quality adapter updates the batch's derived clearance status and writes an audit event.
+- Quality can read the Warehouse-owned pending/held box queue through GET /api/warehouse/finished-boxes/pending-quality with quality:read.
 - Read APIs expose batch summaries, batch contents and individual box QR lookup.
 
 ## Explicit integration gates
@@ -45,6 +46,7 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 - GET /api/warehouse/finished-box-batches — list batches with status counts (warehouse:read).
 - GET /api/warehouse/finished-box-batches/{id} — retrieve a batch and its box identifiers (warehouse:read).
 - GET /api/warehouse/finished-boxes/{boxCode} — resolve a scanned box QR (warehouse:read).
+- GET /api/warehouse/finished-boxes/pending-quality — read pending/held box records for the Quality workflow (quality:read).
 
 ## Verification boundary
 
