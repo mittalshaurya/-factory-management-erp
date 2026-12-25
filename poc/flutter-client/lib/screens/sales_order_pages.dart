@@ -406,8 +406,16 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             TextFormField(controller: findings, minLines: 2, maxLines: 4,
               decoration: InputDecoration(labelText: tr(dialogContext, 'Customer-side findings'),
                 helperText: outcome == 'DELIVERED' ? null : tr(dialogContext, 'Required for discrepancies, failed, refused or returned deliveries.')),
-              validator: (value) => outcome != 'DELIVERED' && (value == null || value.trim().isEmpty)
-                ? tr(dialogContext, 'Enter the customer-side findings.') : null),
+              validator: (value) {
+                final hasFindings = value != null && value.trim().isNotEmpty;
+                if (outcome == 'DELIVERED' && hasFindings) {
+                  return tr(dialogContext, 'Clear customer findings or choose a discrepancy outcome.');
+                }
+                if (outcome != 'DELIVERED' && !hasFindings) {
+                  return tr(dialogContext, 'Enter the customer-side findings.');
+                }
+                return null;
+              }),
             if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
               child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
           ]),
@@ -542,12 +550,12 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                     final shipment = request.dispatchShipmentId == null
                       ? null : shipmentById[request.dispatchShipmentId];
                     final confirmation = deliveryByRequest[request.id];
-                    final canConfirm = request.status == 'DISPATCH_CREATED'
+                    final orderOpen = order.status != 'CLOSED' && order.status != 'CANCELLED';
+                    final canConfirm = orderOpen && request.status == 'DISPATCH_CREATED'
                       && (shipment == null || shipment.status == 'DISPATCH_COMPLETED');
-                    final canResolve = widget.canWrite && confirmation != null
+                    final canResolve = orderOpen && widget.canWrite && confirmation != null
                       && (confirmation.outcome == 'PARTIAL_DELIVERY'
-                        || confirmation.outcome == 'DISCREPANCY_REPORTED')
-                      && confirmation.resolution == null;
+                        || confirmation.outcome == 'DISCREPANCY_REPORTED');
                     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                       ListTile(
                         title: Text('${request.requestReference} · ${tr(context, request.status)}'),
@@ -591,7 +599,8 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                               }
                             },
                             icon: const Icon(Icons.rule_folder_outlined),
-                            label: Text(tr(context, 'Resolve delivery discrepancy')),
+                            label: Text(tr(context, confirmation!.resolution == null
+                              ? 'Resolve delivery discrepancy' : 'Revise Admin disposition')),
                           ))),
                       if (request.status == 'DISPATCH_CREATED' && shipment != null
                           && shipment.status != 'DISPATCH_COMPLETED' && confirmation == null)
