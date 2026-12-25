@@ -160,7 +160,7 @@ public class DispatchShipmentService {
     @Transactional
     public ShipmentView markReadyToLoad(UUID shipmentId, UUID actorId) {
         DispatchShipment shipment = lockShipment(shipmentId);
-        assertLoadingReadiness(shipment, DispatchShipment.Status.READY_TO_LOAD);
+        assertLoadingReadiness(shipment, DispatchShipment.Status.ASSIGNED);
         UserAccount actor = accounts.getReferenceById(actorId);
         shipment.markReadyToLoad(actor);
         DispatchShipment saved = shipments.save(shipment);
@@ -315,9 +315,8 @@ public class DispatchShipmentService {
         return view(shipments.findById(id).orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found")));
     }
 
-    private void assertLoadingReadiness(DispatchShipment shipment, DispatchShipment.Status expectedStatus) {
-        if (shipment.getStatus() != (expectedStatus == DispatchShipment.Status.READY_TO_LOAD
-                ? DispatchShipment.Status.ASSIGNED : expectedStatus)) {
+    private void assertLoadingReadiness(DispatchShipment shipment, DispatchShipment.Status expectedCurrentStatus) {
+        if (shipment.getStatus() != expectedCurrentStatus) {
             throw new IllegalStateException("Shipment is not at the correct stage for loading readiness");
         }
         requireText(shipment.getWarehouseAllocationReference(), "Warehouse allocation reference");
