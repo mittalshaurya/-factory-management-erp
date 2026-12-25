@@ -250,7 +250,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
 - The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
 
-**Next gate:** integrate failed/refused/return outcomes with a traceable Sales re-dispatch and Warehouse/Quality return disposition path, then run the backend and Flutter test/build suites when CI is available.
+**Next gate:** run the backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
 
 
 ## Customer return receipt and Quality disposition — V23, 2026-12-25
