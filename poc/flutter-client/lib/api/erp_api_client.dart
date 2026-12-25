@@ -715,6 +715,20 @@ import 'warehouse_models.dart';
     return DispatchShipmentView.fromJson(_asObject(result));
   }
 
+
+  Future<DispatchShipmentView> recordDispatchTransporterDeliveryStatus({
+    required String shipmentId, required String status, String? evidenceReference, String? notes,
+  }) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/transporter-delivery-status',
+      body: <String, Object?>{
+        'status': status,
+        if (evidenceReference != null && evidenceReference.trim().isNotEmpty) 'evidenceReference': evidenceReference.trim(),
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
   Future<DispatchShipmentView> markDispatchReadyToLoad(String shipmentId) async {
     final Object? result = await _send('POST',
       '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/ready-to-load',
