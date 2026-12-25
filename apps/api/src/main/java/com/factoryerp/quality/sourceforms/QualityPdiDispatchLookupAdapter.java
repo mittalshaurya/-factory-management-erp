@@ -31,6 +31,9 @@ public class QualityPdiDispatchLookupAdapter implements QualityPdiDispatchLookup
     @Transactional(readOnly = true)
     public DispatchPdiSnapshot getDispatchPdi(UUID reportId) {
         QualityPdiView report = forms.getPdi(reportId);
+        if (report.dispatchDate() == null || report.truckNumber() == null || report.truckNumber().isBlank()) {
+            throw new IllegalStateException("Dispatch PDI must identify its inspection date and truck number.");
+        }
         validateCompleteChecks(report.boxChecks(), BOX_CHECKS, "box");
         validateCompleteChecks(report.vehicleChecks(), VEHICLE_CHECKS, "vehicle");
 
@@ -61,14 +64,14 @@ public class QualityPdiDispatchLookupAdapter implements QualityPdiDispatchLookup
         }
         for (String key : required) {
             Object value = checks.get(key);
-            if (!"PASS".equals(value) && !"FAIL".equals(value)) {
+            if (!"PASS".equalsIgnoreCase(String.valueOf(value)) && !"FAIL".equalsIgnoreCase(String.valueOf(value))) {
                 throw new IllegalStateException("PDI " + label + " checklist contains NOT_ASSESSED or an invalid value; Dispatch clearance is blocked.");
             }
         }
     }
 
     private static boolean hasFailure(Map<String, Object> checks) {
-        return checks.values().stream().anyMatch(value -> "FAIL".equals(value));
+        return checks.values().stream().anyMatch(value -> "FAIL".equalsIgnoreCase(String.valueOf(value)));
     }
 
     private static long count(Map<String, Object> counts, String category) {
