@@ -110,15 +110,42 @@ public class WarehouseQualityInwardDispositionAdapter implements QualityInwardDi
             if (baseQuantity.signum() <= 0) {
                 throw new IllegalArgumentException("Accepted quantity rounds to zero in the item's base unit.");
             }
-            jdbc.update("""
-                    INSERT INTO warehouse_stock_movements
-                        (id, item_id, movement_type, quantity, destination_location_id,
-                         source_system, source_record_id, idempotency_key, reason, actor_account_id)
-                    VALUES (?, ?, 'INWARD', ?, ?, 'QUALITY_INWARD', ?, ?, ?, ?)
-                    """,
-                    UUID.randomUUID(), inward.itemId(), baseQuantity, inward.locationId(),
-                    inwardId, "quality-inward:" + decisionId,
-                    "Accepted by Quality inspection " + decisionId, inspectorAccountId);
+            var trackedReels = jdbc.query("""
+                    SELECT id, initial_quantity
+                    FROM warehouse_stock_reels
+                    WHERE inward_id = ?
+                    ORDER BY created_at, id
+                    """, (rs, row) -> new ReelForDisposition(
+                    rs.getObject("id", UUID.class), rs.getBigDecimal("initial_quantity")), inwardId);
+            if (trackedReels.isEmpty()) {
+                jdbc.update("""
+                        INSERT INTO warehouse_stock_movements
+                            (id, item_id, movement_type, quantity, destination_location_id,
+                             source_system, source_record_id, idempotency_key, reason, actor_account_id)
+                        VALUES (?, ?, 'INWARD', ?, ?, 'QUALITY_INWARD', ?, ?, ?, ?)
+                        """,
+                        UUID.randomUUID(), inward.itemId(), baseQuantity, inward.locationId(),
+                        inwardId, "quality-inward:" + decisionId,
+                        "Accepted by Quality inspection " + decisionId, inspectorAccountId);
+            } else {
+                BigDecimal reelTotal = trackedReels.stream().map(ReelForDisposition::quantity)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                if (baseQuantity.compareTo(reelTotal) != 0) {
+                    throw new ConflictException("A reel-tracked inward must be accepted as the full registered reel total. Partial acceptance requires per-reel Quality disposition.");
+                }
+                for (ReelForDisposition reel : trackedReels) {
+                    jdbc.update("""
+                            INSERT INTO warehouse_stock_movements
+                                (id, item_id, reel_id, movement_type, quantity, destination_location_id,
+                                 source_system, source_record_id, idempotency_key, reason, actor_account_id)
+                            VALUES (?, ?, ?, 'INWARD', ?, ?, 'QUALITY_INWARD', ?, ?, ?, ?)
+                            """,
+                            UUID.randomUUID(), inward.itemId(), reel.id(), reel.quantity(),
+                            inward.locationId(), inwardId,
+                            "quality-inward:" + decisionId + ":" + reel.id(),
+                            "Accepted by Quality inspection " + decisionId, inspectorAccountId);
+                }
+            }
         }
 
         audit.record(inspectorAccountId, "WAREHOUSE_INWARD_QUALITY_DISPOSITION_APPLIED",
@@ -127,6 +154,8 @@ public class WarehouseQualityInwardDispositionAdapter implements QualityInwardDi
                 Map.of("status", warehouseStatus, "qualityDecisionId", decisionId.toString(),
                         "acceptedQuantity", accepted.toPlainString()));
     }
+
+    private record ReelForDisposition(UUID id, BigDecimal quantity) {}
 
     private record InwardForDisposition(UUID id, UUID itemId, BigDecimal checkedQuantity,
                                         UUID checkedUnitId, UUID locationId, String status,
