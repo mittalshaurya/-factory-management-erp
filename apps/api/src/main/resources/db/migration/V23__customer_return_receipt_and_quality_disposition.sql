@@ -56,8 +56,8 @@ CREATE TABLE quality_customer_return_inspections (
     id UUID PRIMARY KEY,
     idempotency_key VARCHAR(120) NOT NULL UNIQUE,
     warehouse_customer_return_receipt_id UUID NOT NULL,
-    sales_customer_return_id UUID NOT NULL REFERENCES sales_customer_returns(id) ON DELETE RESTRICT,
-    original_finished_box_id UUID NOT NULL REFERENCES warehouse_finished_boxes(id) ON DELETE RESTRICT,
+    sales_customer_return_id UUID NOT NULL,
+    original_finished_box_id UUID NOT NULL,
     original_box_code VARCHAR(80) NOT NULL,
     item_id UUID NOT NULL,
     inspector_account_id UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
@@ -110,12 +110,12 @@ ALTER TABLE warehouse_stock_movements
 
 -- All Quality decisions and Sales return resolutions are append-only.
 CREATE FUNCTION prevent_customer_return_mutation() RETURNS trigger
-LANGUAGE plpgsql AS $
+LANGUAGE plpgsql AS $fn$
 BEGIN
     RAISE EXCEPTION '% rows are immutable; append a new decision instead', TG_TABLE_NAME
         USING ERRCODE = '55000';
 END;
-$;
+$fn$;
 CREATE TRIGGER trg_quality_customer_return_inspections_immutable
     BEFORE UPDATE OR DELETE ON quality_customer_return_inspections
     FOR EACH ROW EXECUTE FUNCTION prevent_customer_return_mutation();
