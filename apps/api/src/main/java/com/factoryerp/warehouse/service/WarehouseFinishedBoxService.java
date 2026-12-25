@@ -5,6 +5,7 @@ import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.integration.production.ProductionFinishedBoxOutputLookup;
 import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.ItemType;
 import com.factoryerp.masterdata.domain.StorageLocation;
 import com.factoryerp.masterdata.repository.ItemRepository;
 import com.factoryerp.masterdata.repository.StorageLocationRepository;
@@ -73,6 +74,12 @@ public class WarehouseFinishedBoxService {
 
         Item item = items.findById(request.itemId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active finished-box item was not found."));
+        if (item.getItemType() != ItemType.FINISHED_GOOD) {
+            throw new ConflictException("Only items classified as Finished Good can be received as finished boxes.");
+        }
+        if (!"BOX".equalsIgnoreCase(item.getBaseUnit().getCode())) {
+            throw new ConflictException("A Finished Good must use BOX as its base unit.");
+        }
         StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
                 .orElseThrow(() -> new NotFoundException("Active finished-box storage location was not found."));
         UserAccount actor = accounts.findById(actorId)
