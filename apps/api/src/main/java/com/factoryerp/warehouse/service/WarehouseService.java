@@ -274,6 +274,7 @@ public class WarehouseService {
         StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
                 .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
         return reels.findAllByInward_StatusOrderByCreatedAtAsc("ACCEPTED").stream()
+                .filter(reel -> reel.getItem().isActive())
                 .map(reel -> {
                     BigDecimal onHand = movements.calculateReelOnHand(reel.getItem().getId(), location.getId(), reel.getId());
                     BigDecimal reserved = reservations.calculateReserved(reel.getItem().getId(), location.getId(), reel.getId());
