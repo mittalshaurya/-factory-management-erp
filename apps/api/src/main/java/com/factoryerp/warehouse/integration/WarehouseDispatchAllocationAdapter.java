@@ -198,7 +198,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         String code = boxCode == null ? "" : boxCode.trim();
         if (code.isEmpty()) throw new IllegalArgumentException("Box QR code is required.");
         List<ReservationRow> rows = jdbc.query("""
-                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.status
+                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity, r.status
                 FROM warehouse_stock_reservations r
                 JOIN warehouse_finished_boxes b
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
