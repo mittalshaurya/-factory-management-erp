@@ -38,6 +38,15 @@ public class DispatchWarehouseAllocationAdapter implements DispatchWarehouseAllo
 
 
     @Override
+    @Transactional
+    public Optional<DispatchShipmentReference> findShipmentForUpdate(UUID dispatchId) {
+        return shipments.findByIdForUpdate(dispatchId).map(shipment -> new DispatchShipmentReference(
+                shipment.getId(), shipment.getDispatchReference(), shipment.getStatus().name(),
+                shipment.getSalesOrderReference(), shipment.getCustomerReference(), shipment.getProductReference(),
+                shipment.getPlannedShipmentQuantity(), shipment.getWarehouseAllocationReference()));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public java.util.List<DispatchShipmentReference> listAllocatableShipments() {
         return shipments.findAllByStatusAndWarehouseAllocationReferenceIsNullOrderByCreatedAtDesc(
