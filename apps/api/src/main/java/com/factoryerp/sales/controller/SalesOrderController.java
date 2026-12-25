@@ -5,6 +5,7 @@ import com.factoryerp.sales.service.SalesOrderService;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -142,14 +143,14 @@ public class SalesOrderController {
     public record ConfirmDeliveryInput(
             @NotBlank @Pattern(regexp="(?i)^(DELIVERED|PARTIAL_DELIVERY|DISCREPANCY_REPORTED|FAILED|REFUSED|RETURN_REPORTED)$")
             String outcome,
-            @NotNull @DecimalMin(value = "0.000") BigDecimal deliveredQuantity,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal deliveredQuantity,
             @NotBlank @Size(max = 160) String customerConfirmer,
             @Size(max = 240) String evidenceReference,
             @Size(max = 1000) String customerFindings) {}
 
     public record DeliveryResolutionInput(
             @NotBlank @Size(max = 120) String disposition,
-            @NotNull @DecimalMin(value = "0.000") BigDecimal accountedQuantity,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal accountedQuantity,
             @NotBlank @Size(max = 1000) String reason,
             @Size(max = 240) String reviewedEvidenceReference) {}
 
