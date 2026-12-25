@@ -321,15 +321,16 @@ class WarehouseEligibleDispatchShipmentView {
 
 class WarehouseDispatchAllocationView {
   const WarehouseDispatchAllocationView({
-    required this.allocationReference, required this.dispatchId, required this.itemId,
+    required this.allocationReference, required this.dispatchId, required this.batchId, required this.itemId,
     required this.locationId, required this.allocatedQuantity, required this.status,
   });
-  final String allocationReference, dispatchId, itemId, locationId, allocatedQuantity, status;
+  final String allocationReference, dispatchId, batchId, itemId, locationId, allocatedQuantity, status;
 
   factory WarehouseDispatchAllocationView.fromJson(Map<String, dynamic> json) =>
       WarehouseDispatchAllocationView(
         allocationReference: _warehouseString(json, 'allocationReference'),
         dispatchId: _warehouseString(json, 'dispatchId'),
+        batchId: _warehouseString(json, 'batchId'),
         itemId: _warehouseString(json, 'itemId'),
         locationId: _warehouseString(json, 'locationId'),
         allocatedQuantity: _warehouseDecimal(json['allocatedQuantity']),
