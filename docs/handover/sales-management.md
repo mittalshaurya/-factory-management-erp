@@ -90,22 +90,20 @@ The earlier Java runs that failed because the integration tests raced migration 
 - Local defaults remain `ERP_FLYWAY_ENABLED=false` and `ERP_JPA_DDL_AUTO=none`. This branch has not run a migration against a factory/local database.
 - The API README notes that PostgreSQL 19 compatibility with the selected Flyway release must be verified before any real database migration.
 
-## Explicit stop point — Sales Orders need other modules
+## Remaining stop point — Production and Dispatch integration gates
 
-The customer directory is independent and can be completed now. Do not start a Sales Order schema or pretend the following integrations exist. Resume only when the corresponding approved requirements/contracts are available:
+The Sales Order and Box Specification schema, APIs and Flutter POC screens are now implemented on the consolidated integration branch. The remaining work is cross-module integration; do not silently add unapproved lifecycle or commercial rules.
 
-1. **Master Data:** approved item/product/box-specification identifiers and immutable specification-version/snapshot contract. The existing Miro flow mentions a box specification, but the exact Sales order field list and specification details are not yet approved.
-2. **Production:** Job Card creation/link API contract and rules for order-to-job conversion.
-3. **Warehouse:** authoritative stock-availability/reservation/allocation contract. Sales must not keep its own stock balance or claim dispatch allocations.
-4. **Dispatch:** dispatch assignment, challan and shipment status interface. Dispatch remains a separate workflow.
+1. **Production:** add authoritative Sales Order and selected Box Specification version references to Job Cards using the agreed one-order-to-many-jobs relationship. Preserve existing string references/history and provide a controlled migration/backfill plan before changing them.
+2. **Warehouse:** Sales must not maintain stock balances or reserve/allocate stock itself. Warehouse owns finished-stock allocation and linked reservation release.
+3. **Dispatch:** implement Sales-owned Dispatch Request creation/assignment using the existing Dispatch shipment contract; support multiple shipment records per order without recreating Sales Orders.
+4. **Delivery closure:** Sales customer delivery confirmation remains separate from Dispatch factory-exit/transporter status. Order closure needs the approved full-quantity and discrepancy-disposition rules.
 
-The Miro order-flow reference mentions sales-order number, box specification, quantity and due date. Treat these as source/reference inputs, not a complete approved schema. The actual Sales order form and its fields need to be confirmed before implementation. Also open: whether Paras and Others differ only by separate screens or require different forms/rules; customer identity/contact/billing fields; order numbering; amendment/revision rules; pricing and terms. Do not invent these.
+The current Sales implementation deliberately supports one selected Box Specification version per order, an initial DRAFT state, quantity/due-date amendments with reason, and immutable snapshots. Detailed status transitions, order numbering policy, commercial rate/value fields, permitted specification overrides, actual factory specification attributes and role/delegate grants remain open. Paras and Others have separate customer and order screens backed by the shared Sales records.
 
-## Next action after the stop point
+## Next action after the current increment
 
-Once the approved Sales order form and Master Data specification contract are present, write the next Sales Order spec and integration tests first. Then implement a versioned order snapshot and link to Production/Warehouse/Dispatch only through their agreed API contracts. Preserve the existing customer directory and audit records.
-
-
+Continue with the next non-overlapping Sales integration gate after checking the latest Production and Dispatch contracts. Do not add a Production FK/backfill or a Sales Dispatch Request schema until its contract and migration ordering are reconciled with the current consolidated branch.
 ## Integrated Sales Orders and Box Specifications — 2026-12-25
 
 **Current branch:** `integration/full-erp`  
