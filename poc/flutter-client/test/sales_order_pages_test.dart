@@ -68,6 +68,10 @@ class _SalesApi extends ErpApiClient {
       <DispatchShipmentView>[shipment];
 
   @override
+  Future<List<SalesCustomerReturn>> listSalesCustomerReturns(String salesOrderId) async =>
+      <SalesCustomerReturn>[];
+
+  @override
   Future<SalesDeliveryConfirmation> getSalesDeliveryConfirmation({
     required String salesOrderId, required String requestId,
   }) async => throw const ApiException(404, 'No customer confirmation yet.');
