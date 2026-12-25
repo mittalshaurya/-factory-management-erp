@@ -93,7 +93,9 @@ public class SalesOrderCancellationService {
 
         // Dispatch preflights and locks shipments first. Factory-exited shipments
         // cannot be pulled back into the factory by a Sales status change.
-        int dispatchCount = dispatch.placeCancellationHold(dispatchIds, cancellationId, cleanReason, actorId);
+        DispatchSalesOrderCancellationPort.DispatchHoldSnapshot dispatchHold =
+                dispatch.placeCancellationHold(dispatchIds, salesOrderNumbers, cancellationId, cleanReason, actorId);
+        int dispatchCount = dispatchHold.shipmentCount();
 
         ProductionSalesOrderCancellationPort.ProductionHoldSnapshot productionHold =
                 production.placeCancellationHold(salesOrderId, salesOrderNumbers, cancellationId, cleanReason, actorId);
@@ -104,7 +106,7 @@ public class SalesOrderCancellationService {
         List<String> jobNumbers = productionHold.jobCards().stream()
                 .map(ProductionSalesOrderCancellationPort.JobCardSnapshot::jobCardNumber).toList();
         WarehouseSalesOrderCancellationPort.WarehouseHoldSnapshot warehouseHold =
-                warehouse.placeCancellationHold(cancellationId, jobNumbers, dispatchIds, cleanReason, actorId);
+                warehouse.placeCancellationHold(cancellationId, jobNumbers, dispatchHold.shipmentIds(), cleanReason, actorId);
 
         Map<String, Object> evidence = new LinkedHashMap<>();
         evidence.put("jobCards", productionHold.jobCards().stream().map(job -> Map.of(
@@ -112,7 +114,7 @@ public class SalesOrderCancellationService {
                 "jobCardNumber", job.jobCardNumber(),
                 "priorStatus", job.priorStatus(),
                 "availableWipHeld", job.availableWip().toPlainString())).toList());
-        evidence.put("dispatchShipmentIds", dispatchIds.stream().map(UUID::toString).toList());
+        evidence.put("dispatchShipmentIds", dispatchHold.shipmentIds().stream().map(UUID::toString).toList());
         evidence.put("dispatchShipmentsHeld", dispatchCount);
         evidence.put("finishedBoxesHeld", warehouseHold.finishedBoxesHeld());
         evidence.put("reservationsHeld", warehouseHold.reservationsHeld());
