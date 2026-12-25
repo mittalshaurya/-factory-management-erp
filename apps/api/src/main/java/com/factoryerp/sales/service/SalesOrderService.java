@@ -294,7 +294,7 @@ public class SalesOrderService {
 
         String outcome = required(command.outcome(), 32, "Delivery outcome").toUpperCase(java.util.Locale.ROOT);
         if (!List.of("DELIVERED", "PARTIAL_DELIVERY", "DISCREPANCY_REPORTED",
-                "FAILED", "REFUSED", "RETURN_REPORTED").contains(outcome)) {
+                "FAILED", "REFUSED").contains(outcome)) {
             throw new IllegalArgumentException("Unsupported customer delivery outcome.");
         }
         BigDecimal delivered = command.deliveredQuantity();
@@ -323,9 +323,6 @@ public class SalesOrderService {
                 if (delivered.signum() != 0 || findings == null) {
                     throw new IllegalArgumentException("FAILED or REFUSED requires zero delivered quantity and customer-side findings.");
                 }
-            }
-            case "RETURN_REPORTED" -> {
-                if (findings == null) throw new IllegalArgumentException("Customer-side findings are required for a reported return.");
             }
             default -> throw new IllegalArgumentException("Unsupported customer delivery outcome.");
         }
