@@ -121,7 +121,7 @@ Sales Orders:
 The API validates active customer, group/category match, active unit and active specification version on order creation. Historical references may remain in use when amending an existing order without changing those references. Every create/amend/version action writes an audit event in the same transaction. The new read/write permissions remain ADMIN-only. No confirmation, release, cancellation, dispatch-request or delivery state transition is exposed.
 
 Still deferred:
-- Flutter Sales Order and Box Specification screens.
+- Production Job Card authoritative Sales Order/specification references and Sales Dispatch Request persistence/handoff.
 - Sales Dispatch Request persistence and the Sales-to-Dispatch handoff contract.
 - Production's nullable authoritative Sales Order/specification foreign-key link; existing Job Card string references remain untouched in this migration.
 - Detailed status transitions beyond initial DRAFT, order numbering format, commercial rate/value fields, permitted specification overrides and role/delegate grants.
@@ -147,3 +147,16 @@ No local/production database migration, tests, builds or deployment were run. Th
 - Approved customer identity/contact/billing fields.
 - Box specification source and versioning rules.
 - Approved order amendment/revision and dispatch assignment rules.
+
+
+## Flutter Sales Order and Box Specification screens — implemented source
+
+The consolidated `integration/full-erp` branch now includes the installed Flutter POC screens and API client integration.
+
+- Sales Orders screen: list/status filter, create DRAFT order, select active customer/group, active Box Specification version and unit, set due date, amend quantity/due date with a required reason, and view immutable revision history.
+- Box Specifications screen: search, create a reusable specification, enter flexible JSON-object attributes, append a version with a required reason, and view version history.
+- Main navigation is permission-gated by the new Sales-specific read/write permissions. They remain ADMIN-only.
+- The UI deliberately does not invent factory dimension fields or expose unapproved order status transitions, commercial terms, Dispatch or Production handoffs.
+- Added Flutter model/API-client tests and read-only widget tests.
+
+The source was not formatted/analyzed/tested/built in this increment. No Java/Flutter tests, migrations, local database changes, deployments or device validation were run. CI remains skipped.
