@@ -5,6 +5,9 @@ import com.factoryerp.dispatch.domain.DispatchPolicy;
 import com.factoryerp.dispatch.persistence.DispatchShipment;
 import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
 import com.factoryerp.integration.quality.QualityPdiDispatchLookup;
+import com.factoryerp.integration.sales.SalesDispatchRequestPort;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.common.NotFoundException;
 import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
@@ -27,20 +30,41 @@ public class DispatchShipmentService {
     private final WarehouseDispatchAllocationPort warehouse;
     private final QualityPdiDispatchLookup qualityPdi;
     private final JdbcTemplate jdbc;
+    private final SalesDispatchRequestPort salesRequests;
 
     public DispatchShipmentService(DispatchShipmentRepository shipments, UserAccountRepository accounts,
             AuditService audit, WarehouseDispatchAllocationPort warehouse,
-            QualityPdiDispatchLookup qualityPdi, JdbcTemplate jdbc) {
+            QualityPdiDispatchLookup qualityPdi, JdbcTemplate jdbc, SalesDispatchRequestPort salesRequests) {
         this.shipments = shipments;
         this.accounts = accounts;
         this.audit = audit;
         this.warehouse = warehouse;
         this.qualityPdi = qualityPdi;
         this.jdbc = jdbc;
+        this.salesRequests = salesRequests;
+    }
+
+    @Transactional(readOnly = true)
+    public List<SalesDispatchRequestPort.DispatchRequestSnapshot> listSalesDispatchRequests() {
+        return salesRequests.listAssignedRequests();
     }
 
     @Transactional
-    public ShipmentView create(CreateShipment command, UUID actorId, String actorRole) {
+    public ShipmentView createFromSalesRequest(UUID requestId, String approvalReason, UUID actorId, String actorRole) {
+        var request = salesRequests.findRequest(requestId)
+                .orElseThrow(() -> new NotFoundException("Sales Dispatch Request not found"));
+        if (!"ASSIGNED".equals(request.status())) {
+            throw new ConflictException("This Sales Dispatch Request has already been handed to Dispatch or is no longer active.");
+        }
+        CreateShipment command = new CreateShipment(request.requestReference(), request.salesOrderNumber(),
+                request.customerReference(), request.productReference(), request.orderQuantity(),
+                request.plannedShipmentQuantity(), approvalReason);
+        ShipmentView shipment = createShipment(command, actorId, actorRole);
+        salesRequests.recordDispatchCreated(request.id(), shipment.id(), shipment.dispatchReference(), actorId);
+        return shipment;
+    }
+
+    private ShipmentView createShipment(CreateShipment command, UUID actorId, String actorRole) {
         requireText(command.salesDispatchRequestReference(), "Sales dispatch request reference");
         requireText(command.salesOrderReference(), "Sales order reference");
         requirePositive(command.orderQuantity(), "Order quantity");
