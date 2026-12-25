@@ -31,7 +31,7 @@ void main() {
       } else if (request.method == 'POST' && request.uri.path == '/api/auth/login') {
         response.cookies.add(Cookie('JSESSIONID', 'session-test-value')..path = '/');
         response.write(jsonEncode(<String, Object?>{
-          'accountId': 'account-1', 'employeeId': null, 'username': 'production.manager',
+          'accountId': 'account-1', 'employeeId': 'employee-1', 'username': 'production.manager',
           'role': 'ADMIN', 'permissions': <String>['production:job-cards:manage'],
           'passwordChangeRequired': false,
         }));
