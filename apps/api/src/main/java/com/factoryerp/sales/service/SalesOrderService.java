@@ -2,6 +2,7 @@ package com.factoryerp.sales.service;
 
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.production.ProductionSalesOrderChangePort;
+import com.factoryerp.integration.dispatch.DispatchSalesRequestCancellationPort;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.sales.domain.CustomerCategory;
@@ -33,13 +34,16 @@ public class SalesOrderService {
     private final AuditService audit;
     private final JsonMapper json;
     private final ProductionSalesOrderChangePort productionChanges;
+    private final DispatchSalesRequestCancellationPort dispatchCancellations;
 
     public SalesOrderService(JdbcTemplate jdbc, AuditService audit, JsonMapper json,
-                             ProductionSalesOrderChangePort productionChanges) {
+                             ProductionSalesOrderChangePort productionChanges,
+                             DispatchSalesRequestCancellationPort dispatchCancellations) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
         this.productionChanges = productionChanges;
+        this.dispatchCancellations = dispatchCancellations;
     }
 
     @Transactional(readOnly = true)
@@ -248,6 +252,54 @@ public class SalesOrderService {
                 rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
                 rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
                 rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), salesOrderId);
+    }
+
+    @Transactional
+    public SalesDispatchRequestView cancelDispatchRequest(UUID salesOrderId, UUID requestId,
+            String cancellationReference, String reason, UUID actorId, String actorRole) {
+        String reference = required(cancellationReference, 120, "Sales cancellation reference");
+        String cancellationReason = required(reason, 500, "Sales cancellation reason");
+        String status = jdbc.query("""
+                SELECT status FROM sales_dispatch_requests
+                WHERE id = ? AND sales_order_id = ?
+                FOR UPDATE
+                """, (rs, row) -> rs.getString("status"), requestId, salesOrderId)
+                .stream().findFirst().orElseThrow(() -> new NotFoundException("Sales Dispatch Request not found."));
+        if ("ASSIGNED".equals(status)) {
+            int updated = jdbc.update("""
+                    UPDATE sales_dispatch_requests
+                    SET status = 'CANCELLED', cancellation_reference = ?, cancellation_reason = ?,
+                        cancelled_at = CURRENT_TIMESTAMP, cancelled_by = ?,
+                        updated_by = ?, updated_at = CURRENT_TIMESTAMP, version = version + 1
+                    WHERE id = ? AND sales_order_id = ? AND status = 'ASSIGNED'
+                    """, reference, cancellationReason, actorId, actorId, requestId, salesOrderId);
+            if (updated != 1) throw new ConflictException("Sales Dispatch Request changed while it was being cancelled.");
+            audit.record(actorId, "SALES_DISPATCH_REQUEST_CANCELLED", "SALES_DISPATCH_REQUEST",
+                    requestId, cancellationReason, Map.of("status", "ASSIGNED"),
+                    Map.of("status", "CANCELLED", "cancellationReference", reference));
+        } else if ("DISPATCH_CREATED".equals(status)) {
+            dispatchCancellations.cancelShipmentForSalesRequest(
+                    requestId, reference, cancellationReason, actorId, actorRole);
+        } else {
+            throw new ConflictException("Only an assigned or active Dispatch Request can be cancelled.");
+        }
+        return jdbc.query("""
+                SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
+                       customer_reference, customer_name_snapshot, product_reference,
+                       box_specification_version_id, quantity_unit_code, order_quantity,
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
+                       created_at, version
+                FROM sales_dispatch_requests WHERE id = ?
+                """, (rs, row) -> new SalesDispatchRequestView(
+                rs.getObject("id", UUID.class), rs.getString("request_reference"),
+                rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
+                rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
+                rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
+                rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), requestId)
+                .stream().findFirst().orElseThrow();
     }
 
     @Transactional
