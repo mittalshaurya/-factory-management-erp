@@ -1222,9 +1222,9 @@ class SalesDeliveryConfirmation {
 class SalesCustomerReturnResolution {
   const SalesCustomerReturnResolution({required this.id, required this.disposition,
     required this.accountedQuantity, required this.reason, this.reviewedEvidenceReference,
-    this.resolvedBy, this.resolvedAt});
+    this.followUpDispatchRequestId, this.resolvedBy, this.resolvedAt});
   final String id, disposition, accountedQuantity, reason;
-  final String? reviewedEvidenceReference, resolvedBy;
+  final String? reviewedEvidenceReference, followUpDispatchRequestId, resolvedBy;
   final DateTime? resolvedAt;
 
   factory SalesCustomerReturnResolution.fromJson(Map<String, dynamic> json) =>
@@ -1234,6 +1234,7 @@ class SalesCustomerReturnResolution {
         accountedQuantity: _dispatchDecimal(json['accountedQuantity']),
         reason: _requiredString(json, 'reason'),
         reviewedEvidenceReference: json['reviewedEvidenceReference'] as String?,
+        followUpDispatchRequestId: json['followUpDispatchRequestId'] as String?,
         resolvedBy: json['resolvedBy'] as String?,
         resolvedAt: _dispatchDateTime(json['resolvedAt']),
       );
