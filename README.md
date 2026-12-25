@@ -4,7 +4,7 @@ Private, local-first factory management system for the Makhanpur, Firozabad plan
 
 ## Project status
 
-**Phase 1 completed at automated POC level; Phase 2 Master Data foundation verified; Supplier/Purchases module next.** The approved direction is Java 25 + Spring Boot 4.2.0 + Maven for the secured backend API, PostgreSQL for the central database, and Flutter for installed Windows/Android clients. Employee & User Management is the first implementation module. No production application has been released.
+**Core ERP modules are present on `integration/full-erp`; cross-module source consolidation is in progress on `integration/full-erp-source-consolidation`.** Sales delivery/returns, controlled item classification, Maintenance machine availability and the Production final Quality gate are combined in the consolidation branch. This is source-level integration only; the consolidated build, migrations and tests have not been run, and no production release has occurred. The approved direction is Java 25 + Spring Boot 4.2.0 + Maven for the secured backend API, PostgreSQL for the central database, and Flutter for installed Windows/Android clients. Employee & User Management is the first implementation module. No production application has been released.
 
 ## What the system is for
 
@@ -38,12 +38,25 @@ Employee & User Management retains the useful basic level of the existing employ
 
 The Employee & User Management POC has passed its Java API CI plus Windows and Android analysis, test, debug-build and artifact-upload workflows. Remaining gates include production-client adoption, real-device/hardware checks, offline sync/recovery, approved contract template and Hindi PDF font support. The V1 migration remains disabled by default and has not been applied to the user's local database.
 
-## Current Phase 2 progress\n\nThe Admin-controlled Master Data foundation is implemented on `feature/master-data-warehouse-foundation`: units of measure, item masters, item-specific conversions and storage locations. V2 migration and API tests passed on disposable PostgreSQL 19; Flutter POC analysis, widget/API tests and Windows debug build passed, with Android build verification tracked in the workflow run. It uses Admin-only `master:read` and `master:write` permissions. No factory-specific units, items, conversion factors, locations or opening quantities are seeded. Flyway remains disabled by default and no local database migration has been performed. See `docs/handover/master-data-warehouse.md`.\n\n## Repository structure
+## Current integration checkpoint
+
+The existing `integration/full-erp` branch contains the implemented core module foundations and earlier integrations: Employee/Admin, Master Data, Purchase, Warehouse, Production, Quality, Maintenance, Sales, Dispatch and the consolidated Flutter POC.
+
+The source-consolidation branch `integration/full-erp-source-consolidation` is based on `feature/sales-delivery-confirmation` and brings together:
+- Sales-owned Dispatch Requests, customer delivery confirmation, discrepancy resolution and customer returns through Warehouse and Quality.
+- Controlled Master Data item types (`RAW_MATERIAL`, `FINISHED_GOOD`, `SPARE_PART`) enforced at Warehouse issue, Maintenance spare-part issue, finished-box receipt and Dispatch allocation.
+- Maintenance breakdown availability checks in Production stage recording.
+- Production stage/bundle updates plus final Job Card completion only after full Warehouse box registration and latest Quality approval for every box.
+
+Decision-dependent work remains open: BOM/material requirement mapping and actual reel consumption/wastage capture, Sales specification-to-finished-good SKU mapping, CEO KPI definitions/refresh/permissions, and detailed Sales role/delegate grants. Do not invent these rules.
+
+The consolidation branch is not merged into `integration/full-erp`. Tests, builds and Flyway migrations have not been run for the combined branch under the current CI-credit deferral. No factory database migration or production deployment has occurred. See `docs/integration/cross-module-integration-contracts.md` and the module handover files.
+## Repository structure
 
 ```text
 apps/
-  api/          Java Spring Boot backend (Employee & User Management in progress)
-  client/       Flutter Windows/Android client (later implementation)
+  api/          Java Spring Boot backend (core ERP modules implemented at source level)
+  client/       Flutter Windows/Android client (consolidated POC source)
 docs/
   architecture/
   modules/
