@@ -5,9 +5,10 @@ import '../api/erp_models.dart';
 import '../app_localization.dart';
 
 class ProductionHomePage extends StatefulWidget {
-  const ProductionHomePage({required this.api, required this.canManage, super.key});
+  const ProductionHomePage({required this.api, required this.canManage, required this.canReadQuality, super.key});
   final ErpApiClient api;
   final bool canManage;
+  final bool canReadQuality;
 
   @override
   State<ProductionHomePage> createState() => _ProductionHomePageState();
@@ -107,6 +108,50 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     }
   }
 
+
+  Future<void> _showQualityReports(ProductionJobCardView jobCard) async {
+    try {
+      final reports = await widget.api.listQualityReports(jobCardReference: jobCard.jobCardNumber);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text(tr(context, 'Quality reports') + ' · ' + jobCard.jobCardNumber),
+        content: SizedBox(width: 560, height: 440, child: reports.isEmpty
+          ? Center(child: Text(tr(context, 'No Quality reports are linked to this Job Card.')))
+          : ListView.separated(
+              itemCount: reports.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final report = reports[index];
+                final observations = report['observations'] is List
+                  ? report['observations'] as List<dynamic> : <dynamic>[];
+                return ExpansionTile(
+                  title: Text((report['formType'] ?? '').toString() + ' · '
+                    + tr(context, (report['status'] ?? 'UNKNOWN').toString())),
+                  subtitle: Text((report['reportDate'] ?? '').toString() + ' · '
+                    + tr(context, 'Observations') + ': ' + observations.length.toString()
+                    + ' · ' + tr(context, 'Inspector') + ': '
+                    + (report['inspectorAccountId'] ?? '—').toString()),
+                  children: observations.map((raw) {
+                    final observation = Map<String, dynamic>.from(raw as Map);
+                    return ListTile(
+                      dense: true,
+                      title: Text((observation['parameterLabel'] ?? observation['parameterCode'] ?? '').toString()),
+                      subtitle: Text((observation['valueText'] ?? observation['valueNumeric'] ?? '—').toString()
+                        + ' · ' + tr(context, (observation['deviationStatus'] ?? 'NOT_ASSESSED').toString())
+                        + ((observation['deviationNote'] ?? '').toString().isEmpty
+                          ? '' : ' · ' + observation['deviationNote'].toString())),
+                    );
+                  }).toList(),
+                );
+              },
+            )),
+        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr(context, 'Close')))],
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _confirmMaterialReady(ProductionJobCardView jobCard) async {
     try {
       final issues = await widget.api.listProductionMaterialIssues(jobCard.id);
@@ -161,6 +206,9 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
                   OutlinedButton.icon(onPressed: () => _showMaterialIssues(job),
                     icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Warehouse material issues'))),
+                  if (widget.canReadQuality) OutlinedButton.icon(
+                    onPressed: () => _showQualityReports(job),
+                    icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Quality reports'))),
                   if (widget.canManage && !job.materialReady && job.status == 'PLANNED') FilledButton.icon(
                     onPressed: () => _confirmMaterialReady(job),
                     icon: const Icon(Icons.check_circle_outline), label: Text(tr(context, 'Confirm material ready'))),
