@@ -609,4 +609,5 @@ const Map<String, String> _hindi = <String, String>{
   'Reverse issue': 'निर्गम वापस लें',
   'ISSUE': 'निर्गम',
   'REVERSAL': 'वापसी',
+  'Reel': 'रील',
 };
