@@ -165,7 +165,7 @@ class MasterDataIntegrationTest {
 
         mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Invalid base item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Invalid base item\",\"baseUnitId\":\"" + unitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -191,7 +191,7 @@ class MasterDataIntegrationTest {
 
         mockMvc.perform(put("/api/masters/items/" + itemId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + alternateUnitId + "\"}"))
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + alternateUnitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -227,7 +227,7 @@ class MasterDataIntegrationTest {
     private String createItem(MockHttpSession admin, String code, String baseUnitId) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"" + code + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + baseUnitId + "\"}"))
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + baseUnitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return responseId(result.getResponse().getContentAsString());
     }
