@@ -295,6 +295,8 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Mapping a Sales Box Specification/product reference to a particular Master Data finished-good item remains open; no SKU mapping is guessed.
 - CEO dashboard KPIs, action thresholds, refresh behaviour and exact action permissions remain open. The existing Admin audit/activity view is not represented as the complete dashboard.
 - Detailed Sales role/delegate permissions remain Admin-only until the role matrix is approved.
+- The current partial-dispatch approval check is Admin-only. The approved decision also permits explicitly authorised delegates, but the delegate list/role assignment remains undefined and must not be guessed.
+- A post-Warehouse-allocation Dispatch quantity-change request/approval workflow is not yet implemented. It must retain Warehouse ownership of the allocation and use the approved Admin/delegate authority once that mapping is defined.
 
 ### Verification boundary
 
