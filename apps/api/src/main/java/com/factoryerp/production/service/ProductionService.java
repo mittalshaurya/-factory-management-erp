@@ -57,6 +57,7 @@ public class ProductionService {
    .orElseThrow(()->new NotFoundException("Job Card not found"));
   if("COMPLETED".equals(job.getStatus()))return job;
   if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
+  if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Only an IN_PROGRESS Job Card can receive final completion approval");
   if(!job.isMaterialReady())throw new ConflictException("Job Card must be released for production before final completion");
   long expectedFinishedBoxes=bundles.findByJobCardIdOrderByBundledAtDesc(job.getId()).stream()
    .mapToLong(ProductionBundle::getTotalBoxes).sum();
