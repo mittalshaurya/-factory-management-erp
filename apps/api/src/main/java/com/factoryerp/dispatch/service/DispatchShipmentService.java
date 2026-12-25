@@ -316,7 +316,7 @@ public class DispatchShipmentService {
     @Transactional
     public ShipmentView recordTransporterDeliveryStatus(UUID shipmentId, TransporterDeliveryUpdate command, UUID actorId) {
         DispatchShipment shipment = lockShipment(shipmentId);
-        DispatchShipment.TransporterDeliveryStatus status = DispatchShipment.TransporterDeliveryStatus.valueOf(command.status());
+        DispatchShipment.TransporterDeliveryStatus status = DispatchShipment.TransporterDeliveryStatus.valueOf(command.status().trim().toUpperCase(java.util.Locale.ROOT));
         if (status == DispatchShipment.TransporterDeliveryStatus.NOT_REPORTED) {
             throw new IllegalArgumentException("Transporter delivery status must record an update, delivery or discrepancy");
         }
