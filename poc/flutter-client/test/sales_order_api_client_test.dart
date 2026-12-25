@@ -28,6 +28,19 @@ void main() {
       'attributes': <String, Object?>{'length': 12}, 'version': 0,
       'createdAt': '2026-12-25T08:00:00Z', 'updatedAt': '2026-12-25T08:00:00Z',
     };
+    const delivery = <String, Object?>{
+      'id': 'delivery-1', 'salesOrderId': 'order-1', 'salesDispatchRequestId': 'request-1',
+      'dispatchShipmentId': 'shipment-1', 'revisionNumber': 1, 'outcome': 'PARTIAL_DELIVERY',
+      'deliveredQuantity': 750, 'customerConfirmer': 'Customer receiver',
+      'evidenceReference': 'CUSTOMER-DELIVERY-1', 'customerFindings': '50 units short',
+      'recordedBy': 'account-1', 'confirmedAt': '2026-12-25T08:00:00Z',
+      'resolution': <String, Object?>{
+        'id': 'resolution-1', 'revisionNumber': 1,
+        'disposition': 'CUSTOMER_ACCEPTED_SHORTFALL', 'accountedQuantity': 50,
+        'reason': 'Admin reviewed evidence', 'reviewedEvidenceReference': 'DOC-1',
+        'resolvedBy': 'account-1', 'resolvedAt': '2026-12-25T09:00:00Z',
+      },
+    };
     const order = <String, Object?>{
       'id': 'order-1', 'salesOrderNumber': 'SO-100', 'customerId': 'customer-1',
       'salesGroup': 'PARAS', 'boxSpecificationVersionId': 'spec-version-1',
@@ -84,6 +97,15 @@ void main() {
             'changeReason': 'Initial order creation', 'changedBy': 'account-1',
             'changedAt': '2026-12-25T08:00:00Z',
           }]));
+        } else if (request.method == 'GET' &&
+            request.uri.path == '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-confirmation') {
+          response.write(jsonEncode(delivery));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-confirmation') {
+          response.write(jsonEncode(delivery));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-resolution') {
+          response.write(jsonEncode(delivery));
         } else {
           response.statusCode = HttpStatus.notFound;
           response.write('{}');
@@ -121,6 +143,34 @@ void main() {
       final history = await api.listBoxSpecificationVersions('spec-1');
       expect(history.single.versionNumber, 1);
       expect(history.single.changeReason, 'Initial');
+    });
+
+    test('reads customer delivery evidence and records Admin discrepancy disposition', () async {
+      final fetched = await api.getSalesDeliveryConfirmation(
+        salesOrderId: 'order-1', requestId: 'request-1');
+      expect(fetched.outcome, 'PARTIAL_DELIVERY');
+      expect(fetched.deliveredQuantity, '750');
+      expect(fetched.resolution?.accountedQuantity, '50');
+
+      final confirmed = await api.confirmSalesDelivery(
+        salesOrderId: 'order-1', requestId: 'request-1',
+        outcome: 'PARTIAL_DELIVERY', deliveredQuantity: '750',
+        customerConfirmer: 'Customer receiver',
+        evidenceReference: 'CUSTOMER-DELIVERY-1',
+        customerFindings: '50 units short');
+      expect(confirmed.customerConfirmer, 'Customer receiver');
+      expect(method, 'POST');
+      expect(path, '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-confirmation');
+      expect(body?['outcome'], 'PARTIAL_DELIVERY');
+      expect(body?['deliveredQuantity'], 750);
+
+      final resolved = await api.resolveSalesDeliveryDiscrepancy(
+        salesOrderId: 'order-1', requestId: 'request-1',
+        disposition: 'CUSTOMER_ACCEPTED_SHORTFALL', accountedQuantity: '50',
+        reason: 'Admin reviewed evidence', reviewedEvidenceReference: 'DOC-1');
+      expect(resolved.resolution?.disposition, 'CUSTOMER_ACCEPTED_SHORTFALL');
+      expect(path, '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-resolution');
+      expect(body?['accountedQuantity'], 50);
     });
 
     test('creates, amends and reads Sales Order history', () async {
