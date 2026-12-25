@@ -60,6 +60,63 @@ public class WarehouseController {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.recordInward(input.toRequest(), actor.getAccountId()));
     }
 
+
+    @PostMapping("/inwards/{id}/reels")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<List<WarehouseService.ReelView>> registerInwardReels(
+            @PathVariable UUID id, @Valid @RequestBody RegisterReelsInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.registerInwardReels(id,
+                input.reels().stream().map(r -> new WarehouseService.ReelInput(r.reelLabel(), r.quantity())).toList(),
+                actor.getAccountId()));
+    }
+
+    @GetMapping("/inwards/{id}/reels")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.ReelView> listInwardReels(@PathVariable UUID id) {
+        return service.listInwardReels(id);
+    }
+
+    @GetMapping("/reels/{id}/balance")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseService.ReelBalanceView getReelBalance(@PathVariable UUID id, @RequestParam UUID locationId) {
+        return service.getReelBalance(id, locationId);
+    }
+
+
+    @GetMapping("/material-issues/job-cards")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.IssueableJobCardView> listIssueableJobCards() {
+        return service.listIssueableJobCards();
+    }
+
+    @GetMapping("/reels/available")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.ReelBalanceView> listAvailableReels(@RequestParam UUID locationId) {
+        return service.listAvailableReels(locationId);
+    }
+
+    @PostMapping("/material-issues")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseService.MovementView> issueMaterialToJobCard(
+            @Valid @RequestBody MaterialIssueInput input, @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.issueMaterialToJobCard(input.toRequest(), actor.getAccountId()));
+    }
+
+    @GetMapping("/material-issues")
+    @PreAuthorize("hasAnyAuthority('warehouse:read','production:read')")
+    public List<WarehouseService.MovementView> listMaterialIssues(@RequestParam UUID jobCardId) {
+        return service.listMaterialIssues(jobCardId);
+    }
+
+    @PostMapping("/material-issues/{movementId}/reverse")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseService.MovementView> reverseMaterialIssue(
+            @PathVariable UUID movementId, @Valid @RequestBody ReviewInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.reverseMaterialIssue(movementId, input.reason(), actor.getAccountId()));
+    }
+
     @GetMapping("/stocktakes")
     @PreAuthorize("hasAuthority('warehouse:read')")
     public List<WarehouseService.StocktakeView> listStocktakes() {
@@ -135,6 +192,18 @@ public class WarehouseController {
     }
 
     public record ReviewInput(@NotBlank @Size(max = 500) String reason) {}
+
+    public record ReelRowInput(@NotBlank @Size(max = 120) String reelLabel,
+                               @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity) {}
+    public record RegisterReelsInput(@NotEmpty @Size(max = 200) List<@Valid ReelRowInput> reels) {}
+    public record MaterialIssueInput(@NotNull UUID jobCardId, @NotNull UUID reelId, @NotNull UUID locationId,
+                                     @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity,
+                                     @NotBlank @Size(max = 160) String idempotencyKey, @NotBlank @Size(max = 500) String reason,
+                                     @Size(max = 500) String fifoOverrideReason) {
+        WarehouseService.MaterialIssueRequest toRequest() {
+            return new WarehouseService.MaterialIssueRequest(jobCardId, reelId, locationId, quantity, idempotencyKey, reason, fifoOverrideReason);
+        }
+    }
 
     public record InwardInput(
             @NotNull UUID goodsReceiptId,

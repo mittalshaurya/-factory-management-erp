@@ -13,7 +13,7 @@ class WarehouseHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 4,
+    length: 5,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Warehouse Management')),
@@ -21,13 +21,15 @@ class WarehouseHomePage extends StatelessWidget {
         bottom: TabBar(tabs: <Widget>[
           Tab(text: tr(context, 'Stock')),
           Tab(text: tr(context, 'Inwards')),
+          Tab(text: tr(context, 'Material issues')),
           Tab(text: tr(context, 'Stocktakes')),
           Tab(text: tr(context, 'Finished boxes')),
         ]),
       ),
       body: TabBarView(children: <Widget>[
         _WarehouseStockTab(api: api, canWrite: canWrite),
-        _WarehouseInwardsTab(api: api),
+        _WarehouseInwardsTab(api: api, canWrite: canWrite),
+        _WarehouseMaterialIssuesTab(api: api, canWrite: canWrite),
         _WarehouseStocktakeTab(api: api, canWrite: canWrite),
         _FinishedBoxBatchesTab(api: api, canWrite: canWrite),
       ]),
@@ -36,8 +38,9 @@ class WarehouseHomePage extends StatelessWidget {
 }
 
 class _WarehouseInwardsTab extends StatefulWidget {
-  const _WarehouseInwardsTab({required this.api});
+  const _WarehouseInwardsTab({required this.api, required this.canWrite});
   final ErpApiClient api;
+  final bool canWrite;
   @override
   State<_WarehouseInwardsTab> createState() => _WarehouseInwardsTabState();
 }
@@ -59,6 +62,90 @@ class _WarehouseInwardsTabState extends State<_WarehouseInwardsTab> {
       if (mounted) setState(() => _error = error.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+
+  Future<void> _manageReels(WarehouseInwardView inward) async {
+    try {
+      final existing = await widget.api.listWarehouseInwardReels(inward.id);
+      if (existing.isNotEmpty) {
+        if (!mounted) return;
+        await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+          title: Text(tr(context, 'Registered reels')),
+          content: SizedBox(width: 420, child: ListView(
+            shrinkWrap: true,
+            children: existing.map((reel) => ListTile(
+              dense: true,
+              title: Text(reel.reelLabel),
+              subtitle: Text('${reel.initialQuantity} ${reel.baseUnitCode} · ${reel.itemCode}'),
+            )).toList(),
+          )),
+          actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr(context, 'Close')))],
+        ));
+        return;
+      }
+      if (!widget.canWrite || inward.status != 'AWAITING_QUALITY') {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(tr(context, 'No reels are registered for this inward.'))));
+        return;
+      }
+      final rows = <_ReelInputControllers>[_ReelInputControllers()];
+      final formKey = GlobalKey<FormState>();
+      final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+        StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+          title: Text(tr(context, 'Register physical reels')),
+          content: SizedBox(width: 460, height: 340, child: Form(key: formKey, child: Column(
+            children: <Widget>[
+              Text('${tr(context, 'Total checked')}: ${inward.checkedQuantity} ${inward.checkedUnitCode}'),
+              Expanded(child: ListView(children: rows.asMap().entries.map((entry) => Row(
+                children: <Widget>[
+                  Expanded(flex: 3, child: TextFormField(controller: entry.value.label,
+                    decoration: InputDecoration(labelText: tr(context, 'Reel label')),
+                    validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a reel label.') : null)),
+                  const SizedBox(width: 8),
+                  Expanded(flex: 2, child: TextFormField(controller: entry.value.quantity,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(labelText: tr(context, 'Quantity')),
+                    validator: (value) => double.tryParse(value ?? '') == null || double.parse(value!) <= 0
+                      ? tr(context, 'Enter a positive quantity.') : null)),
+                  IconButton(onPressed: rows.length > 1 ? () {
+                    setDialogState(() => rows.removeAt(entry.key).dispose());
+                  } : null, icon: const Icon(Icons.remove_circle_outline)),
+                ],
+              )).toList())),
+              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                onPressed: rows.length >= 200 ? null : () => setDialogState(() => rows.add(_ReelInputControllers())),
+                icon: const Icon(Icons.add), label: Text(tr(context, 'Add reel row')))),
+            ],
+          ))),
+          actions: <Widget>[
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+            FilledButton(onPressed: () async {
+              if (!formKey.currentState!.validate()) return;
+              final total = rows.fold<double>(0, (sum, row) => sum + double.parse(row.quantity.text.trim()));
+              final expected = double.parse(inward.checkedQuantity);
+              if ((total - expected).abs() > 0.000001) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(tr(context, 'Reel quantities must equal the checked inward quantity.'))));
+                return;
+              }
+              try {
+                await widget.api.registerWarehouseInwardReels(inwardId: inward.id,
+                  reels: rows.map((row) => WarehouseReelInput(reelLabel: row.label.text, quantity: row.quantity.text)).toList());
+                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+              } catch (error) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+              }
+            }, child: Text(tr(context, 'Register reels'))),
+          ],
+        )));
+      for (final row in rows) { row.dispose(); }
+      if (saved == true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr(context, 'Reels registered.'))));
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
     }
   }
 
@@ -89,7 +176,13 @@ class _WarehouseInwardsTabState extends State<_WarehouseInwardsTab> {
                       '${tr(context, 'Checked')}: ${row.checkedQuantity} ${row.checkedUnitCode} · '
                       '${tr(context, 'Location')}: ${row.locationCode}'
                       '${row.discrepancyNote == null ? '' : '\n${row.discrepancyNote}'}'),
-                    trailing: Chip(label: Text(tr(context, row.status))),
+                    trailing: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: <Widget>[
+                      Chip(label: Text(tr(context, row.status))),
+                      TextButton.icon(
+                        onPressed: ((widget.canWrite && row.status == 'AWAITING_QUALITY') || row.status == 'ACCEPTED') ? () => _manageReels(row) : null,
+                        icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Reels')),
+                      ),
+                    ]),
                   );
                 },
               )),
@@ -650,3 +743,202 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
         ]),
   );
 }
+
+class _WarehouseMaterialIssuesTab extends StatefulWidget {
+  const _WarehouseMaterialIssuesTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+  @override
+  State<_WarehouseMaterialIssuesTab> createState() => _WarehouseMaterialIssuesTabState();
+}
+
+class _WarehouseMaterialIssuesTabState extends State<_WarehouseMaterialIssuesTab> {
+  List<WarehouseIssueableJobCardView> _jobs = <WarehouseIssueableJobCardView>[];
+  List<StorageLocation> _locations = <StorageLocation>[];
+  List<WarehouseReelBalanceView> _reels = <WarehouseReelBalanceView>[];
+  List<WarehouseMovementView> _issues = <WarehouseMovementView>[];
+  String? _jobCardId, _locationId, _error;
+  bool _loading = true;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final values = await Future.wait<Object>(<Future<Object>>[
+        widget.api.listWarehouseIssueableJobCards(), widget.api.listLocations(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _jobs = values[0] as List<WarehouseIssueableJobCardView>;
+        _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
+        if (!_jobs.any((value) => value.id == _jobCardId)) _jobCardId = _jobs.isEmpty ? null : _jobs.first.id;
+        if (!_locations.any((value) => value.id == _locationId)) _locationId = _locations.isEmpty ? null : _locations.first.id;
+      });
+      await Future.wait(<Future<void>>[_loadIssues(), _loadReels()]);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadIssues() async {
+    if (_jobCardId == null) { if (mounted) setState(() => _issues = <WarehouseMovementView>[]); return; }
+    try {
+      final values = await widget.api.listWarehouseMaterialIssues(_jobCardId!);
+      if (mounted) setState(() => _issues = values);
+    } catch (error) { if (mounted) setState(() => _error = error.toString()); }
+  }
+
+  Future<void> _loadReels() async {
+    if (_locationId == null) { if (mounted) setState(() => _reels = <WarehouseReelBalanceView>[]); return; }
+    try {
+      final values = await widget.api.listWarehouseAvailableReels(_locationId!);
+      if (mounted) setState(() => _reels = values);
+    } catch (error) { if (mounted) setState(() => _error = error.toString()); }
+  }
+
+  Future<void> _issue() async {
+    if (_jobCardId == null || _locationId == null) return;
+    await _loadReels();
+    if (_reels.isEmpty) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'No Quality-accepted reels are available at this location.'))));
+      return;
+    }
+    String reelId = _reels.first.reelId;
+    final quantity = TextEditingController();
+    final reason = TextEditingController();
+    final overrideReason = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(tr(context, 'Issue material to Job Card')),
+        content: SizedBox(width: 440, child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          DropdownButtonFormField<String>(
+            value: reelId,
+            decoration: InputDecoration(labelText: tr(context, 'Available reel (FIFO order)')),
+            items: _reels.map((reel) => DropdownMenuItem(value: reel.reelId,
+              child: Text('${reel.reelLabel} · ${reel.itemCode} · ${reel.available} ${reel.baseUnitCode}'))).toList(),
+            onChanged: (value) { if (value != null) setDialogState(() => reelId = value); },
+          ),
+          TextFormField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(labelText: tr(context, 'Issue quantity')),
+            validator: (value) {
+              final parsed = double.tryParse(value ?? '');
+              final selected = _reels.firstWhere((reel) => reel.reelId == reelId);
+              return parsed == null || parsed <= 0 || parsed > double.parse(selected.available)
+                ? tr(context, 'Enter a quantity within the reel balance.') : null;
+            }),
+          TextFormField(controller: reason, decoration: InputDecoration(labelText: tr(context, 'Issue reason')),
+            validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a reason.') : null),
+          TextFormField(controller: overrideReason, maxLines: 2,
+            decoration: InputDecoration(labelText: tr(context, 'FIFO override reason (optional)')),
+            validator: (value) {
+              final selected = _reels.firstWhere((reel) => reel.reelId == reelId);
+              final fifoFirst = _reels.firstWhere((reel) => reel.itemId == selected.itemId);
+              return selected.reelId != fifoFirst.reelId && (value == null || value.trim().isEmpty)
+                ? tr(context, 'A reason is required to override FIFO.') : null;
+            }),
+        ]))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              await widget.api.issueWarehouseMaterialToJobCard(
+                jobCardId: _jobCardId!, reelId: reelId, locationId: _locationId!,
+                quantity: quantity.text.trim(),
+                idempotencyKey: 'ui-material-issue-${DateTime.now().microsecondsSinceEpoch}',
+                reason: reason.text, fifoOverrideReason: overrideReason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(context, 'Issue'))),
+        ],
+      )));
+    quantity.dispose(); reason.dispose(); overrideReason.dispose();
+    if (saved == true) { await _loadIssues(); await _loadReels(); }
+  }
+
+  Future<void> _reverse(WarehouseMovementView movement) async {
+    final reason = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(tr(context, 'Reverse material issue')),
+      content: Form(key: formKey, child: TextFormField(controller: reason, maxLines: 3,
+        decoration: InputDecoration(labelText: tr(context, 'Reason')),
+        validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a reason.') : null)),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+        FilledButton(onPressed: () async {
+          if (!formKey.currentState!.validate()) return;
+          try {
+            await widget.api.reverseWarehouseMaterialIssue(movementId: movement.id, reason: reason.text);
+            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+          } catch (error) { ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString()))); }
+        }, child: Text(tr(context, 'Reverse'))),
+      ],
+    ));
+    reason.dispose();
+    if (saved == true) { await _loadIssues(); await _loadReels(); }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(children: <Widget>[
+      Row(children: <Widget>[
+        Expanded(child: DropdownButtonFormField<String>(
+          value: _jobCardId,
+          decoration: InputDecoration(labelText: tr(context, 'Production Job Card')),
+          items: _jobs.map((job) => DropdownMenuItem(value: job.id, child: Text('${job.jobCardNumber} · ${tr(context, job.status)}'))).toList(),
+          onChanged: (value) { setState(() => _jobCardId = value); _loadIssues(); },
+        )),
+        IconButton(onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: <Widget>[
+        Expanded(child: DropdownButtonFormField<String>(
+          value: _locationId,
+          decoration: InputDecoration(labelText: tr(context, 'Warehouse location')),
+          items: _locations.map((location) => DropdownMenuItem(value: location.id, child: Text('${location.code} · ${location.name}'))).toList(),
+          onChanged: (value) { setState(() => _locationId = value); _loadReels(); },
+        )),
+        if (widget.canWrite) const SizedBox(width: 8),
+        if (widget.canWrite) FilledButton.icon(
+          onPressed: _loading || _jobCardId == null || _locationId == null ? null : _issue,
+          icon: const Icon(Icons.output), label: Text(tr(context, 'Issue material'))),
+      ]),
+      const SizedBox(height: 12),
+      if (_error != null) _WarehouseError(message: _error!, onRetry: _load),
+      Expanded(child: _loading ? const Center(child: CircularProgressIndicator())
+        : _issues.isEmpty ? Center(child: Text(tr(context, 'No material issues are recorded for this Job Card.')))
+        : ListView.separated(
+          itemCount: _issues.length,
+          separatorBuilder: (_, __) => const Divider(),
+          itemBuilder: (context, index) {
+            final movement = _issues[index];
+            return ListTile(
+              title: Text('${movement.movementType} · ${movement.itemCode} · ${movement.quantity}'),
+              subtitle: Text('${tr(context, 'Reel')}: ${movement.reelId ?? '—'} · ${movement.reason ?? ''}'),
+              trailing: widget.canWrite && movement.movementType == 'ISSUE'
+                ? IconButton(tooltip: tr(context, 'Reverse issue'), icon: const Icon(Icons.undo),
+                    onPressed: () => _reverse(movement))
+                : Chip(label: Text(tr(context, movement.movementType))),
+            );
+          },
+        )),
+    ]),
+  );
+}
+
+class _ReelInputControllers {
+  final TextEditingController label = TextEditingController();
+  final TextEditingController quantity = TextEditingController();
+  void dispose() { label.dispose(); quantity.dispose(); }
+}
+

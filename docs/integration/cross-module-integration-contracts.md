@@ -1,6 +1,6 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-25. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: implementation checkpoint, 2026-12-25. Updated with the Production-to-Warehouse reel issue integration slice. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
 
 ## Ownership boundaries
 
@@ -55,10 +55,13 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Flutter Quality Management now exposes a permission-gated inspection form from the Pending inward tab. English/Hindi labels and API/client test cases have been added.
 
 ### Production material issue/consumption → Warehouse ledger
-- Production job cards and WIP records are implemented independently from the Warehouse stock ledger.
-- The integrated code does not yet reserve, issue, consume or reverse raw-material quantities through Warehouse movements.
-- Required next contract: Production requests a reservation/issue against an item, location and job card; Warehouse validates availability and posts immutable, idempotent movements; Production records consumption/reversal against the job card. Warehouse remains authoritative for stock balances.
-- Do not directly edit Warehouse balances from Production.
+- Warehouse can register one or more physical reels against a Purchase-backed inward. Reel weights must reconcile exactly to the inward checked quantity and are stored in the item's base unit using the approved item-unit conversion.
+- Quality remains the decision owner. When a reel-tracked inward is ACCEPTED in full, Warehouse posts one immutable, idempotent INWARD movement per reel. An aggregate partial acceptance is rejected for reel-tracked inward until a per-reel Quality disposition workflow exists; no quantity is silently allocated across reels.
+- Warehouse exposes per-reel balances and issues a requested portion of a Quality-accepted reel to an existing Production Job Card. The issue is an immutable ISSUE movement linked to the Job Card ID through the read-only ProductionJobCardLookup contract.
+- Repeated issue requests with the same idempotency key return the original movement only when all movement details match. Warehouse can reverse an original Job Card reel issue with a linked immutable REVERSAL; balances remain derived from the ledger.
+- The recorded workflow is physical issue to the Job Card. FIFO is the default across available reels; a later reel requires a recorded Warehouse override reason. No automatic reservation at Job Card release has been introduced because the older approved records do not specify a release-time reservation rule. Existing active reservations are still deducted from available stock.
+- Warehouse owns stock balances and physical issue; Production owns Job Cards and WIP/stage execution. Production can read the issue history but cannot write Warehouse stock movements.
+- A material/BOM requirement list and Production-side raw-material consumption/wastage capture are still not implemented. The system therefore records what Warehouse issued to each Job Card, but does not yet calculate required-versus-consumed material or enforce a planned quantity by specification.
 
 ### Maintenance spare parts → Warehouse ledger
 - Maintenance currently records breakdown/repair work and technician activity.
