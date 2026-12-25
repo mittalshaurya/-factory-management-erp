@@ -863,11 +863,17 @@ class ProductionJobCardView {
     required this.id, required this.jobCardNumber, required this.salesOrderReference,
     required this.specificationVersion, required this.plannedQuantity, required this.quantityUnit,
     required this.materialReady, required this.status, this.salesOrderId,
-    this.salesBoxSpecificationVersionId,
+    this.salesBoxSpecificationVersionId, this.salesOrderRevisionAtCreation = 0,
+    this.salesOrderReviewedRevision = 0, this.salesOrderRevisionPending,
+    this.salesOrderReviewRequired = false, this.salesOrderReviewedAt,
+    this.salesOrderReviewedBy, this.salesOrderReviewNote,
   });
   final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
-  final String? salesOrderId, salesBoxSpecificationVersionId;
-  final bool materialReady;
+  final String? salesOrderId, salesBoxSpecificationVersionId, salesOrderReviewedBy, salesOrderReviewNote;
+  final int salesOrderRevisionAtCreation, salesOrderReviewedRevision;
+  final int? salesOrderRevisionPending;
+  final DateTime? salesOrderReviewedAt;
+  final bool materialReady, salesOrderReviewRequired;
 
   factory ProductionJobCardView.fromJson(Map<String, dynamic> json) => ProductionJobCardView(
     id: _requiredString(json, 'id'),
@@ -875,6 +881,13 @@ class ProductionJobCardView {
     salesOrderId: json['salesOrderId'] as String?,
     salesOrderReference: _requiredString(json, 'salesOrderReference'),
     salesBoxSpecificationVersionId: json['salesBoxSpecificationVersionId'] as String?,
+    salesOrderRevisionAtCreation: (json['salesOrderRevisionAtCreation'] as num?)?.toInt() ?? 0,
+    salesOrderReviewedRevision: (json['salesOrderReviewedRevision'] as num?)?.toInt() ?? 0,
+    salesOrderRevisionPending: (json['salesOrderRevisionPending'] as num?)?.toInt(),
+    salesOrderReviewRequired: json['salesOrderReviewRequired'] == true,
+    salesOrderReviewedAt: _dispatchDateTime(json['salesOrderReviewedAt']),
+    salesOrderReviewedBy: json['salesOrderReviewedBy'] as String?,
+    salesOrderReviewNote: json['salesOrderReviewNote'] as String?,
     specificationVersion: _requiredString(json, 'specificationVersion'),
     plannedQuantity: _productionDecimal(json['plannedQuantity']),
     quantityUnit: _requiredString(json, 'quantityUnit'),
