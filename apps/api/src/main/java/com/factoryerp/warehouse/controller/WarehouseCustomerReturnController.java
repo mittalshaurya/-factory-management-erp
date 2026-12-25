@@ -1,6 +1,7 @@
 package com.factoryerp.warehouse.controller;
 
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort;
+import com.factoryerp.integration.sales.SalesCustomerReturnLookup;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort.CustomerReturnReceipt;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
@@ -20,9 +21,25 @@ import java.util.UUID;
 @RequestMapping("/api/warehouse/customer-returns")
 public class WarehouseCustomerReturnController {
     private final WarehouseCustomerReturnPort returns;
+    private final SalesCustomerReturnLookup salesReturns;
 
-    public WarehouseCustomerReturnController(WarehouseCustomerReturnPort returns) {
+    public WarehouseCustomerReturnController(WarehouseCustomerReturnPort returns,
+            SalesCustomerReturnLookup salesReturns) {
         this.returns = returns;
+        this.salesReturns = salesReturns;
+    }
+
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<CustomerReturnQueueView> listReportedReturns() {
+        return salesReturns.listReportedReturns().stream().map(value -> {
+            WarehouseCustomerReturnPort.ReturnReceiptSummary summary = returns.getSummary(value.id());
+            return new CustomerReturnQueueView(value.id(), value.dispatchShipmentId(),
+                    value.requestedQuantity(), summary.receivedBoxCount(),
+                    summary.pendingQualityCount(), summary.qualityApprovedCount(),
+                    summary.qualityRejectedCount());
+        }).toList();
     }
 
     @PostMapping("/{returnId}/receipts")
@@ -39,6 +56,10 @@ public class WarehouseCustomerReturnController {
     public List<CustomerReturnReceipt> list(@PathVariable UUID returnId) {
         return returns.listForReturn(returnId);
     }
+
+    public record CustomerReturnQueueView(UUID id, UUID dispatchShipmentId,
+            java.math.BigDecimal requestedQuantity, long receivedBoxCount,
+            long pendingQualityCount, long qualityApprovedCount, long qualityRejectedCount) {}
 
     public record ReceiveCustomerReturnInput(
             @NotNull UUID dispatchShipmentId,
