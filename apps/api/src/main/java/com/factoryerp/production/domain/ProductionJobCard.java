@@ -30,7 +30,7 @@ public class ProductionJobCard {
   jobCardNumber=number; salesOrderReference=order; specificationVersion=specVersion; specificationSnapshot=snapshot; plannedQuantity=quantity; quantityUnit=unit;
  }
  public ProductionJobCard(String number,UUID salesOrderId,String order,UUID specificationVersionId,int orderRevision,String specVersion,String snapshot,java.math.BigDecimal quantity,String unit){
-  if(number==null||number.isBlank()||salesOrderId==null||order==null||order.isBlank()||specificationVersionId==null||specVersion==null||specVersion.isBlank()||snapshot==null||snapshot.isBlank()||quantity==null||quantity.signum()<=0||unit==null||unit.isBlank()||unit.length()>20)
+  if(number==null||number.isBlank()||salesOrderId==null||order==null||order.isBlank()||specificationVersionId==null||specVersion==null||specVersion.isBlank()||snapshot==null||snapshot.isBlank()||quantity==null||quantity.signum()<=0||unit==null||unit.isBlank()||unit.length()>20||orderRevision<1)
    throw new IllegalArgumentException("A valid Sales Order, its specification version, planned quantity and unit are required");
   jobCardNumber=number;this.salesOrderId=salesOrderId;salesOrderReference=order;
   salesBoxSpecificationVersionId=specificationVersionId;salesOrderRevisionAtCreation=orderRevision;
