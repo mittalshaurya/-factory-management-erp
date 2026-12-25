@@ -23,4 +23,12 @@ public class ProductionJobCardLookupAdapter implements ProductionJobCardLookup {
         return jobs.findById(jobCardId).map(job ->
                 new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus()));
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.List<JobCardReference> findIssueableJobCards() {
+        return jobs.findAllByStatusInOrderByCreatedAtDesc(java.util.List.of("PLANNED", "IN_PROGRESS"))
+                .stream().map(job -> new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus()))
+                .toList();
+    }
 }
