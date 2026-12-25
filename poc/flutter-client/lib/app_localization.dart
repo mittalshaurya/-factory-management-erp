@@ -639,7 +639,6 @@ const Map<String, String> _hindi = <String, String>{
   'Record spare part used': 'उपयोग किया गया स्पेयर पार्ट दर्ज करें',
   'Available spare-part reel': 'उपलब्ध स्पेयर पार्ट रील',
   'Quantity used': 'उपयोग की गई मात्रा',
-  'Enter a positive quantity.': 'शून्य से अधिक मात्रा दर्ज करें।',
   'Quantity exceeds available reel balance.': 'मात्रा रील के उपलब्ध शेष से अधिक है।',
   'Usage reason': 'उपयोग का कारण',
   'Record usage': 'उपयोग दर्ज करें',
