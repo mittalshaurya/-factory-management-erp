@@ -27,17 +27,25 @@ public class ProductionSalesOrderCancellationAdapter implements ProductionSalesO
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public ProductionHoldSnapshot placeCancellationHold(UUID salesOrderId, String salesOrderNumber,
+    public ProductionHoldSnapshot placeCancellationHold(UUID salesOrderId, List<String> salesOrderNumbers,
             UUID cancellationId, String reason, UUID actorId) {
-        List<JobRow> jobs = jdbc.query("""
+        if (salesOrderNumbers == null || salesOrderNumbers.isEmpty()) {
+            throw new ConflictException("Sales Order number history is unavailable; linked Production records cannot be identified safely.");
+        }
+        String legacyNumberSlots = String.join(", ", java.util.Collections.nCopies(salesOrderNumbers.size(), "lower(trim(?))"));
+        String sql = """
                 SELECT id, job_card_number, status
                 FROM production_job_cards
                 WHERE sales_order_id = ?
-                   OR (sales_order_id IS NULL AND lower(trim(sales_order_reference)) = lower(trim(?)))
+                   OR (sales_order_id IS NULL AND lower(trim(sales_order_reference)) IN (%s))
                 ORDER BY created_at, id
                 FOR UPDATE
-                """, (rs, row) -> new JobRow(rs.getObject("id", UUID.class),
-                rs.getString("job_card_number"), rs.getString("status")), salesOrderId, salesOrderNumber);
+                """.formatted(legacyNumberSlots);
+        List<Object> parameters = new ArrayList<>();
+        parameters.add(salesOrderId);
+        parameters.addAll(salesOrderNumbers);
+        List<JobRow> jobs = jdbc.query(sql, (rs, row) -> new JobRow(rs.getObject("id", UUID.class),
+                rs.getString("job_card_number"), rs.getString("status")), parameters.toArray());
         if (jobs.isEmpty()) {
             throw new ConflictException("This Sales Order has no linked Production Job Cards; post-production cancellation is not applicable.");
         }
