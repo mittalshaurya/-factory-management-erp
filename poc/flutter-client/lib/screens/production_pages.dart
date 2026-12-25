@@ -16,6 +16,7 @@ class ProductionHomePage extends StatefulWidget {
 
 class _ProductionHomePageState extends State<ProductionHomePage> {
   List<ProductionJobCardView> _jobCards = <ProductionJobCardView>[];
+  List<ProductionSalesOrderOption> _salesOrders = <ProductionSalesOrderOption>[];
   bool _loading = true;
   String? _error;
 
@@ -26,7 +27,13 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     setState(() { _loading = true; _error = null; });
     try {
       final cards = await widget.api.listProductionJobCards();
-      if (mounted) setState(() => _jobCards = cards);
+      final salesOrders = widget.canManage
+          ? await widget.api.listProductionSalesOrders()
+          : <ProductionSalesOrderOption>[];
+      if (mounted) setState(() {
+        _jobCards = cards;
+        _salesOrders = salesOrders;
+      });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -35,46 +42,89 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
   }
 
   Future<void> _createJobCard() async {
+    if (_salesOrders.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Create a Sales Order before creating a Production Job Card.')),
+      ));
+      return;
+    }
     final number = TextEditingController();
-    final salesOrder = TextEditingController();
-    final specificationVersion = TextEditingController(text: '1');
-    final specificationSnapshot = TextEditingController(text: '{}');
     final plannedQuantity = TextEditingController();
-    final unit = TextEditingController(text: 'BOX');
     final form = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text(tr(context, 'Create Production Job Card')),
-      content: SizedBox(width: 460, child: Form(key: form, child: SingleChildScrollView(child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _field(number, tr(context, 'Job Card number'), isRequired: true),
-          _field(salesOrder, tr(context, 'Sales order reference'), isRequired: true),
-          _field(specificationVersion, tr(context, 'Specification version'), isRequired: true),
-          _field(plannedQuantity, tr(context, 'Planned quantity'), isRequired: true, numeric: true),
-          _field(unit, tr(context, 'Quantity unit'), isRequired: true),
-          _field(specificationSnapshot, tr(context, 'Specification snapshot JSON'), isRequired: true, maxLines: 4),
+    String? selectedSalesOrderId = _salesOrders.first.id;
+    bool saving = false;
+    String? dialogError;
+
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Create Production Job Card')),
+        content: SizedBox(width: 520, child: Form(key: form, child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            _field(number, tr(dialogContext, 'Job Card number'), isRequired: true),
+            DropdownButtonFormField<String>(
+              value: selectedSalesOrderId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: tr(dialogContext, 'Sales Order'),
+                border: const OutlineInputBorder(),
+              ),
+              items: _salesOrders.map((order) => DropdownMenuItem<String>(
+                value: order.id,
+                child: Text('${order.salesOrderNumber} · ${order.customerName}'),
+              )).toList(growable: false),
+              onChanged: saving ? null : (value) => setDialogState(() => selectedSalesOrderId = value),
+              validator: (value) => value == null ? tr(dialogContext, 'Select a Sales Order.') : null,
+            ),
+            if (selectedSalesOrderId != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Builder(builder: (context) {
+                final order = _salesOrders.firstWhere((item) => item.id == selectedSalesOrderId);
+                return Align(alignment: Alignment.centerLeft, child: Text(
+                  '${tr(dialogContext, 'Specification')}: ${order.specificationCode} · ${order.specificationName} · v${order.specificationVersionNumber}\n'
+                  '${tr(dialogContext, 'Sales Order quantity')}: ${order.orderQuantity} ${order.quantityUnitCode} · '
+                  '${tr(dialogContext, 'Due date')}: ${order.dueDate}',
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ));
+              }),
+            ],
+            const SizedBox(height: 12),
+            _field(plannedQuantity, tr(dialogContext, 'Planned quantity'),
+              isRequired: true, numeric: true),
+            Align(alignment: Alignment.centerLeft, child: Text(
+              tr(dialogContext, 'One Sales Order can have multiple Production Job Cards. The selected specification version is snapshotted automatically.'),
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            )),
+            if (dialogError != null) Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(dialogError!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+            ),
+          ]),
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate() || selectedSalesOrderId == null) return;
+            setDialogState(() { saving = true; dialogError = null; });
+            try {
+              await widget.api.createProductionJobCard(
+                jobCardNumber: number.text,
+                salesOrderId: selectedSalesOrderId!,
+                plannedQuantity: plannedQuantity.text,
+              );
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) setDialogState(() => dialogError = error.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Create'))),
         ],
-      )))),
-      actions: <Widget>[
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
-        FilledButton(onPressed: () async {
-          if (!form.currentState!.validate()) return;
-          try {
-            await widget.api.createProductionJobCard(
-              jobCardNumber: number.text, salesOrderReference: salesOrder.text,
-              specificationVersion: specificationVersion.text,
-              specificationSnapshot: specificationSnapshot.text,
-              plannedQuantity: plannedQuantity.text, quantityUnit: unit.text);
-            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-          } catch (error) {
-            if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
-              SnackBar(content: Text(error.toString())));
-          }
-        }, child: Text(tr(context, 'Create'))),
-      ],
-    ));
-    number.dispose(); salesOrder.dispose(); specificationVersion.dispose();
-    specificationSnapshot.dispose(); plannedQuantity.dispose(); unit.dispose();
+      )),
+    );
+    number.dispose();
+    plannedQuantity.dispose();
     if (saved == true && mounted) await _load();
   }
 
@@ -200,6 +250,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
             ..._jobCards.map((job) => Card(child: ExpansionTile(
               title: Text(job.jobCardNumber + ' · ' + tr(context, job.status)),
               subtitle: Text(tr(context, 'Sales order') + ': ' + job.salesOrderReference + ' · '
+                + tr(context, 'Specification') + ': ' + job.specificationVersion + ' · '
                 + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.quantityUnit
                 + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))),
               children: <Widget>[
