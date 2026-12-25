@@ -59,7 +59,14 @@ public class ProductionService {
   if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
   if(!job.isMaterialReady())throw new ConflictException("Job Card must be released for production before final completion");
   if(job.isSalesOrderReviewRequired())throw new ConflictException("A pending Sales Order amendment must be reviewed before Job Card completion");
+  long expectedFinishedBoxes=bundles.findByJobCardIdOrderByBundledAtDesc(job.getId()).stream()
+   .mapToLong(ProductionBundle::getTotalBoxes).sum();
+  if(expectedFinishedBoxes<1)throw new ConflictException("Production has not recorded any finished bundles for this Job Card");
   var quality=qualityCompletion.findCompletionSnapshot(job.getJobCardNumber());
+  if(quality.totalBoxes()!=expectedFinishedBoxes){
+   throw new ConflictException("Finished-box registration is incomplete: Production recorded "+expectedFinishedBoxes
+    +" bundled boxes but Warehouse has registered "+quality.totalBoxes()+". All bundled boxes must be received before final completion.");
+  }
   if(!quality.allBoxesApproved()){
    throw new ConflictException("Final completion is blocked by finished-box Quality: total="+quality.totalBoxes()
     +", approved="+quality.approvedBoxes()+", pending/uninspected="+quality.pendingBoxes()
