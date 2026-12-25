@@ -714,4 +714,11 @@ const Map<String, String> _hindi = <String, String>{
   'Sales Order quantity': 'बिक्री आदेश की मात्रा',
   'One Sales Order can have multiple Production Job Cards. The selected specification version is snapshotted automatically.': 'एक बिक्री आदेश से कई Production Job Cards बनाए जा सकते हैं। चुने गए विनिर्देश संस्करण का स्नैपशॉट अपने-आप सुरक्षित होगा।',
 
+  'Review Sales Order amendment': 'Sales Order संशोधन की समीक्षा करें',
+  'Review the latest Sales Order revision. This acknowledgement does not change the Job Card quantity or its original specification snapshot.': 'नवीनतम Sales Order संशोधन की समीक्षा करें। यह स्वीकृति Job Card की मात्रा या मूल विनिर्देश स्नैपशॉट नहीं बदलती।',
+  'Production review note': 'Production समीक्षा टिप्पणी',
+  'Enter a review note.': 'समीक्षा टिप्पणी दर्ज करें।',
+  'Mark reviewed': 'समीक्षा पूरी चिह्नित करें',
+  'Sales Order amendment requires Production review': 'Sales Order संशोधन के लिए Production समीक्षा आवश्यक है',
+
 };
