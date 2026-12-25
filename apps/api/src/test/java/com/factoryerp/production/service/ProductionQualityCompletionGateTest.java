@@ -6,10 +6,12 @@ import com.factoryerp.integration.quality.ProductionJobCardQualityLookup;
 import com.factoryerp.integration.sales.SalesOrderProductionLookup;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.production.domain.ProductionJobCard;
+import com.factoryerp.production.domain.ProductionBundle;
 import com.factoryerp.production.repository.*;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -25,6 +27,16 @@ class ProductionQualityCompletionGateTest {
         assertThrows(ConflictException.class, () -> f.service.completeJobCard(f.jobId, f.actorId));
         verify(f.job, never()).complete();
         verifyNoInteractions(f.audit);
+    }
+
+    @Test
+    void finalCompletionIsBlockedUntilEveryProductionBundleBoxIsRegistered() {
+        Fixture f = new Fixture();
+        when(f.quality.findCompletionSnapshot("JC-QUALITY"))
+                .thenReturn(new ProductionJobCardQualityLookup.CompletionSnapshot(4, 4, 0, 0, 0));
+
+        assertThrows(ConflictException.class, () -> f.service.completeJobCard(f.jobId, f.actorId));
+        verify(f.job, never()).complete();
     }
 
     @Test
@@ -69,6 +81,7 @@ class ProductionQualityCompletionGateTest {
         final CorrugatedWipMovementRepository movements = mock(CorrugatedWipMovementRepository.class);
         final ProductionStageRecordRepository stages = mock(ProductionStageRecordRepository.class);
         final ProductionBundleRepository bundles = mock(ProductionBundleRepository.class);
+        final ProductionBundle bundle = mock(ProductionBundle.class);
         final ProductionReworkRepository reworks = mock(ProductionReworkRepository.class);
         final AuditService audit = mock(AuditService.class);
         final ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
@@ -86,6 +99,8 @@ class ProductionQualityCompletionGateTest {
             when(job.getStatus()).thenReturn("IN_PROGRESS");
             when(job.isMaterialReady()).thenReturn(true);
             when(job.isSalesOrderReviewRequired()).thenReturn(false);
+            when(bundles.findByJobCardIdOrderByBundledAtDesc(jobId)).thenReturn(List.of(bundle));
+            when(bundle.getTotalBoxes()).thenReturn(5);
         }
     }
 }
