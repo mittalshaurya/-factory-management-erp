@@ -22,8 +22,12 @@ public class SalesCustomerReturnLookupAdapter implements SalesCustomerReturnLook
     public java.util.List<SalesCustomerReturnSnapshot> listReportedReturns() {
         return jdbc.query("""
                 SELECT id, dispatch_shipment_id, requested_quantity
-                FROM sales_customer_returns
-                ORDER BY reported_at, return_reference
+                FROM sales_customer_returns cr
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM sales_customer_return_resolutions resolution
+                    WHERE resolution.sales_customer_return_id = cr.id
+                )
+                ORDER BY cr.reported_at, cr.return_reference
                 """, (rs, row) -> new SalesCustomerReturnSnapshot(
                 rs.getObject("id", UUID.class), rs.getObject("dispatch_shipment_id", UUID.class),
                 rs.getBigDecimal("requested_quantity")));
