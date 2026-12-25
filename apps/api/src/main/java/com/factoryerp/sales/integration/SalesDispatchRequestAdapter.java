@@ -78,6 +78,26 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
                         "dispatchReference", dispatchReference));
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordDispatchCancelled(UUID requestId, String cancellationReference, String reason, UUID actorId) {
+        int updated = jdbc.update("""
+                UPDATE sales_dispatch_requests
+                SET status = 'CANCELLED', cancellation_reference = ?, cancellation_reason = ?,
+                    cancelled_at = CURRENT_TIMESTAMP, cancelled_by = ?,
+                    updated_by = ?, updated_at = CURRENT_TIMESTAMP, version = version + 1
+                WHERE id = ? AND status = 'DISPATCH_CREATED' AND dispatch_shipment_id IS NOT NULL
+                """, cancellationReference, reason, actorId, actorId, requestId);
+        if (updated != 1) {
+            throw new ConflictException("Sales Dispatch Request is not linked to an active Dispatch shipment.");
+        }
+        audit.record(actorId, "SALES_DISPATCH_REQUEST_CANCELLED", "SALES_DISPATCH_REQUEST",
+                requestId, reason, java.util.Map.of("status", "DISPATCH_CREATED"),
+                java.util.Map.of("status", "CANCELLED",
+                        "cancellationReference", cancellationReference,
+                        "reason", reason));
+    }
+
     private static DispatchRequestSnapshot map(UUID id, String requestReference, UUID salesOrderId,
             String salesOrderNumber, String customerReference, String customerName, String productReference,
             UUID boxSpecificationVersionId, java.math.BigDecimal orderQuantity, java.math.BigDecimal plannedShipmentQuantity,
