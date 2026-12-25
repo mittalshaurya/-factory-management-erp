@@ -66,3 +66,18 @@
 - Updated the Production Flutter POC to select an existing Sales Order and show its customer, specification version, ordered quantity/unit and due date. Manual specification snapshot and unit entry were removed from Job Card creation.
 - Added PostgreSQL integration coverage for one-order-to-many-Job-Cards, snapshot retention and unknown Sales Order rejection, plus Flutter model tests. Tests were not run.
 - No Java build, Flutter analyze/test/build, migration application, local/factory database change or deployment was run. Commits use `[skip ci]`; no passing CI status is claimed.
+ 
+
+## 2026-12-25 — Sales amendments flag linked Production Job Cards
+
+**Source checkpoint:** [af6b12c](https://github.com/mittalshaurya/-factory-management-erp/commit/af6b12cf62b2c9181d53aef5f957e899e6caa191)
+
+- The approved Sales workflow requires every Sales Order amendment after Job Card creation to preserve the original production basis and flag affected jobs for Production review.
+- Added V20 review fields: revision at Job Card creation, latest reviewed revision, pending revision, review-required flag, review timestamp/actor and review note.
+- Added the Sales-to-Production `ProductionSalesOrderChangePort`. Sales calls it inside the Sales Order amendment transaction; Production owns the adapter and updates only its Job Card review metadata.
+- Every linked Job Card is flagged for the amended revision and receives an audit event. Multiple amendments before review update the pending revision to the latest while each amendment remains in the central audit history.
+- Existing Job Cards without scalar Sales IDs are also matched by a normalized exact legacy `sales_order_reference` equal to the previous or current Sales Order number. They are flagged without backfilling or rewriting their identifiers/snapshots.
+- Production managers can acknowledge review with a note. This clears the pending flag and records the reviewed revision, actor and note; it does not change the Job Card quantity or original specification snapshot.
+- Production Flutter POC displays the pending revision and offers the review acknowledgement action.
+- Added PostgreSQL integration test source for multiple linked Job Cards, legacy-reference matching, snapshot preservation and review acknowledgement. Tests were not run.
+- No build, migration application, database change or deployment was run. Commits use `[skip ci]`; no passing CI status is claimed.
