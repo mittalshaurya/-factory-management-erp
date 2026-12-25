@@ -11,6 +11,7 @@ import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRepository;
 import com.factoryerp.security.ErpPrincipal;
 import com.factoryerp.security.UserAccountRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -32,6 +33,7 @@ class MaintenanceServiceSparePartTest {
     @Mock UserAccountRepository accounts;
     @Mock AuditService audit;
     @Mock WarehouseMaintenanceSparePartPort warehouse;
+    @Mock JdbcTemplate jdbc;
     @Mock MaintenanceBreakdownRecord breakdown;
     @Mock Employee technician;
     @Mock ErpPrincipal actor;
@@ -57,7 +59,7 @@ class MaintenanceServiceSparePartTest {
         when(actor.getAccountId()).thenReturn(accountId);
         when(warehouse.issueSparePart(any())).thenReturn(movement);
 
-        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse);
+        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc);
         var result = service.recordSparePartUsage(breakdownId, reelId, locationId,
                 new BigDecimal("2.000"), "maint-spare-part-1", "Bearing replaced",
                 null, actor);
