@@ -216,9 +216,6 @@ public class WarehouseService {
         WarehouseStockReel reelSnapshot = reels.findById(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
-        if (item.getItemType() != ItemType.SPARE_PART) {
-            throw new ConflictException("Only items classified as Spare Part can be issued to Maintenance.");
-        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
@@ -307,6 +304,9 @@ public class WarehouseService {
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        if (item.getItemType() != ItemType.SPARE_PART) {
+            throw new ConflictException("Only items classified as Spare Part can be issued to Maintenance.");
+        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
