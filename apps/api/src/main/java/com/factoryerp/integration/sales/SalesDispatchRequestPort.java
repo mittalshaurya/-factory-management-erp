@@ -19,6 +19,7 @@ public interface SalesDispatchRequestPort {
             String customerReference,
             String customerName,
             String productReference,
+            UUID boxSpecificationVersionId,
             BigDecimal orderQuantity,
             BigDecimal plannedShipmentQuantity,
             String quantityUnitCode,
