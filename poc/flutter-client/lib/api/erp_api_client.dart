@@ -310,11 +310,11 @@ import 'warehouse_models.dart';
   }
 
   Future<WarehouseDispatchAllocationView> allocateWarehouseFinishedBoxesForDispatch({
-    required String dispatchShipmentId, required String itemId, required String locationId,
+    required String dispatchShipmentId, required String batchId, required String itemId, required String locationId,
   }) async {
     final Object? result = await _send('POST', '/api/warehouse/dispatch-allocations',
       body: <String, Object?>{
-        'dispatchShipmentId': dispatchShipmentId, 'itemId': itemId, 'locationId': locationId,
+        'dispatchShipmentId': dispatchShipmentId, 'batchId': batchId, 'itemId': itemId, 'locationId': locationId,
       }, includeCsrf: true);
     return WarehouseDispatchAllocationView.fromJson(_asObject(result));
   }
