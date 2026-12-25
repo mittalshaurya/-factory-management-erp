@@ -823,4 +823,12 @@ const Map<String, String> _hindi = <String, String>{
   "No returned boxes awaiting Quality inspection.": "गुणवत्ता निरीक्षण के लिए कोई वापस आया बॉक्स लंबित नहीं है।",
   "Returned box QR codes must be nonblank and unique.": "वापस आए बॉक्स के QR कोड खाली या दोहराए हुए नहीं होने चाहिए。",
   'Follow-up Dispatch Request': 'अनुवर्ती Dispatch अनुरोध',
+  'Item type': 'सामग्री का प्रकार',
+  'Raw Material': 'कच्चा माल',
+  'Finished Good': 'तैयार माल',
+  'Spare Part': 'स्पेयर पार्ट',
+  'Complete Job Card?': 'जॉब कार्ड पूर्ण करें?',
+  'Complete Job Card': 'जॉब कार्ड पूर्ण करें',
+  'Final completion is allowed only after Quality approves every finished box linked to this Job Card.': 'इस जॉब कार्ड से जुड़े प्रत्येक तैयार बॉक्स को Quality द्वारा स्वीकृत किए जाने के बाद ही अंतिम पूर्णता की अनुमति है।',
+  'Job Card completed after Quality approval.': 'Quality की स्वीकृति के बाद जॉब कार्ड पूर्ण हुआ।',
 };
