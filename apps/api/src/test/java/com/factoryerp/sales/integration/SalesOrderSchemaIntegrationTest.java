@@ -54,6 +54,23 @@ class SalesOrderSchemaIntegrationTest {
     }
 
     @Test
+    void customerReturnLifecycleTablesAndAppendOnlyTriggersExist() {
+        assertEquals(1, tableCount("sales_customer_returns"));
+        assertEquals(1, tableCount("sales_customer_return_resolutions"));
+        assertEquals(1, tableCount("warehouse_customer_return_receipts"));
+        assertEquals(1, tableCount("quality_customer_return_inspections"));
+        assertEquals(1, triggerCount("sales_customer_return_resolutions"));
+        assertEquals(1, triggerCount("quality_customer_return_inspections"));
+        String movementTypeConstraint = jdbc.queryForObject("""
+                SELECT pg_get_constraintdef(oid)
+                FROM pg_constraint
+                WHERE conrelid = 'warehouse_stock_movements'::regclass
+                  AND conname = 'warehouse_stock_movements_movement_type_check'
+                """, String.class);
+        assertTrue(movementTypeConstraint.contains("RETURN_IN"));
+    }
+
+    @Test
     void newSalesPermissionsAreGrantedOnlyToAdmin() {
         assertEquals(4, jdbc.queryForObject("""
                 SELECT COUNT(*)
