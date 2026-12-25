@@ -154,6 +154,7 @@ The Quality module's **Pending inward** tab now lets users with `quality:inward:
 The current `integration/full-erp` POC also includes:
 
 - Quality Management **Finished boxes** tab: read pending/held Warehouse QR boxes, view prior per-box Quality decisions, and record APPROVED / HELD / REJECTED with mandatory inspection findings. Only the Quality Inspector permission exposes the decision controls.
+- Warehouse finished-box batch receiving is checked against Production's recorded bundle output (25 boxes per bundle); the client still records only the Job Card reference, item and storage location.
 - Maintenance Management navigation and screen: report breakdowns, assign active Maintenance technicians, start repair, record machine-test pass/fail, review spare-part movements and record spare parts physically used during an in-progress repair.
 - Maintenance spare-part selection reads accepted reel availability through the Maintenance API. The assigned technician's issue is posted to the Warehouse immutable movement ledger; the client does not calculate or own stock.
 - English and Hindi labels were added for both workflows.
