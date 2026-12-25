@@ -184,3 +184,19 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
 
 **Next gate:** integrate failed/refused/return outcomes with a traceable Sales re-dispatch and Warehouse/Quality return disposition path, then run the backend and Flutter test/build suites when CI is available.
+
+
+## Customer return receipt and Quality disposition — V23, 2026-12-25
+
+**Implementation branch:** `feature/sales-delivery-confirmation` (draft PR #18; based on `integration/full-erp`).
+
+- Sales reports a customer return against a specific Sales Dispatch Request and its confirmed Dispatch shipment. The report records requested whole-box quantity, customer findings and optional evidence. Reporting a return after order closure reopens the Sales Order to DRAFT with a new immutable order version; an unresolved return blocks further Dispatch Requests and order closure.
+- Warehouse receives original QR box codes only when each code has an immutable Warehouse ISSUE movement for the linked Dispatch shipment. A physical box can be linked to only one customer return. Receipts are recorded per box and remain PENDING_QUALITY until an independent Quality decision.
+- Quality inspects returned receipts through its own append-only inspection record. APPROVED, HELD and REJECTED are separate outcomes. Warehouse posts an immutable `RETURN_IN` stock movement only for APPROVED; HELD/REJECTED add no available stock.
+- Sales Admin resolves a fully received and Quality-inspected return as CREDIT or REDELIVER. CREDIT accounts the returned quantity commercially. REDELIVER requires every returned box to pass Quality and creates a follow-up Sales Dispatch Request for the returned quantity. Both outcomes are audited and append-only.
+- The original dispatched finished-box QR and original ISSUE movement are never reactivated or rewritten. Quality-approved `RETURN_IN` increases the Warehouse item/location stock ledger, but the old box QR remains DISPATCHED and cannot be reserved by the existing finished-box Dispatch allocator. Repack/relabel into a new finished-box identity is required before that returned stock can be dispatched again.
+- Added V23 migration, Sales-owned return lookup, Warehouse receipt/return-stock port and adapter, Quality return-inspection service/API, Sales report/resolution APIs, and English/Hindi POC tabs/dialogs for Sales, Warehouse and Quality. API/integration test source was added.
+- Existing role grants were reused; no permissions or role matrix were broadened.
+- Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
+
+**Remaining verification gate:** run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate the returned-stock repack/new-QR path before allowing re-dispatch from returned stock.
