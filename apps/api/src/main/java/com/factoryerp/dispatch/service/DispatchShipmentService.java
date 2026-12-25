@@ -312,6 +312,37 @@ public class DispatchShipmentService {
         return view(saved);
     }
 
+
+    @Transactional
+    public ShipmentView recordTransporterDeliveryStatus(UUID shipmentId, TransporterDeliveryUpdate command, UUID actorId) {
+        DispatchShipment shipment = lockShipment(shipmentId);
+        DispatchShipment.TransporterDeliveryStatus status = DispatchShipment.TransporterDeliveryStatus.valueOf(command.status());
+        if (status == DispatchShipment.TransporterDeliveryStatus.NOT_REPORTED) {
+            throw new IllegalArgumentException("Transporter delivery status must record an update, delivery or discrepancy");
+        }
+        if ((status == DispatchShipment.TransporterDeliveryStatus.DELIVERY_REPORTED
+                || status == DispatchShipment.TransporterDeliveryStatus.DISCREPANCY_REPORTED)
+                && (command.evidenceReference() == null || command.evidenceReference().isBlank())) {
+            throw new IllegalArgumentException("Delivery or discrepancy reports require an evidence reference");
+        }
+        if (command.evidenceReference() != null && command.evidenceReference().length() > 120) {
+            throw new IllegalArgumentException("Transporter evidence reference cannot exceed 120 characters");
+        }
+        if (command.notes() != null && command.notes().length() > 500) {
+            throw new IllegalArgumentException("Transporter delivery notes cannot exceed 500 characters");
+        }
+        String previous = shipment.getTransporterDeliveryStatus().name();
+        UserAccount actor = accounts.getReferenceById(actorId);
+        shipment.recordTransporterDeliveryStatus(status, actor);
+        DispatchShipment saved = shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_TRANSPORTER_DELIVERY_STATUS_UPDATED", "DISPATCH_SHIPMENT",
+                saved.getId(), command.notes(), Map.of("status", previous),
+                Map.of("status", status.name(), "evidenceReference",
+                        command.evidenceReference() == null ? "" : command.evidenceReference(),
+                        "notes", command.notes() == null ? "" : command.notes()));
+        return view(saved);
+    }
+
     @Transactional(readOnly = true)
     public List<WarehouseDispatchAllocationPort.AllocatedBox> listAllocatedBoxes(UUID shipmentId) {
         DispatchShipment shipment = shipments.findById(shipmentId)
@@ -427,6 +458,7 @@ public class DispatchShipmentService {
 
     public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason) {}
     public record QualityOverride(String inspectionType, String reason) {}
+    public record TransporterDeliveryUpdate(String status, String evidenceReference, String notes) {}
     public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,
         String vehicleReference, Map<String,String> vehicleSnapshot, String driverReference, Map<String,String> driverSnapshot) {}
     public record CreateShipment(String salesDispatchRequestReference, String salesOrderReference,
