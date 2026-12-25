@@ -185,9 +185,10 @@ public class WarehouseController {
     public record RegisterReelsInput(@NotEmpty @Size(max = 200) List<@Valid ReelRowInput> reels) {}
     public record MaterialIssueInput(@NotNull UUID jobCardId, @NotNull UUID reelId, @NotNull UUID locationId,
                                      @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity,
-                                     @NotBlank @Size(max = 160) String idempotencyKey, @NotBlank @Size(max = 500) String reason) {
+                                     @NotBlank @Size(max = 160) String idempotencyKey, @NotBlank @Size(max = 500) String reason,
+                                     @Size(max = 500) String fifoOverrideReason) {
         WarehouseService.MaterialIssueRequest toRequest() {
-            return new WarehouseService.MaterialIssueRequest(jobCardId, reelId, locationId, quantity, idempotencyKey, reason);
+            return new WarehouseService.MaterialIssueRequest(jobCardId, reelId, locationId, quantity, idempotencyKey, reason, fifoOverrideReason);
         }
     }
 
