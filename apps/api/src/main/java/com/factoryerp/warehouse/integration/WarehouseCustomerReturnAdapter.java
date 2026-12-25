@@ -54,8 +54,8 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         }
         // Serialize box-count validation for this return so concurrent receiving sessions
         // cannot each consume the same remaining quantity.
-        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
-                Object.class, returnId.toString());
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                rs -> { rs.next(); return null; }, returnId.toString());
         long newBoxCount = 0;
         for (String code : codes) {
             newBoxCount += jdbc.queryForObject("""
