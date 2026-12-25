@@ -145,8 +145,8 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 ### Remaining integration gates
 
 - **Finished-box Quality disposition is now connected.** Quality owns the `quality_finished_box_inspections` history and the `quality:finished-box:inspect` permission. The Quality UI consumes Warehouse's pending/held QR-box queue and records APPROVED, HELD or REJECTED with findings. The Quality service calls `WarehouseFinishedBoxQualityPort` in the same transaction; Warehouse alone updates box state and posts one stock INWARD movement for APPROVED. HELD remains eligible for re-inspection; APPROVED and REJECTED are final. V17 adds the Quality-owned inspection table. This is source-complete but remains unverified because tests/builds/migrations have not been run.
-- No approved Master Data classification maps Dispatch product references to finished-goods item codes. Warehouse currently requires an operator to select the matching batch; the API records the product reference and selected batch for audit.
-- Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
+- Master Data now classifies items as `FINISHED_GOOD` and Warehouse/Dispatch enforce base unit `BOX`. No approved mapping links Sales Box Specification/product references to a particular finished-good item code; Warehouse still requires an operator to select the matching batch and records the product reference for audit.
+- Finished-box receipt and Dispatch allocation now explicitly require the selected item's base unit code to be `BOX`; alternate units are not inferred.
 - Sales now owns Dispatch Request creation, cancellation, customer delivery confirmation, discrepancy resolution, customer-return reporting and Admin CREDIT/REDELIVER resolution. Dispatch remains the owner of factory-exit and transporter delivery status.
 - Dispatch records transporter updates after factory exit. Sales separately records customer-confirmed delivery evidence and only closes an order when all shipment quantities are accounted for and discrepancies/returns are resolved.
 - Scanned-box cancellation/recall remains blocked pending a separate Warehouse/Dispatch cancellation-return contract; do not treat a customer-delivery return under V23 as a substitute.
@@ -170,7 +170,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Sales has a DRAFT Sales Order API and versioned Box Specification master. New Production Job Cards now store the Sales Order ID and selected Box Specification version ID as nullable scalar references, populated only through the Sales-owned read-only contract. Legacy Job Cards remain unbackfilled.
 - No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
 - Production now consumes a read-only Quality-owned latest-per-box disposition summary. Final Job Card completion requires all Production-bundled boxes to be registered by Warehouse and every box's latest Quality disposition to be `APPROVED`; stage updates remain available while the Job Card is `IN_PROGRESS`. This is separate from Quality job-level reports and special-attention decisions.
-- Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
+- Production's final Quality clearance gate is implemented in the source-consolidation branch. Stage routing and per-stage input/output/wastage reconciliation remain in Production; actual reel-level consumption/wastage reconciliation remains open because no approved BOM or material-use rule exists.
 
 
 ## Maintenance ↔ Warehouse spare-parts issue integration
@@ -188,7 +188,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 - Java service/adapter tests and a Flutter Maintenance screen widget test were added but not run. No Java build, Flutter analyze/test/build, migration or deployment was run. Commits use `[skip ci]`; no passing CI result is claimed.
 - The Maintenance Flutter screen is now linked from the main navigation, but remains POC source and is not physically validated on Windows/Android.
-- Master Data has not approved a controlled spare-parts item category. The current available-reel list includes all accepted reels for active items across active locations; operator selection is required. Do not treat spare-part category filtering as implemented.
+- Master Data classification now includes `SPARE_PART`; Maintenance's available-reel selector filters to active Spare Part items. A spare-part requirement list per machine/breakdown remains undefined.
 - Controlled item classification is implemented in this source-consolidation branch. The feature remains unverified and is not production-ready until the deferred consolidated API/Flutter suites and migrations are run.
 
 
@@ -207,7 +207,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Sales Orders support DRAFT creation, list/status filter, quantity/due-date amendments with a mandatory reason, and immutable revision history. Order creation selects an active customer, a latest Box Specification version and an active unit.
 - Box Specifications support search, create, flexible JSON attributes, append-version with a reason and immutable version history.
 - API models and client methods, English/Hindi labels, API contract tests and screen widget tests were added.
-- The screen does not expose unapproved confirmation/release/cancellation or Sales Dispatch Request workflows.
+- Sales POC exposes Sales Dispatch Request creation/cancellation, customer delivery confirmation, discrepancy disposition and customer-return workflows. It does not expose unapproved Sales Order confirmation/release or unapproved order cancellation.
 - New Sales order/specification permissions remain ADMIN-only. Detailed Sales role/delegate grants remain open.
 - Tests/builds were not run, no migration was applied, and no Windows/Android device validation or deployment was performed. This remains unverified POC source.
 
@@ -236,8 +236,8 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ## Sales customer delivery confirmation and order closure — 2026-12-25
 
-**Working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
-**Current implementation checkpoint:** V22 migration and Sales/Dispatch delivery-confirmation API source are added; this branch is not merged into the integration branch.
+**Original feature branch:** `feature/sales-delivery-confirmation`.  
+**Current source candidate:** `integration/full-erp-source-consolidation`, which includes V22 delivery confirmation and V23 customer returns; it is not merged into `integration/full-erp`.
 
 - Dispatch remains authoritative for factory exit, actual loaded quantity and transporter delivery updates. Sales reads a read-only Dispatch snapshot through `DispatchDeliveryLookup`; Sales does not query or update Dispatch tables directly.
 - Sales records customer-side delivery outcome, delivered quantity, customer confirmer, confirmation time, optional evidence reference and customer findings. Confirmation is rejected until Dispatch has recorded factory exit and a positive actual loaded quantity.
