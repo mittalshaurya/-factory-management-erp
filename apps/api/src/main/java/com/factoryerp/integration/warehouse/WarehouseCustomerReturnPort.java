@@ -10,6 +10,8 @@ public interface WarehouseCustomerReturnPort {
             List<String> boxCodes, UUID actorId);
     Optional<CustomerReturnSnapshot> findReceipt(UUID receiptId);
     List<CustomerReturnSnapshot> listPendingQuality();
+    List<CustomerReturnReceipt> listForReturn(UUID salesCustomerReturnId);
+    ReturnReceiptSummary getSummary(UUID salesCustomerReturnId);
     void recordQualityDisposition(UUID receiptId, UUID qualityDecisionId,
             CustomerReturnQualityDisposition disposition, UUID inspectorAccountId);
 
