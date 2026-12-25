@@ -1,5 +1,6 @@
 package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
+import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
@@ -18,8 +19,9 @@ public class ProductionService {
  private final ProductionBundleRepository bundles;
  private final ProductionReworkRepository reworks;
  private final AuditService audit;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;
+ private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;
  }
  @Transactional public ProductionJobCard createJobCard(String number,String order,String specVersion,String snapshot,BigDecimal planned,String unit,UUID actor){
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order,specVersion,snapshot,planned,unit));
@@ -30,8 +32,20 @@ public class ProductionService {
   return job;
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
-  ProductionJobCard job=findJob(jobId); job.confirmMaterialReady();
-  audit.record(actor,"MATERIAL_READY","PRODUCTION_JOB_CARD",jobId,"Warehouse readiness confirmed",Map.of("materialReady",false),Map.of("materialReady",true));
+  ProductionJobCard job=findJob(jobId);
+  var warehouseMovements=warehouseMaterialIssues.listMaterialIssues(jobId);
+  long issueCount=warehouseMovements.stream().filter(m->"ISSUE".equals(m.movementType())).count();
+  long reversalCount=warehouseMovements.stream().filter(m->"REVERSAL".equals(m.movementType())).count();
+  boolean wasReady=job.isMaterialReady();
+  job.confirmMaterialReady();
+  audit.record(actor,"MATERIAL_READY","PRODUCTION_JOB_CARD",jobId,"Warehouse readiness confirmed",
+   Map.of("materialReady",wasReady),
+   Map.of("materialReady",true,"warehouseIssueMovementCount",issueCount,"warehouseReversalMovementCount",reversalCount));
+ }
+
+ @Transactional(readOnly=true) public java.util.List<ProductionWarehouseMaterialIssueLookup.MaterialIssueSnapshot> materialIssues(UUID jobId){
+  findJob(jobId);
+  return warehouseMaterialIssues.listMaterialIssues(jobId);
  }
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
   ProductionJobCard job=findJob(jobId);
