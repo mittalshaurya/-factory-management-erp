@@ -120,7 +120,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public Optional<CustomerReturnSnapshot> findReceipt(UUID receiptId) {
         if (receiptId == null) return Optional.empty();
         return jdbc.query("""
@@ -132,7 +132,27 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 JOIN items i ON i.id = r.item_id
                 JOIN storage_locations l ON l.id = r.location_id
                 WHERE r.id = ?
+                FOR UPDATE OF r
                 """, this::snapshot, receiptId).stream().findFirst();
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<CustomerReturnReceipt> listForReturn(UUID returnId) {
+        return jdbc.query("""
+                SELECT id, sales_customer_return_id, dispatch_shipment_id,
+                       original_finished_box_id, original_box_code, item_id,
+                       location_id, receipt_status, stock_movement_id
+                FROM warehouse_customer_return_receipts
+                WHERE sales_customer_return_id = ?
+                ORDER BY received_at, original_box_code
+                """, (rs, row) -> new CustomerReturnReceipt(
+                rs.getObject("id", UUID.class), rs.getObject("sales_customer_return_id", UUID.class),
+                rs.getObject("dispatch_shipment_id", UUID.class),
+                rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
+                rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
+                rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class)), returnId);
     }
 
     @Override
