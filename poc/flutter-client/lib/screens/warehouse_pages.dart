@@ -12,7 +12,7 @@ class WarehouseHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Warehouse Management')),
@@ -21,12 +21,14 @@ class WarehouseHomePage extends StatelessWidget {
           Tab(text: tr(context, 'Stock')),
           Tab(text: tr(context, 'Inwards')),
           Tab(text: tr(context, 'Stocktakes')),
+          Tab(text: tr(context, 'Finished boxes')),
         ]),
       ),
       body: TabBarView(children: <Widget>[
         _WarehouseStockTab(api: api, canWrite: canWrite),
         _WarehouseInwardsTab(api: api),
         _WarehouseStocktakeTab(api: api, canWrite: canWrite),
+        _FinishedBoxBatchesTab(api: api, canWrite: canWrite),
       ]),
     ),
   );
@@ -452,4 +454,168 @@ class _WarehouseError extends StatelessWidget {
     const SizedBox(height: 12),
     OutlinedButton(onPressed: onRetry, child: Text(tr(context, 'Retry'))),
   ]));
+}
+
+
+class _FinishedBoxBatchesTab extends StatefulWidget {
+  const _FinishedBoxBatchesTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+  @override
+  State<_FinishedBoxBatchesTab> createState() => _FinishedBoxBatchesTabState();
+}
+
+class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
+  List<ItemMaster> _items = <ItemMaster>[];
+  List<StorageLocation> _locations = <StorageLocation>[];
+  List<WarehouseFinishedBoxBatchView> _batches = <WarehouseFinishedBoxBatchView>[];
+  WarehouseFinishedBoxView? _scannedBox;
+  bool _loading = true;
+  String? _error;
+  final TextEditingController _scanController = TextEditingController();
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() { _scanController.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final values = await Future.wait<Object>(<Future<Object>>[
+        widget.api.listItems(), widget.api.listLocations(),
+        widget.api.listWarehouseFinishedBoxBatches(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _items = (values[0] as List<ItemMaster>).where((value) => value.active).toList();
+        _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
+        _batches = values[2] as List<WarehouseFinishedBoxBatchView>;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _receiveBatch() async {
+    if (_items.isEmpty || _locations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'Add active items and storage locations in Master Data first.'))));
+      return;
+    }
+    final formKey = GlobalKey<FormState>();
+    final batch = TextEditingController();
+    final job = TextEditingController();
+    final count = TextEditingController(text: '1');
+    String itemId = _items.first.id;
+    String locationId = _locations.first.id;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(tr(context, 'Receive finished-box batch')),
+        content: SizedBox(width: 460, child: Form(key: formKey, child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            TextFormField(controller: batch, decoration: InputDecoration(labelText: tr(context, 'Batch reference')),
+              validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a batch reference.') : null),
+            TextFormField(controller: job, decoration: InputDecoration(labelText: tr(context, 'Production Job Card reference')),
+              validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a Job Card reference.') : null),
+            DropdownButtonFormField<String>(
+              value: itemId, decoration: InputDecoration(labelText: tr(context, 'Finished-box item')),
+              items: _items.map((value) => DropdownMenuItem(value: value.id, child: Text('${value.code} · ${value.name}'))).toList(),
+              onChanged: (value) { if (value != null) setDialogState(() => itemId = value); },
+            ),
+            DropdownButtonFormField<String>(
+              value: locationId, decoration: InputDecoration(labelText: tr(context, 'Storage location')),
+              items: _locations.map((value) => DropdownMenuItem(value: value.id, child: Text('${value.code} · ${value.name}'))).toList(),
+              onChanged: (value) { if (value != null) setDialogState(() => locationId = value); },
+            ),
+            TextFormField(controller: count, keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr(context, 'Number of boxes')),
+              validator: (value) {
+                final parsed = int.tryParse(value ?? '');
+                return parsed == null || parsed < 1 || parsed > 5000
+                  ? tr(context, 'Enter a whole number from 1 to 5000.') : null;
+              }),
+          ]),
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              await widget.api.receiveWarehouseFinishedBoxBatch(
+                batchReference: batch.text, productionJobCardReference: job.text,
+                itemId: itemId, locationId: locationId, boxCount: int.parse(count.text));
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(context, 'Receive batch'))),
+        ],
+      )),
+    );
+    batch.dispose(); job.dispose(); count.dispose();
+    if (saved == true) await _load();
+  }
+
+  Future<void> _scanBox() async {
+    final code = _scanController.text.trim();
+    if (code.isEmpty) return;
+    try {
+      final result = await widget.api.scanWarehouseFinishedBox(code);
+      if (mounted) setState(() => _scannedBox = result);
+    } catch (error) {
+      if (mounted) {
+        setState(() => _scannedBox = null);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: _loading ? const Center(child: CircularProgressIndicator())
+      : _error != null ? _WarehouseError(message: _error!, onRetry: _load)
+      : ListView(children: <Widget>[
+          Row(children: <Widget>[
+            Expanded(child: Text(tr(context, 'Finished-box batches'), style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+            if (widget.canWrite) FilledButton.icon(
+              onPressed: _receiveBatch, icon: const Icon(Icons.add), label: Text(tr(context, 'Receive batch'))),
+          ]),
+          Text(tr(context, 'Boxes remain unavailable until Quality records approval.')),
+          const SizedBox(height: 12),
+          TextField(controller: _scanController, decoration: InputDecoration(
+            labelText: tr(context, 'Scan or enter box QR code'),
+            suffixIcon: IconButton(onPressed: _scanBox, icon: const Icon(Icons.search))),
+            onSubmitted: (_) => _scanBox()),
+          if (_scannedBox != null) Card(child: ListTile(
+            title: SelectableText(_scannedBox!.boxCode),
+            subtitle: Text('${tr(context, 'Status')}: ${tr(context, _scannedBox!.status)}'),
+            trailing: Chip(label: Text(tr(context, _scannedBox!.status))),
+          )),
+          const SizedBox(height: 12),
+          if (_batches.isEmpty) Center(child: Text(tr(context, 'No finished-box batches have been received.'))),
+          ..._batches.map((batch) => Card(child: ExpansionTile(
+            title: Text('${batch.batchReference} · ${batch.itemCode}'),
+            subtitle: Text('${tr(context, 'Job Card')}: ${batch.productionJobCardReference} · '
+              '${tr(context, 'Location')}: ${batch.locationCode}\n'
+              '${tr(context, 'Boxes')}: ${batch.boxCount} · '
+              '${tr(context, 'Available')}: ${batch.availableCount} · '
+              '${tr(context, 'Pending Quality')}: ${batch.pendingQualityCount} · '
+              '${tr(context, 'Held')}: ${batch.heldCount} · '
+              '${tr(context, 'Rejected')}: ${batch.rejectedCount}'),
+            trailing: Chip(label: Text(tr(context, batch.status))),
+            children: batch.boxes.map((box) => ListTile(
+              dense: true, leading: const Icon(Icons.qr_code_2),
+              title: SelectableText(box.boxCode),
+              subtitle: Text(tr(context, box.status)),
+            )).toList(),
+          ))),
+        ]),
+  );
 }

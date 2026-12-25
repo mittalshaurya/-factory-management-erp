@@ -1,0 +1,51 @@
+# Finished Box Storage — Warehouse-owned workflow
+
+**Owner:** Warehouse Management  
+**Feature branch:** feature/finished-box-storage-warehouse  
+**Base:** integration/cross-module-contracts at c560b51ff8a47f235683858472ce816244d6eb20  
+**Migration:** V16 (V15 is reserved for the parallel Quality → Warehouse inward-disposition feature).  
+**Verification:** Not run. CI is intentionally skipped until the user confirms credits have reloaded.
+
+## Approved workflow and ownership
+
+The canonical Factory ERP requirements approve a distinct Finished Box Storage workflow:
+1. Approved boxes are received into storage.
+2. A batch/lot entry is created.
+3. Storage location is recorded.
+4. Quantity and stock are updated.
+5. Boxes are reserved against customer orders.
+6. Boxes are issued to Dispatch.
+7. Remaining stock is updated automatically.
+
+The 2026-12-14 ownership clarification makes Warehouse Management the owner of finished-box storage and stock allocation. Dispatch owns the subsequent shipment/loading workflow. Box Quality Management remains a separate Quality-owned workflow. This implementation does not duplicate Quality, Sales, Production or Dispatch records.
+
+## Implemented foundation
+
+- Warehouse can register a finished-box batch against an opaque Production Job Card reference, finished-box Item and storage location.
+- Each physical box receives a unique BOX-... QR payload. The batch reference and every box QR code are unique.
+- Batch and individual box records begin in PENDING_QUALITY.
+- Pending and held boxes do not create stock movements and do not contribute to usable stock.
+- WarehouseFinishedBoxQualityPort is the internal Quality → Warehouse command contract. Quality owns the outcome (APPROVED, HELD, REJECTED); Warehouse owns the box state and stock ledger.
+- An APPROVED outcome posts one immutable Warehouse INWARD movement of one item base unit for that box. HELD and REJECTED outcomes post no stock. The operation is transactional and idempotent for a repeated decision reference.
+- The Quality adapter updates the batch's derived clearance status and writes an audit event.
+- Read APIs expose batch summaries, batch contents and individual box QR lookup.
+
+## Explicit integration gates
+
+- The current Quality module does not yet expose the separate Box Quality Management clearance workflow described in the approved requirements. Therefore the Quality port is ready, but no Warehouse endpoint can self-approve a box. The batch remains pending until Quality calls the port.
+- Production Job Card references are stored as external references. The integrated Production module does not yet publish an authoritative finished-box output/quantity contract; do not treat the reference as validated production output.
+- Sales Order lifecycle is not yet implemented. Order reservations and allocations are deliberately not exposed until Sales publishes an authoritative order contract.
+- Dispatch must consume only a Warehouse allocation. Dispatch's existing string references are not a substitute for a Warehouse allocation/issue contract. Box issue to Dispatch remains gated until that integration exists.
+- Each box is represented as one unit of the selected Item's base unit. Master Data must configure the finished-box Item with a base unit that counts individual boxes.
+- This increment does not add a duplicate finished-goods balance; approved boxes are posted to the existing immutable Warehouse movement ledger.
+
+## API
+
+- POST /api/warehouse/finished-box-batches — register a batch and generate individual box QR codes (warehouse:write).
+- GET /api/warehouse/finished-box-batches — list batches with status counts (warehouse:read).
+- GET /api/warehouse/finished-box-batches/{id} — retrieve a batch and its box identifiers (warehouse:read).
+- GET /api/warehouse/finished-boxes/{boxCode} — resolve a scanned box QR (warehouse:read).
+
+## Verification boundary
+
+No tests, builds, database migrations or deployments have been run. The feature is a source-code increment only and is not complete until the Box Quality workflow, Production output validation, Sales order reservation and Dispatch issue contracts are integrated and the relevant CI suites pass.

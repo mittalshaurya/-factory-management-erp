@@ -176,6 +176,45 @@ import 'warehouse_models.dart';
     return result.map((value) => WarehouseInwardView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<WarehouseFinishedBoxBatchView> receiveWarehouseFinishedBoxBatch({
+    required String batchReference,
+    required String productionJobCardReference,
+    required String itemId,
+    required String locationId,
+    required int boxCount,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/finished-box-batches',
+      body: <String, Object?>{
+        'batchReference': batchReference.trim(),
+        'productionJobCardReference': productionJobCardReference.trim(),
+        'itemId': itemId,
+        'locationId': locationId,
+        'boxCount': boxCount,
+      }, includeCsrf: true);
+    return WarehouseFinishedBoxBatchView.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseFinishedBoxBatchView>> listWarehouseFinishedBoxBatches() async {
+    final Object? result = await _send('GET', '/api/warehouse/finished-box-batches');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The finished-box batch response was invalid.');
+    }
+    return result.map((value) => WarehouseFinishedBoxBatchView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseFinishedBoxBatchView> getWarehouseFinishedBoxBatch(String batchId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/finished-box-batches/' + Uri.encodeComponent(batchId));
+    return WarehouseFinishedBoxBatchView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseFinishedBoxView> scanWarehouseFinishedBox(String boxCode) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/finished-boxes/' + Uri.encodeComponent(boxCode));
+    return WarehouseFinishedBoxView.fromJson(_asObject(result));
+  }
+
   Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async {
     final Object? result = await _send('GET', '/api/warehouse/inwards/pending-quality');
     if (result is! List<dynamic>) {

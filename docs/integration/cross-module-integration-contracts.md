@@ -32,6 +32,14 @@ This uses the existing Purchase and Warehouse tables; no new schema or migration
 
 The Warehouse integration test fixtures have been changed to create real suppliers, purchase orders and goods receipts through the Purchase API rather than using fabricated receipt UUIDs. Tests have not been run because CI credits are deferred.
 
+### Production finished-box output → Warehouse batch and QR registration
+
+- Warehouse now has a finished-box batch registry and individual box QR identifiers. Each batch is linked to an opaque Production Job Card reference, a Master Data Item and a Warehouse storage location.
+- Every box starts in PENDING_QUALITY. Batch registration creates no stock movement and does not increase available stock.
+- Quality owns each box's APPROVED / HELD / REJECTED outcome. The WarehouseFinishedBoxQualityPort is the internal command contract; Warehouse updates its own box state and posts one immutable INWARD movement only for an approved box.
+- The Quality-owned Box Quality workflow and authoritative Production output/quantity validation are not yet connected. The new Quality port is not exposed as a Warehouse self-approval endpoint.
+- Sales Order reservations and Dispatch issue remain gated until Sales publishes an authoritative order contract and Dispatch consumes a Warehouse allocation.
+
 ## Remaining cross-module contracts
 
 ### Quality disposition → Warehouse stock availability
@@ -62,8 +70,9 @@ The Warehouse integration test fixtures have been changed to create real supplie
 
 ### Quality clearance and Finished Box Storage → Dispatch
 - Quality inspection records and Dispatch's final box/vehicle checkpoints are separate concerns.
-- The integrated backend does not yet provide the full Finished Box Storage workflow or an authoritative quality-cleared finished-quantity handoff to Dispatch.
-- Required next contract: Quality owns pass/reject disposition; Finished Box Storage owns available finished-box quantities/locations; Dispatch can allocate only eligible quantities and must not bypass quality/storage controls.
+- Warehouse now implements the finished-box batch/individual QR registry and a Quality-to-Warehouse disposition port. Pending, held and rejected boxes do not create usable stock; approved boxes post through the immutable Warehouse ledger.
+- The Box Quality workflow is not yet implemented in Quality, so the disposition port has no Quality caller yet. Production Job Card output validation, Sales Order reservations/allocations and Dispatch issue remain open.
+- Required next contract: Quality owns pass/reject disposition; Warehouse owns available finished-box quantities/locations; Dispatch can allocate only eligible Warehouse quantities and must not bypass quality/storage controls.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 
 ### Admin/CEO factory-wide overview

@@ -1,0 +1,85 @@
+package com.factoryerp.warehouse.service;
+
+import com.factoryerp.audit.AuditService;
+import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.StorageLocation;
+import com.factoryerp.masterdata.domain.UnitOfMeasure;
+import com.factoryerp.masterdata.repository.ItemRepository;
+import com.factoryerp.masterdata.repository.StorageLocationRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class WarehouseFinishedBoxServiceTest {
+    @Mock JdbcTemplate jdbc;
+    @Mock ItemRepository items;
+    @Mock StorageLocationRepository locations;
+    @Mock UserAccountRepository accounts;
+    @Mock AuditService audit;
+
+    @Test
+    void receivesBatchAndCreatesUniquePendingBoxIdentifiersWithoutPostingStock() {
+        UUID actorId = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        UUID locationId = UUID.randomUUID();
+        UserAccount actor = mock(UserAccount.class);
+        Item item = mock(Item.class);
+        StorageLocation location = mock(StorageLocation.class);
+        UnitOfMeasure unit = mock(UnitOfMeasure.class);
+        when(items.findById(itemId)).thenReturn(Optional.of(item));
+        when(item.isActive()).thenReturn(true);
+        when(item.getId()).thenReturn(itemId);
+        when(item.getCode()).thenReturn("FG-BOX");
+        when(item.getName()).thenReturn("Finished carton");
+        when(item.getBaseUnit()).thenReturn(unit);
+        when(unit.getCode()).thenReturn("BOX");
+        when(locations.findById(locationId)).thenReturn(Optional.of(location));
+        when(location.isActive()).thenReturn(true);
+        when(location.getId()).thenReturn(locationId);
+        when(location.getCode()).thenReturn("FG-A1");
+        when(accounts.findById(actorId)).thenReturn(Optional.of(actor));
+        when(actor.getId()).thenReturn(actorId);
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
+                jdbc, items, locations, accounts, audit);
+        WarehouseFinishedBoxService.FinishedBoxBatchView result = service.receiveBatch(
+                new WarehouseFinishedBoxService.ReceiveBatchRequest(
+                        "BATCH-2026-001", "JOB-2026-001", itemId, locationId, 3), actorId);
+
+        assertEquals("PENDING_QUALITY", result.status());
+        assertEquals(3, result.boxCount());
+        assertEquals(3, result.pendingQualityCount());
+        assertEquals("BOX", result.baseUnitCode());
+        assertEquals(3, result.boxes().size());
+        assertTrue(result.boxes().stream().allMatch(box -> "PENDING_QUALITY".equals(box.status())));
+        assertEquals(3, result.boxes().stream().map(WarehouseFinishedBoxService.FinishedBoxView::boxCode).distinct().count());
+        verify(jdbc, times(4)).update(anyString(), any(Object[].class));
+        verify(jdbc, never()).update(contains("warehouse_stock_movements"), any(Object[].class));
+        verify(audit).record(eq(actorId), eq("WAREHOUSE_FINISHED_BOX_BATCH_RECEIVED"),
+                eq("WAREHOUSE_FINISHED_BOX_BATCH"), eq(result.id()), isNull(), isNull(), anyMap());
+    }
+
+    @Test
+    void rejectsInvalidBatchSizeBeforeWritingAnyRecord() {
+        WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
+                jdbc, items, locations, accounts, audit);
+        assertThrows(IllegalArgumentException.class, () -> service.receiveBatch(
+                new WarehouseFinishedBoxService.ReceiveBatchRequest(
+                        "BATCH-2026-002", "JOB-2026-002", UUID.randomUUID(), UUID.randomUUID(), 0),
+                UUID.randomUUID()));
+        verifyNoInteractions(jdbc, items, locations, accounts, audit);
+    }
+}
