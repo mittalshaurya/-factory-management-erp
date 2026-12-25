@@ -15,6 +15,7 @@ import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRepository;
 import com.factoryerp.security.ErpPrincipal;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
@@ -29,19 +30,27 @@ public class MaintenanceService {
     private final UserAccountRepository accounts;
     private final AuditService audit;
     private final WarehouseMaintenanceSparePartPort warehouseSpareParts;
+    private final JdbcTemplate jdbc;
 
     public MaintenanceService(MaintenanceBreakdownRepository breakdowns, EmployeeRepository employees,
                               UserAccountRepository accounts, AuditService audit,
-                              WarehouseMaintenanceSparePartPort warehouseSpareParts) {
+                              WarehouseMaintenanceSparePartPort warehouseSpareParts, JdbcTemplate jdbc) {
         this.breakdowns = breakdowns;
         this.employees = employees;
         this.accounts = accounts;
         this.audit = audit;
         this.warehouseSpareParts = warehouseSpareParts;
+        this.jdbc = jdbc;
     }
 
     @Transactional
     public BreakdownView report(String machineReference, String description, ErpPrincipal actor) {
+        if (machineReference == null || machineReference.isBlank()) {
+            throw new IllegalArgumentException("Machine reference is required.");
+        }
+        String normalizedMachineReference = machineReference.trim();
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
+                rs -> { rs.next(); return null; }, normalizedMachineReference);
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
         Instant now = Instant.now();
         var record = new MaintenanceBreakdownRecord(machineReference, description, account, now);
