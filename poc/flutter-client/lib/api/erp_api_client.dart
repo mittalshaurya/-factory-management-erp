@@ -707,6 +707,13 @@ import 'warehouse_models.dart';
       body: <String, Object?>{}, includeCsrf: true);
   }
 
+  Future<ProductionJobCardView> completeProductionJobCard(String jobCardId) async {
+    final Object? result = await _send('POST',
+      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/complete',
+      body: <String, Object?>{}, includeCsrf: true);
+    return ProductionJobCardView.fromJson(_asObject(result));
+  }
+
   Future<List<ProductionSalesOrderOption>> listProductionSalesOrders() async {
     final Object? result = await _send('GET', '/api/production/sales-orders');
     if (result is! List<dynamic>) {
