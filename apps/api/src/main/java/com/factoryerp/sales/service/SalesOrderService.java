@@ -284,6 +284,12 @@ public class SalesOrderService {
         if (!"DISPATCH_CREATED".equals(request.status()) || request.dispatchShipmentId() == null) {
             throw new ConflictException("Customer delivery can be confirmed only for a Dispatch-created shipment.");
         }
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*) FROM sales_customer_returns
+                WHERE sales_dispatch_request_id = ?
+                """, Long.class, requestId) > 0) {
+            throw new ConflictException("Delivery evidence cannot be revised after a customer return has been reported against this shipment.");
+        }
         DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
                 .findShipment(request.dispatchShipmentId())
                 .orElseThrow(() -> new NotFoundException("Linked Dispatch shipment not found."));
