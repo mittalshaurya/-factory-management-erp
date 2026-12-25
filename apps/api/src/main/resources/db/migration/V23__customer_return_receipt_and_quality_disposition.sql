@@ -52,6 +52,9 @@ CREATE INDEX ix_warehouse_customer_return_receipts_status
     ON warehouse_customer_return_receipts(receipt_status, received_at);
 CREATE INDEX ix_warehouse_customer_return_receipts_return
     ON warehouse_customer_return_receipts(sales_customer_return_id, received_at);
+ALTER TABLE warehouse_customer_return_receipts
+    ADD COLUMN returned_finished_box_id UUID UNIQUE
+        REFERENCES warehouse_finished_boxes(id) ON DELETE RESTRICT;
 
 -- Every Quality-approved return receives a fresh QR identity. The original dispatched
 -- box row and its ISSUE movement are never reactivated or overwritten.
