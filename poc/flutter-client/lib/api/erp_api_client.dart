@@ -1314,6 +1314,92 @@ import 'warehouse_models.dart';
     return SalesDeliveryConfirmation.fromJson(_asObject(result));
   }
 
+
+  Future<List<SalesCustomerReturn>> listSalesCustomerReturns(String salesOrderId) async {
+    final Object? result = await _send('GET',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId) + '/customer-returns');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Sales customer-return response was invalid.');
+    return result.map((value) => SalesCustomerReturn.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
+  }
+
+  Future<SalesCustomerReturn> reportSalesCustomerReturn({
+    required String salesOrderId, required String requestId,
+    required String requestedQuantity, required String customerFindings,
+    String? evidenceReference,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/customer-returns',
+      body: <String, Object?>{
+        'requestedQuantity': num.parse(requestedQuantity),
+        'customerFindings': customerFindings.trim(),
+        if (evidenceReference != null && evidenceReference.trim().isNotEmpty)
+          'evidenceReference': evidenceReference.trim(),
+      }, includeCsrf: true);
+    return SalesCustomerReturn.fromJson(_asObject(result));
+  }
+
+  Future<SalesCustomerReturn> resolveSalesCustomerReturn({
+    required String salesOrderId, required String returnId,
+    required String disposition, required String accountedQuantity,
+    required String reason, String? reviewedEvidenceReference,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/customer-returns/' + Uri.encodeComponent(returnId) + '/resolution',
+      body: <String, Object?>{
+        'disposition': disposition,
+        'accountedQuantity': num.parse(accountedQuantity),
+        'reason': reason.trim(),
+        if (reviewedEvidenceReference != null && reviewedEvidenceReference.trim().isNotEmpty)
+          'reviewedEvidenceReference': reviewedEvidenceReference.trim(),
+      }, includeCsrf: true);
+    return SalesCustomerReturn.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseCustomerReturnReceipt>> receiveWarehouseCustomerReturn({
+    required String returnId, required String dispatchShipmentId,
+    required List<String> boxCodes,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/customer-returns/' + Uri.encodeComponent(returnId) + '/receipts',
+      body: <String, Object?>{'dispatchShipmentId': dispatchShipmentId, 'boxCodes': boxCodes},
+      includeCsrf: true);
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse return receipt response was invalid.');
+    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
+  }
+
+  Future<List<WarehouseCustomerReturnReceipt>> listWarehouseCustomerReturnReceipts(String returnId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/customer-returns/' + Uri.encodeComponent(returnId) + '/receipts');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse return receipt list was invalid.');
+    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
+  }
+
+  Future<List<WarehouseCustomerReturnReceipt>> listPendingCustomerReturnQuality() async {
+    final Object? result = await _send('GET', '/api/quality/customer-return-inspections/pending');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The pending customer-return Quality list was invalid.');
+    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false);
+  }
+
+  Future<QualityCustomerReturnInspection> inspectCustomerReturn({
+    required String receiptId, required String idempotencyKey,
+    required String disposition, required String inspectionNotes,
+  }) async {
+    final Object? result = await _send('POST', '/api/quality/customer-return-inspections',
+      body: <String, Object?>{
+        'warehouseCustomerReturnReceiptId': receiptId,
+        'idempotencyKey': idempotencyKey,
+        'disposition': disposition,
+        'inspectionNotes': inspectionNotes.trim(),
+      }, includeCsrf: true);
+    return QualityCustomerReturnInspection.fromJson(_asObject(result));
+  }
+
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
     final Object? result = await _send('GET', '/api/sales/orders/${Uri.encodeComponent(orderId)}/versions');
     if (result is! List<dynamic>) {
