@@ -78,6 +78,8 @@ class WarehouseFinishedBoxServiceTest {
         verify(jdbc, times(4)).update(anyString(), any(Object[].class));
         verify(jdbc, never()).update(contains("warehouse_stock_movements"), any(Object[].class));
         verify(productionOutputs).findByJobCardNumberForUpdate("JOB-2026-001");
+        verify(jdbc).queryForObject(contains("customer_return_receipt_id IS NOT NULL"),
+                eq(Long.class), any(Object[].class));
         verify(audit).record(eq(actorId), eq("WAREHOUSE_FINISHED_BOX_BATCH_RECEIVED"),
                 eq("WAREHOUSE_FINISHED_BOX_BATCH"), eq(result.id()), isNull(), isNull(), anyMap());
     }
@@ -123,7 +125,7 @@ class WarehouseFinishedBoxServiceTest {
     @Test
     void rejectsInvalidBatchSizeBeforeWritingAnyRecord() {
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
-                jdbc, items, locations, accounts, audit);
+                jdbc, items, locations, accounts, audit, productionOutputs);
         assertThrows(IllegalArgumentException.class, () -> service.receiveBatch(
                 new WarehouseFinishedBoxService.ReceiveBatchRequest(
                         "BATCH-2026-002", "JOB-2026-002", UUID.randomUUID(), UUID.randomUUID(), 0),
