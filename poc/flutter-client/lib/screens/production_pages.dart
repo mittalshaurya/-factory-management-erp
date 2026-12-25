@@ -247,6 +247,30 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     }
   }
 
+  Future<void> _completeJobCard(ProductionJobCardView jobCard) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(tr(context, 'Complete Job Card?')),
+      content: Text(tr(context,
+        'Final completion is allowed only after Quality approves every finished box linked to this Job Card.')),
+      actions: <Widget>[
+        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(tr(context, 'Complete Job Card'))),
+      ],
+    ));
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.api.completeProductionJobCard(jobCard.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Job Card completed after Quality approval.')),
+      ));
+      await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _confirmMaterialReady(ProductionJobCardView jobCard) async {
     try {
       final issues = await widget.api.listProductionMaterialIssues(jobCard.id);
@@ -321,6 +345,10 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                   if (widget.canManage && !job.materialReady && job.status == 'PLANNED') FilledButton.icon(
                     onPressed: () => _confirmMaterialReady(job),
                     icon: const Icon(Icons.check_circle_outline), label: Text(tr(context, 'Confirm material ready'))),
+                  if (widget.canManage && job.status == 'IN_PROGRESS' && !job.salesOrderReviewRequired)
+                    FilledButton.icon(
+                      onPressed: () => _completeJobCard(job),
+                      icon: const Icon(Icons.verified_outlined), label: Text(tr(context, 'Complete Job Card'))),
                 ])),
               ],
             ))),
