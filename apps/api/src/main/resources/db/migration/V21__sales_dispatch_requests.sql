@@ -11,7 +11,7 @@ CREATE TABLE sales_dispatch_requests (
     customer_reference VARCHAR(120) NOT NULL,
     customer_name_snapshot VARCHAR(160) NOT NULL,
     product_reference VARCHAR(120) NOT NULL,
-    quantity_unit_code VARCHAR(20) NOT NULL,
+    quantity_unit_code VARCHAR(32) NOT NULL,
     order_quantity NUMERIC(14,3) NOT NULL CHECK (order_quantity > 0),
     planned_shipment_quantity NUMERIC(14,3) NOT NULL
         CHECK (planned_shipment_quantity > 0 AND planned_shipment_quantity <= order_quantity),
