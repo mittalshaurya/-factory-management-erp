@@ -561,7 +561,6 @@ const Map<String, String> _hindi = <String, String>{
   'PARTIALLY_CLEARED': 'आंशिक रूप से स्वीकृत',
   'CLEARED': 'स्वीकृत',
   'REJECTED': 'अस्वीकृत',
-  'HELD': 'रोक पर',
   'AVAILABLE': 'उपलब्ध',
 
 
@@ -607,7 +606,6 @@ const Map<String, String> _hindi = <String, String>{
   'Reverse issue': 'निर्गम वापस लें',
   'ISSUE': 'निर्गम',
   'REVERSAL': 'वापसी',
-  'Reel': 'रील',
   'No finished boxes are awaiting Quality inspection.': 'गुणवत्ता निरीक्षण के लिए कोई तैयार डिब्बा लंबित नहीं है।',
   'Pending and held finished boxes': 'लंबित और रोके गए तैयार डिब्बे',
   'Finished-box Quality inspection': 'तैयार डिब्बे का गुणवत्ता निरीक्षण',
@@ -616,8 +614,6 @@ const Map<String, String> _hindi = <String, String>{
   'Previous inspection history': 'पिछले निरीक्षण का इतिहास',
   'Save disposition': 'निर्णय सहेजें',
   'Approve': 'स्वीकृत करें',
-  'APPROVED': 'स्वीकृत',
-  'REJECTED': 'अस्वीकृत',
   'Current status': 'वर्तमान स्थिति',
   'Status': 'स्थिति',
   'Batch': 'बैच',
