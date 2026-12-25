@@ -127,7 +127,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 
 ### Remaining integration gates
 
-- **Finished-box Quality disposition is still missing.** The Warehouse `WarehouseFinishedBoxQualityPort` adapter has no Quality-owned caller or Quality-owned finished-box inspection record. Existing Quality records cover Job Card reports, inward inspections and PDI; none records per-box finished-goods disposition. Consequently, boxes remain unavailable for Dispatch until a Quality-owned inspection workflow is approved and connected. Implementing that record requires approval for a new Quality schema.
+- **Finished-box Quality disposition is now connected.** Quality owns the `quality_finished_box_inspections` history and the `quality:finished-box:inspect` permission. The Quality UI consumes Warehouse's pending/held QR-box queue and records APPROVED, HELD or REJECTED with findings. The Quality service calls `WarehouseFinishedBoxQualityPort` in the same transaction; Warehouse alone updates box state and posts one stock INWARD movement for APPROVED. HELD remains eligible for re-inspection; APPROVED and REJECTED are final. V17 adds the Quality-owned inspection table. This is source-complete but remains unverified because tests/builds/migrations have not been run.
 - No approved Master Data classification maps Dispatch product references to finished-goods item codes. Warehouse currently requires an operator to select the matching batch; the API records the product reference and selected batch for audit.
 - Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
 - Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
@@ -146,7 +146,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production's `material-ready` confirmation audit now snapshots the number of Warehouse issue and reversal movements observed at confirmation. The current schema has no approved BOM/material requirement list, so this is traceability—not a completeness check of required material quantities.
 - The Production Job Card screen now displays Warehouse reel issue/reversal history and Quality reports matched by the existing Job Card number/reference. Quality remains the owner of inspection reports and outcomes; Production's view is read-only.
 - Existing Quality report status values (`SUBMITTED` / `FLAGGED`) and per-observation deviations are displayed as recorded. They are not converted into a guessed Job Card-level Quality clearance.
-- No new database schema or migration was added for these integrations.
+- No new database schema or migration was added for the Production read-through integration. The separate finished-box Quality workflow adds V17.
 
 ### Remaining Production integration gates
 
