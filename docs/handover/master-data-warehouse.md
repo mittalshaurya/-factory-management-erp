@@ -96,6 +96,8 @@ Repository branch: `feature/masterdata-item-classification`, based on `integrati
 - New Master Data API create/update calls require an item type. The Flutter POC includes a required selector and shows unclassified legacy rows.
 - Maintenance availability is filtered to active `SPARE_PART` items, and Warehouse validates the type again before issue.
 - Finished-box receipt is restricted to active `FINISHED_GOOD` items with base unit code `BOX`. No unit conversion or alternate box-unit alias is assumed.
+- Production material issue is restricted to `RAW_MATERIAL`; a `FINISHED_GOOD`, `SPARE_PART` or unclassified legacy item cannot be issued to a Job Card. Maintenance issue remains restricted to `SPARE_PART`.
+- Warehouse stock-ledger integration fixtures now send explicit item classifications and create Job Cards through the current Sales Order → Production contract. The Maintenance spare-part integration scenario also asserts that a spare part cannot be issued to Production.
 - No role grants or ownership boundaries changed. No factory records were seeded and no database was migrated.
 - Backend and Flutter test source has been updated. No tests were manually started. Opening/updating draft PR #19 automatically triggered eight workflow runs across two PR head commits (four workflows per commit); all eight completed with failure. Job logs were unavailable through the connected GitHub interface, so the cause is not diagnosed and these results do not establish a code-level failure. No further CI reruns are planned until usage is available. No merge or deployment occurred.
 
