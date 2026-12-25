@@ -137,3 +137,20 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 ### Verification state
 
 Tests and builds were deliberately not run while the user's CI credit limit is unavailable. Commits use `[skip ci]`; no CI result is claimed. PR #17 is merged into `integration/full-erp` at `2fc8b016b9e49c745208800a1048ace9e8b8090f`. The integration branch is not deployed.
+
+
+## Production ↔ Warehouse ↔ Quality read-through integration
+
+- Warehouse remains the owner of raw-material issue and stock movement. Its existing reel issue workflow posts an immutable `ISSUE` movement against the Production Job Card, checks available reel balance, applies FIFO by default, and records an override reason when Warehouse selects a later reel.
+- Production now consumes a read-only Warehouse port for material issue history. `GET /api/production/job-cards/{id}/material-issues` exposes the Job Card's issue and reversal movements to Production without allowing Production to mutate Warehouse stock.
+- Production's `material-ready` confirmation audit now snapshots the number of Warehouse issue and reversal movements observed at confirmation. The current schema has no approved BOM/material requirement list, so this is traceability—not a completeness check of required material quantities.
+- The Production Job Card screen now displays Warehouse reel issue/reversal history and Quality reports matched by the existing Job Card number/reference. Quality remains the owner of inspection reports and outcomes; Production's view is read-only.
+- Existing Quality report status values (`SUBMITTED` / `FLAGGED`) and per-observation deviations are displayed as recorded. They are not converted into a guessed Job Card-level Quality clearance.
+- No new database schema or migration was added for these integrations.
+
+### Remaining Production integration gates
+
+- No authoritative Sales Order record/lifecycle exists yet; Production still stores the Sales Order reference as text.
+- No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
+- Production Job Card completion does not yet consume a Quality-owned final clearance record. Existing Quality reports and special-attention decisions are separate records and do not currently provide one authoritative Job Card completion disposition.
+- Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
