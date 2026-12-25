@@ -1076,6 +1076,17 @@ public class SalesOrderService {
         if ("CLOSED".equalsIgnoreCase(current.status()) || "CANCELLED".equalsIgnoreCase(current.status())) {
             throw new ConflictException("A closed or cancelled Sales Order cannot be amended.");
         }
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM sales_customer_returns cr
+                WHERE cr.sales_order_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM sales_customer_return_resolutions rr
+                      WHERE rr.sales_customer_return_id = cr.id
+                  )
+                """, Long.class, id) > 0) {
+            throw new ConflictException("A Sales Order cannot be amended while a customer return is awaiting Warehouse, Quality or Admin disposition.");
+        }
         String number = command.salesOrderNumber() == null
                 ? current.number() : required(command.salesOrderNumber(), 60, "Sales Order number");
         UUID customerId = command.customerId() == null ? current.customerId() : command.customerId();
