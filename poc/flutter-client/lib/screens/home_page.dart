@@ -11,6 +11,7 @@ import 'admin_dashboard_page.dart';
 import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
 import 'warehouse_pages.dart';
+import 'dispatch_pages.dart';
 import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
 import 'admin_audit_explorer_page.dart';
@@ -33,6 +34,9 @@ class HomePage extends StatelessWidget {
     final bool canReadPurchases = account.hasPermission('purchases:read');
     final bool canWritePurchases = account.hasPermission('purchases:write');
     final bool canReadSales = account.hasPermission('sales:read');
+    final bool canReadDispatch = account.hasPermission('dispatch:read');
+    final bool canWriteDispatch = account.hasPermission('dispatch:write');
+    final bool canReadQuality = account.hasPermission('quality:read');
     final bool canAccessQuality = account.permissions.any((permission) => permission.startsWith('quality:'));
     final bool canWriteSales = account.hasPermission('sales:write');
     final bool canManageQr = account.hasPermission('qr:manage');
@@ -169,6 +173,20 @@ class HomePage extends StatelessWidget {
                   title: tr(context, 'Purchases Management'),
                   subtitle: tr(context, 'Manage suppliers, purchase orders and goods receipts.'),
                   onTap: () => _open(context, PurchasesHomePage(api: auth.api, canWrite: canWritePurchases)),
+                ),
+              ],
+
+              if (canReadDispatch) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Dispatch Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.local_shipping_outlined,
+                  title: tr(context, 'Dispatch Management'),
+                  subtitle: tr(context, 'Manage shipment readiness, Quality PDI, QR box loading and factory exit.'),
+                  onTap: () => _open(context, DispatchHomePage(
+                    api: auth.api, canWrite: canWriteDispatch, canReadQuality: canReadQuality,
+                  )),
                 ),
               ],
               if (canManageAccounts || canReadMasterData || canReadWarehouse || account.hasPermission('audit:read')) ...[
