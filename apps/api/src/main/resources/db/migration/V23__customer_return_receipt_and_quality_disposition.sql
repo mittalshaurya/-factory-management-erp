@@ -8,7 +8,8 @@ CREATE TABLE sales_customer_returns (
     sales_dispatch_request_id UUID NOT NULL REFERENCES sales_dispatch_requests(id) ON DELETE RESTRICT,
     delivery_confirmation_id UUID NOT NULL REFERENCES sales_dispatch_delivery_confirmations(id) ON DELETE RESTRICT,
     dispatch_shipment_id UUID NOT NULL,
-    requested_quantity NUMERIC(14,3) NOT NULL CHECK (requested_quantity > 0),
+    requested_quantity NUMERIC(14,3) NOT NULL
+        CHECK (requested_quantity > 0 AND requested_quantity = trunc(requested_quantity)),
     customer_findings VARCHAR(1000) NOT NULL CHECK (length(btrim(customer_findings)) > 0),
     evidence_reference VARCHAR(240),
     reported_by UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
