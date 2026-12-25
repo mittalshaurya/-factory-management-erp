@@ -179,7 +179,8 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> stageHistory(UUID jobId){return stages.findByJobCardIdOrderByOperationDateAsc(jobId);}
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> dailyOutput(java.time.LocalDate date){return stages.findByOperationDateOrderByStageAscMachineReferenceAsc(date);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
-  findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Finished bundles can be recorded only while the Job Card is IN_PROGRESS");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.PASTING_GLUING))throw new ConflictException("Pasting/Gluing must be recorded before bundling");
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
   audit.record(actor,"BUNDLES_RECORDED","PRODUCTION_BUNDLE",b.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"bundleCount",bundleCount,"totalBoxes",b.getTotalBoxes()));
