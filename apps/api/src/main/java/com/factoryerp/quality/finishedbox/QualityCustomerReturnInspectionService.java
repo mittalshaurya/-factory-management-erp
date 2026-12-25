@@ -95,18 +95,21 @@ public class QualityCustomerReturnInspectionService {
     @Transactional(readOnly = true)
     public QualityCustomerReturnInspectionView get(UUID id) {
         return jdbc.query("""
-                SELECT id, warehouse_customer_return_receipt_id, sales_customer_return_id,
-                       original_finished_box_id, original_box_code, item_id, disposition,
-                       inspection_notes, inspector_account_id, inspected_at
-                FROM quality_customer_return_inspections
-                WHERE id = ?
+                SELECT q.id, q.warehouse_customer_return_receipt_id, q.sales_customer_return_id,
+                       q.original_finished_box_id, q.original_box_code, q.item_id,
+                       i.item_code, i.name AS item_name, q.disposition,
+                       q.inspection_notes, q.inspector_account_id, q.inspected_at
+                FROM quality_customer_return_inspections q
+                JOIN items i ON i.id = q.item_id
+                WHERE q.id = ?
                 """, (rs, row) -> new QualityCustomerReturnInspectionView(
                 rs.getObject("id", UUID.class),
                 rs.getObject("warehouse_customer_return_receipt_id", UUID.class),
                 rs.getObject("sales_customer_return_id", UUID.class),
                 rs.getObject("original_finished_box_id", UUID.class),
                 rs.getString("original_box_code"), rs.getObject("item_id", UUID.class),
-                null, null, CustomerReturnQualityDisposition.valueOf(rs.getString("disposition")),
+                rs.getString("item_code"), rs.getString("item_name"),
+                CustomerReturnQualityDisposition.valueOf(rs.getString("disposition")),
                 rs.getString("inspection_notes"), rs.getObject("inspector_account_id", UUID.class),
                 rs.getTimestamp("inspected_at").toInstant()), id).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("Customer-return Quality inspection was not found."));
