@@ -831,19 +831,50 @@ String _dispatchDecimal(Object? value) => value == null ? '0' : value.toString()
 DateTime? _dispatchDateTime(Object? value) => value == null ? null : DateTime.tryParse(value.toString());
 
 
+class ProductionSalesOrderOption {
+  const ProductionSalesOrderOption({
+    required this.id, required this.salesOrderNumber, required this.customerName,
+    required this.boxSpecificationVersionId, required this.specificationCode,
+    required this.specificationName, required this.specificationVersionNumber,
+    required this.orderQuantity, required this.quantityUnitCode, required this.dueDate,
+    required this.status,
+  });
+  final String id, salesOrderNumber, customerName, boxSpecificationVersionId;
+  final String specificationCode, specificationName, orderQuantity, quantityUnitCode, dueDate, status;
+  final int specificationVersionNumber;
+
+  factory ProductionSalesOrderOption.fromJson(Map<String, dynamic> json) => ProductionSalesOrderOption(
+    id: _requiredString(json, 'id'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerName: _requiredString(json, 'customerName'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    specificationCode: _requiredString(json, 'specificationCode'),
+    specificationName: _requiredString(json, 'specificationName'),
+    specificationVersionNumber: (json['specificationVersionNumber'] as num).toInt(),
+    orderQuantity: _productionDecimal(json['orderQuantity']),
+    quantityUnitCode: _requiredString(json, 'quantityUnitCode'),
+    dueDate: _requiredString(json, 'dueDate'),
+    status: _requiredString(json, 'status'),
+  );
+}
+
 class ProductionJobCardView {
   const ProductionJobCardView({
     required this.id, required this.jobCardNumber, required this.salesOrderReference,
     required this.specificationVersion, required this.plannedQuantity, required this.quantityUnit,
-    required this.materialReady, required this.status,
+    required this.materialReady, required this.status, this.salesOrderId,
+    this.salesBoxSpecificationVersionId,
   });
   final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
+  final String? salesOrderId, salesBoxSpecificationVersionId;
   final bool materialReady;
 
   factory ProductionJobCardView.fromJson(Map<String, dynamic> json) => ProductionJobCardView(
     id: _requiredString(json, 'id'),
     jobCardNumber: _requiredString(json, 'jobCardNumber'),
+    salesOrderId: json['salesOrderId'] as String?,
     salesOrderReference: _requiredString(json, 'salesOrderReference'),
+    salesBoxSpecificationVersionId: json['salesBoxSpecificationVersionId'] as String?,
     specificationVersion: _requiredString(json, 'specificationVersion'),
     plannedQuantity: _productionDecimal(json['plannedQuantity']),
     quantityUnit: _requiredString(json, 'quantityUnit'),
