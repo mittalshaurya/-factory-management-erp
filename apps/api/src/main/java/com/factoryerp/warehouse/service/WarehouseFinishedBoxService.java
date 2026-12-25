@@ -168,7 +168,7 @@ public class WarehouseFinishedBoxService {
                 JOIN items i ON i.id = ba.item_id
                 JOIN units_of_measure u ON u.id = i.base_unit_id
                 JOIN storage_locations l ON l.id = ba.location_id
-                WHERE b.status IN ('PENDING_QUALITY', 'HELD')
+                WHERE b.status IN ('PENDING_QUALITY', 'HELD') AND b.cancellation_hold_id IS NULL
                 ORDER BY ba.created_at ASC, b.box_code ASC
                 """, (rs, row) -> new PendingQualityBoxView(
                 rs.getObject("id", UUID.class), rs.getString("box_code"), rs.getString("status"),
