@@ -101,3 +101,4 @@
 - Maintenance reporting and Production stage recording share a transaction-scoped advisory lock keyed by normalized machine reference, preventing a new breakdown report from racing a stage write.
 - A passing Maintenance machine test closes the breakdown; a failed test leaves it open. Production does not write Maintenance state.
 - Legacy stage submissions without a machine reference remain compatible and cannot be checked against Maintenance until a machine reference is supplied.
+- V23 return-created replacement QR boxes retain the original Job Card reference for traceability, but the Quality completion lookup and Warehouse Production-output reconciliation exclude those return-created boxes/batches from the original bundle total.
