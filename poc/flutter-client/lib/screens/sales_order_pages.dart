@@ -304,6 +304,62 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     }
   }
 
+  Future<void> _cancelDispatchRequest(SalesOrder order, SalesDispatchRequestView request) async {
+    final reference = TextEditingController();
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Cancel Dispatch Request')),
+        content: SizedBox(width: 460, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${order.salesOrderNumber} · ${request.requestReference}'),
+            const SizedBox(height: 12),
+            TextFormField(controller: reference,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Sales cancellation reference')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a cancellation reference.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Cancellation reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a cancellation reason.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Keep request'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.cancelSalesDispatchRequest(
+                salesOrderId: order.id, requestId: request.id,
+                cancellationReference: reference.text, reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Cancel request'))),
+        ],
+      )),
+    );
+    reference.dispose(); reason.dispose();
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Dispatch Request cancelled.')),
+      ));
+      await _showDispatchRequests(order);
+    }
+  }
+
   Future<void> _showDispatchRequests(SalesOrder order) async {
     try {
       final requests = await widget.api.listSalesDispatchRequests(order.id);
@@ -320,7 +376,13 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                   return ListTile(
                     title: Text('${request.requestReference} · ${tr(context, request.status)}'),
                     subtitle: Text('${request.customerName}\n${request.plannedShipmentQuantity} / ${request.orderQuantity} ${request.quantityUnitCode} · ${request.productReference}'
-                      + (request.dispatchReference == null ? '' : '\n${request.dispatchReference}')),
+                      + (request.dispatchReference == null ? '' : '\n${request.dispatchReference}')
+                      + (request.cancellationReason == null ? '' : '\n${request.cancellationReason}')),
+                    trailing: (request.status == 'ASSIGNED' || request.status == 'DISPATCH_CREATED')
+                      ? IconButton(tooltip: tr(context, 'Cancel Dispatch Request'),
+                          onPressed: () => _cancelDispatchRequest(order, request),
+                          icon: const Icon(Icons.cancel_outlined))
+                      : null,
                   );
                 })),
         actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
