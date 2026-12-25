@@ -37,5 +37,6 @@ class QualityProductionJobCardCompletionAdapterTest {
         assertTrue(sql.getValue().contains("LEFT JOIN LATERAL"));
         assertTrue(sql.getValue().contains("ORDER BY inspection.inspected_at DESC, inspection.id DESC"));
         assertTrue(sql.getValue().contains("WHERE batch.production_job_card_reference = ?"));
+        assertTrue(sql.getValue().contains("box.customer_return_receipt_id IS NULL"));
     }
 }
