@@ -1479,6 +1479,110 @@ class ErpApiClient {
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
 
+  Future<List<MaintenanceBreakdownView>> listMaintenanceBreakdowns({
+    String? status,
+    String? machineReference,
+  }) async {
+    final query = <String, String>{
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (machineReference != null && machineReference.trim().isNotEmpty)
+        'machineReference': machineReference.trim(),
+    };
+    final suffix = query.isEmpty ? '' : '?'
+      + query.entries.map((entry) => '${Uri.encodeQueryComponent(entry.key)}=${Uri.encodeQueryComponent(entry.value)}').join('&');
+    final Object? result = await _send('GET', '/api/maintenance/breakdowns$suffix');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Maintenance breakdown response was invalid.');
+    return result.map((value) => MaintenanceBreakdownView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<MaintenanceBreakdownView> reportMaintenanceBreakdown({
+    required String machineReference,
+    required String problemDescription,
+  }) async {
+    final Object? result = await _send('POST', '/api/maintenance/breakdowns',
+      body: <String, Object?>{
+        'machineReference': machineReference.trim(),
+        'problemDescription': problemDescription.trim(),
+      }, includeCsrf: true);
+    return MaintenanceBreakdownView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenanceBreakdownView> assignMaintenanceTechnician({
+    required String breakdownId,
+    required String technicianEmployeeId,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/maintenance/breakdowns/${Uri.encodeComponent(breakdownId)}/assignment',
+      body: <String, Object?>{'technicianEmployeeId': technicianEmployeeId},
+      includeCsrf: true);
+    return MaintenanceBreakdownView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenanceBreakdownView> startMaintenanceRepair(String breakdownId) async {
+    final Object? result = await _send('POST',
+      '/api/maintenance/breakdowns/${Uri.encodeComponent(breakdownId)}/repair-start',
+      includeCsrf: true);
+    return MaintenanceBreakdownView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenanceBreakdownView> recordMaintenanceMachineTest({
+    required String breakdownId,
+    required bool operational,
+    String? note,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/maintenance/breakdowns/${Uri.encodeComponent(breakdownId)}/machine-test',
+      body: <String, Object?>{'operational': operational, 'note': note?.trim()},
+      includeCsrf: true);
+    return MaintenanceBreakdownView.fromJson(_asObject(result));
+  }
+
+  Future<List<MaintenanceAvailableReelView>> listMaintenanceAvailableSpareParts() async {
+    final Object? result = await _send('GET', '/api/maintenance/breakdowns/spare-parts/available');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The available spare-parts response was invalid.');
+    return result.map((value) => MaintenanceAvailableReelView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<MaintenanceSparePartMovementView>> listMaintenanceSparePartUsage(String breakdownId) async {
+    final Object? result = await _send('GET',
+      '/api/maintenance/breakdowns/${Uri.encodeComponent(breakdownId)}/spare-parts');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The spare-parts history response was invalid.');
+    return result.map((value) => MaintenanceSparePartMovementView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<MaintenanceSparePartMovementView> recordMaintenanceSparePartUsage({
+    required String breakdownId,
+    required String reelId,
+    required String locationId,
+    required String quantity,
+    required String idempotencyKey,
+    required String reason,
+    String? fifoOverrideReason,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/maintenance/breakdowns/${Uri.encodeComponent(breakdownId)}/spare-parts',
+      body: <String, Object?>{
+        'reelId': reelId,
+        'locationId': locationId,
+        'quantity': num.parse(quantity),
+        'idempotencyKey': idempotencyKey,
+        'reason': reason.trim(),
+        'fifoOverrideReason': fifoOverrideReason?.trim(),
+      }, includeCsrf: true);
+    return MaintenanceSparePartMovementView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenanceSparePartMovementView> reverseMaintenanceSparePartIssue({
+    required String breakdownId,
+    required String movementId,
+    required String reason,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/warehouse/maintenance-spare-parts/${Uri.encodeComponent(breakdownId)}/${Uri.encodeComponent(movementId)}/reverse',
+      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true);
+    return MaintenanceSparePartMovementView.fromJson(_asObject(result));
+  }
+
   Future<void> logout() async {
     try {
       await _send('POST', '/api/auth/logout', includeCsrf: true);
