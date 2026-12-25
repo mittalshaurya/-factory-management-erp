@@ -175,6 +175,14 @@ class SalesOrderIntegrationTest {
                                 {"plannedShipmentQuantity":1}
                                 """))
                 .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"REVISED-DELIVERY"}
+                                """))
+                .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
                 .andExpect(status().isOk())
