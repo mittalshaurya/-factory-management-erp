@@ -631,6 +631,7 @@ const Map<String, String> _hindi = <String, String>{
   'Assign': 'नियुक्त करें',
   'Start repair': 'मरम्मत शुरू करें',
   'Record machine test': 'मशीन परीक्षण दर्ज करें',
+  'Machine test': 'मशीन परीक्षण',
   'Test result and findings': 'परीक्षण परिणाम और निष्कर्ष',
   'Failed': 'विफल',
   'Passed — close breakdown': 'सफल — खराबी बंद करें',
