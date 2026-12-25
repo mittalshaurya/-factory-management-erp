@@ -61,12 +61,12 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
       content: SizedBox(width: 460, child: Form(key: form, child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _field(dispatchRequest, tr(context, 'Sales dispatch request reference'), required: true),
-          _field(order, tr(context, 'Sales order reference'), required: true),
+          _field(dispatchRequest, tr(context, 'Sales dispatch request reference'), isRequired: true),
+          _field(order, tr(context, 'Sales order reference'), isRequired: true),
           _field(customer, tr(context, 'Customer reference')),
           _field(product, tr(context, 'Product reference')),
-          _field(orderQty, tr(context, 'Sales order quantity'), required: true, numeric: true),
-          _field(plannedQty, tr(context, 'Planned shipment quantity'), required: true, numeric: true),
+          _field(orderQty, tr(context, 'Sales order quantity'), isRequired: true, numeric: true),
+          _field(plannedQty, tr(context, 'Planned shipment quantity'), isRequired: true, numeric: true),
           _field(approval, tr(context, 'Admin reason if shipment is partial'), maxLines: 2),
         ],
       )))),
@@ -112,16 +112,16 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
       content: SizedBox(width: 480, child: Form(key: form, child: SingleChildScrollView(child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          _field(transporterRef, tr(context, 'Transporter reference'), required: true),
-          _field(transporterName, tr(context, 'Transporter name'), required: true),
+          _field(transporterRef, tr(context, 'Transporter reference'), isRequired: true),
+          _field(transporterName, tr(context, 'Transporter name'), isRequired: true),
           _field(transporterContact, tr(context, 'Transporter contact')),
           const Divider(),
-          _field(vehicleRef, tr(context, 'Vehicle reference'), required: true),
-          _field(vehicleRegistration, tr(context, 'Vehicle registration'), required: true),
+          _field(vehicleRef, tr(context, 'Vehicle reference'), isRequired: true),
+          _field(vehicleRegistration, tr(context, 'Vehicle registration'), isRequired: true),
           _field(vehicleType, tr(context, 'Vehicle type')),
           const Divider(),
-          _field(driverRef, tr(context, 'Driver reference'), required: true),
-          _field(driverName, tr(context, 'Driver name'), required: true),
+          _field(driverRef, tr(context, 'Driver reference'), isRequired: true),
+          _field(driverName, tr(context, 'Driver name'), isRequired: true),
           _field(driverPhone, tr(context, 'Driver phone')),
         ],
       )))),
@@ -167,7 +167,7 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
     final form = GlobalKey<FormState>();
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(tr(context, 'Record Delivery Challan')),
-      content: Form(key: form, child: _field(challan, tr(context, 'Delivery Challan reference'), required: true)),
+      content: Form(key: form, child: _field(challan, tr(context, 'Delivery Challan reference'), isRequired: true)),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
         FilledButton(onPressed: () async {
@@ -240,7 +240,7 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                 value: value, child: Text(tr(context, value)))).toList(),
               onChanged: (value) { if (value != null) setDialogState(() => inspectionType = value); },
             ),
-            _field(reason, tr(context, 'Reason for overriding a Minor failure'), required: true, maxLines: 3),
+            _field(reason, tr(context, 'Reason for overriding a Minor failure'), isRequired: true, maxLines: 3),
           ],
         ))),
         actions: <Widget>[
@@ -266,7 +266,7 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
     final form = GlobalKey<FormState>();
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(tr(context, 'Scan finished-box QR')),
-      content: Form(key: form, child: _field(boxCode, tr(context, 'Box QR code'), required: true)),
+      content: Form(key: form, child: _field(boxCode, tr(context, 'Box QR code'), isRequired: true)),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
         FilledButton(onPressed: () async {
@@ -313,8 +313,8 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(tr(context, 'Cancel Dispatch shipment')),
       content: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-        if (!inProgress) _field(salesRef, tr(context, 'Sales cancellation reference'), required: true),
-        if (inProgress) _field(reason, tr(context, 'Admin approval reason'), required: true, maxLines: 3),
+        if (!inProgress) _field(salesRef, tr(context, 'Sales cancellation reference'), isRequired: true),
+        if (inProgress) _field(reason, tr(context, 'Admin approval reason'), isRequired: true, maxLines: 3),
         if (inProgress) Text(tr(context, 'Cancellation is blocked after any box has been scanned until Warehouse records a return.')),
       ])),
       actions: <Widget>[
@@ -408,7 +408,7 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
   );
 
   Widget _field(TextEditingController controller, String label, {
-    bool required = false, bool numeric = false, int maxLines = 1,
+    bool isRequired = false, bool numeric = false, int maxLines = 1,
   }) => Padding(
     padding: const EdgeInsets.only(bottom: 10),
     child: TextFormField(
@@ -417,7 +417,7 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
       keyboardType: numeric ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
       decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
       validator: (value) {
-        if (required && (value == null || value.trim().isEmpty)) return tr(context, 'Required');
+        if (isRequired && (value == null || value.trim().isEmpty)) return tr(context, 'Required');
         if (numeric && value != null && value.trim().isNotEmpty) {
           final parsed = num.tryParse(value.trim());
           if (parsed == null || parsed <= 0) return tr(context, 'Enter a positive quantity.');
