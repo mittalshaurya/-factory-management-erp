@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,6 +53,37 @@ public class SalesOrderController {
     @PreAuthorize("hasAuthority('sales:orders:read')")
     public List<SalesOrderService.SalesDispatchRequestView> dispatchRequests(@PathVariable UUID id) {
         return service.dispatchRequests(id);
+    }
+
+    @GetMapping("/{orderId}/dispatch-requests/{requestId}/delivery-confirmation")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public SalesOrderService.SalesDeliveryConfirmationView deliveryConfirmation(
+            @PathVariable UUID orderId, @PathVariable UUID requestId) {
+        return service.getDeliveryConfirmation(orderId, requestId);
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/delivery-confirmation")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDeliveryConfirmationView confirmDelivery(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody ConfirmDeliveryInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.confirmDelivery(orderId, requestId,
+                new SalesOrderService.ConfirmDeliveryCommand(body.outcome(), body.deliveredQuantity(),
+                        body.customerConfirmer(), body.evidenceReference(), body.customerFindings()),
+                user.getAccountId());
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/delivery-resolution")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDeliveryConfirmationView resolveDeliveryDiscrepancy(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody DeliveryResolutionInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.resolveDeliveryDiscrepancy(orderId, requestId,
+                new SalesOrderService.DeliveryResolutionCommand(body.disposition(), body.accountedQuantity(),
+                        body.reason(), body.reviewedEvidenceReference()),
+                user.getAccountId(), user.getRoleCode());
     }
 
     @PostMapping("/{orderId}/dispatch-requests/{requestId}/cancel")
@@ -106,6 +138,20 @@ public class SalesOrderController {
             @NotNull UUID quantityUnitId,
             @NotNull LocalDate dueDate,
             @Size(max = 4000) String notes) {}
+
+    public record ConfirmDeliveryInput(
+            @NotBlank @Pattern(regexp="(?i)^(DELIVERED|PARTIAL_DELIVERY|DISCREPANCY_REPORTED|FAILED|REFUSED|RETURN_REPORTED)$")
+            String outcome,
+            @NotNull @DecimalMin(value = "0.000") BigDecimal deliveredQuantity,
+            @NotBlank @Size(max = 160) String customerConfirmer,
+            @Size(max = 240) String evidenceReference,
+            @Size(max = 1000) String customerFindings) {}
+
+    public record DeliveryResolutionInput(
+            @NotBlank @Size(max = 120) String disposition,
+            @NotNull @DecimalMin(value = "0.000") BigDecimal accountedQuantity,
+            @NotBlank @Size(max = 1000) String reason,
+            @Size(max = 240) String reviewedEvidenceReference) {}
 
     public record CancelDispatchRequestInput(
             @NotBlank @Size(max = 120) String cancellationReference,
