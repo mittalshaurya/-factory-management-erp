@@ -141,6 +141,36 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         return new AllocationSnapshot(allocationReference, dispatchId, itemId, locationId, quantity, "ACTIVE");
     }
 
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<EligibleDispatchShipment> listEligibleDispatchShipments() {
+        return dispatch.listAllocatableShipments().stream().map(shipment ->
+                new EligibleDispatchShipment(shipment.id(), shipment.dispatchReference(),
+                        shipment.salesOrderReference(), shipment.customerReference(), shipment.productReference(),
+                        shipment.plannedShipmentQuantity(), shipment.status())).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AllocationSnapshot getCurrentAllocation(UUID dispatchId) {
+        var shipment = dispatch.findShipment(dispatchId)
+                .orElseThrow(() -> new NotFoundException("Dispatch shipment was not found."));
+        if (shipment.warehouseAllocationReference() == null) {
+            throw new NotFoundException("No Warehouse allocation is recorded for this Dispatch shipment.");
+        }
+        return getAllocation(dispatchId, shipment.warehouseAllocationReference());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AllocatedBox> listCurrentAllocatedBoxes(UUID dispatchId) {
+        var shipment = dispatch.findShipment(dispatchId)
+                .orElseThrow(() -> new NotFoundException("Dispatch shipment was not found."));
+        if (shipment.warehouseAllocationReference() == null) return List.of();
+        return listAllocatedBoxes(dispatchId, shipment.warehouseAllocationReference());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public AllocationSnapshot getAllocation(UUID dispatchId, String allocationReference) {
