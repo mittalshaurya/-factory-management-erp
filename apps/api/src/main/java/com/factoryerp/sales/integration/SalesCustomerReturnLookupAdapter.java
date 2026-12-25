@@ -38,11 +38,11 @@ public class SalesCustomerReturnLookupAdapter implements SalesCustomerReturnLook
     public Optional<SalesCustomerReturnSnapshot> findReturn(UUID returnId) {
         if (returnId == null) return Optional.empty();
         return jdbc.query("""
-                SELECT id, dispatch_shipment_id, requested_quantity
+                SELECT id, return_reference, dispatch_shipment_id, requested_quantity
                 FROM sales_customer_returns
                 WHERE id = ?
                 FOR UPDATE
                 """, (rs, row) -> new SalesCustomerReturnSnapshot(
-                rs.getObject("id", UUID.class), rs.getObject("dispatch_shipment_id", UUID.class),
-                rs.getBigDecimal("requested_quantity")), returnId).stream().findFirst();
+                rs.getObject("id", UUID.class), rs.getString("return_reference"),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getBigDecimal("requested_quantity")), returnId).stream().findFirst();
     }
