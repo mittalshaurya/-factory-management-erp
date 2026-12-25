@@ -48,6 +48,21 @@ public class SalesOrderController {
         return service.orderVersions(id);
     }
 
+    @GetMapping("/{id}/dispatch-requests")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public List<SalesOrderService.SalesDispatchRequestView> dispatchRequests(@PathVariable UUID id) {
+        return service.dispatchRequests(id);
+    }
+
+    @PostMapping("/{id}/dispatch-requests")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDispatchRequestView createDispatchRequest(
+            @PathVariable UUID id,
+            @Valid @RequestBody CreateDispatchRequestInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.createDispatchRequest(id, body.plannedShipmentQuantity(), user.getAccountId());
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('sales:orders:write')")
     public SalesOrderService.SalesOrderView create(
@@ -80,6 +95,9 @@ public class SalesOrderController {
             @NotNull UUID quantityUnitId,
             @NotNull LocalDate dueDate,
             @Size(max = 4000) String notes) {}
+
+    public record CreateDispatchRequestInput(
+            @NotNull @DecimalMin(value = "0.001") BigDecimal plannedShipmentQuantity) {}
 
     public record AmendOrderInput(
             @Size(max = 60) String salesOrderNumber,
