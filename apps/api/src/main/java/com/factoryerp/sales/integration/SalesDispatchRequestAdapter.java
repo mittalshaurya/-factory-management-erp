@@ -17,7 +17,7 @@ import java.util.UUID;
 public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
     private static final String SELECT = """
             SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
-                   customer_reference, customer_name_snapshot, product_reference, order_quantity,
+                   customer_reference, customer_name_snapshot, product_reference, box_specification_version_id, order_quantity,
                    planned_shipment_quantity, quantity_unit_code, status,
                    dispatch_shipment_id, dispatch_reference
             FROM sales_dispatch_requests
@@ -38,6 +38,7 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
                 (rs, row) -> map(rs.getObject("id", UUID.class), rs.getString("request_reference"),
                         rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
                         rs.getString("customer_reference"), rs.getString("customer_name_snapshot"), rs.getString("product_reference"),
+                        rs.getObject("box_specification_version_id", UUID.class),
                         rs.getBigDecimal("order_quantity"), rs.getBigDecimal("planned_shipment_quantity"),
                         rs.getString("quantity_unit_code"), rs.getString("status"),
                         rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference")));
@@ -78,7 +79,7 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
 
     private static DispatchRequestSnapshot map(UUID id, String requestReference, UUID salesOrderId,
             String salesOrderNumber, String customerReference, String customerName, String productReference,
-            java.math.BigDecimal orderQuantity, java.math.BigDecimal plannedShipmentQuantity,
+            UUID boxSpecificationVersionId, java.math.BigDecimal orderQuantity, java.math.BigDecimal plannedShipmentQuantity,
             String quantityUnitCode, String status, UUID dispatchShipmentId, String dispatchReference) {
         return new DispatchRequestSnapshot(id, requestReference, salesOrderId, salesOrderNumber,
                 customerReference, productReference, orderQuantity, plannedShipmentQuantity,
