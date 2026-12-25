@@ -161,7 +161,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public AllocatedBox validateAllocatedBox(UUID dispatchId, String allocationReference, String boxCode) {
         String code = boxCode == null ? "" : boxCode.trim();
         if (code.isEmpty()) throw new IllegalArgumentException("Box QR code is required.");
@@ -224,8 +224,14 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
             if (rows.stream().allMatch(row -> "CONSUMED".equals(row.status()))) {
                 List<UUID> priorMovements = codes.stream().map(code -> rows.stream()
                         .filter(row -> row.boxCode().equals(code)).findFirst().orElseThrow())
-                        .map(row -> movements.findByIdempotencyKey(issueKey(row.boxId()))
-                                .orElseThrow(() -> new ConflictException("Consumed allocation is missing its stock issue movement.")).getId())
+                        .map(row -> {
+                            WarehouseStockMovement movement = movements.findByIdempotencyKey(issueKey(row.boxId()))
+                                    .orElseThrow(() -> new ConflictException("Consumed allocation is missing its stock issue movement."));
+                            if (!dispatchId.equals(movement.getSourceRecordId())) {
+                                throw new ConflictException("A finished box was issued by a different Dispatch shipment.");
+                            }
+                            return movement.getId();
+                        })
                         .toList();
                 return new ConsumptionSnapshot("WH-ISSUE-" + allocationReference, priorMovements.size(), priorMovements);
             }
@@ -245,8 +251,8 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                 movementIds.add(prior.get().getId());
                 continue;
             }
-            Item item = items.findByIdForUpdate(row.itemId()).orElseThrow(() -> new NotFoundException("Finished-box item was not found."));
-            StorageLocation location = locations.findById(row.locationId()).orElseThrow(() -> new NotFoundException("Finished-box location was not found."));
+            Item item = items.findByIdForUpdate(row.itemId()).filter(Item::isActive).orElseThrow(() -> new NotFoundException("Active finished-box item was not found."));
+            StorageLocation location = locations.findById(row.locationId()).filter(StorageLocation::isActive).orElseThrow(() -> new NotFoundException("Active finished-box location was not found."));
             WarehouseStockMovement movement = movements.save(new WarehouseStockMovement(item, null, "ISSUE",
                     BigDecimal.ONE, location, null, "DISPATCH", dispatchId, issueKey(row.boxId()),
                     null, null, "Finished box dispatched on " + dispatchId, actor));
