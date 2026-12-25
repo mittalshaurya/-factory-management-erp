@@ -16,7 +16,6 @@ import tools.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -296,9 +295,15 @@ public class SalesOrderService {
         String notes = command.notes() == null ? current.notes() : cleanOptional(command.notes());
         String reason = required(command.changeReason(), 500, "Amendment reason");
         if (quantity.signum() <= 0) throw new IllegalArgumentException("Order quantity must be greater than zero.");
-        requireCustomer(customerId, group);
-        requireActiveUnit(unitId);
-        requireActiveSpecificationVersion(specVersionId);
+        if (!customerId.equals(current.customerId()) || group != current.group()) {
+            requireCustomer(customerId, group);
+        } else {
+            requireCustomerExists(customerId);
+        }
+        if (!unitId.equals(current.unitId())) requireActiveUnit(unitId);
+        if (!specVersionId.equals(current.specificationVersionId())) {
+            requireActiveSpecificationVersion(specVersionId);
+        }
 
         int revision = current.revisionNumber() + 1;
         Map<String, Object> snapshot = orderSnapshot(number, customerId, group, specVersionId,
@@ -329,6 +334,12 @@ public class SalesOrderService {
                         current.dueDate(), current.status(), current.notes(), current.revisionNumber()),
                 snapshot);
         return getOrder(id);
+    }
+
+    private void requireCustomerExists(UUID id) {
+        Integer count = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sales_customers WHERE id = ?", Integer.class, id);
+        if (count == null || count == 0) throw new NotFoundException("Sales customer not found.");
     }
 
     private void requireCustomer(UUID id, CustomerCategory group) {
