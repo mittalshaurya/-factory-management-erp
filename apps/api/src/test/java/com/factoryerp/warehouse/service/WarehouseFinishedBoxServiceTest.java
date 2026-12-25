@@ -102,6 +102,25 @@ class WarehouseFinishedBoxServiceTest {
     }
 
     @Test
+    void rejectsFinishedBoxReceiptAfterProductionJobCardIsCompleted() {
+        String jobCardNumber = "JOB-2026-004";
+        when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
+                new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
+                        UUID.randomUUID(), jobCardNumber, "COMPLETED", 25L)));
+
+        WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
+                jdbc, items, locations, accounts, audit, productionOutputs);
+
+        assertThrows(ConflictException.class, () -> service.receiveBatch(
+                new WarehouseFinishedBoxService.ReceiveBatchRequest(
+                        "BATCH-2026-004", jobCardNumber, UUID.randomUUID(), UUID.randomUUID(), 1),
+                UUID.randomUUID()));
+        verifyNoInteractions(items, locations, accounts, audit);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
+
+    @Test
     void rejectsInvalidBatchSizeBeforeWritingAnyRecord() {
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
                 jdbc, items, locations, accounts, audit);
