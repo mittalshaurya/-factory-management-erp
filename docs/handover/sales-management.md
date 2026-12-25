@@ -183,12 +183,12 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
 - The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
 
-**Next gate:** run the backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
+**Remaining integration gates:** the approved Admin/delegate authority for partial dispatch is not fully implemented (current check is Admin-only), and post-allocation quantity-change approval remains open. Run the backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
 
 
 ## Customer return receipt and Quality disposition — V23, 2026-12-25
 
-**Implementation branch:** `feature/sales-delivery-confirmation` (draft PR #18; based on `integration/full-erp`).
+**Source branch:** `integration/full-erp-source-consolidation` (consolidates `feature/sales-delivery-confirmation`; original draft PR #18 remains open and unmerged).
 
 - Sales reports a customer return against a specific Sales Dispatch Request and its confirmed Dispatch shipment. The report records requested whole-box quantity, customer findings and optional evidence. Reporting a return after order closure reopens the Sales Order to DRAFT with a new immutable order version; an unresolved return blocks further Dispatch Requests and order closure.
 - Warehouse receives original QR box codes only when each code has an immutable Warehouse ISSUE movement for the linked Dispatch shipment. A physical box can be linked to only one customer return. Receipts are recorded per box and remain PENDING_QUALITY until an independent Quality decision.
@@ -199,4 +199,4 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - Existing role grants were reused; no permissions or role matrix were broadened.
 - Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
 
-**Remaining verification gate:** run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.
+**Remaining integration/verification gates:** partial-dispatch approval currently accepts Admin only; the approved delegate list/role assignment remains undefined. Post-Warehouse-allocation quantity-change request/approval is not implemented. Run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.
