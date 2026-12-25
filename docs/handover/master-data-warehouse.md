@@ -62,29 +62,26 @@ These are automated POC results. There has been no live API connection to the fa
 - Physical scanner testing was explicitly skipped for the Employee module. Target phone camera, physical printer, PDF Devanagari font, offline cache/outbox/recovery and release packaging remain unverified.
 - Employment contract PDF still requires the company-approved template and terms.
 
-## Next module: Supplier and Purchases
+## Supplier, Purchases and Quality inward — implementation baseline already present
 
-The canonical requirements adopt the following initial purchasing workflow:
-1. Warehouse monitors stock visibility and raises shortage/replenishment requests; Purchases selects the supplier and owns the PO.
-2. Admin approves POs initially. Delegated purchasing approval requires an explicit authority and limit first.
-3. A PO can contain multiple item lines. Track ordered, received, rejected and outstanding quantities per line.
-4. Every physical supplier delivery creates its own Goods Receipt linked to the PO; partial/outstanding quantities remain visible.
-5. Separate checks: Warehouse records physical quantity/weight checks; Quality performs technical inspection when required; Purchases reconciles PO and supplier documents.
-6. Only accepted quantity is released to usable stock. Unchecked, held and rejected quantities remain unavailable for production.
-7. Rejected/damaged quantity, supplier return/replacement/final disposition and differences to supplier invoices remain linked and auditable; original PO/receipt values are never overwritten.
-8. The subsequent Warehouse inward/stock ledger records physical reels and locations and remains the single source of stock balances.
+Repository inspection confirms that Supplier/Purchases and the Quality inward-disposition integration are already implemented on `integration/full-erp`; the earlier “next module” checklist was stale.
 
-Implement Supplier Master, PO and Goods Receipt records as the next increment, but do not let Purchases post duplicate stock balances. Until the finer role matrix is approved, new purchasing endpoints remain Admin-only. Do not invent suppliers, supplier terms, tax rules, approval delegates or real prices.
+- V11 creates the Supplier master; V12 creates Purchase Orders, PO lines, Goods Receipts and receipt lines. Source lives under `com.factoryerp.purchases` with supplier, PO and receipt APIs.
+- Purchase owns supplier records, PO lines and received-quantity totals. Each receipt line must belong to the selected PO. Partial receipts accumulate; over-receipt remains visible as a negative outstanding quantity instead of rewriting ordered quantity.
+- Warehouse owns physical inward, item/unit/location checks, reel records and stock balances. Its Purchase adapter verifies the Goods Receipt line, item, unit and received quantity and prevents a PO receipt line from being inwarded twice.
+- V15 and the Quality inward API provide an independent Quality disposition. Only ACCEPT posts the accepted quantity to the Warehouse ledger; HOLD and REJECT never create usable stock. Reel-tracked inward currently requires acceptance of the full registered reel total; per-reel partial disposition is not implemented.
+- Backend test source exists in `PurchaseManagementIntegrationTest` and `WarehouseStockLedgerIntegrationTest` for supplier/PO/receipt behaviour, receipt accumulation, wrong-order-line rejection, inward matching and Quality ACCEPT/HOLD/REJECT outcomes.
+- New Purchases endpoints remain Admin-only, consistent with the approved initial purchasing permission boundary. No purchasing role/delegate grants were broadened.
+- The current source slice does not implement supplier tax/credit terms, purchase invoice reconciliation, supplier returns/replacements, or a separate PO approval state. Those details remain open; do not invent them or alter the current Admin-only workflow without approval.
+- Tests/builds have not been run during the current CI deferral. No Flyway migration has been applied to a local or factory database and no deployment has occurred.
 
-## Resume checklist
+## Remaining integration gates and verification
 
-1. Fetch the latest branch head and check the above CI runs.
-2. Read the Agent Guide v0.0.7, enabled Notion skills, canonical Requirements & Decisions and Factory ERP Development Workflow Skill.
-3. Search the canonical requirements for current supplier, PO and Goods Receipt fields before implementing the next increment.
-4. Create Supplier/Purchases design and implementation plan, then add PostgreSQL-backed contract tests before the V3 migration and API.
-5. Keep Warehouse as the sole owner of stock balances/movements; do not apply Flyway to the user's local database.
-6. Update this handover and the existing canonical Notion project-memory page with verified evidence only.
-
+1. Finish cross-module source integration on the existing feature branches: Sales delivery/returns (draft PR #18), controlled item classification (draft PR #19), and Maintenance-to-Production machine availability (feature branch; no PR yet). Keep them unmerged until CI capacity is available and the full migration/test matrix can be checked.
+2. Once CI capacity is available, run the PostgreSQL/Flyway backend integration suite, backend unit tests, Flutter analyze/widget tests and supported platform builds. Treat missing workflow logs or empty checks as unverified, never as a pass.
+3. Classify legacy item records only from factory-approved data. Existing free-text category values are not a safe mapping source.
+4. Do not invent a BOM/material requirement list, raw-material consumption/wastage allocation rules, a final Job Card Quality-clearance authority, or CEO dashboard KPIs. Those require explicit factory decisions before schema or workflow changes.
+5. Keep code, tests and README in the repository; update this handover and the existing canonical Notion requirements page with verified evidence only.
 
 ## Controlled item classification — approved integration increment (2026-12-25)
 
