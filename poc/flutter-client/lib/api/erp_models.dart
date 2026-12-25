@@ -1329,3 +1329,49 @@ class QualityCustomerReturnInspection {
         inspectedAt: _dispatchDateTime(json['inspectedAt']),
       );
 }
+
+
+class WarehouseCustomerReturnQueueItem {
+  const WarehouseCustomerReturnQueueItem({required this.id, required this.dispatchShipmentId,
+    required this.requestedQuantity, required this.receivedBoxCount,
+    required this.pendingQualityCount, required this.qualityApprovedCount,
+    required this.qualityRejectedCount});
+  final String id, dispatchShipmentId, requestedQuantity;
+  final int receivedBoxCount, pendingQualityCount, qualityApprovedCount, qualityRejectedCount;
+
+  factory WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQueueItem(
+        id: _requiredString(json, 'id'),
+        dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
+        requestedQuantity: _dispatchDecimal(json['requestedQuantity']),
+        receivedBoxCount: (json['receivedBoxCount'] as num).toInt(),
+        pendingQualityCount: (json['pendingQualityCount'] as num).toInt(),
+        qualityApprovedCount: (json['qualityApprovedCount'] as num).toInt(),
+        qualityRejectedCount: (json['qualityRejectedCount'] as num).toInt(),
+      );
+}
+
+class WarehouseCustomerReturnQualityItem {
+  const WarehouseCustomerReturnQualityItem({required this.id, required this.salesCustomerReturnId,
+    required this.dispatchShipmentId, required this.originalFinishedBoxId,
+    required this.originalBoxCode, required this.itemId, required this.itemCode,
+    required this.itemName, required this.locationId, required this.locationCode,
+    required this.receiptStatus});
+  final String id, salesCustomerReturnId, dispatchShipmentId, originalFinishedBoxId;
+  final String originalBoxCode, itemId, itemCode, itemName, locationId, locationCode, receiptStatus;
+
+  factory WarehouseCustomerReturnQualityItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQualityItem(
+        id: _requiredString(json, 'id'),
+        salesCustomerReturnId: _requiredString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _requiredString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _requiredString(json, 'originalBoxCode'),
+        itemId: _requiredString(json, 'itemId'),
+        itemCode: _requiredString(json, 'itemCode'),
+        itemName: _requiredString(json, 'itemName'),
+        locationId: _requiredString(json, 'locationId'),
+        locationCode: _requiredString(json, 'locationCode'),
+        receiptStatus: _requiredString(json, 'receiptStatus'),
+      );
+}
