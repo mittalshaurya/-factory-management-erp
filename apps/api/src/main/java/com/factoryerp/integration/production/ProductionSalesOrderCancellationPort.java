@@ -1,0 +1,15 @@
+package com.factoryerp.integration.production;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+/** Sales invokes this Production-owned hold command; Production retains Job Card/WIP ownership. */
+public interface ProductionSalesOrderCancellationPort {
+    ProductionHoldSnapshot placeCancellationHold(UUID salesOrderId, String salesOrderNumber,
+            UUID cancellationId, String reason, UUID actorId);
+
+    record JobCardSnapshot(UUID id, String jobCardNumber, String priorStatus, BigDecimal availableWip) {}
+    record ProductionHoldSnapshot(List<JobCardSnapshot> jobCards, boolean productionStarted,
+                                  BigDecimal totalAvailableWip) {}
+}
