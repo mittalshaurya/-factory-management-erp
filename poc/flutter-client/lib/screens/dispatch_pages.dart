@@ -1,6 +1,9 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../android_camera_qr_scanner.dart';
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
 import '../api/warehouse_models.dart';
@@ -264,18 +267,32 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
   Future<void> _scanBox(DispatchShipmentView shipment) async {
     final boxCode = TextEditingController();
     final form = GlobalKey<FormState>();
+    final bool android = Platform.isAndroid;
     final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text(tr(context, 'Scan finished-box QR')),
-      content: Form(key: form, child: _field(boxCode, tr(context, 'Box QR code'), isRequired: true)),
+      content: SizedBox(width: 460, height: android ? 420 : 160,
+        child: android
+          ? AndroidCameraQrScanner(onScan: (value) async {
+              try {
+                await widget.api.scanDispatchBox(shipment.id, value);
+                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                  SnackBar(content: Text(error.toString())));
+              }
+            })
+          : Form(key: form, child: _field(boxCode, tr(context, 'Box QR code'), isRequired: true)),
+      ),
       actions: <Widget>[
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
-        FilledButton(onPressed: () async {
+        if (!android) FilledButton(onPressed: () async {
           if (!form.currentState!.validate()) return;
           try {
             await widget.api.scanDispatchBox(shipment.id, boxCode.text);
             if (dialogContext.mounted) Navigator.pop(dialogContext, true);
           } catch (error) {
-            if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+            if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+              SnackBar(content: Text(error.toString())));
           }
         }, child: Text(tr(context, 'Record scan'))),
       ],
