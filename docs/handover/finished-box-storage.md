@@ -38,6 +38,7 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 - Sales Order lifecycle is not yet implemented. Order reservations and allocations are deliberately not exposed until Sales publishes an authoritative order contract.
 - Dispatch must consume only a Warehouse allocation. Dispatch's existing string references are not a substitute for a Warehouse allocation/issue contract. Box issue to Dispatch remains gated until that integration exists.
 - Each box is represented as one unit of the selected Item's base unit. Master Data must configure the finished-box Item with a base unit that counts individual boxes.
+- Master Data currently stores item category as unrestricted text, with no approved finished-goods category code. The UI therefore cannot safely filter finished-box SKUs yet; the operator must select the correctly configured finished-box Item. A controlled item classification/validation contract is still required before production use.
 - This increment does not add a duplicate finished-goods balance; approved boxes are posted to the existing immutable Warehouse movement ledger.
 
 ## API
