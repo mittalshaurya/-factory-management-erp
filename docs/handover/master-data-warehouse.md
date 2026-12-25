@@ -2,11 +2,19 @@
 
 **Project:** Factory ERP  
 **Repository:** `mittalshaurya/-factory-management-erp`  
-**Branch:** `feature/master-data-warehouse-foundation`  
+**Current source branch:** `integration/full-erp-source-consolidation`  
+**Original foundation branch:** `feature/master-data-warehouse-foundation`  
 **Base:** Employee Management implementation commit `7f374200faa262ad8c46b185b00a94e896a1ca3f`  
 **Design:** `docs/superpowers/specs/2026-12-21-master-data-warehouse-foundation-design.md`  
 **Implementation plan:** `docs/superpowers/plans/2026-12-21-master-data-warehouse-foundation.md`  
 **Requirements:** [Factory Management Software — Requirements & Decisions](https://app.notion.com/p/4300e3530bda81fc8351df687153e3aa)
+
+## Current consolidation status — 2026-12-26
+
+- Controlled item classification is carried into `integration/full-erp-source-consolidation` from the original `feature/masterdata-item-classification` branch. V24 is after the existing V21–V23 Sales migrations.
+- `RAW_MATERIAL`, `FINISHED_GOOD` and `SPARE_PART` are enforced by Production material issue, Maintenance spare-part issue/selector, finished-box receipt and Dispatch allocation. Finished goods require base unit `BOX`.
+- Legacy item rows remain NULL/unclassified until Admin explicitly classifies them from approved factory data. Free-text category values are not used to infer type.
+- The consolidated branch also contains Sales delivery/returns, Maintenance machine availability and the Production final Quality gate. It is a source candidate only; no tests/builds/CI/Flyway migration or deployment have been run.
 
 ## Purpose
 
@@ -77,7 +85,7 @@ Repository inspection confirms that Supplier/Purchases and the Quality inward-di
 
 ## Remaining integration gates and verification
 
-1. Finish cross-module source integration on the existing feature branches: Sales delivery/returns (draft PR #18), controlled item classification (draft PR #19), and Maintenance-to-Production machine availability (feature branch; no PR yet). Keep them unmerged until CI capacity is available and the full migration/test matrix can be checked.
+1. The source slices have been assembled on `integration/full-erp-source-consolidation`; keep the candidate separate from `integration/full-erp` until CI capacity is available and the full migration/test matrix can be checked.
 2. Once CI capacity is available, run the PostgreSQL/Flyway backend integration suite, backend unit tests, Flutter analyze/widget tests and supported platform builds. Treat missing workflow logs or empty checks as unverified, never as a pass.
 3. Classify legacy item records only from factory-approved data. Existing free-text category values are not a safe mapping source.
 4. Do not invent a BOM/material requirement list, raw-material consumption/wastage allocation rules, a final Job Card Quality-clearance authority, or CEO dashboard KPIs. Those require explicit factory decisions before schema or workflow changes.
@@ -85,7 +93,7 @@ Repository inspection confirms that Supplier/Purchases and the Quality inward-di
 
 ## Controlled item classification — approved integration increment (2026-12-25)
 
-Repository branch: `feature/masterdata-item-classification`, based on `integration/full-erp`.
+Original classification branch: `feature/masterdata-item-classification`, based on `integration/full-erp`; current combined source candidate: `integration/full-erp-source-consolidation`.
 
 - Approved item types: `RAW_MATERIAL`, `FINISHED_GOOD`, `SPARE_PART`.
 - V24 adds nullable `items.item_type`, constrained to those values and indexed with active status. The pre-existing free-text `category` remains unchanged.
