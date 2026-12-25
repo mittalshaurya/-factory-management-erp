@@ -1282,10 +1282,10 @@ class WarehouseCustomerReturnReceipt {
   const WarehouseCustomerReturnReceipt({required this.id, required this.salesCustomerReturnId,
     required this.dispatchShipmentId, required this.originalFinishedBoxId,
     required this.originalBoxCode, required this.itemId, required this.locationId,
-    required this.receiptStatus, this.stockMovementId});
+    required this.receiptStatus, this.stockMovementId, this.returnedFinishedBoxId, this.returnedBoxCode});
   final String id, salesCustomerReturnId, dispatchShipmentId, originalFinishedBoxId;
   final String originalBoxCode, itemId, locationId, receiptStatus;
-  final String? stockMovementId;
+  final String? stockMovementId, returnedFinishedBoxId, returnedBoxCode;
 
   factory WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic> json) =>
       WarehouseCustomerReturnReceipt(
@@ -1298,6 +1298,8 @@ class WarehouseCustomerReturnReceipt {
         locationId: _requiredString(json, 'locationId'),
         receiptStatus: _requiredString(json, 'receiptStatus'),
         stockMovementId: json['stockMovementId'] as String?,
+        returnedFinishedBoxId: json['returnedFinishedBoxId'] as String?,
+        returnedBoxCode: json['returnedBoxCode'] as String?,
       );
 }
 
