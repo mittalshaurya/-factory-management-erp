@@ -104,3 +104,41 @@ The Miro order-flow reference mentions sales-order number, box specification, qu
 ## Next action after the stop point
 
 Once the approved Sales order form and Master Data specification contract are present, write the next Sales Order spec and integration tests first. Then implement a versioned order snapshot and link to Production/Warehouse/Dispatch only through their agreed API contracts. Preserve the existing customer directory and audit records.
+
+
+## Integrated Sales Orders and Box Specifications — 2026-12-25
+
+**Current branch:** `integration/full-erp`  
+**Current source checkpoint:** [291bfb8](https://github.com/mittalshaurya/-factory-management-erp/commit/291bfb875950905e70e6e8e34b7f02ca54a67428)
+
+The consolidated branch now includes the Sales Order and reusable Box Specification foundation, API and installed Flutter POC screens.
+
+### Database and backend
+
+- V18 creates `sales_box_specifications`, append-only `sales_box_specification_versions`, `sales_orders` and append-only `sales_order_versions`.
+- Box Specification attributes remain a flexible JSONB object. No factory dimensions, tolerances, units, pricing or commercial rules have been invented.
+- API endpoints support list/get/create/version history for Box Specifications and list/get/create/amend/revision history for Sales Orders.
+- New orders begin in DRAFT. Amendments require a reason, preserve an immutable snapshot and use optimistic locking.
+- Create/amend/version actions write central audit events in the same transaction.
+- New Sales Order and Box Specification permissions remain ADMIN-only. The detailed Sales role/delegate matrix is still open.
+
+### Flutter POC
+
+- Added Sales Orders screen with active customer, latest Box Specification version and active unit selection; DRAFT order creation; quantity/due-date amendment with mandatory reason; revision history; and status filtering.
+- Added Box Specifications screen with search, create, flexible JSON-object attributes, append-version with a reason, and version history.
+- Added permission-gated home navigation for the new Sales permissions.
+- Added API models/client methods and English/Hindi labels.
+- The screens intentionally do not expose confirmation/release/cancellation, Dispatch requests, customer delivery, pricing or Production linkage.
+
+### Tests and verification
+
+- Added Flutter API contract tests and screen widget tests, plus backend API/schema integration test source.
+- Tests and builds were not run because the user's CI credit limit remains unavailable. No local/production migration, deployment or physical Windows/Android validation was performed.
+- Commits use `[skip ci]`; no passing CI status is claimed.
+- This is implemented source, not a verified or production-ready Sales workflow.
+
+### Remaining integration gates
+
+- Production Job Cards still need authoritative Sales Order and selected specification-version references; existing string references are not silently rewritten.
+- Sales Dispatch Request creation/assignment and Dispatch handoff are not implemented.
+- Detailed order status transitions, numbering policy, commercial rate/value fields, permitted specification overrides, actual factory specification attributes and Sales role/delegate grants remain open.
