@@ -68,6 +68,9 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         if (!"ASSIGNED".equals(shipment.status())) throw new ConflictException("Finished boxes can be allocated only to an ASSIGNED shipment.");
         if (shipment.warehouseAllocationReference() != null) {
             AllocationSnapshot existing = getAllocation(dispatchId, shipment.warehouseAllocationReference());
+            if (!"ACTIVE".equals(existing.status())) {
+                throw new ConflictException("The existing Warehouse allocation is no longer active.");
+            }
             if (!batchId.equals(existing.batchId()) || !itemId.equals(existing.itemId()) || !locationId.equals(existing.locationId())
                     || shipment.plannedShipmentQuantity().compareTo(existing.allocatedQuantity()) != 0) {
                 throw new ConflictException("A different Warehouse allocation already exists for this shipment.");
