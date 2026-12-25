@@ -54,6 +54,17 @@ public class SalesOrderController {
         return service.dispatchRequests(id);
     }
 
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/cancel")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDispatchRequestView cancelDispatchRequest(
+            @PathVariable UUID orderId,
+            @PathVariable UUID requestId,
+            @Valid @RequestBody CancelDispatchRequestInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.cancelDispatchRequest(orderId, requestId, body.cancellationReference(),
+                body.reason(), user.getAccountId(), user.getRoleCode());
+    }
+
     @PostMapping("/{id}/dispatch-requests")
     @PreAuthorize("hasAuthority('sales:orders:write')")
     public SalesOrderService.SalesDispatchRequestView createDispatchRequest(
@@ -95,6 +106,10 @@ public class SalesOrderController {
             @NotNull UUID quantityUnitId,
             @NotNull LocalDate dueDate,
             @Size(max = 4000) String notes) {}
+
+    public record CancelDispatchRequestInput(
+            @NotBlank @Size(max = 120) String cancellationReference,
+            @NotBlank @Size(max = 500) String reason) {}
 
     public record CreateDispatchRequestInput(
             @NotNull @DecimalMin(value = "0.001") BigDecimal plannedShipmentQuantity) {}
