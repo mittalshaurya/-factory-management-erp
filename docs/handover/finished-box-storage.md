@@ -21,8 +21,9 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 
 ## Implemented foundation
 
-- Warehouse can register a finished-box batch against an opaque Production Job Card reference, finished-box Item and storage location.
+- Warehouse registers a finished-box batch against a Production Job Card validated through the read-only Production output port, a finished-box Item and a storage location. The Production Job Card row is locked while its recorded bundle output and cumulative prior Warehouse receipts are checked.
 - Each physical box receives a unique BOX-... QR payload. The batch reference and every box QR code are unique.
+- Production owns the bundle count and its approved 25-box-per-bundle quantity. Warehouse rejects a receipt if the Job Card is missing/cancelled, has no recorded bundles, or if cumulative Warehouse receipts would exceed the total boxes recorded by Production.
 - Batch and individual box records begin in PENDING_QUALITY.
 - Pending and held boxes do not create stock movements and do not contribute to usable stock.
 - WarehouseFinishedBoxQualityPort is the internal Quality → Warehouse command contract. Quality owns the outcome (APPROVED, HELD, REJECTED); Warehouse owns the box state and stock ledger.
@@ -38,7 +39,7 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 ## Explicit integration gates
 
 - The Quality-owned inspection workflow is now connected to the Warehouse disposition port. Quality, not Warehouse, chooses the outcome; Warehouse alone changes stock state.
-- Production Job Card references are stored as external references. The integrated Production module does not yet publish an authoritative finished-box output/quantity contract; do not treat the reference as validated production output.
+- Production now publishes a read-only finished-box output lookup. Warehouse validates the Job Card exists, is not cancelled, has at least one recorded bundle, and has enough unreceived bundle output for the requested batch. The Job Card reference remains a scalar cross-module reference; no Production foreign key or duplicate bundle count is stored in Warehouse.
 - Sales Order lifecycle is not yet implemented. Order reservations and allocations are deliberately not exposed until Sales publishes an authoritative order contract.
 - Dispatch must consume only a Warehouse allocation. Dispatch's existing string references are not a substitute for a Warehouse allocation/issue contract. Box issue to Dispatch remains gated until that integration exists.
 - Each box is represented as one unit of the selected Item's base unit. Master Data must configure the finished-box Item with a base unit that counts individual boxes.
@@ -58,4 +59,4 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 
 ## Verification boundary
 
-No tests, builds, database migrations or deployments have been run. The Quality inspection source and migration are committed but unverified. Production output validation and authoritative Sales order lifecycle remain open; Dispatch allocation/issue is already connected to the Warehouse finished-box ledger. This workflow is not production-ready until the full migration stream and relevant CI suites pass.
+No tests, builds, database migrations or deployments have been run. The Quality inspection source and V17 migration, plus the Production output validation source, are committed but unverified. Authoritative Sales Order lifecycle and finished-goods item classification remain open; Dispatch allocation/issue is already connected to the Warehouse finished-box ledger. No new migration was added for Production output validation. This workflow is not production-ready until the full migration stream and relevant CI suites pass.
