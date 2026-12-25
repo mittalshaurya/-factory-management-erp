@@ -52,6 +52,9 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 - GET /api/warehouse/finished-box-batches/{id} — retrieve a batch and its box identifiers (warehouse:read).
 - GET /api/warehouse/finished-boxes/{boxCode} — resolve a scanned box QR (warehouse:read).
 - GET /api/warehouse/finished-boxes/pending-quality — read pending/held box records for the Quality workflow (quality:read).
+- POST /api/quality/finished-box-inspections — record an individual box's APPROVED, HELD or REJECTED disposition and findings (quality:finished-box:inspect).
+- GET /api/quality/finished-box-inspections/{id} — retrieve one immutable Quality decision (quality:read).
+- GET /api/quality/finished-box-inspections?warehouseFinishedBoxId={id} — retrieve decision history for a box, including prior HOLD outcomes (quality:read).
 
 ## Verification boundary
 
