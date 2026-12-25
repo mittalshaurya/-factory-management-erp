@@ -75,7 +75,7 @@ The Warehouse integration test fixtures have been changed to create real supplie
 ### Maintenance spare parts → Warehouse ledger
 - Maintenance owns breakdown/repair work and assigned-technician activity. The assigned technician records actual spare-part use while a breakdown is in progress; Warehouse validates the accepted reel balance and posts the immutable ISSUE movement. Warehouse-authorised users can create linked reversals.
 - Maintenance reads accepted reel availability and per-breakdown movement history through a Maintenance-facing port. No Maintenance-owned stock balance or spare-parts table is created.
-- A spare-part requirement list and controlled Master Data spare-parts category remain open; the current reel selector is not category-filtered.
+- Master Data now provides the controlled `SPARE_PART` item type, and Maintenance's available-reel selector filters to active Spare Part items. A separate spare-part requirement list remains open; no per-breakdown BOM or quantity plan is invented.
 
 ### Sales orders → Production job cards → Dispatch
 - The Sales module now has initial Box Specification and Sales Order APIs in addition to the customer directory. Box Specification masters/versions and Sales Order create/read/amend/history endpoints are permission-gated and audited. Flutter screens remain to be implemented.
@@ -85,8 +85,8 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Current Sales API boundary: `/api/sales/box-specifications` supports list/get/create and append-version/history; `/api/sales/orders` supports list/get/create/amend/history. New orders start in DRAFT. Amendments require a reason, preserve immutable snapshots and use optimistic locking. No confirm/release/cancel/dispatch state transitions have been invented.
 - Order creation validates the active customer and matching Paras/Others group, active unit and active specification version. Existing historical references remain usable during amendments when the referenced customer/unit/specification is unchanged.
 - The Comprehensive Decision Pack was approved as the working default on 2026-12-14. Adopted rules include: one Sales Order may link to multiple Job Cards; each Job Card belongs to one order; versioned order/specification amendments preserve the production basis and flag affected jobs; one order may have multiple shipment/Dispatch records; Sales creates and assigns the Dispatch request; Warehouse owns allocation; Sales confirms customer delivery separately from Dispatch factory-exit completion.
-- Production and Dispatch still carry Sales Order references as strings. The nullable authoritative Production link and Sales-to-Dispatch handoff are not implemented yet; existing history remains unchanged.
-- Sales Order status transition matrix, order numbering format, order lines/multiple specifications per order, permitted order-level overrides, commercial rate/value fields, detailed permission grants and Sales Dispatch Request persistence remain open. Do not invent them.
+- Production Job Cards now retain the authoritative nullable Sales Order ID and exact Box Specification version ID through the Sales-owned read contract; legacy string references remain as immutable snapshots. Sales-owned Dispatch Requests now snapshot the order/customer/specification and planned shipment quantity, and Dispatch creates its shipment from that request then records the shipment ID/reference back to Sales in the same transaction.
+- Sales Order status transitions beyond the implemented DRAFT/CLOSED/CANCELLED lifecycle, order numbering format, order lines/multiple specifications per order, permitted order-level overrides, commercial rate/value fields and detailed Sales role/delegate grants remain open. Sales Dispatch Request persistence is implemented. Do not invent the remaining rules.
 - The migration has not been applied locally or in production. Tests/builds remain deferred.
 
 ### Quality clearance and Finished Box Storage → Dispatch
@@ -94,7 +94,7 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Warehouse now implements the finished-box batch/individual QR registry and a Quality-to-Warehouse disposition port. Pending, held and rejected boxes do not create usable stock; approved boxes post through the immutable Warehouse ledger.
 - Quality's per-box APPROVED / HELD / REJECTED workflow is implemented and calls the Warehouse disposition port. Only APPROVED boxes enter the Warehouse stock ledger; HELD/REJECTED boxes remain unavailable.
 - Production Job Card output validation is implemented: Warehouse rejects finished-box receipts that exceed recorded Production bundle output (25 boxes per bundle).
-- Dispatch allocation, QR loading verification and exit issue are connected to Warehouse finished-box reservations/movements. Sales now has a DRAFT order record/API, but order-driven reservation rules and the Sales Dispatch Request handoff remain open.
+- Dispatch allocation, QR loading verification and factory-exit issue are connected to Warehouse reservations/movements. Sales-owned Dispatch Requests now feed Dispatch shipment creation; Sales records customer delivery confirmation separately from factory exit, Admin resolves failed/refused/discrepant deliveries, and Sales Order closure checks full accounted quantity plus resolved returns/discrepancies. Warehouse/Quality customer returns preserve the original dispatched QR and create a fresh QR only after Quality approval.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 
@@ -118,7 +118,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 
 ### Integrated contract
 
-1. **Dispatch shipment** retains the Sales dispatch-request and Sales-order references. The current Sales module does not yet create authoritative dispatch requests, so these references are still supplied to Dispatch.
+1. **Dispatch shipment** is created from a Sales-owned Dispatch Request snapshot. Dispatch stores the Sales request/order references and returns the created shipment ID/reference to Sales through the Sales-owned adapter.
 2. **Warehouse allocation** is Warehouse-owned. Warehouse lists Dispatch shipments in `ASSIGNED` state without an allocation, selects a specific Quality-cleared finished-box batch, and reserves the required number of individual QR boxes. Selection is FIFO within the chosen batch.
 3. Allocation uses the existing `warehouse_stock_reservations` ledger. Each box has one reservation with a Dispatch allocation reference and Dispatch shipment source reference. No new stock schema is introduced.
 4. **Quality PDI** is read through a Quality-owned lookup port. Dispatch attaches the PDI report, requires complete box and vehicle checklists, and matches the PDI truck number to the assigned vehicle registration when that snapshot is present.
@@ -147,8 +147,8 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 - **Finished-box Quality disposition is now connected.** Quality owns the `quality_finished_box_inspections` history and the `quality:finished-box:inspect` permission. The Quality UI consumes Warehouse's pending/held QR-box queue and records APPROVED, HELD or REJECTED with findings. The Quality service calls `WarehouseFinishedBoxQualityPort` in the same transaction; Warehouse alone updates box state and posts one stock INWARD movement for APPROVED. HELD remains eligible for re-inspection; APPROVED and REJECTED are final. V17 adds the Quality-owned inspection table. This is source-complete but remains unverified because tests/builds/migrations have not been run.
 - No approved Master Data classification maps Dispatch product references to finished-goods item codes. Warehouse currently requires an operator to select the matching batch; the API records the product reference and selected batch for audit.
 - Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
-- Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
-- Dispatch can record transporter update, delivery-reported or discrepancy-reported status after factory exit, with an evidence reference for delivery/discrepancy. Sales delivery closure is not yet connected.
+- Sales now owns Dispatch Request creation, cancellation, customer delivery confirmation, discrepancy resolution, customer-return reporting and Admin CREDIT/REDELIVER resolution. Dispatch remains the owner of factory-exit and transporter delivery status.
+- Dispatch records transporter updates after factory exit. Sales separately records customer-confirmed delivery evidence and only closes an order when all shipment quantities are accounted for and discrepancies/returns are resolved.
 - Scanned-box cancellation/recall remains blocked pending a separate Warehouse/Dispatch cancellation-return contract; do not treat a customer-delivery return under V23 as a substitute.
 
 ### Verification state
@@ -169,7 +169,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 - Sales has a DRAFT Sales Order API and versioned Box Specification master. New Production Job Cards now store the Sales Order ID and selected Box Specification version ID as nullable scalar references, populated only through the Sales-owned read-only contract. Legacy Job Cards remain unbackfilled.
 - No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
-- Production Job Card completion does not yet consume a Quality-owned final clearance record. Existing Quality reports and special-attention decisions are separate records and do not currently provide one authoritative Job Card completion disposition.
+- Production now consumes a read-only Quality-owned latest-per-box disposition summary. Final Job Card completion requires all Production-bundled boxes to be registered by Warehouse and every box's latest Quality disposition to be `APPROVED`; stage updates remain available while the Job Card is `IN_PROGRESS`. This is separate from Quality job-level reports and special-attention decisions.
 - Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
 
 
@@ -189,7 +189,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Java service/adapter tests and a Flutter Maintenance screen widget test were added but not run. No Java build, Flutter analyze/test/build, migration or deployment was run. Commits use `[skip ci]`; no passing CI result is claimed.
 - The Maintenance Flutter screen is now linked from the main navigation, but remains POC source and is not physically validated on Windows/Android.
 - Master Data has not approved a controlled spare-parts item category. The current available-reel list includes all accepted reels for active items across active locations; operator selection is required. Do not treat spare-part category filtering as implemented.
-- The feature remains unverified and is not production-ready until the deferred consolidated API/Flutter suites pass and the item-classification gate is resolved.
+- Controlled item classification is implemented in this source-consolidation branch. The feature remains unverified and is not production-ready until the deferred consolidated API/Flutter suites and migrations are run.
 
 
 ### Production finished-box output validation details
@@ -197,7 +197,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production owns the bundle records and calculates 25 boxes per bundle. The new read-only `ProductionFinishedBoxOutputLookup` uses the Production Job Card repository and bundle history; the Job Card row is locked during Warehouse batch receipt.
 - Warehouse checks the Job Card exists, is not cancelled, and has at least one recorded bundle. It sums existing Warehouse batch counts for the canonical Job Card number and rejects a new receipt that would exceed Production's total recorded boxes.
 - Warehouse stores the canonical Job Card number as a scalar reference. It does not duplicate Production bundle data or introduce a cross-module foreign key.
-- This validates quantity against recorded Production bundles, not the finished-good SKU mapping. Master Data still needs a controlled finished-goods classification/base-unit contract.
+- Master Data now defines `FINISHED_GOOD` and requires base unit `BOX` at finished-box receipt and Dispatch allocation. The mapping from Sales Box Specification/product references to a specific finished-good item code remains open; operators still select the batch/item and the system does not infer a SKU mapping.
 - Java adapter and Warehouse service tests were added but not run. No build, migration or deployment was run; the branch remains unverified.
 
 
@@ -267,3 +267,36 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
 
 **Remaining verification gate:** run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.
+
+
+## Source-consolidated cross-module gates (2026-12-26)
+
+### Master Data classification → Warehouse / Maintenance / Dispatch
+
+- Admin classifies each item as `RAW_MATERIAL`, `FINISHED_GOOD` or `SPARE_PART`; legacy rows remain unclassified until explicitly classified from approved factory data.
+- Production Job Card material issue accepts only `RAW_MATERIAL`; Maintenance spare-part issue and the available-reel selector accept only `SPARE_PART`; finished-box receipt and Dispatch allocation accept only `FINISHED_GOOD` with base unit `BOX`.
+- Existing free-text category is preserved and is not used to infer the controlled item type.
+
+### Maintenance breakdown → Production machine availability
+
+- Maintenance owns breakdown and machine-test records. Production's stage write checks a read-only Maintenance lookup for any non-`CLOSED` breakdown on the normalized machine reference.
+- Maintenance breakdown reporting and Production stage recording share a transaction-scoped advisory lock keyed by normalized machine reference. A passing machine test closes the breakdown; a failed test leaves it blocking.
+- Legacy stage records without a machine reference remain compatible and cannot be checked against Maintenance until a reference is supplied.
+
+### Quality final clearance → Production Job Card completion
+
+- Production updates stage history during execution. Final completion is a separate Production-owned action and requires an `IN_PROGRESS` Job Card, material readiness, at least one recorded Production bundle, exact equality between Production bundled box count and Warehouse registered box count, and latest `APPROVED` Quality disposition for every box.
+- Latest Quality disposition is selected by `inspected_at DESC, id DESC`; pending/uninspected, HELD, REJECTED, missing boxes and extra/mismatched output all block final completion.
+- Production locks the Job Card during stage recording, bundle recording and final completion. Warehouse takes the same Job Card lock during finished-box receipt and rejects new receipts after final completion.
+
+### Decision-dependent work deliberately left open
+
+- BOM/specification-to-raw-material requirement mapping, automatic material reservation at Job Card release, and actual reel-level consumption/wastage capture remain open because no approved BOM and consumption rules exist.
+- Mapping a Sales Box Specification/product reference to a particular Master Data finished-good item remains open; no SKU mapping is guessed.
+- CEO dashboard KPIs, action thresholds, refresh behaviour and exact action permissions remain open. The existing Admin audit/activity view is not represented as the complete dashboard.
+- Detailed Sales role/delegate permissions remain Admin-only until the role matrix is approved.
+
+### Verification boundary
+
+- This is a source-consolidation branch assembled from the Sales delivery/returns, Master Data classification, Maintenance machine-availability and Production Quality-completion feature branches. It is not merged into `integration/full-erp` and no production deployment occurred.
+- Tests, builds, Flyway migrations and CI were not run, per the current CI-credit deferral. Source integration must not be described as verified or production-ready.
