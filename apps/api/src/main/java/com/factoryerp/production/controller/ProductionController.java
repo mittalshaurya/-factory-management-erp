@@ -27,6 +27,11 @@ public class ProductionController {
   return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderReference(),request.specificationVersion(),request.specificationSnapshot(),request.plannedQuantity(),request.quantityUnit(),id));
  }
  @GetMapping("/job-cards") public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
+ @GetMapping("/job-cards/{id}/material-issues")
+ public List<com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup.MaterialIssueSnapshot> materialIssues(@PathVariable UUID id,Authentication auth){
+  actor(auth,"production:read");
+  return service.materialIssues(id);
+ }
  @PostMapping("/job-cards/{id}/material-ready") @ResponseStatus(HttpStatus.NO_CONTENT) public void ready(@PathVariable UUID id,Authentication auth){service.confirmMaterialReady(id,actor(auth,"production:job-cards:manage"));}
  @PostMapping("/job-cards/{id}/corrugated-wip/receive") @ResponseStatus(HttpStatus.NO_CONTENT) public void receive(@PathVariable UUID id,@Valid @RequestBody WipReceipt r,Authentication auth){service.receiveCorrugatedWip(id,r.quantity(),r.unit(),r.palletReference(),r.reason(),actor(auth,"production:wip:issue"));}
  @PostMapping("/job-cards/{id}/corrugated-wip/issue") @ResponseStatus(HttpStatus.NO_CONTENT) public void issue(@PathVariable UUID id,@Valid @RequestBody WipIssue r,Authentication auth){service.issueWip(id,r.quantity(),r.unit(),r.destinationMachine(),r.shiftReference(),r.reason(),actor(auth,"production:wip:issue"));}
