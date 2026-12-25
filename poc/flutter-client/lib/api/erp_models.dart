@@ -1156,3 +1156,64 @@ class SalesDispatchRequestView {
     version: (json['version'] as num?)?.toInt() ?? 0,
   );
 }
+
+
+class SalesDeliveryResolution {
+  const SalesDeliveryResolution({
+    required this.id, required this.revisionNumber, required this.disposition,
+    required this.accountedQuantity, required this.reason,
+    this.reviewedEvidenceReference, this.resolvedBy, this.resolvedAt,
+  });
+  final String id, disposition, accountedQuantity, reason;
+  final String? reviewedEvidenceReference, resolvedBy;
+  final int revisionNumber;
+  final DateTime? resolvedAt;
+
+  factory SalesDeliveryResolution.fromJson(Map<String, dynamic> json) => SalesDeliveryResolution(
+    id: _requiredString(json, 'id'),
+    revisionNumber: (json['revisionNumber'] as num).toInt(),
+    disposition: _requiredString(json, 'disposition'),
+    accountedQuantity: _dispatchDecimal(json['accountedQuantity']),
+    reason: _requiredString(json, 'reason'),
+    reviewedEvidenceReference: json['reviewedEvidenceReference'] as String?,
+    resolvedBy: json['resolvedBy'] as String?,
+    resolvedAt: _dispatchDateTime(json['resolvedAt']),
+  );
+}
+
+class SalesDeliveryConfirmation {
+  const SalesDeliveryConfirmation({
+    required this.id, required this.salesOrderId, required this.salesDispatchRequestId,
+    required this.dispatchShipmentId, required this.revisionNumber, required this.outcome,
+    required this.deliveredQuantity, required this.customerConfirmer,
+    required this.recordedBy, this.evidenceReference, this.customerFindings,
+    this.confirmedAt, this.resolution,
+  });
+  final String id, salesOrderId, salesDispatchRequestId, dispatchShipmentId;
+  final String outcome, deliveredQuantity, customerConfirmer, recordedBy;
+  final String? evidenceReference, customerFindings;
+  final int revisionNumber;
+  final DateTime? confirmedAt;
+  final SalesDeliveryResolution? resolution;
+
+  factory SalesDeliveryConfirmation.fromJson(Map<String, dynamic> json) {
+    final Object? rawResolution = json['resolution'];
+    return SalesDeliveryConfirmation(
+      id: _requiredString(json, 'id'),
+      salesOrderId: _requiredString(json, 'salesOrderId'),
+      salesDispatchRequestId: _requiredString(json, 'salesDispatchRequestId'),
+      dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
+      revisionNumber: (json['revisionNumber'] as num).toInt(),
+      outcome: _requiredString(json, 'outcome'),
+      deliveredQuantity: _dispatchDecimal(json['deliveredQuantity']),
+      customerConfirmer: _requiredString(json, 'customerConfirmer'),
+      evidenceReference: json['evidenceReference'] as String?,
+      customerFindings: json['customerFindings'] as String?,
+      recordedBy: _requiredString(json, 'recordedBy'),
+      confirmedAt: _dispatchDateTime(json['confirmedAt']),
+      resolution: rawResolution is Map
+          ? SalesDeliveryResolution.fromJson(Map<String, dynamic>.from(rawResolution))
+          : null,
+    );
+  }
+}
