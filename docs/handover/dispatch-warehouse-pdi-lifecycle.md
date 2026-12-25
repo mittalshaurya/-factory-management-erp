@@ -1,0 +1,43 @@
+# Dispatch–Warehouse–Quality integration handover
+
+## Branch
+`feature/dispatch-warehouse-pdi-lifecycle`
+
+## Implemented
+
+- Dispatch shipment records now accept a Warehouse allocation snapshot through a Dispatch-owned adapter.
+- Warehouse allocates individual Quality-cleared QR boxes from a specifically selected batch, FIFO within that batch.
+- Each box is reserved through the existing Warehouse stock-reservation ledger.
+- Quality PDI lookup is consumed by Dispatch. PDI must be complete and identify a truck; when a vehicle registration snapshot exists, the two are matched.
+- Dispatch readiness checks require transport, Delivery Challan, active Warehouse allocation, quantity approval where applicable, and both Quality gates.
+- Minor inspection failures may be overridden by Admin with evidence; critical failures cannot be overridden. Major defects and failed vehicle checks remain blocked.
+- Dispatch loading scans individual QR boxes and rejects boxes not allocated to that shipment. Duplicate scans are idempotent.
+- Factory exit posts one immutable Warehouse ISSUE movement per box and consumes the associated reservation in the same transaction as Dispatch completion.
+- Pre-loading cancellation releases reservations. In-progress cancellation is Admin-only and blocked after a box has been scanned because no Warehouse return workflow exists.
+- Warehouse UI now includes Dispatch allocations; Dispatch Management is available in the main navigation.
+- Warehouse finished-box QR lookup and batch counts reflect allocated/dispatched state.
+
+## Main files
+
+- `apps/api/src/main/java/com/factoryerp/warehouse/integration/WarehouseDispatchAllocationAdapter.java`
+- `apps/api/src/main/java/com/factoryerp/dispatch/service/DispatchShipmentService.java`
+- `apps/api/src/main/java/com/factoryerp/dispatch/integration/DispatchWarehouseAllocationAdapter.java`
+- `apps/api/src/main/java/com/factoryerp/quality/sourceforms/QualityPdiDispatchLookupAdapter.java`
+- `poc/flutter-client/lib/screens/dispatch_pages.dart`
+- `poc/flutter-client/lib/screens/warehouse_pages.dart`
+
+## Remaining blockers
+
+1. Quality has no per-finished-box inspection record or workflow. The Warehouse finished-box Quality port has no Quality-owned caller. Existing Quality records do not represent this decision. A new Quality-owned inspection schema is required and must be approved before implementation.
+2. Product reference to Master Data finished-goods item mapping is not approved; Warehouse requires manual matching batch selection.
+3. Finished-box item base unit must represent one box.
+4. Sales Order and dispatch-request lifecycle is not yet authoritative; Dispatch uses manually supplied Sales references.
+5. Transporter delivery confirmation and Sales delivery closure are not connected.
+6. Cancellation after scanning requires a Warehouse return workflow.
+
+## Test/build state
+
+- Unit tests added/updated for PDI-to-Dispatch mapping and critical-failure policy.
+- No tests, builds, migrations or deployments were run, by instruction while CI credits are unavailable.
+- All commits use `[skip ci]`; no green CI status is claimed.
+- Not merged or deployed.
