@@ -31,6 +31,25 @@ public class WarehouseController {
     }
 
 
+
+    @GetMapping("/dispatch-allocations/eligible-shipments")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseDispatchAllocationPort.EligibleDispatchShipment> listEligibleDispatchShipments() {
+        return service.listEligibleDispatchShipments();
+    }
+
+    @GetMapping("/dispatch-allocations/{dispatchId}")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseDispatchAllocationPort.AllocationSnapshot getDispatchAllocation(@PathVariable UUID dispatchId) {
+        return service.getDispatchAllocation(dispatchId);
+    }
+
+    @GetMapping("/dispatch-allocations/{dispatchId}/boxes")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseDispatchAllocationPort.AllocatedBox> listDispatchAllocationBoxes(@PathVariable UUID dispatchId) {
+        return service.listDispatchAllocationBoxes(dispatchId);
+    }
+
     @PostMapping("/dispatch-allocations")
     @PreAuthorize("hasAuthority('warehouse:write')")
     public ResponseEntity<WarehouseDispatchAllocationPort.AllocationSnapshot> allocateFinishedBoxesForDispatch(
