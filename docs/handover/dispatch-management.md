@@ -133,3 +133,11 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 - Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
 
 **Remaining integration/verification gates:** partial-dispatch approval currently accepts Admin only; the approved delegate list/role assignment remains undefined. Post-Warehouse-allocation quantity-change request/approval is not implemented. Run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.
+
+## 2026-12-26 — Sales Order cancellation shipment holds
+
+- Added a Dispatch-owned cancellation adapter. It locks each linked shipment and stores the Sales cancellation reference without changing the shipment's existing status, loaded quantity, scan events or factory-exit evidence.
+- All Dispatch writes now reject a shipment carrying a cancellation hold. Shipment reads expose the hold reference; Warehouse allocation lists exclude held shipments.
+- Any factory-exited shipment blocks Sales Order cancellation and must be resolved through customer delivery/return workflow first. In-progress loading shipments remain on hold with their scans and active Warehouse reservations intact; no automatic reservation release occurs.
+- Warehouse allocation now acquires the Dispatch row lock before Warehouse box/reservation locks, matching cancellation lock order and avoiding a Dispatch↔Warehouse lock inversion.
+- Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
