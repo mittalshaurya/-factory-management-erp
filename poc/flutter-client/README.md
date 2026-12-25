@@ -141,12 +141,20 @@ The current consolidated client is on `integration/full-erp`. It brings the exis
 - Warehouse models remain in the dedicated `api/warehouse_models.dart` file.
 - Quality includes the PDI and incoming kraft-paper source forms and report-printing support.
 - Purchase includes suppliers, purchase orders and goods receipts.
-- Sales currently includes Paras and Others customer-directory pages; the Sales Order workflow is not yet implemented.
+- Sales includes Paras and Others customer-directory pages, versioned Sales Orders and Box Specifications, Dispatch Requests, customer delivery outcome/evidence capture, and Admin discrepancy disposition.
 - Admin includes the bounded audit explorer and recent dashboard activity feed.
 
 This is an integration proof of concept, not a production release. Automated Flutter tests, static analysis, Android build and Windows build are intentionally deferred until the CI credits reload. Do not treat the client consolidation as verified until those checks pass on the integrated branch.
 
 The Quality module's **Pending inward** tab now lets users with `quality:inward:inspect` record an ACCEPT, HOLD or REJECT decision with inspection findings and accepted quantity. The Quality API records the inspection; Warehouse applies its own inward status and posts an idempotent stock movement for accepted quantity only. The existing `quality:read` queue remains read-only for users without the dedicated inspection permission.
+
+## Sales customer delivery and order closure POC
+
+The `feature/sales-delivery-confirmation` branch adds a Sales Orders dialog for customer delivery outcome, delivered quantity, customer confirmer, evidence reference and customer-side findings. It reads Dispatch shipment snapshots to display actual loaded quantity and only offers confirmation after factory exit is recorded. Dispatch transporter updates remain separate from Sales customer confirmation.
+
+For partial deliveries and delivery discrepancies, the existing Admin-only Sales write permission exposes an Admin disposition dialog with disposition, quantity accounted for, reason and reviewed-evidence reference. The backend keeps each confirmation and resolution revision append-only and closes an order only after every active shipment has a customer outcome, discrepancies are dispositioned, and the full order quantity is accounted for.
+
+Failed/refused deliveries and reported returns keep the Sales Order open. Their redelivery and Warehouse/Quality return movement workflow is still pending; returned boxes must not be made saleable before Warehouse/Quality disposition. Flutter API and widget test source has been added but not run. No V22 migration was applied to a local or factory database.
 
 
 ## Finished-box Quality and Maintenance client additions
