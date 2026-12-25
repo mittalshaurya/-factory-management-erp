@@ -51,7 +51,8 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
         return jdbc.query(SELECT + " WHERE id = ?",
                 (rs, row) -> map(rs.getObject("id", UUID.class), rs.getString("request_reference"),
                         rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
-                        rs.getString("customer_reference"), rs.getString("product_reference"),
+                        rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                        rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
                         rs.getBigDecimal("order_quantity"), rs.getBigDecimal("planned_shipment_quantity"),
                         rs.getString("quantity_unit_code"), rs.getString("status"),
                         rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference")),
@@ -82,7 +83,8 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
             UUID boxSpecificationVersionId, java.math.BigDecimal orderQuantity, java.math.BigDecimal plannedShipmentQuantity,
             String quantityUnitCode, String status, UUID dispatchShipmentId, String dispatchReference) {
         return new DispatchRequestSnapshot(id, requestReference, salesOrderId, salesOrderNumber,
-                customerReference, productReference, orderQuantity, plannedShipmentQuantity,
-                quantityUnitCode, status, dispatchShipmentId, dispatchReference);
+                customerReference, customerName, productReference, boxSpecificationVersionId,
+                orderQuantity, plannedShipmentQuantity, quantityUnitCode, status,
+                dispatchShipmentId, dispatchReference);
     }
 }
