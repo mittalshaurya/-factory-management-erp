@@ -267,6 +267,22 @@ public class WarehouseService {
 
 
 
+
+    @Transactional(readOnly = true)
+    public List<WarehouseDispatchAllocationPort.EligibleDispatchShipment> listEligibleDispatchShipments() {
+        return dispatchAllocations.listEligibleDispatchShipments();
+    }
+
+    @Transactional(readOnly = true)
+    public WarehouseDispatchAllocationPort.AllocationSnapshot getDispatchAllocation(UUID dispatchId) {
+        return dispatchAllocations.getCurrentAllocation(dispatchId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WarehouseDispatchAllocationPort.AllocatedBox> listDispatchAllocationBoxes(UUID dispatchId) {
+        return dispatchAllocations.listCurrentAllocatedBoxes(dispatchId);
+    }
+
     @Transactional
     public WarehouseDispatchAllocationPort.AllocationSnapshot allocateFinishedBoxesForDispatch(
             UUID dispatchId, UUID itemId, UUID locationId, UUID actorId) {
