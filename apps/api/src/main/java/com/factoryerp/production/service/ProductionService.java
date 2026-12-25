@@ -2,6 +2,8 @@ package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.integration.sales.SalesOrderProductionLookup;
+import com.factoryerp.integration.quality.ProductionJobCardQualityLookup;
+import com.factoryerp.integration.maintenance.MaintenanceMachineAvailabilityLookup;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
@@ -22,8 +24,10 @@ public class ProductionService {
  private final AuditService audit;
  private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
  private final SalesOrderProductionLookup salesOrders;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;
+ private final ProductionJobCardQualityLookup qualityCompletion;
+ private final MaintenanceMachineAvailabilityLookup maintenanceMachines;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders,ProductionJobCardQualityLookup qualityCompletion,MaintenanceMachineAvailabilityLookup maintenanceMachines){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;this.qualityCompletion=qualityCompletion;this.maintenanceMachines=maintenanceMachines;
  }
  @Transactional(readOnly=true) public java.util.List<SalesOrderProductionLookup.ProductionOrderSnapshot> salesOrdersForJobCards(){
   return salesOrders.listOrders();
@@ -47,6 +51,34 @@ public class ProductionService {
     "salesOrderReference",order.salesOrderNumber(),
     "salesBoxSpecificationVersionId",order.boxSpecificationVersionId().toString(),
     "plannedQuantity",planned,"quantityUnit",order.quantityUnitCode(),"status",job.getStatus()));
+  return job;
+ }
+
+ @Transactional public ProductionJobCard completeJobCard(UUID jobId,UUID actor){
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId)
+   .orElseThrow(()->new NotFoundException("Job Card not found"));
+  if("COMPLETED".equals(job.getStatus()))return job;
+  if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
+  if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Only an IN_PROGRESS Job Card can receive final completion approval");
+  if(!job.isMaterialReady())throw new ConflictException("Job Card must be released for production before final completion");
+  long expectedFinishedBoxes=bundles.findByJobCardIdOrderByBundledAtDesc(job.getId()).stream()
+   .mapToLong(ProductionBundle::getTotalBoxes).sum();
+  if(expectedFinishedBoxes<1)throw new ConflictException("Production has not recorded any finished bundles for this Job Card");
+  var quality=qualityCompletion.findCompletionSnapshot(job.getJobCardNumber());
+  if(quality.totalBoxes()!=expectedFinishedBoxes){
+   throw new ConflictException("Finished-box registration is incomplete: Production recorded "+expectedFinishedBoxes
+    +" bundled boxes but Warehouse has registered "+quality.totalBoxes()+". All bundled boxes must be received before final completion.");
+  }
+  if(!quality.allBoxesApproved()){
+   throw new ConflictException("Final completion is blocked by finished-box Quality: total="+quality.totalBoxes()
+    +", approved="+quality.approvedBoxes()+", pending/uninspected="+quality.pendingBoxes()
+    +", held="+quality.heldBoxes()+", rejected="+quality.rejectedBoxes()
+    +". Every finished box must have an APPROVED Quality disposition.");
+  }
+  job.complete();
+  audit.record(actor,"JOB_CARD_COMPLETED","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),
+   Map.of("jobCardNumber",job.getJobCardNumber(),"status",job.getStatus(),
+    "finishedBoxes",quality.totalBoxes(),"qualityApprovedBoxes",quality.approvedBoxes()));
   return job;
  }
  @Transactional public void acknowledgeSalesOrderAmendment(UUID jobId,String note,UUID actor){
@@ -80,7 +112,7 @@ public class ProductionService {
   return warehouseMaterialIssues.listMaterialIssues(jobId);
  }
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.CORRUGATION))throw new ConflictException("Corrugation stage must be recorded before WIP receipt");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
@@ -128,9 +160,16 @@ public class ProductionService {
  @Transactional(readOnly=true) public BigDecimal currentWip(UUID jobId){return balances.findById(jobId).map(CorrugatedWipBalance::getAvailableQuantity).orElse(BigDecimal.ZERO);}
  @Transactional(readOnly=true) public java.util.List<CorrugatedWipMovement> wipHistory(UUID jobId){return movements.findByJobCardIdOrderByOccurredAtDesc(jobId);}
  @Transactional public ProductionStageRecord recordStage(UUID jobId,ProductionStage stage,java.time.LocalDate date,String machine,String shift,BigDecimal input,BigDecimal output,BigDecimal waste,String unit,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
+  if(machine!=null&&!machine.isBlank()){
+   var blockingBreakdown=maintenanceMachines.findBlockingBreakdown(machine);
+   if(blockingBreakdown.isPresent()){
+    var breakdown=blockingBreakdown.get();
+    throw new ConflictException("Machine '"+machine.trim()+"' has an open Maintenance breakdown ("+breakdown.status()+"); Production cannot record a stage until Maintenance records a passing machine test.");
+   }
+  }
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
   if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new ConflictException("Previous production stage must be recorded first");
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
@@ -150,7 +189,8 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> stageHistory(UUID jobId){return stages.findByJobCardIdOrderByOperationDateAsc(jobId);}
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> dailyOutput(java.time.LocalDate date){return stages.findByOperationDateOrderByStageAscMachineReferenceAsc(date);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
-  findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Finished bundles can be recorded only while the Job Card is IN_PROGRESS");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.PASTING_GLUING))throw new ConflictException("Pasting/Gluing must be recorded before bundling");
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
   audit.record(actor,"BUNDLES_RECORDED","PRODUCTION_BUNDLE",b.getId(),null,Map.of(),Map.of("jobCardId",jobId.toString(),"bundleCount",bundleCount,"totalBoxes",b.getTotalBoxes()));
