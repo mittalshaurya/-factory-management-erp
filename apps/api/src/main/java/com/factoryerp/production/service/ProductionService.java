@@ -58,7 +58,6 @@ public class ProductionService {
   if("COMPLETED".equals(job.getStatus()))return job;
   if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
   if(!job.isMaterialReady())throw new ConflictException("Job Card must be released for production before final completion");
-  if(job.isSalesOrderReviewRequired())throw new ConflictException("A pending Sales Order amendment must be reviewed before Job Card completion");
   long expectedFinishedBoxes=bundles.findByJobCardIdOrderByBundledAtDesc(job.getId()).stream()
    .mapToLong(ProductionBundle::getTotalBoxes).sum();
   if(expectedFinishedBoxes<1)throw new ConflictException("Production has not recorded any finished bundles for this Job Card");
