@@ -1,11 +1,11 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-24. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: implementation checkpoint, 2026-12-25. This document records implemented contracts and remaining integration work. It does not change the approved department ownership model.
 
 ## Ownership boundaries
 
 - Purchase Management owns suppliers, purchase orders and goods receipts.
-- Warehouse Management owns inward checks, stock balances, reservations, movements and stocktakes.
+- Warehouse Management owns inward records, stock balances, reservations, movements and stocktakes.
 - Quality Management owns inspection records, dispositions and quality decisions.
 - Production Management owns job cards, production execution and downtime.
 - Maintenance Management owns breakdowns, repairs and technician work.
@@ -15,65 +15,45 @@ Status: implementation checkpoint, 2026-12-24. This document records observed re
 
 Cross-department visibility is read-only unless a separately approved action grants write authority. A module must not create a second authoritative copy of another module's records.
 
-## Implemented in this integration branch
+## Purchase goods receipt → Warehouse physical inward
 
-### Purchase goods receipt → Warehouse physical inward
+Warehouse validates Purchase goods-receipt line facts through the read-only `PurchaseGoodsReceiptLineLookup` integration port. The inward remains `AWAITING_QUALITY` and does not create a stock movement.
 
-Warehouse inward requests already carry `goodsReceiptId` and `goodsReceiptLineId`. The integrated Warehouse service now validates those identifiers through a read-only `PurchaseGoodsReceiptLineLookup` integration port. Purchase implements the port in `PurchaseGoodsReceiptLineLookupAdapter`, keeping the Warehouse service independent of Purchase persistence classes:
+## Quality disposition → Warehouse stock availability
 
-1. The goods-receipt line must exist.
-2. The line must belong to the supplied goods receipt.
-3. The Warehouse item must match the item on the Purchase Order line.
-4. The source unit must match the Purchase Order line unit.
-5. The source quantity must match the quantity recorded by Purchase on that goods-receipt line.
-6. A goods-receipt line may have only one Warehouse inward record.
+The dedicated inward inspection workflow is separate from Job Card reports, special-attention cases, Incoming Kraft Paper and PDI forms.
 
-This uses the existing Purchase and Warehouse tables; no new schema or migration is introduced. The inward remains `AWAITING_QUALITY`. It does not create an `INWARD` stock movement and does not make stock available. Quality disposition and posting the accepted quantity to the Warehouse ledger remain separate.
+1. Warehouse creates the inward and leaves it in `AWAITING_QUALITY`.
+2. Quality records one inspection against the exact Warehouse inward and its Purchase goods-receipt line.
+3. Quality records `ACCEPT`, `HOLD` or `REJECT`, inspection notes, inspector and inspection time.
+4. An `ACCEPT` decision includes an accepted quantity in the inward's checked unit. It may be less than the checked quantity; only that accepted portion is posted. The unaccepted remainder is not made available.
+5. `HOLD` and `REJECT` require accepted quantity zero and never post stock.
+6. Warehouse locks and updates its own inward status and posts an immutable, idempotent `INWARD` movement for accepted quantity only. The checked-unit quantity is converted using the item's configured conversion to its base unit.
+7. The Quality inspection insert, Warehouse status change, movement and audit events participate in the same database transaction. Duplicate inspections and duplicate movement keys are rejected.
 
-The Warehouse integration test fixtures have been changed to create real suppliers, purchase orders and goods receipts through the Purchase API rather than using fabricated receipt UUIDs. Tests have not been run because CI credits are deferred.
+Quality owns the decision record; Warehouse owns the inward status and ledger. Quality Inspectors receive the dedicated `quality:inward:inspect` permission; this does not grant general Warehouse write access. The existing `quality:read` pending queue remains read-only.
+
+No inspection thresholds or acceptance criteria are invented by the ERP. The inspector records the actual inspection notes and disposition.
 
 ## Remaining cross-module contracts
 
-### Quality disposition → Warehouse stock availability
-- Existing Warehouse inward schema has `quality_decision_ref` and statuses `AWAITING_QUALITY`, `ACCEPTED`, `HELD`, `REJECTED`.
-- Quality Inspectors with `quality:read` now have a read-only `GET /api/warehouse/inwards/pending-quality` queue. The Quality client exposes this as a Pending inward tab; Warehouse remains the owner of the inward records.
-- The pending queue is visibility only: it does not record an inspection result, change inward status or post stock.
-- Current Quality source forms/report workflows do not yet submit a linked decision to a Warehouse inward.
-- No approved Quality disposition currently changes Warehouse inward status or posts the corresponding stock movement.
-- Required next contract: a Quality-owned decision, linked to the exact inward/receipt line, is recorded and audited; only an accepted disposition may cause Warehouse to post an idempotent `INWARD` movement using the accepted checked quantity. Held/rejected quantities remain unavailable.
-- Do not invent inspection thresholds or allow Purchase/Warehouse to set Quality decisions. The exact decision workflow and any required new fields must be approved before schema changes.
-
 ### Production material issue/consumption → Warehouse ledger
-- Production job cards and WIP records are implemented independently from the Warehouse stock ledger.
-- The integrated code does not yet reserve, issue, consume or reverse raw-material quantities through Warehouse movements.
-- Required next contract: Production requests a reservation/issue against an item, location and job card; Warehouse validates availability and posts immutable, idempotent movements; Production records consumption/reversal against the job card. Warehouse remains authoritative for stock balances.
-- Do not directly edit Warehouse balances from Production.
+Production job cards and WIP records are implemented independently from the Warehouse stock ledger. The integrated code does not yet reserve, issue, consume or reverse raw-material quantities through Warehouse movements. Production must request reservations/issues through Warehouse; Warehouse remains authoritative for stock balances.
 
 ### Maintenance spare parts → Warehouse ledger
-- Maintenance currently records breakdown/repair work and technician activity.
-- No complete spare-part requirement, technician-confirmed usage or stock-deduction workflow is connected.
-- Required next contract: Maintenance records required parts against a maintenance job; Warehouse validates and reserves stock; deduction occurs only after the approved confirmation step. This requires detailed workflow/permission review before adding tables or fields.
+Maintenance records breakdown/repair work and technician activity. A complete technician-confirmed spare-part usage and stock-deduction workflow is not yet connected. Deduction must occur only after the approved confirmation step.
 
 ### Sales orders → Production job cards → Dispatch
-- The current Sales feature branch contributes customer-directory functionality only; it does not yet implement a Sales Order lifecycle.
-- Production and Dispatch currently carry sales-order references as strings, not validated links to an authoritative Sales Order record.
-- Required next contract: Sales owns order/customer/line/quantity/deadline records; Production consumes approved order data to create job cards; Dispatch consumes the same order and produced/quality-cleared quantities and reports dispatch completion back to Sales.
-- Sales Order fields, status transitions, approvals and partial shipment rules remain to be designed. Do not invent them or treat string references as completed integration.
+Sales currently contributes customer-directory functionality only; it does not yet implement a Sales Order lifecycle. Production and Dispatch references are not yet validated links to an authoritative Sales Order.
 
 ### Quality clearance and Finished Box Storage → Dispatch
-- Quality inspection records and Dispatch's final box/vehicle checkpoints are separate concerns.
-- The integrated backend does not yet provide the full Finished Box Storage workflow or an authoritative quality-cleared finished-quantity handoff to Dispatch.
-- Required next contract: Quality owns pass/reject disposition; Finished Box Storage owns available finished-box quantities/locations; Dispatch can allocate only eligible quantities and must not bypass quality/storage controls.
-- Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
+Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows. The full Finished Box Storage workflow and authoritative quality-cleared quantity handoff remain outstanding.
 
 ### Admin/CEO factory-wide overview
-- The integrated Admin slice provides audit search and recent activity, not the full approved factory-wide KPI/Action Required/analytics dashboard.
-- Department records remain owned by their respective modules. Admin overview should aggregate read-only data under Admin permissions and preserve source-record drill-downs.
-- Predictive/strategic analytics remain Admin-only as already approved.
+The integrated Admin slice provides audit search and recent activity, not the full factory-wide KPI/Action Required/analytics dashboard.
 
 ## Verification boundary
 
-- This integration branch is unverified until the user authorises CI testing after credits reload.
-- Before merging or deploying, run the consolidated PostgreSQL 19 Flyway/migration and module integration suite, Flutter analyze/tests, Android build and Windows build.
-- Validate the full migration stream and all API/permission contracts on a fresh disposable database.
+- The user has deferred tests, builds and CI until credits reload. No tests/builds/CI are run as part of this implementation step.
+- Before merge or deployment, run the consolidated PostgreSQL Flyway/migration and module integration suite, Flutter analyze/tests, Android build and Windows build on the approved disposable environment.
 - Do not run migrations on a production database as part of this development step.
