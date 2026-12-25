@@ -60,7 +60,27 @@ public class QualityFinishedBoxInspectionService {
             return get(decision.id());
         }
 
+        // Recheck after acquiring the box row lock. This closes the race where a
+        // concurrent retry with the same key committed while this request waited.
         BoxSnapshot box = findBox(submission.warehouseFinishedBoxId());
+        List<ExistingDecision> afterLock = jdbc.query("""
+                SELECT id, warehouse_finished_box_id, disposition, inspection_notes
+                FROM quality_finished_box_inspections
+                WHERE idempotency_key = ?
+                """, (rs, row) -> new ExistingDecision(
+                rs.getObject("id", UUID.class),
+                rs.getObject("warehouse_finished_box_id", UUID.class),
+                rs.getString("disposition"), rs.getString("inspection_notes")), idempotencyKey);
+        if (!afterLock.isEmpty()) {
+            ExistingDecision decision = afterLock.getFirst();
+            if (!decision.boxId().equals(box.boxId())
+                    || !decision.disposition().equals(submission.disposition().name())
+                    || !decision.notes().equals(notes)) {
+                throw new com.factoryerp.common.ConflictException(
+                        "This idempotency key was already used for a different Quality decision.");
+            }
+            return get(decision.id());
+        }
         if (!List.of("PENDING_QUALITY", "HELD").contains(box.status())) {
             throw new com.factoryerp.common.ConflictException(
                     "Only a pending or held finished box can receive a Quality inspection.");
