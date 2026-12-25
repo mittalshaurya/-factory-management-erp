@@ -107,9 +107,8 @@ public class DispatchShipmentService {
         if (shipment.getStatus() != DispatchShipment.Status.ASSIGNED) {
             throw new IllegalStateException("Quality PDI can be attached only while shipment is ASSIGNED");
         }
-        if (shipment.getFinalBoxQualityReference() != null && !shipment.getFinalBoxQualityReference().equals(reportId.toString())) {
-            throw new IllegalStateException("A different Quality PDI is already attached; reinspection replacement requires an approved workflow");
-        }
+        if (reportId.toString().equals(shipment.getFinalBoxQualityReference())) return view(shipment);
+        String previousPdiReference = shipment.getFinalBoxQualityReference();
         var pdi = qualityPdi.getDispatchPdi(reportId);
         UserAccount actor = accounts.getReferenceById(actorId);
         shipment.recordQualityInspections(reportId.toString(),
@@ -120,7 +119,8 @@ public class DispatchShipmentService {
                 DispatchShipment.InspectionSeverity.valueOf(pdi.vehicleSeverity()), actor);
         DispatchShipment saved = shipments.save(shipment);
         audit.record(actorId, "DISPATCH_QUALITY_PDI_ATTACHED", "DISPATCH_SHIPMENT", saved.getId(),
-                null, null, Map.of("qualityPdiReference", reportId.toString(),
+                null, Map.of("previousQualityPdiReference", previousPdiReference == null ? "" : previousPdiReference),
+                Map.of("qualityPdiReference", reportId.toString(),
                         "boxResult", pdi.boxResult(), "boxSeverity", pdi.boxSeverity(),
                         "vehicleResult", pdi.vehicleResult(), "vehicleSeverity", pdi.vehicleSeverity()));
         return view(saved);
