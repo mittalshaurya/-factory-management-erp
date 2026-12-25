@@ -375,9 +375,9 @@ public class SalesOrderService {
                 rs.getString("outcome"), rs.getBigDecimal("delivered_quantity")),
                 salesOrderId, requestId).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("Customer delivery confirmation not found."));
-        if (!"PARTIAL_DELIVERY".equals(confirmation.outcome())
-                && !"DISCREPANCY_REPORTED".equals(confirmation.outcome())) {
-            throw new ConflictException("Admin disposition is available only for a reported quantity or delivery discrepancy.");
+        if (!List.of("PARTIAL_DELIVERY", "DISCREPANCY_REPORTED", "FAILED", "REFUSED")
+                .contains(confirmation.outcome())) {
+            throw new ConflictException("Admin disposition is available only for a failed, refused or reported delivery discrepancy.");
         }
         DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
                 .findShipment(confirmation.dispatchShipmentId())
@@ -482,9 +482,10 @@ public class SalesOrderService {
                        COUNT(dr.id) FILTER (WHERE dr.status = 'ASSIGNED') AS assigned_count,
                        COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED' AND c.id IS NULL) AS missing_confirmation_count,
                        COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED'
-                           AND c.outcome IN ('FAILED','REFUSED','RETURN_REPORTED')) AS blocked_outcome_count,
+                           AND c.outcome = 'RETURN_REPORTED') AS blocked_outcome_count,
                        COUNT(dr.id) FILTER (WHERE dr.status = 'DISPATCH_CREATED'
-                           AND c.outcome IN ('PARTIAL_DELIVERY','DISCREPANCY_REPORTED') AND r.id IS NULL) AS unresolved_count,
+                           AND c.outcome IN ('PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED')
+                           AND r.id IS NULL) AS unresolved_count,
                        COALESCE(SUM(CASE WHEN dr.status = 'DISPATCH_CREATED'
                            THEN COALESCE(c.delivered_quantity, 0) + COALESCE(r.accounted_quantity, 0)
                            ELSE 0 END), 0) AS accounted_quantity
@@ -634,14 +635,44 @@ public class SalesOrderService {
         if (plannedShipmentQuantity.compareTo(order.orderQuantity()) > 0) {
             throw new ConflictException("A shipment request cannot exceed the Sales Order quantity.");
         }
-        BigDecimal alreadyRequested = jdbc.queryForObject("""
-                SELECT COALESCE(SUM(planned_shipment_quantity), 0)
-                FROM sales_dispatch_requests
-                WHERE sales_order_id = ? AND status <> 'CANCELLED'
-                """, BigDecimal.class, salesOrderId);
-        if ((alreadyRequested == null ? BigDecimal.ZERO : alreadyRequested).add(plannedShipmentQuantity)
-                .compareTo(order.orderQuantity()) > 0) {
-            throw new ConflictException("Active Dispatch Requests cannot exceed the remaining Sales Order quantity.");
+        DeliveryCapacity capacity = jdbc.query("""
+                SELECT COALESCE(SUM(CASE WHEN c.id IS NULL
+                           THEN dr.planned_shipment_quantity
+                           ELSE COALESCE(c.delivered_quantity, 0) + COALESCE(r.accounted_quantity, 0)
+                       END), 0) AS accounted_quantity,
+                       COUNT(dr.id) FILTER (WHERE c.outcome = 'RETURN_REPORTED') AS return_reported_count,
+                       COUNT(dr.id) FILTER (WHERE c.outcome IN (
+                           'PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED'
+                       ) AND r.id IS NULL) AS unresolved_count
+                FROM sales_dispatch_requests dr
+                LEFT JOIN LATERAL (
+                    SELECT id, outcome, delivered_quantity
+                    FROM sales_dispatch_delivery_confirmations
+                    WHERE sales_dispatch_request_id = dr.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) c ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT id, accounted_quantity
+                    FROM sales_dispatch_delivery_resolutions
+                    WHERE delivery_confirmation_id = c.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) r ON TRUE
+                WHERE dr.sales_order_id = ? AND dr.status <> 'CANCELLED'
+                """, (rs, row) -> new DeliveryCapacity(
+                rs.getBigDecimal("accounted_quantity"), rs.getLong("return_reported_count"),
+                rs.getLong("unresolved_count")), salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Order not found."));
+        if (capacity.returnReportedCount() > 0) {
+            throw new ConflictException("A reported customer return must complete the Warehouse and Quality disposition workflow before another shipment is requested.");
+        }
+        if (capacity.unresolvedCount() > 0) {
+            throw new ConflictException("Admin must disposition the failed, refused or discrepant delivery before a follow-up shipment is requested.");
+        }
+        BigDecimal remainingQuantity = order.orderQuantity().subtract(capacity.accountedQuantity());
+        if (remainingQuantity.signum() <= 0 || plannedShipmentQuantity.compareTo(remainingQuantity) > 0) {
+            throw new ConflictException("The requested shipment quantity exceeds the Sales Order quantity still requiring delivery.");
         }
 
         UUID requestId = UUID.randomUUID();
@@ -968,6 +999,7 @@ public class SalesOrderService {
     private record SalesDispatchRequestCurrent(String status, UUID dispatchShipmentId) {}
     private record SalesDeliveryConfirmationCurrent(UUID id, UUID dispatchShipmentId,
             String outcome, BigDecimal deliveredQuantity) {}
+    private record DeliveryCapacity(BigDecimal accountedQuantity, long returnReportedCount, long unresolvedCount) {}
     private record DeliveryClosureCheck(BigDecimal orderQuantity, long dispatchedCount,
             long assignedCount, long missingConfirmationCount, long blockedOutcomeCount,
             long unresolvedCount, BigDecimal accountedQuantity) {}
