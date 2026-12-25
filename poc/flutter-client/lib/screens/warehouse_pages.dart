@@ -1312,7 +1312,7 @@ class _WarehouseCustomerReturnsTabState extends State<_WarehouseCustomerReturnsT
         final item = rows[index];
         final complete = item.receivedBoxCount >= num.parse(item.requestedQuantity);
         return Card(child: ListTile(
-          title: Text(item.id),
+          title: Text(item.returnReference),
           subtitle: Text('${tr(context, 'Received')}: ${item.receivedBoxCount}/${item.requestedQuantity}'
             ' · ${tr(context, 'Quality pending')}: ${item.pendingQualityCount}'
             ' · ${tr(context, 'Quality approved')}: ${item.qualityApprovedCount}'
