@@ -55,18 +55,20 @@ The original pure Java lifecycle remains independently testable. The approved pe
 
 ## 4. Deferred work and integration gates
 
-### Warehouse / spare parts — hard dependency
+### Warehouse / spare parts — implemented source contract
 
-Maintenance may record which spare part was actually used, by whom and in what quantity, but the authoritative deduction must be a Warehouse-owned stock movement. The Stock chat has not supplied a stable API/command contract in the shared project record yet.
+The Maintenance-to-Warehouse issue contract is now implemented on `integration/full-erp` without adding a Maintenance spare-parts table or a second stock balance.
 
-Before implementing actual spare-parts posting, the final integration work must agree:
-- the stable item reference and unit of measure;
-- the Warehouse command/API for a technician-confirmed consumption;
-- availability/insufficient-stock response and idempotency key;
-- how the maintenance record links to the resulting stock movement;
-- whether a part can be recorded before posting and how rejected postings are resolved.
+- Maintenance exposes available Quality-accepted reel balances through a read-only Warehouse port; the Maintenance Technician role does not receive `warehouse:read` or `warehouse:write`.
+- The assigned technician can record a part used only while the related breakdown is `IN_PROGRESS`. The server derives the actor from the authenticated principal and verifies that the employee is the assigned technician.
+- Warehouse posts the immutable `ISSUE` movement with source system `MAINTENANCE_BREAKDOWN` and source record ID equal to the Maintenance breakdown ID. The movement records item, reel, location, quantity, reason, actor and timestamp.
+- Warehouse enforces accepted-reel status, available balance, item/reel locking, idempotency and FIFO by default. A non-FIFO reel requires a recorded override reason.
+- Maintenance exposes the Warehouse movement history for the breakdown. Warehouse Admin can reverse an original Maintenance spare-part issue through a linked immutable `REVERSAL` movement.
+- Maintenance state-changing actions use a locked breakdown read so spare-part posting cannot race a successful machine test/closure.
 
-Until then, do not decrement stock, show a locally calculated stock balance, create a spare-parts balance table or send a guessed API call. Low-stock alerts must also come from the Warehouse owner.
+No Maintenance-owned spare-parts balance or consumption table is created. Low-stock alerts must continue to come from the Warehouse owner.
+
+Remaining data-quality gate: Master Data has not approved a controlled item category for spare parts. The available-reel lookup currently returns accepted active-item reels across active locations; operators must select the correct spare part. Do not treat category filtering as implemented or production-ready until Master Data publishes that classification contract.
 
 ### Employee / account identity
 
@@ -90,7 +92,11 @@ Implemented routes, using the existing API/security conventions:
 - `POST /api/maintenance/breakdowns/{id}/assignment` — assign an active employee in the Maintenance department.
 - `POST /api/maintenance/breakdowns/{id}/repair-start` — assigned technician starts repair.
 - `POST /api/maintenance/breakdowns/{id}/machine-test` — assigned technician records an explicit pass/fail outcome.
-- Future: service plans, preventive schedule, service history and spare-parts usage linked to Warehouse.
+- `GET /api/maintenance/breakdowns/spare-parts/available` — read available accepted Warehouse reels through the Maintenance port.
+- `GET /api/maintenance/breakdowns/{id}/spare-parts` — read Warehouse issue/reversal history for a breakdown.
+- `POST /api/maintenance/breakdowns/{id}/spare-parts` — assigned technician records a physical spare-part issue while repair is in progress.
+- `POST /api/warehouse/maintenance-spare-parts/{breakdownId}/{movementId}/reverse` — Warehouse-authorised linked reversal.
+- Future: service plans, preventive schedule and service history.
 
 The server derives the reporter/acting technician from the authenticated identity, validates all state transitions and emits shared audit events.
 
@@ -122,3 +128,17 @@ The dedicated Java 25 Maintenance CI workflow is configured to run the Maven bac
 - Admin is granted the new permissions. EMPLOYEE grants remain intentionally absent pending an approved role mapping.
 - A dedicated Maintenance Technician role was approved by the user on 2026-12-21. V3 adds the role with least-privilege read/work grants; account creation is still administered through the existing Employee/User Management workflow. CI run #22 previously remained queued; later commits add V3 and update migration tests. Check the newest Actions run before claiming tests green.
 - Warehouse consumption and machine-master integration remain explicit later dependencies, not assumed implementations.
+
+
+## Maintenance ↔ Warehouse spare-parts integration checkpoint — 2026-12-25
+
+- Integrated branch: `integration/full-erp`.
+- Added `WarehouseMaintenanceSparePartPort` and its Warehouse adapter. Maintenance does not access Warehouse repositories or mutate stock directly.
+- Added Warehouse issue/history/reversal operations using the existing immutable movement ledger; source system is `MAINTENANCE_BREAKDOWN`. No new SQL migration or Maintenance schema was added.
+- Added Maintenance endpoints for available accepted reels, per-breakdown usage history and assigned-technician spare-part issue.
+- The assigned technician must be active in the existing Maintenance assignment and the breakdown must remain `IN_PROGRESS`. Machine-test closure and spare-part issue serialize on a locked breakdown record.
+- Warehouse applies the existing accepted-reel, available-balance, FIFO and idempotency rules. FIFO overrides require a reason. Warehouse Admin owns linked reversals.
+- Added the Maintenance Flutter screen, home navigation, API models/client methods, bilingual labels, and Java/Flutter tests.
+- Tests, builds, migrations and deployments have not been run. Commits use `[skip ci]`; the source increment is unverified.
+- The Flutter client is still a proof of concept. No Maintenance screen is physically validated on Windows/Android.
+- Open gate: Master Data has not defined a controlled spare-parts item category; the reel selector currently lists all accepted active-item reels, so correct item selection remains operator-controlled.
