@@ -1,6 +1,7 @@
 # Production Management — Handover
 
-**Branch:** `integration/full-erp`  
+**Current source branch:** `integration/full-erp-source-consolidation`  
+**Base integration branch:** `integration/full-erp`  
 **Status:** Production backend and POC are integrated with Warehouse, Quality and Sales reference contracts. Source and tests are committed; the current consolidated integration changes remain unverified because tests/builds are intentionally deferred.
 
 ## Implemented
