@@ -50,7 +50,7 @@ The source-consolidation branch `integration/full-erp-source-consolidation` is b
 
 Decision-dependent work remains open: BOM/material requirement mapping and actual reel consumption/wastage capture, Sales specification-to-finished-good SKU mapping, CEO KPI definitions/refresh/permissions, and detailed Sales role/delegate grants. Do not invent these rules.
 
-The consolidation branch is not merged into `integration/full-erp`. Tests, builds and Flyway migrations have not been run for the combined branch under the current CI-credit deferral. No factory database migration or production deployment has occurred. See `docs/integration/cross-module-integration-contracts.md` and the module handover files.
+The consolidation branch is not merged into `integration/full-erp`. Tests, builds and Flyway migrations have not been run for the combined branch under the current CI-credit deferral. No factory database migration or production deployment has occurred. See `docs/handover/full-erp-source-consolidation.md`, `docs/integration/cross-module-integration-contracts.md` and the module handover files.
 ## Repository structure
 
 ```text
