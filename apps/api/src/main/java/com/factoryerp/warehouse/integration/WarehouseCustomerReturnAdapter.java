@@ -98,7 +98,8 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
             List<CustomerReturnReceipt> prior = jdbc.query("""
                     SELECT id, sales_customer_return_id, dispatch_shipment_id,
                            original_finished_box_id, original_box_code, item_id,
-                           location_id, receipt_status, stock_movement_id, returned_finished_box_id
+                           location_id, receipt_status, stock_movement_id, returned_finished_box_id,
+                           (SELECT box_code FROM warehouse_finished_boxes WHERE id = returned_finished_box_id) AS returned_box_code
                     FROM warehouse_customer_return_receipts
                     WHERE original_finished_box_id = ?
                     FOR UPDATE
@@ -108,7 +109,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                     rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                     rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                     rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class),
-                    rs.getObject("returned_finished_box_id", UUID.class), null), box.id());
+                    rs.getObject("returned_finished_box_id", UUID.class), rs.getString("returned_box_code")), box.id());
             if (!prior.isEmpty()) {
                 CustomerReturnReceipt receipt = prior.getFirst();
                 if (!returnId.equals(receipt.salesCustomerReturnId())) {
@@ -158,7 +159,8 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         return jdbc.query("""
                 SELECT id, sales_customer_return_id, dispatch_shipment_id,
                        original_finished_box_id, original_box_code, item_id,
-                       location_id, receipt_status, stock_movement_id, returned_finished_box_id
+                       location_id, receipt_status, stock_movement_id, returned_finished_box_id,
+                       (SELECT box_code FROM warehouse_finished_boxes WHERE id = returned_finished_box_id) AS returned_box_code
                 FROM warehouse_customer_return_receipts
                 WHERE sales_customer_return_id = ?
                 ORDER BY received_at, original_box_code
@@ -168,7 +170,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                 rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                 rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class),
-                rs.getObject("returned_finished_box_id", UUID.class), null), returnId);
+                rs.getObject("returned_finished_box_id", UUID.class), rs.getString("returned_box_code")), returnId);
     }
 
 
