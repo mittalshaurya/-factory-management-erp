@@ -36,7 +36,7 @@ public class WarehouseCustomerReturnController {
     public List<CustomerReturnQueueView> listReportedReturns() {
         return salesReturns.listReportedReturns().stream().map(value -> {
             WarehouseCustomerReturnPort.ReturnReceiptSummary summary = returns.getSummary(value.id());
-            return new CustomerReturnQueueView(value.id(), value.dispatchShipmentId(),
+            return new CustomerReturnQueueView(value.id(), value.returnReference(), value.dispatchShipmentId(),
                     value.requestedQuantity(), summary.receivedBoxCount(),
                     summary.pendingQualityCount(), summary.qualityApprovedCount(),
                     summary.qualityRejectedCount());
@@ -58,7 +58,7 @@ public class WarehouseCustomerReturnController {
         return returns.listForReturn(returnId);
     }
 
-    public record CustomerReturnQueueView(UUID id, UUID dispatchShipmentId,
+    public record CustomerReturnQueueView(UUID id, String returnReference, UUID dispatchShipmentId,
             java.math.BigDecimal requestedQuantity, long receivedBoxCount,
             long pendingQualityCount, long qualityApprovedCount, long qualityRejectedCount) {}
 
