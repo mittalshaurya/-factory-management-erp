@@ -78,7 +78,7 @@ void main() {
 
     expect(find.text('Box Specifications'), findsOneWidget);
     expect(find.text('BX-01 · Standard box'), findsOneWidget);
-    expect(find.textContaining('"length": 12'), findsOneWidget);
+    expect(find.textContaining('"length":12'), findsOneWidget);
     expect(find.byType(FloatingActionButton), findsNothing);
 
     api.close();
