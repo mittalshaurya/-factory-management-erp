@@ -1,0 +1,182 @@
+package com.factoryerp.sales.integration;
+
+import com.factoryerp.security.Role;
+import com.factoryerp.security.RoleRepository;
+import com.factoryerp.security.UserAccount;
+import com.factoryerp.security.UserAccountRepository;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/** Sales Order and Box Specification API checks run only on disposable PostgreSQL CI. */
+@EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
+@SpringBootTest
+@AutoConfigureMockMvc
+class SalesOrderIntegrationTest {
+    private static final String PASSWORD = "Sales-Order-Integration-Password-25!";
+
+    @BeforeAll
+    static void migrateDisposableDatabase() {
+        Flyway.configure()
+                .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
+    }
+
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
+        registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
+        registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("erp.bootstrap.admin.enabled", () -> false);
+    }
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private RoleRepository roles;
+    @Autowired private UserAccountRepository accounts;
+
+    @Test
+    void adminCanCreateSpecificationOrderAndAppendAmendmentHistory() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+
+        MvcResult customerResult = mockMvc.perform(post("/api/sales/customers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Order Customer %s","category":"PARAS"}
+                                """.formatted(suffix)))
+                .andExpect(status().isOk())
+                .andReturn();
+        String customerId = stringValue(customerResult.getResponse().getContentAsString(), "id");
+
+        MvcResult unitResult = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code":"SO%s","name":"Sales Order Unit","decimalPlaces":0}
+                                """.formatted(suffix)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String unitId = stringValue(unitResult.getResponse().getContentAsString(), "id");
+
+        MvcResult specificationResult = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "specificationCode":"BOX-%s",
+                                  "name":"Unconfigured specification %s",
+                                  "attributes":{},
+                                  "changeReason":"Initial test fixture"
+                                }
+                                """.formatted(suffix, suffix)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.latestVersionNumber").value(1))
+                .andReturn();
+        String specificationVersionId = stringValue(
+                specificationResult.getResponse().getContentAsString(), "latestVersionId");
+
+        MvcResult orderResult = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "salesOrderNumber":"SO-%s",
+                                  "customerId":"%s",
+                                  "salesGroup":"PARAS",
+                                  "boxSpecificationVersionId":"%s",
+                                  "quantity":1200,
+                                  "quantityUnitId":"%s",
+                                  "dueDate":"2027-01-10",
+                                  "notes":"Initial test order"
+                                }
+                                """.formatted(suffix, customerId, specificationVersionId, unitId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.revisionNumber").value(1))
+                .andReturn();
+        String orderId = stringValue(orderResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(put("/api/sales/orders/{id}", orderId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "quantity":1500,
+                                  "changeReason":"Customer-approved quantity amendment",
+                                  "version":0
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantity").value(1500))
+                .andExpect(jsonPath("$.revisionNumber").value(2))
+                .andExpect(jsonPath("$.version").value(1));
+
+        mockMvc.perform(get("/api/sales/orders/{id}/versions", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].versionNumber").value(2))
+                .andExpect(jsonPath("$[1].versionNumber").value(1))
+                .andExpect(jsonPath("$[1].snapshot.quantity").value(1200));
+    }
+
+    @Test
+    void employeeDoesNotInheritSalesOrderOrSpecificationPermissions() throws Exception {
+        MockHttpSession employee = session("EMPLOYEE");
+
+        mockMvc.perform(get("/api/sales/orders").session(employee))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/sales/box-specifications").session(employee))
+                .andExpect(status().isForbidden());
+    }
+
+    private MockHttpSession session(String roleCode) throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        Role role = roles.findByCode(roleCode).orElseThrow();
+        UserAccount account = new UserAccount(null, role, "sales-order-" + roleCode.toLowerCase() + "-" + suffix,
+                passwordEncoder.encode(PASSWORD));
+        account.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(account);
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"%s","password":"%s"}
+                                """.formatted(account.getUsername(), PASSWORD)))
+                .andExpect(status().isOk())
+                .andReturn();
+        return (MockHttpSession) login.getRequest().getSession(false);
+    }
+
+    private static String stringValue(String json, String field) {
+        Matcher matcher = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]+)\"")
+                .matcher(json);
+        if (!matcher.find()) throw new IllegalStateException("Missing JSON string field: " + field);
+        return matcher.group(1);
+    }
+}
