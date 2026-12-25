@@ -308,7 +308,7 @@ public class SalesOrderService {
                 }
             }
             case "PARTIAL_DELIVERY" -> {
-                if (delivered.compareTo(shipment.actualLoadedQuantity()) >= 0 || findings == null) {
+                if (delivered.signum() <= 0 || delivered.compareTo(shipment.actualLoadedQuantity()) >= 0 || findings == null) {
                     throw new IllegalArgumentException("PARTIAL_DELIVERY requires a short quantity and customer-side findings.");
                 }
             }
@@ -382,6 +382,10 @@ public class SalesOrderService {
         DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
                 .findShipment(confirmation.dispatchShipmentId())
                 .orElseThrow(() -> new NotFoundException("Linked Dispatch shipment not found."));
+        if (!"DISPATCH_COMPLETED".equals(shipment.status()) || shipment.factoryExitAt() == null
+                || shipment.actualLoadedQuantity() == null || shipment.actualLoadedQuantity().signum() <= 0) {
+            throw new ConflictException("Discrepancy disposition requires the linked Dispatch shipment to remain factory-exit complete.");
+        }
         BigDecimal shortfall = shipment.actualLoadedQuantity().subtract(confirmation.deliveredQuantity());
         BigDecimal accounted = command.accountedQuantity();
         if (accounted == null || accounted.signum() < 0 || accounted.compareTo(shortfall) > 0) {
