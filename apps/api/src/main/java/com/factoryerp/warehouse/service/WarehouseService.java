@@ -216,6 +216,9 @@ public class WarehouseService {
         WarehouseStockReel reelSnapshot = reels.findById(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        if (item.getItemType() != ItemType.RAW_MATERIAL) {
+            throw new ConflictException("Only items classified as Raw Material can be issued to Production.");
+        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
