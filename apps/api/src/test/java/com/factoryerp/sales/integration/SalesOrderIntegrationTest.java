@@ -143,6 +143,52 @@ class SalesOrderIntegrationTest {
                 .andExpect(jsonPath("$[0].versionNumber").value(2))
                 .andExpect(jsonPath("$[1].versionNumber").value(1))
                 .andExpect(jsonPath("$[1].snapshot.quantity").value(1200));
+
+        MvcResult firstRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"plannedShipmentQuantity\\":700}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(700))
+                .andReturn();
+        String firstRequestId = stringValue(firstRequestResult.getResponse().getContentAsString(), "id");
+        String firstRequestReference = stringValue(firstRequestResult.getResponse().getContentAsString(), "requestReference");
+
+        MvcResult secondRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"plannedShipmentQuantity\\":800}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ASSIGNED"))
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
+                .andReturn();
+        String secondRequestId = stringValue(secondRequestResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"plannedShipmentQuantity\\":1}"))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(get("/api/dispatch/shipments/sales-requests").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + secondRequestId + "')]").exists());
+
+        mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"approvalReason\\":\\"Admin approved this shipment-specific partial dispatch\\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.salesDispatchRequestReference").value(firstRequestReference))
+                .andExpect(jsonPath("$.salesOrderReference").value("SO-" + suffix))
+                .andExpect(jsonPath("$.orderQuantity").value(1500))
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(700))
+                .andExpect(jsonPath("$.quantityApproval.authority").value("ADMIN"));
+
+        mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + firstRequestId + "')].status").value("DISPATCH_CREATED"));
     }
 
     @Test
