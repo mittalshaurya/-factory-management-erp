@@ -12,6 +12,7 @@ import java.util.UUID;
 
 public interface WarehouseStockReelRepository extends JpaRepository<WarehouseStockReel, UUID> {
     List<WarehouseStockReel> findAllByInward_IdOrderByCreatedAtAsc(UUID inwardId);
+    List<WarehouseStockReel> findAllByInward_StatusOrderByCreatedAtAsc(String inwardStatus);
     List<WarehouseStockReel> findAllByItem_IdAndInward_StatusOrderByCreatedAtAsc(UUID itemId, String inwardStatus);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
