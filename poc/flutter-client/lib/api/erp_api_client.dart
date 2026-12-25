@@ -203,6 +203,22 @@ import 'warehouse_models.dart';
     return WarehouseReelBalanceView.fromJson(_asObject(result));
   }
 
+
+  Future<List<WarehouseIssueableJobCardView>> listWarehouseIssueableJobCards() async {
+    final Object? result = await _send('GET', '/api/warehouse/material-issues/job-cards');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The issueable Job Card response was invalid.');
+    return result.map((value) => WarehouseIssueableJobCardView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<WarehouseReelBalanceView>> listWarehouseAvailableReels(String locationId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/reels/available?locationId=${Uri.encodeQueryComponent(locationId)}');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The available reel response was invalid.');
+    return result.map((value) => WarehouseReelBalanceView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<WarehouseMovementView> issueWarehouseMaterialToJobCard({
     required String jobCardId, required String reelId, required String locationId,
     required String quantity, required String idempotencyKey, required String reason,
