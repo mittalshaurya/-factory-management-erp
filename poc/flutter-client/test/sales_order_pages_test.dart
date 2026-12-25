@@ -34,6 +34,7 @@ class _SalesApi extends ErpApiClient {
   );
 
   int confirmationCalls = 0;
+  int cancellationCalls = 0;
   final request = const SalesDispatchRequestView(
     id: 'request-1', requestReference: 'REQ-1', salesOrderId: 'order-1',
     salesOrderNumber: 'SO-100', customerReference: 'customer-1',
@@ -84,6 +85,19 @@ class _SalesApi extends ErpApiClient {
   }) async {
     confirmationCalls++;
     return delivery;
+  }
+
+  @override
+  Future<Map<String, dynamic>> cancelSalesOrder({
+    required String salesOrderId,
+    required String reason,
+  }) async {
+    cancellationCalls++;
+    return <String, dynamic>{
+      'salesOrderId': salesOrderId, 'orderStatus': 'CANCELLED',
+      'jobCardsHeld': 1, 'finishedBoxesHeld': 2,
+      'dispositionStatus': 'ON_HOLD_PENDING_ADMIN_DISPOSITION',
+    };
   }
 
   @override
@@ -141,6 +155,31 @@ void main() {
 
     expect(api.confirmationCalls, 1);
     expect(find.textContaining('Customer delivery: DELIVERED'), findsOneWidget);
+
+    api.close();
+    locale.dispose();
+  });
+
+  testWidgets('Sales Order cancellation warns about non-allocatable holds', (tester) async {
+    final api = _SalesApi();
+    final locale = AppLocaleController();
+    await tester.pumpWidget(AppLocaleScope(
+      controller: locale,
+      child: MaterialApp(home: SalesOrdersPage(api: api, group: 'PARAS', canWrite: true)),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Cancel Sales Order'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('non-allocatable holds'), findsOneWidget);
+    expect(find.textContaining('Admin disposition is required'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextFormField).last, 'Customer cancelled after Production started');
+    await tester.tap(find.text('Place cancellation hold'));
+    await tester.pumpAndSettle();
+
+    expect(api.cancellationCalls, 1);
+    expect(find.textContaining('operational holds remain pending Admin disposition'), findsOneWidget);
 
     api.close();
     locale.dispose();
