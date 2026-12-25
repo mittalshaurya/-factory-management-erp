@@ -52,6 +52,10 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         if (header.requestedQuantity().stripTrailingZeros().scale() > 0) {
             throw new ConflictException("Warehouse QR receipt requires a whole-box return quantity.");
         }
+        // Serialize box-count validation for this return so concurrent receiving sessions
+        // cannot each consume the same remaining quantity.
+        jdbc.queryForObject("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                Object.class, returnId.toString());
         long newBoxCount = 0;
         for (String code : codes) {
             newBoxCount += jdbc.queryForObject("""
