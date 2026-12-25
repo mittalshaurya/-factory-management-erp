@@ -1,7 +1,8 @@
 # Dispatch Management — engineering handover
 
 **Repository:** `mittalshaurya/-factory-management-erp`
-**Branch:** `feature/dispatch-management-java`
+**Current source branch:** `integration/full-erp-source-consolidation`
+**Original module branch:** `feature/dispatch-management-java`
 **Base:** `feature/employee-user-management-java`
 **Design:** [docs/modules/dispatch-management-design.md](../modules/dispatch-management-design.md)
 **Plan:** [2026-12-21-dispatch-management.md](../superpowers/plans/2026-12-21-dispatch-management.md)
@@ -101,7 +102,7 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 
 ## Sales customer delivery confirmation and order closure — 2026-12-25
 
-**Working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
+**Original working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
 **Current implementation checkpoint:** V22 migration and Sales/Dispatch delivery-confirmation API source are added; this branch is not merged into the integration branch.
 
 - Dispatch remains authoritative for factory exit, actual loaded quantity and transporter delivery updates. Sales reads a read-only Dispatch snapshot through `DispatchDeliveryLookup`; Sales does not query or update Dispatch tables directly.
