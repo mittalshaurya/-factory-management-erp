@@ -15,6 +15,7 @@ import 'dispatch_pages.dart';
 import 'production_pages.dart';
 import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
+import 'sales_order_pages.dart';
 import 'admin_audit_explorer_page.dart';
 import 'quality_management_pages.dart';
 import 'maintenance_pages.dart';
@@ -36,6 +37,10 @@ class HomePage extends StatelessWidget {
     final bool canReadPurchases = account.hasPermission('purchases:read');
     final bool canWritePurchases = account.hasPermission('purchases:write');
     final bool canReadSales = account.hasPermission('sales:read');
+    final bool canReadSalesOrders = account.hasPermission('sales:orders:read');
+    final bool canWriteSalesOrders = account.hasPermission('sales:orders:write');
+    final bool canReadBoxSpecifications = account.hasPermission('sales:specifications:read');
+    final bool canWriteBoxSpecifications = account.hasPermission('sales:specifications:write');
     final bool canReadDispatch = account.hasPermission('dispatch:read');
     final bool canWriteDispatch = account.hasPermission('dispatch:write');
     final bool canReadQuality = account.hasPermission('quality:read');
@@ -83,26 +88,42 @@ class HomePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 16),
-              if (canReadSales) ...[
+              if (canReadSales || canReadSalesOrders || canReadBoxSpecifications) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Sales Management'), style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
-                _HomeAction(
-                  icon: Icons.storefront_outlined,
-                  title: tr(context, 'Paras customers'),
-                  subtitle: tr(context, 'Manage Paras customer records.'),
-                  onTap: () => _open(context, SalesCustomerSectionPage(
-                    api: auth.api, category: 'PARAS', canWrite: canWriteSales,
-                  )),
-                ),
-                _HomeAction(
-                  icon: Icons.business_outlined,
-                  title: tr(context, 'Others customers'),
-                  subtitle: tr(context, 'Manage Others customer records.'),
-                  onTap: () => _open(context, SalesCustomerSectionPage(
-                    api: auth.api, category: 'OTHERS', canWrite: canWriteSales,
-                  )),
-                ),
+                if (canReadSales) ...<Widget>[
+                  _HomeAction(
+                    icon: Icons.storefront_outlined,
+                    title: tr(context, 'Paras customers'),
+                    subtitle: tr(context, 'Manage Paras customer records.'),
+                    onTap: () => _open(context, SalesCustomerSectionPage(
+                      api: auth.api, category: 'PARAS', canWrite: canWriteSales,
+                    )),
+                  ),
+                  _HomeAction(
+                    icon: Icons.business_outlined,
+                    title: tr(context, 'Others customers'),
+                    subtitle: tr(context, 'Manage Others customer records.'),
+                    onTap: () => _open(context, SalesCustomerSectionPage(
+                      api: auth.api, category: 'OTHERS', canWrite: canWriteSales,
+                    )),
+                  ),
+                ],
+                if (canReadSalesOrders)
+                  _HomeAction(
+                    icon: Icons.receipt_long_outlined,
+                    title: tr(context, 'Sales Orders'),
+                    subtitle: tr(context, 'Create orders, review revisions and manage due dates.'),
+                    onTap: () => _open(context, SalesOrdersPage(api: auth.api, canWrite: canWriteSalesOrders)),
+                  ),
+                if (canReadBoxSpecifications)
+                  _HomeAction(
+                    icon: Icons.inventory_2_outlined,
+                    title: tr(context, 'Box Specifications'),
+                    subtitle: tr(context, 'Maintain reusable, versioned box specifications.'),
+                    onTap: () => _open(context, BoxSpecificationsPage(api: auth.api, canWrite: canWriteBoxSpecifications)),
+                  ),
               ],
               if (canAccessQuality) ...[
                 const SizedBox(height: 16),
