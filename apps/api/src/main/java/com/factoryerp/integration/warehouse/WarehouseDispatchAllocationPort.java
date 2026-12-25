@@ -6,7 +6,7 @@ import java.util.UUID;
 
 /** Warehouse-owned finished-box allocation and stock issue contract for Dispatch. */
 public interface WarehouseDispatchAllocationPort {
-    AllocationSnapshot allocate(UUID dispatchId, UUID itemId, UUID locationId, UUID actorId);
+    AllocationSnapshot allocate(UUID dispatchId, UUID batchId, UUID itemId, UUID locationId, UUID actorId);
     AllocationSnapshot getAllocation(UUID dispatchId, String allocationReference);
     AllocationSnapshot getCurrentAllocation(UUID dispatchId);
     List<AllocatedBox> listCurrentAllocatedBoxes(UUID dispatchId);
@@ -20,7 +20,7 @@ public interface WarehouseDispatchAllocationPort {
     record EligibleDispatchShipment(UUID id, String dispatchReference, String salesOrderReference,
                                     String customerReference, String productReference,
                                     BigDecimal plannedShipmentQuantity, String status) {}
-    record AllocationSnapshot(String allocationReference, UUID dispatchId, UUID itemId,
+    record AllocationSnapshot(String allocationReference, UUID dispatchId, UUID batchId, UUID itemId,
                               UUID locationId, BigDecimal allocatedQuantity, String status) {}
     record AllocatedBox(UUID boxId, String boxCode, UUID itemId, UUID locationId, String status) {}
     record ReleaseSnapshot(String releaseReference, int releasedBoxCount) {}
