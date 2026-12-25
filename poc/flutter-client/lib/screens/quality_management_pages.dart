@@ -34,8 +34,6 @@ class QualityManagementPage extends StatelessWidget {
       pages.add(_PendingFinishedBoxesTab(api: api, canInspect: canInspectFinishedBoxes));
       tabs.add(Tab(text: tr(context, 'Customer returns')));
       pages.add(_PendingCustomerReturnInspectionsTab(api: api, canInspect: canInspectFinishedBoxes));
-      tabs.add(Tab(text: tr(context, 'Customer returns')));
-      pages.add(_PendingCustomerReturnsTab(api: api, canInspect: canInspectFinishedBoxes));
       tabs.add(Tab(text: tr(context, 'Instruments')));
       pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
     }
