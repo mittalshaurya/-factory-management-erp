@@ -232,3 +232,23 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production's review acknowledgement requires a note, clears the pending flag, and records the reviewed revision/actor/time/note. It does not rewrite the original Job Card quantity or Box Specification snapshot.
 - Multiple amendments before acknowledgement move the pending revision forward while retaining each amendment/flag event in audit history.
 - Integration tests cover one-order-to-many-job flagging, legacy string-reference matching, snapshot preservation and acknowledgement. Tests/builds were not run.
+
+
+## Maintenance ↔ Production machine availability — 2026-12-25
+
+- Maintenance remains the owner of breakdown records, technician work and machine-test outcomes. A passing machine test closes the breakdown; a failed test leaves it open.
+- Production consumes the read-only `MaintenanceMachineAvailabilityLookup` contract. Before recording a stage run with a nonblank machine reference, Production checks for the earliest Maintenance breakdown whose status is not `CLOSED`.
+- A matching open breakdown blocks the stage record and returns a conflict naming the machine and blocking status. No Production stage, WIP movement or audit record is written on that blocked request.
+- Machine references are matched case-insensitively after trimming. Maintenance breakdown reporting and the Production lookup acquire the same PostgreSQL transaction-scoped advisory lock, so a newly reported breakdown cannot race past a stage-recording check.
+- Existing stage records and legacy stage submissions without a machine reference remain compatible; those legacy submissions cannot be checked against Maintenance until a machine reference is supplied.
+- No machine master, new table, migration, permission or role grant is introduced. The contract is read-only from Production's perspective.
+- Production service test source covers open-breakdown blocking, normal stage recording when no breakdown is open, and legacy submissions without a machine reference. Tests/builds/CI have not been run; no migration or deployment was performed.
+
+## Sales Dispatch Request → Dispatch handoff — status reconciliation, 2026-12-25
+
+- This handoff is already implemented on `integration/full-erp`; earlier notes in this document saying it is not implemented are stale and are superseded by this checkpoint.
+- V21 creates Sales-owned `sales_dispatch_requests`. Each request is one planned physical shipment, retains the Sales Order/customer/Box Specification snapshots, and starts in `ASSIGNED`.
+- Dispatch consumes assigned request snapshots through `SalesDispatchRequestPort`, creates the Dispatch-owned shipment from those snapshots, and records the shipment ID/reference back through the Sales-owned adapter in the same transaction.
+- Sales can list the request and its handoff status. Dispatch does not recreate or re-enter the Sales order.
+- The existing Sales Order integration-test source covers creating multiple shipment requests against one order, preventing requests beyond the remaining order quantity, and creating the linked Dispatch shipment. Tests remain unrun under the user's CI deferral.
+- Customer delivery confirmation and return flows are separately implemented on draft PR #18; controlled Master Data item classification is separately implemented on draft PR #19. Neither PR is merged into this branch.
