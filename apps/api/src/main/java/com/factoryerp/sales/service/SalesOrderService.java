@@ -488,7 +488,9 @@ public class SalesOrderService {
                            AND r.id IS NULL) AS unresolved_count,
                        COALESCE(SUM(CASE WHEN dr.status = 'DISPATCH_CREATED'
                            THEN COALESCE(c.delivered_quantity, 0) + COALESCE(r.accounted_quantity, 0)
-                           ELSE 0 END), 0) AS accounted_quantity
+                                - COALESCE(ret.redelivery_quantity, 0) + COALESCE(ret.credit_quantity, 0)
+                           ELSE 0 END), 0) AS accounted_quantity,
+                       COALESCE(SUM(ret.open_return_count), 0) AS open_return_count
                 FROM sales_orders so
                 LEFT JOIN sales_dispatch_requests dr
                     ON dr.sales_order_id = so.id AND dr.status <> 'CANCELLED'
@@ -506,17 +508,33 @@ public class SalesOrderService {
                     ORDER BY revision_number DESC
                     LIMIT 1
                 ) r ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) FILTER (WHERE rr.id IS NULL) AS open_return_count,
+                           COALESCE(SUM(CASE WHEN rr.disposition = 'REDELIVER'
+                               THEN cr.requested_quantity ELSE 0 END), 0) AS redelivery_quantity,
+                           COALESCE(SUM(CASE WHEN rr.disposition = 'CREDIT'
+                               THEN rr.accounted_quantity ELSE 0 END), 0) AS credit_quantity
+                    FROM sales_customer_returns cr
+                    LEFT JOIN LATERAL (
+                        SELECT id, disposition, accounted_quantity
+                        FROM sales_customer_return_resolutions
+                        WHERE sales_customer_return_id = cr.id
+                        ORDER BY revision_number DESC
+                        LIMIT 1
+                    ) rr ON TRUE
+                    WHERE cr.sales_dispatch_request_id = dr.id
+                ) ret ON TRUE
                 WHERE so.id = ?
                 GROUP BY so.order_quantity
                 """, (rs, row) -> new DeliveryClosureCheck(
                 rs.getBigDecimal("order_quantity"), rs.getLong("dispatched_count"),
                 rs.getLong("assigned_count"), rs.getLong("missing_confirmation_count"),
                 rs.getLong("blocked_outcome_count"), rs.getLong("unresolved_count"),
-                rs.getBigDecimal("accounted_quantity")), salesOrderId).stream().findFirst()
+                rs.getBigDecimal("accounted_quantity"), rs.getLong("open_return_count")), salesOrderId).stream().findFirst()
                 .orElseThrow(() -> new NotFoundException("Sales Order not found."));
         if (check.dispatchedCount() == 0 || check.assignedCount() > 0
                 || check.missingConfirmationCount() > 0 || check.blockedOutcomeCount() > 0
-                || check.unresolvedCount() > 0
+                || check.unresolvedCount() > 0 || check.openReturnCount() > 0
                 || check.accountedQuantity().compareTo(check.orderQuantity()) != 0) {
             return;
         }
@@ -639,8 +657,10 @@ public class SalesOrderService {
                 SELECT COALESCE(SUM(CASE WHEN c.id IS NULL
                            THEN dr.planned_shipment_quantity
                            ELSE COALESCE(c.delivered_quantity, 0) + COALESCE(r.accounted_quantity, 0)
+                                - COALESCE(ret.redelivery_quantity, 0) + COALESCE(ret.credit_quantity, 0)
                        END), 0) AS accounted_quantity,
-                       COUNT(dr.id) FILTER (WHERE c.outcome = 'RETURN_REPORTED') AS return_reported_count,
+                       COUNT(dr.id) FILTER (WHERE c.outcome = 'RETURN_REPORTED')
+                           + COALESCE(SUM(ret.open_return_count), 0) AS return_reported_count,
                        COUNT(dr.id) FILTER (WHERE c.outcome IN (
                            'PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED'
                        ) AND r.id IS NULL) AS unresolved_count
@@ -659,6 +679,22 @@ public class SalesOrderService {
                     ORDER BY revision_number DESC
                     LIMIT 1
                 ) r ON TRUE
+                LEFT JOIN LATERAL (
+                    SELECT COUNT(*) FILTER (WHERE rr.id IS NULL) AS open_return_count,
+                           COALESCE(SUM(CASE WHEN rr.disposition = 'REDELIVER'
+                               THEN cr.requested_quantity ELSE 0 END), 0) AS redelivery_quantity,
+                           COALESCE(SUM(CASE WHEN rr.disposition = 'CREDIT'
+                               THEN rr.accounted_quantity ELSE 0 END), 0) AS credit_quantity
+                    FROM sales_customer_returns cr
+                    LEFT JOIN LATERAL (
+                        SELECT id, disposition, accounted_quantity
+                        FROM sales_customer_return_resolutions
+                        WHERE sales_customer_return_id = cr.id
+                        ORDER BY revision_number DESC
+                        LIMIT 1
+                    ) rr ON TRUE
+                    WHERE cr.sales_dispatch_request_id = dr.id
+                ) ret ON TRUE
                 WHERE dr.sales_order_id = ? AND dr.status <> 'CANCELLED'
                 """, (rs, row) -> new DeliveryCapacity(
                 rs.getBigDecimal("accounted_quantity"), rs.getLong("return_reported_count"),
@@ -1002,7 +1038,7 @@ public class SalesOrderService {
     private record DeliveryCapacity(BigDecimal accountedQuantity, long returnReportedCount, long unresolvedCount) {}
     private record DeliveryClosureCheck(BigDecimal orderQuantity, long dispatchedCount,
             long assignedCount, long missingConfirmationCount, long blockedOutcomeCount,
-            long unresolvedCount, BigDecimal accountedQuantity) {}
+            long unresolvedCount, BigDecimal accountedQuantity, long openReturnCount) {}
     public record SalesDispatchRequestView(UUID id, String requestReference, UUID salesOrderId,
             String salesOrderNumber, String customerReference, String customerName, String productReference,
             UUID boxSpecificationVersionId, String quantityUnitCode, BigDecimal orderQuantity,
