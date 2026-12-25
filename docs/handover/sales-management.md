@@ -107,7 +107,7 @@ Continue with the next non-overlapping Sales integration gate after checking the
 ## Integrated Sales Orders and Box Specifications — 2026-12-25
 
 **Current branch:** `integration/full-erp`  
-**Current source checkpoint:** [291bfb8](https://github.com/mittalshaurya/-factory-management-erp/commit/291bfb875950905e70e6e8e34b7f02ca54a67428)
+**Current source checkpoint:** [8de2402](https://github.com/mittalshaurya/-factory-management-erp/commit/8de24029d53d92c92d4f06e471fb17c460842e2a)
 
 The consolidated branch now includes the Sales Order and reusable Box Specification foundation, API and installed Flutter POC screens.
 
