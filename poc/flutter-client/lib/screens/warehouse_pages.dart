@@ -1026,7 +1026,7 @@ class _WarehouseDispatchAllocationsTabState extends State<_WarehouseDispatchAllo
               final batch = eligibleBatches.firstWhere((value) => value.id == selectedBatchId);
               try {
                 final allocation = await widget.api.allocateWarehouseFinishedBoxesForDispatch(
-                  dispatchShipmentId: shipment.id, itemId: batch.itemId, locationId: batch.locationId);
+                  dispatchShipmentId: shipment.id, batchId: batch.id, itemId: batch.itemId, locationId: batch.locationId);
                 final boxes = await widget.api.listWarehouseDispatchAllocationBoxes(shipment.id);
                 if (dialogContext.mounted) Navigator.pop(dialogContext, true);
                 if (!mounted) return;
