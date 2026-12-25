@@ -102,11 +102,29 @@ Created records:
 
 The current schema stores one selected Box Specification version per Sales Order, matching the approved order-to-specification snapshot workflow. Multiple Job Cards can still refer to the same Sales Order. Multi-specification order lines have not been assumed.
 
+### Implemented API surface
+
+Box Specifications:
+- `GET /api/sales/box-specifications?active=&q=` — list/search reusable specification masters and their latest version.
+- `GET /api/sales/box-specifications/{id}` — retrieve a specification master and latest version.
+- `GET /api/sales/box-specifications/{id}/versions` — retrieve immutable version history.
+- `POST /api/sales/box-specifications` — create a specification master and initial version.
+- `POST /api/sales/box-specifications/{id}/versions` — append a new version with a required reason and optimistic version check.
+
+Sales Orders:
+- `GET /api/sales/orders?group=&status=&customerId=` — list/filter orders.
+- `GET /api/sales/orders/{id}` — retrieve an order.
+- `GET /api/sales/orders/{id}/versions` — retrieve immutable order revision history.
+- `POST /api/sales/orders` — create an order in the initial DRAFT state.
+- `PUT /api/sales/orders/{id}` — amend order details; a reason is required, the previous snapshot is preserved, and optimistic locking prevents stale updates.
+
+The API validates active customer, group/category match, active unit and active specification version on order creation. Historical references may remain in use when amending an existing order without changing those references. Every create/amend/version action writes an audit event in the same transaction. The new read/write permissions remain ADMIN-only. No confirmation, release, cancellation, dispatch-request or delivery state transition is exposed.
+
 Still deferred:
-- Sales Order and Box Specification REST endpoints, Flutter screens and version-creation service logic.
+- Flutter Sales Order and Box Specification screens.
 - Sales Dispatch Request persistence and the Sales-to-Dispatch handoff contract.
 - Production's nullable authoritative Sales Order/specification foreign-key link; existing Job Card string references remain untouched in this migration.
-- Detailed status transitions, order numbering format, commercial rate/value fields, permitted specification overrides and role/delegate grants.
+- Detailed status transitions beyond initial DRAFT, order numbering format, commercial rate/value fields, permitted specification overrides and role/delegate grants.
 - Real factory specification attributes, measurements, units and tolerances. These must come from the source form/master data; the JSONB attributes remain unseeded.
 
 No local/production database migration, tests, builds or deployment were run. The migration is committed but remains unverified until disposable PostgreSQL CI is available.
