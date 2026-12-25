@@ -4,6 +4,7 @@ import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort;
+import com.factoryerp.integration.sales.SalesCustomerReturnLookup;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort.CustomerReturnQualityDisposition;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort.CustomerReturnReceipt;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort.CustomerReturnSnapshot;
@@ -22,10 +23,13 @@ import java.util.UUID;
 public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPort {
     private final JdbcTemplate jdbc;
     private final AuditService audit;
+    private final SalesCustomerReturnLookup salesReturns;
 
-    public WarehouseCustomerReturnAdapter(JdbcTemplate jdbc, AuditService audit) {
+    public WarehouseCustomerReturnAdapter(JdbcTemplate jdbc, AuditService audit,
+            SalesCustomerReturnLookup salesReturns) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.salesReturns = salesReturns;
     }
 
     @Override
@@ -40,15 +44,9 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         if (codes.stream().anyMatch(String::isBlank) || new HashSet<>(codes).size() != codes.size()) {
             throw new IllegalArgumentException("Returned box QR codes must be nonblank and unique.");
         }
-        ReturnHeader header = jdbc.query("""
-                SELECT dispatch_shipment_id, requested_quantity
-                FROM sales_customer_returns
-                WHERE id = ?
-                FOR UPDATE
-                """, (rs, row) -> new ReturnHeader(rs.getObject("dispatch_shipment_id", UUID.class),
-                rs.getBigDecimal("requested_quantity")), returnId).stream().findFirst()
+        SalesCustomerReturnLookup.SalesCustomerReturnSnapshot header = salesReturns.findReturn(returnId)
                 .orElseThrow(() -> new NotFoundException("Sales customer return was not found."));
-        if (!shipmentId.equals(header.shipmentId())) {
+        if (!shipmentId.equals(header.dispatchShipmentId())) {
             throw new ConflictException("Returned boxes must belong to the Dispatch shipment recorded on the Sales return.");
         }
         if (header.requestedQuantity().stripTrailingZeros().scale() > 0) {
@@ -267,7 +265,6 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 rs.getString("receipt_status"));
     }
 
-    private record ReturnHeader(UUID shipmentId, java.math.BigDecimal requestedQuantity) {}
     private record BoxRow(UUID id, String code, UUID itemId, UUID locationId) {}
     private record ReturnRow(UUID id, UUID returnId, String boxCode, UUID itemId, UUID locationId,
             String status, UUID decisionId, UUID movementId) {}
