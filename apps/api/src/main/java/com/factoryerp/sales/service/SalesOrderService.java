@@ -514,7 +514,7 @@ public class SalesOrderService {
                 ) r ON TRUE
                 LEFT JOIN LATERAL (
                     SELECT COUNT(*) FILTER (WHERE rr.id IS NULL) AS open_return_count,
-                           COALESCE(SUM(CASE WHEN rr.disposition = 'REDELIVER'
+                           COALESCE(SUM(CASE WHEN rr.id IS NOT NULL
                                THEN cr.requested_quantity ELSE 0 END), 0) AS redelivery_quantity,
                            COALESCE(SUM(CASE WHEN rr.disposition = 'CREDIT'
                                THEN rr.accounted_quantity ELSE 0 END), 0) AS credit_quantity
@@ -918,7 +918,7 @@ public class SalesOrderService {
                 ) r ON TRUE
                 LEFT JOIN LATERAL (
                     SELECT COUNT(*) FILTER (WHERE rr.id IS NULL) AS open_return_count,
-                           COALESCE(SUM(CASE WHEN rr.disposition = 'REDELIVER'
+                           COALESCE(SUM(CASE WHEN rr.id IS NOT NULL
                                THEN cr.requested_quantity ELSE 0 END), 0) AS redelivery_quantity,
                            COALESCE(SUM(CASE WHEN rr.disposition = 'CREDIT'
                                THEN rr.accounted_quantity ELSE 0 END), 0) AS credit_quantity
