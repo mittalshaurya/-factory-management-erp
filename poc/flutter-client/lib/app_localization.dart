@@ -753,7 +753,6 @@ const Map<String, String> _hindi = <String, String>{
   'Enter the customer-side findings.': 'ग्राहक पक्ष की जानकारी दर्ज करें।',
   'Save customer confirmation': 'ग्राहक पुष्टि सहेजें',
   'Admin delivery discrepancy disposition': 'Admin द्वारा डिलीवरी अंतर का निपटारा',
-  'Disposition': 'निपटारा',
   'Enter the Admin disposition.': 'Admin निपटारा दर्ज करें।',
   'Quantity explicitly accounted for': 'स्पष्ट रूप से हिसाब में ली गई मात्रा',
   'Use zero when the shortfall still requires follow-up.': 'यदि कमी पर आगे कार्रवाई आवश्यक है तो शून्य दर्ज करें।',
@@ -769,7 +768,6 @@ const Map<String, String> _hindi = <String, String>{
   'Add delivery confirmation revision': 'डिलीवरी पुष्टि संशोधन जोड़ें',
   'Clear customer findings or choose a discrepancy outcome.': 'ग्राहक जानकारी हटाएँ या अंतर वाला परिणाम चुनें।',
   'Revise Admin disposition': 'Admin निपटारा संशोधित करें',
-  'CLOSED': 'बंद',
   'CANCELLED': 'रद्द',
   'Customer returns': 'ग्राहक वापसी',
   'Report customer return': 'ग्राहक वापसी दर्ज करें',
@@ -810,10 +808,6 @@ const Map<String, String> _hindi = <String, String>{
   'Enter returned-box inspection findings.': 'वापस किए गए बॉक्स की जाँच का विवरण दर्ज करें।',
   'Save Quality disposition': 'गुणवत्ता निपटारा सहेजें',
   'No returned boxes are awaiting Quality.': 'गुणवत्ता जाँच के लिए कोई वापस किया गया बॉक्स लंबित नहीं है।',
-  'PENDING_QUALITY': 'गुणवत्ता जाँच लंबित',
   'QUALITY_APPROVED': 'गुणवत्ता स्वीकृत',
-  'REJECTED': 'अस्वीकृत',
-  'APPROVED': 'स्वीकृत',
-  'HELD': 'रोक पर',
 
 };
