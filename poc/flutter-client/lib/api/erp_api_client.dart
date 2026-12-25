@@ -697,19 +697,25 @@ import 'warehouse_models.dart';
       body: <String, Object?>{}, includeCsrf: true);
   }
 
+  Future<List<ProductionSalesOrderOption>> listProductionSalesOrders() async {
+    final Object? result = await _send('GET', '/api/production/sales-orders');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales Order selection response was invalid.');
+    }
+    return result.map((value) => ProductionSalesOrderOption.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<ProductionJobCardView> createProductionJobCard({
-    required String jobCardNumber, required String salesOrderReference,
-    required String specificationVersion, required String specificationSnapshot,
-    required String plannedQuantity, required String quantityUnit,
+    required String jobCardNumber,
+    required String salesOrderId,
+    required String plannedQuantity,
   }) async {
     final Object? result = await _send('POST', '/api/production/job-cards',
       body: <String, Object?>{
         'jobCardNumber': jobCardNumber.trim(),
-        'salesOrderReference': salesOrderReference.trim(),
-        'specificationVersion': specificationVersion.trim(),
-        'specificationSnapshot': specificationSnapshot,
+        'salesOrderId': salesOrderId,
         'plannedQuantity': num.parse(plannedQuantity),
-        'quantityUnit': quantityUnit.trim(),
       }, includeCsrf: true);
     return ProductionJobCardView.fromJson(_asObject(result));
   }
