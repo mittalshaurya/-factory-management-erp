@@ -299,6 +299,42 @@ import 'warehouse_models.dart';
     return WarehouseFinishedBoxView.fromJson(_asObject(result));
   }
 
+
+  Future<List<WarehouseEligibleDispatchShipmentView>> listWarehouseEligibleDispatchShipments() async {
+    final Object? result = await _send('GET', '/api/warehouse/dispatch-allocations/eligible-shipments');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The eligible Dispatch shipment response was invalid.');
+    }
+    return result.map((value) => WarehouseEligibleDispatchShipmentView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<WarehouseDispatchAllocationView> allocateWarehouseFinishedBoxesForDispatch({
+    required String dispatchShipmentId, required String itemId, required String locationId,
+  }) async {
+    final Object? result = await _send('POST', '/api/warehouse/dispatch-allocations',
+      body: <String, Object?>{
+        'dispatchShipmentId': dispatchShipmentId, 'itemId': itemId, 'locationId': locationId,
+      }, includeCsrf: true);
+    return WarehouseDispatchAllocationView.fromJson(_asObject(result));
+  }
+
+  Future<WarehouseDispatchAllocationView> getWarehouseDispatchAllocation(String dispatchShipmentId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/dispatch-allocations/' + Uri.encodeComponent(dispatchShipmentId));
+    return WarehouseDispatchAllocationView.fromJson(_asObject(result));
+  }
+
+  Future<List<WarehouseAllocatedBoxView>> listWarehouseDispatchAllocationBoxes(String dispatchShipmentId) async {
+    final Object? result = await _send('GET',
+      '/api/warehouse/dispatch-allocations/' + Uri.encodeComponent(dispatchShipmentId) + '/boxes');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The allocated QR box response was invalid.');
+    }
+    return result.map((value) => WarehouseAllocatedBoxView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async {
     final Object? result = await _send('GET', '/api/warehouse/inwards/pending-quality');
     if (result is! List<dynamic>) {
