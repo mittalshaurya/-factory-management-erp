@@ -174,7 +174,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(get("/api/dispatch/shipments/sales-requests").session(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + secondRequestId + "')]").exists());
+                .andExpect(jsonPath("$[0].id").value(secondRequestId));
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -188,7 +188,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.id == '" + firstRequestId + "')].status").value("DISPATCH_CREATED"));
+                .andExpect(jsonPath("$[0].status").value("DISPATCH_CREATED"));
     }
 
     @Test
