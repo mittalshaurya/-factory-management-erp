@@ -135,4 +135,32 @@ class WarehouseFinishedBoxServiceTest {
         verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
+    @Test
+    void rejectsFinishedGoodWhoseBaseUnitIsNotIndividualBox() {
+        UUID actorId = UUID.randomUUID();
+        UUID itemId = UUID.randomUUID();
+        String jobCardNumber = "JOB-2026-005";
+        Item item = mock(Item.class);
+        UnitOfMeasure unit = mock(UnitOfMeasure.class);
+        when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
+                new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
+                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L)));
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        when(items.findById(itemId)).thenReturn(Optional.of(item));
+        when(item.isActive()).thenReturn(true);
+        when(item.getItemType()).thenReturn(ItemType.FINISHED_GOOD);
+        when(item.getBaseUnit()).thenReturn(unit);
+        when(unit.getCode()).thenReturn("PCS");
+
+        WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
+                jdbc, items, locations, accounts, audit, productionOutputs);
+
+        assertThrows(ConflictException.class, () -> service.receiveBatch(
+                new WarehouseFinishedBoxService.ReceiveBatchRequest(
+                        "BATCH-2026-005", jobCardNumber, itemId, UUID.randomUUID(), 1),
+                actorId));
+        verifyNoInteractions(locations, accounts, audit);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+    }
+
 }
