@@ -395,7 +395,9 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                     onPressed: () => _scanBox(shipment), child: Text(tr(context, 'Scan box QR'))),
                   if (shipment.warehouseAllocationReference != null) OutlinedButton(
                     onPressed: () => _showAllocatedBoxes(shipment), child: Text(tr(context, 'Allocated boxes'))),
-                  if (widget.canWrite && shipment.status == 'LOADING') FilledButton(
+                  if (widget.canWrite && shipment.status == 'LOADING'
+                      && num.tryParse(shipment.actualLoadedQuantity) != null
+                      && num.tryParse(shipment.actualLoadedQuantity) == num.tryParse(shipment.plannedShipmentQuantity)) FilledButton(
                     onPressed: () => _run(() => widget.api.completeDispatchFactoryExit(shipment.id)),
                     child: Text(tr(context, 'Factory exit'))),
                   if (widget.canWrite && <String>['ASSIGNED', 'READY_TO_LOAD', 'LOADING'].contains(shipment.status))
