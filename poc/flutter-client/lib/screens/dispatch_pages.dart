@@ -21,6 +21,7 @@ class DispatchHomePage extends StatefulWidget {
 
 class _DispatchHomePageState extends State<DispatchHomePage> {
   List<DispatchShipmentView> _shipments = <DispatchShipmentView>[];
+  List<SalesDispatchRequestView> _salesRequests = <SalesDispatchRequestView>[];
   List<Map<String, dynamic>> _pdiReports = <Map<String, dynamic>>[];
   bool _loading = true;
   String? _error;
@@ -32,8 +33,13 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
     setState(() { _loading = true; _error = null; });
     try {
       final shipments = await widget.api.listDispatchShipments();
+      final salesRequests = await widget.api.listDispatchSalesRequests();
       final pdis = widget.canReadQuality ? await widget.api.listQualityPdiReports() : <Map<String, dynamic>>[];
-      if (mounted) setState(() { _shipments = shipments; _pdiReports = pdis; });
+      if (mounted) setState(() {
+        _shipments = shipments;
+        _salesRequests = salesRequests;
+        _pdiReports = pdis;
+      });
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -51,51 +57,79 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
   }
 
   Future<void> _createShipment() async {
-    final dispatchRequest = TextEditingController();
-    final order = TextEditingController();
-    final customer = TextEditingController();
-    final product = TextEditingController();
-    final orderQty = TextEditingController();
-    final plannedQty = TextEditingController();
+    if (_salesRequests.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'No Sales Dispatch Requests are waiting for Dispatch.')),
+      ));
+      return;
+    }
+    String? selectedRequestId = _salesRequests.first.id;
     final approval = TextEditingController();
     final form = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text(tr(context, 'Create Dispatch shipment')),
-      content: SizedBox(width: 460, child: Form(key: form, child: SingleChildScrollView(child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          _field(dispatchRequest, tr(context, 'Sales dispatch request reference'), isRequired: true),
-          _field(order, tr(context, 'Sales order reference'), isRequired: true),
-          _field(customer, tr(context, 'Customer reference')),
-          _field(product, tr(context, 'Product reference')),
-          _field(orderQty, tr(context, 'Sales order quantity'), isRequired: true, numeric: true),
-          _field(plannedQty, tr(context, 'Planned shipment quantity'), isRequired: true, numeric: true),
-          _field(approval, tr(context, 'Admin reason if shipment is partial'), maxLines: 2),
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Create Dispatch shipment from Sales Request')),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selectedRequestId, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Sales Dispatch Request')),
+              items: _salesRequests.map((request) => DropdownMenuItem<String>(
+                value: request.id,
+                child: Text('${request.salesOrderNumber} · ${request.customerName}'),
+              )).toList(growable: false),
+              onChanged: saving ? null : (value) => setDialogState(() => selectedRequestId = value),
+              validator: (value) => value == null ? tr(dialogContext, 'Select a Sales Dispatch Request.') : null,
+            ),
+            if (selectedRequestId != null) ...<Widget>[
+              const SizedBox(height: 8),
+              Builder(builder: (context) {
+                final request = _salesRequests.firstWhere((item) => item.id == selectedRequestId);
+                return Align(alignment: Alignment.centerLeft, child: Text(
+                  '${request.requestReference}\n${request.productReference}\n'
+                  '${tr(dialogContext, 'Shipment quantity')}: ${request.plannedShipmentQuantity} / '
+                  '${request.orderQuantity} ${request.quantityUnitCode}',
+                  style: Theme.of(dialogContext).textTheme.bodySmall,
+                ));
+              }),
+              const SizedBox(height: 12),
+              TextFormField(controller: approval, minLines: 2, maxLines: 3,
+                decoration: InputDecoration(labelText: tr(dialogContext, 'Admin reason if shipment is partial'),
+                  border: const OutlineInputBorder()),
+                validator: (value) {
+                  final request = _salesRequests.firstWhere((item) => item.id == selectedRequestId);
+                  final partial = num.parse(request.plannedShipmentQuantity) < num.parse(request.orderQuantity);
+                  return partial && (value == null || value.trim().isEmpty)
+                    ? tr(dialogContext, 'An Admin approval reason is required for a partial shipment.') : null;
+                }),
+            ],
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate() || selectedRequestId == null) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.createDispatchShipmentFromSalesRequest(
+                salesDispatchRequestId: selectedRequestId!, approvalReason: approval.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Create shipment'))),
         ],
-      )))),
-      actions: <Widget>[
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
-        FilledButton(onPressed: () async {
-          if (!form.currentState!.validate()) return;
-          try {
-            await widget.api.createDispatchShipment(
-              salesDispatchRequestReference: dispatchRequest.text,
-              salesOrderReference: order.text,
-              customerReference: customer.text,
-              productReference: product.text,
-              orderQuantity: orderQty.text,
-              plannedShipmentQuantity: plannedQty.text,
-              approvalReason: approval.text,
-            );
-            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-          } catch (error) {
-            if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
-          }
-        }, child: Text(tr(context, 'Create'))),
-      ],
-    ));
-    dispatchRequest.dispose(); order.dispose(); customer.dispose(); product.dispose();
-    orderQty.dispose(); plannedQty.dispose(); approval.dispose();
+      )),
+    );
+    approval.dispose();
     if (saved == true && mounted) await _load();
   }
 
