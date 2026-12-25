@@ -28,5 +28,6 @@ public interface SalesOrderProductionLookup {
             UUID quantityUnitId,
             String quantityUnitCode,
             LocalDate dueDate,
-            String status) {}
+            String status,
+            int revisionNumber) {}
 }
