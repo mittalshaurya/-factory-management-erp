@@ -102,3 +102,11 @@
 - A passing Maintenance machine test closes the breakdown; a failed test leaves it open. Production does not write Maintenance state.
 - Legacy stage submissions without a machine reference remain compatible and cannot be checked against Maintenance until a machine reference is supplied.
 - V23 return-created replacement QR boxes retain the original Job Card reference for traceability, but the Quality completion lookup and Warehouse Production-output reconciliation exclude those return-created boxes/batches from the original bundle total.
+
+## 2026-12-26 — Sales Order cancellation holds
+
+- Added the Production-owned cancellation adapter. It locks all linked Job Cards, detects whether Production has started from Job Card status/stage/WIP history, records each cancellation hold reference and sets non-completed Job Cards to CANCELLED.
+- Completed Job Cards retain their historical COMPLETED state but receive the hold reference. Existing corrugated WIP balance is marked with the same cancellation reference; WIP receive, issue and reversal are blocked while held.
+- Warehouse material issue now takes the Production Job Card row lock and checks the cancellation reference, preventing a material issue racing with Sales cancellation. Stage, bundle, material-ready and rework paths retain their existing Job Card state guards.
+- WIP quantity and historical movements are preserved; no reversal or stock adjustment is fabricated. Admin disposition/release rules remain open, so no hold-clear action exists.
+- Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
