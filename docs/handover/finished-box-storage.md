@@ -1,10 +1,10 @@
 # Finished Box Storage — Warehouse-owned workflow
 
 **Owner:** Warehouse Management  
-**Feature branch:** feature/finished-box-storage-warehouse  
-**Base:** integration/cross-module-contracts at c560b51ff8a47f235683858472ce816244d6eb20  
-**Migration:** V16 (V15 is reserved for the parallel Quality → Warehouse inward-disposition feature).  
-**Verification:** Not run. CI is intentionally skipped until the user confirms credits have reloaded.
+**Integrated branch:** integration/full-erp  
+**Warehouse migration:** V16  
+**Quality inspection migration:** V17  
+**Verification:** Source changes committed; tests, builds and migrations remain unrun by user instruction.
 
 ## Approved workflow and ownership
 
@@ -29,11 +29,15 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 - An APPROVED outcome posts one immutable Warehouse INWARD movement of one item base unit for that box. HELD and REJECTED outcomes post no stock. The operation is transactional and idempotent for a repeated decision reference.
 - The Warehouse Quality adapter updates the batch's derived clearance status and writes an audit event.
 - Quality can read the Warehouse-owned pending/held box queue through GET /api/warehouse/finished-boxes/pending-quality with quality:read.
+- Quality now owns `quality_finished_box_inspections`, an immutable per-box decision history with snapshots of the box, batch, Job Card, item and location references. Quality records APPROVED, HELD or REJECTED with required findings.
+- Quality calls `WarehouseFinishedBoxQualityPort` inside the same database transaction as its own inspection insert. Warehouse updates the box state and posts one stock INWARD movement only for APPROVED.
+- A HELD box remains in the Quality queue and can be re-inspected; each re-inspection is retained. APPROVED and REJECTED are final in Warehouse. Request idempotency keys make retries safe.
+- The Quality Management screen now includes a Finished boxes tab with prior inspection history and permission-gated disposition controls. `quality:finished-box:inspect` is granted to ADMIN and QUALITY_INSPECTOR.
 - Read APIs expose batch summaries, batch contents and individual box QR lookup.
 
 ## Explicit integration gates
 
-- The current Quality module does not yet expose the separate Box Quality Management clearance workflow described in the approved requirements. Therefore the Quality port is ready, but no Warehouse endpoint can self-approve a box. The batch remains pending until Quality calls the port.
+- The Quality-owned inspection workflow is now connected to the Warehouse disposition port. Quality, not Warehouse, chooses the outcome; Warehouse alone changes stock state.
 - Production Job Card references are stored as external references. The integrated Production module does not yet publish an authoritative finished-box output/quantity contract; do not treat the reference as validated production output.
 - Sales Order lifecycle is not yet implemented. Order reservations and allocations are deliberately not exposed until Sales publishes an authoritative order contract.
 - Dispatch must consume only a Warehouse allocation. Dispatch's existing string references are not a substitute for a Warehouse allocation/issue contract. Box issue to Dispatch remains gated until that integration exists.
@@ -51,4 +55,4 @@ The 2026-12-14 ownership clarification makes Warehouse Management the owner of f
 
 ## Verification boundary
 
-No tests, builds, database migrations or deployments have been run. The feature is a source-code increment only and is not complete until the Box Quality workflow, Production output validation, Sales order reservation and Dispatch issue contracts are integrated and the relevant CI suites pass.
+No tests, builds, database migrations or deployments have been run. The Quality inspection source and migration are committed but unverified. Production output validation and authoritative Sales order lifecycle remain open; Dispatch allocation/issue is already connected to the Warehouse finished-box ledger. This workflow is not production-ready until the full migration stream and relevant CI suites pass.
