@@ -1114,3 +1114,40 @@ class SalesOrderVersion {
     changedAt: DateTime.parse(_requiredString(json, 'changedAt')),
   );
 }
+
+
+class SalesDispatchRequestView {
+  const SalesDispatchRequestView({
+    required this.id, required this.requestReference, required this.salesOrderId,
+    required this.salesOrderNumber, required this.customerReference, required this.customerName,
+    required this.productReference, required this.boxSpecificationVersionId,
+    required this.quantityUnitCode, required this.orderQuantity,
+    required this.plannedShipmentQuantity, required this.status,
+    this.dispatchShipmentId, this.dispatchReference, this.createdAt, this.version = 0,
+  });
+  final String id, requestReference, salesOrderId, salesOrderNumber;
+  final String customerReference, customerName, productReference, boxSpecificationVersionId;
+  final String quantityUnitCode, orderQuantity, plannedShipmentQuantity, status;
+  final String? dispatchShipmentId, dispatchReference;
+  final DateTime? createdAt;
+  final int version;
+
+  factory SalesDispatchRequestView.fromJson(Map<String, dynamic> json) => SalesDispatchRequestView(
+    id: _requiredString(json, 'id'),
+    requestReference: _requiredString(json, 'requestReference'),
+    salesOrderId: _requiredString(json, 'salesOrderId'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerReference: _requiredString(json, 'customerReference'),
+    customerName: _requiredString(json, 'customerName'),
+    productReference: _requiredString(json, 'productReference'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    quantityUnitCode: _requiredString(json, 'quantityUnitCode'),
+    orderQuantity: _dispatchDecimal(json['orderQuantity']),
+    plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
+    status: _requiredString(json, 'status'),
+    dispatchShipmentId: json['dispatchShipmentId'] as String?,
+    dispatchReference: json['dispatchReference'] as String?,
+    createdAt: _dispatchDateTime(json['createdAt']),
+    version: (json['version'] as num?)?.toInt() ?? 0,
+  );
+}
