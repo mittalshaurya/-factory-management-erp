@@ -1,6 +1,6 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box disposition, Production bundle-output validation, Maintenance spare-parts integration and Production Job Card validation for Quality reports. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box disposition, Production bundle-output validation, Maintenance spare-parts integration, Production Job Card validation and controlled Master Data item classification. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
 
 ## Ownership boundaries
 
@@ -72,10 +72,14 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Warehouse owns stock balances and physical issue; Production owns Job Cards and WIP/stage execution. Production can read the issue history but cannot write Warehouse stock movements.
 - A material/BOM requirement list and Production-side raw-material consumption/wastage capture are still not implemented. The system therefore records what Warehouse issued to each Job Card, but does not yet calculate required-versus-consumed material or enforce a planned quantity by specification.
 
-### Maintenance spare parts → Warehouse ledger
-- Maintenance owns breakdown/repair work and assigned-technician activity. The assigned technician records actual spare-part use while a breakdown is in progress; Warehouse validates the accepted reel balance and posts the immutable ISSUE movement. Warehouse-authorised users can create linked reversals.
-- Maintenance reads accepted reel availability and per-breakdown movement history through a Maintenance-facing port. No Maintenance-owned stock balance or spare-parts table is created.
-- A spare-part requirement list and controlled Master Data spare-parts category remain open; the current reel selector is not category-filtered.
+### Master Data item classification → Warehouse and Maintenance
+
+- Approved controlled item types are `RAW_MATERIAL`, `FINISHED_GOOD` and `SPARE_PART`. The existing free-text `category` field remains intact for descriptive grouping; it is not repurposed.
+- The additive V24 migration adds nullable `items.item_type` with a check constraint and lookup index. Existing rows are intentionally left unclassified; no historical category text is guessed or overwritten. Admins can classify existing items through Master Data.
+- New item create/update API requests require one of the three controlled types. The Master Data POC provides the selector and displays legacy unclassified rows explicitly.
+- Maintenance's available-reel selector now includes only active items classified as `SPARE_PART`; Warehouse also revalidates that type when posting a Maintenance issue. Warehouse remains the sole owner of the immutable ISSUE/reversal movements and stock balances.
+- Warehouse finished-box batch receipt now accepts only active `FINISHED_GOOD` items whose base unit code is `BOX`. The check is enforced at the Warehouse service boundary, not merely in the client.
+- Existing permissions and module ownership are unchanged. No migration has been applied to a local/factory database. Tests/builds remain unrun while CI credits are deferred.
 
 ### Sales orders → Production job cards → Dispatch
 - The Sales module now has initial Box Specification and Sales Order APIs in addition to the customer directory. Box Specification masters/versions and Sales Order create/read/amend/history endpoints are permission-gated and audited. Flutter screens remain to be implemented.
