@@ -33,6 +33,8 @@ class QualityManagementPage extends StatelessWidget {
       tabs.add(Tab(text: tr(context, 'Finished boxes')));
       pages.add(_PendingFinishedBoxesTab(api: api, canInspect: canInspectFinishedBoxes));
       tabs.add(Tab(text: tr(context, 'Customer returns')));
+      pages.add(_PendingCustomerReturnInspectionsTab(api: api, canInspect: canInspectFinishedBoxes));
+      tabs.add(Tab(text: tr(context, 'Customer returns')));
       pages.add(_PendingCustomerReturnsTab(api: api, canInspect: canInspectFinishedBoxes));
       tabs.add(Tab(text: tr(context, 'Instruments')));
       pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
@@ -2131,6 +2133,113 @@ class _PendingCustomerReturnsTabState extends State<_PendingCustomerReturnsTab> 
             onPressed: () => inspect(item), icon: const Icon(Icons.fact_check_outlined))
             : null,
         );
+      },
+    ));
+  }
+}
+
+
+class _PendingCustomerReturnInspectionsTab extends StatefulWidget {
+  const _PendingCustomerReturnInspectionsTab({required this.api, required this.canInspect});
+  final ErpApiClient api;
+  final bool canInspect;
+  @override
+  State<_PendingCustomerReturnInspectionsTab> createState() => _PendingCustomerReturnInspectionsTabState();
+}
+
+class _PendingCustomerReturnInspectionsTabState extends State<_PendingCustomerReturnInspectionsTab> {
+  List<WarehouseCustomerReturnQualityItem> rows = const [];
+  bool loading = true;
+  String? error;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listPendingCustomerReturnQuality();
+      if (mounted) setState(() => rows = result);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> inspect(WarehouseCustomerReturnQualityItem item) async {
+    String disposition = 'APPROVED';
+    final notes = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? failure;
+    final saved = await showDialog<bool>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Inspect returned box')),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${item.originalBoxCode} · ${item.itemCode} · ${item.locationCode}'),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              value: disposition, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Quality disposition')),
+              items: <String>['APPROVED','HELD','REJECTED'].map((value) =>
+                DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value)))).toList(),
+              onChanged: saving ? null : (value) => setDialogState(() => disposition = value ?? 'APPROVED'),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(controller: notes, minLines: 3, maxLines: 5,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Inspection findings')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter inspection findings.') : null),
+            if (failure != null) Text(failure!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving || !widget.canInspect ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; failure = null; });
+            try {
+              final key = 'customer-return-${item.id}-${DateTime.now().microsecondsSinceEpoch}';
+              await widget.api.inspectCustomerReturn(receiptId: item.id,
+                idempotencyKey: key, disposition: disposition, inspectionNotes: notes.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => failure = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Record Quality inspection'))),
+        ],
+      )),
+    );
+    notes.dispose();
+    if (saved == true) load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    if (error != null) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+      Text(error!), OutlinedButton(onPressed: load, child: Text(tr(context, 'Retry'))),
+    ]));
+    if (rows.isEmpty) return Center(child: Text(tr(context, 'No returned boxes awaiting Quality inspection.')));
+    return RefreshIndicator(onRefresh: load, child: ListView.separated(
+      padding: const EdgeInsets.all(16), itemCount: rows.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final item = rows[index];
+        return Card(child: ListTile(
+          title: Text('${item.originalBoxCode} · ${item.itemName}'),
+          subtitle: Text('${item.itemCode} · ${item.locationCode} · ${tr(context, item.receiptStatus)}'),
+          trailing: widget.canInspect ? IconButton(
+            tooltip: tr(context, 'Inspect returned box'),
+            onPressed: () => inspect(item), icon: const Icon(Icons.fact_check_outlined))
+            : null,
+        ));
       },
     ));
   }
