@@ -22,7 +22,7 @@ public interface WarehouseCustomerReturnPort {
 
     record CustomerReturnReceipt(UUID id, UUID salesCustomerReturnId, UUID dispatchShipmentId,
             UUID originalFinishedBoxId, String originalBoxCode, UUID itemId, UUID locationId,
-            String receiptStatus, UUID stockMovementId) {}
+            String receiptStatus, UUID stockMovementId, UUID returnedFinishedBoxId, String returnedBoxCode) {}
 
     record CustomerReturnSnapshot(UUID id, UUID salesCustomerReturnId, UUID dispatchShipmentId,
             UUID originalFinishedBoxId, String originalBoxCode, UUID itemId, String itemCode,
