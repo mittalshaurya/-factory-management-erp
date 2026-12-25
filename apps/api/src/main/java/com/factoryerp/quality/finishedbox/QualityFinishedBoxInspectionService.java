@@ -39,6 +39,26 @@ public class QualityFinishedBoxInspectionService {
             throw new IllegalArgumentException("Inspection findings are required and cannot exceed 2000 characters.");
         }
 
+        String idempotencyKey = submission.idempotencyKey().trim();
+        List<ExistingDecision> existing = jdbc.query("""
+                SELECT id, warehouse_finished_box_id, disposition, inspection_notes
+                FROM quality_finished_box_inspections
+                WHERE idempotency_key = ?
+                """, (rs, row) -> new ExistingDecision(
+                rs.getObject("id", UUID.class),
+                rs.getObject("warehouse_finished_box_id", UUID.class),
+                rs.getString("disposition"), rs.getString("inspection_notes")), idempotencyKey);
+        if (!existing.isEmpty()) {
+            ExistingDecision decision = existing.getFirst();
+            if (!decision.boxId().equals(submission.warehouseFinishedBoxId())
+                    || !decision.disposition().equals(submission.disposition().name())
+                    || !decision.notes().equals(notes)) {
+                throw new com.factoryerp.common.ConflictException(
+                        "This idempotency key was already used for a different Quality decision.");
+            }
+            return get(decision.id());
+        }
+
         BoxSnapshot box = findBox(submission.warehouseFinishedBoxId());
         if (!List.of("PENDING_QUALITY", "HELD").contains(box.status())) {
             throw new com.factoryerp.common.ConflictException(
@@ -47,18 +67,34 @@ public class QualityFinishedBoxInspectionService {
 
         UUID decisionId = UUID.randomUUID();
         Instant inspectedAt = Instant.now();
-        jdbc.update("""
+        int inserted = jdbc.update("""
                 INSERT INTO quality_finished_box_inspections
-                    (id, warehouse_finished_box_id, box_code, warehouse_batch_id, batch_reference,
+                    (id, idempotency_key, warehouse_finished_box_id, box_code, warehouse_batch_id, batch_reference,
                      production_job_card_reference, item_id, item_code, item_name,
                      warehouse_location_id, location_code, inspector_account_id,
                      inspected_at, disposition, inspection_notes)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (idempotency_key) DO NOTHING
                 """,
-                decisionId, box.boxId(), box.boxCode(), box.batchId(), box.batchReference(),
+                decisionId, idempotencyKey, box.boxId(), box.boxCode(), box.batchId(), box.batchReference(),
                 box.jobCardReference(), box.itemId(), box.itemCode(), box.itemName(),
                 box.locationId(), box.locationCode(), inspectorAccountId,
                 Timestamp.from(inspectedAt), submission.disposition().name(), notes);
+        if (inserted != 1) {
+            ExistingDecision decision = jdbc.queryForObject("""
+                    SELECT id, warehouse_finished_box_id, disposition, inspection_notes
+                    FROM quality_finished_box_inspections WHERE idempotency_key = ?
+                    """, (rs, row) -> new ExistingDecision(
+                    rs.getObject("id", UUID.class), rs.getObject("warehouse_finished_box_id", UUID.class),
+                    rs.getString("disposition"), rs.getString("inspection_notes")), idempotencyKey);
+            if (decision == null || !decision.boxId().equals(box.boxId())
+                    || !decision.disposition().equals(submission.disposition().name())
+                    || !decision.notes().equals(notes)) {
+                throw new com.factoryerp.common.ConflictException(
+                        "This idempotency key was already used for a different Quality decision.");
+            }
+            return get(decision.id());
+        }
 
         // Quality records its own decision; Warehouse atomically applies the stock
         // state change and posts stock only for APPROVED. Both share this DB transaction.
@@ -149,6 +185,8 @@ public class QualityFinishedBoxInspectionService {
         if (rows.isEmpty()) throw new NotFoundException("Warehouse finished box was not found.");
         return rows.getFirst();
     }
+
+    private record ExistingDecision(UUID id, UUID boxId, String disposition, String notes) {}
 
     private record BoxSnapshot(UUID boxId, String boxCode, String status,
                                UUID batchId, String batchReference, String jobCardReference,
