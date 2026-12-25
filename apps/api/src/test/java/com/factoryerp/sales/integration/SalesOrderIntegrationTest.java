@@ -198,7 +198,7 @@ class SalesOrderIntegrationTest {
 
         MvcResult secondShipmentResult = mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", secondRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"approvalReason\\":\\"Admin approved the second shipment-specific partial dispatch\\"}"))
+                        .content("{\"approvalReason\":\"Admin approved the second shipment-specific partial dispatch\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
                 .andReturn();
