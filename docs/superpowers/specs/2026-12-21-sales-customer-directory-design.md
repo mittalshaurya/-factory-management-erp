@@ -121,9 +121,9 @@ Sales Orders:
 The API validates active customer, group/category match, active unit and active specification version on order creation. Historical references may remain in use when amending an existing order without changing those references. Every create/amend/version action writes an audit event in the same transaction. The new read/write permissions remain ADMIN-only. No confirmation, release, cancellation, dispatch-request or delivery state transition is exposed.
 
 Still deferred:
-- Production Job Card authoritative Sales Order/specification references and Sales Dispatch Request persistence/handoff.
+- Production Job Card authoritative Sales Order and selected Box Specification version references; existing string references/history remain untouched.
 - Sales Dispatch Request persistence and the Sales-to-Dispatch handoff contract.
-- Production's nullable authoritative Sales Order/specification foreign-key link; existing Job Card string references remain untouched in this migration.
+- Warehouse-owned finished-stock allocation/reservation handoff and linked cancellation release.
 - Detailed status transitions beyond initial DRAFT, order numbering format, commercial rate/value fields, permitted specification overrides and role/delegate grants.
 - Real factory specification attributes, measurements, units and tolerances. These must come from the source form/master data; the JSONB attributes remain unseeded.
 
@@ -140,20 +140,22 @@ No local/production database migration, tests, builds or deployment were run. Th
 7. Concurrent edits are protected by optimistic locking.
 8. CI applies the migration only to its disposable PostgreSQL service; local Flyway remains disabled by default.
 
-## Open inputs for the later Sales Orders increment
+## Remaining inputs for later Sales phases
 
-- The actual Sales order form and all required header/line fields.
-- Whether Paras and Others have different order forms or different rules beyond separate screens.
-- Approved customer identity/contact/billing fields.
-- Box specification source and versioning rules.
-- Approved order amendment/revision and dispatch assignment rules.
+- Detailed Sales Order status transition matrix, order numbering policy, order lines/multiple specifications per order, commercial rate/value fields and permitted specification overrides.
+- Actual factory Box Specification dimensions, measurement units and tolerances; do not seed guessed values.
+- Sales role/delegate permission matrix.
+- Production Job Card authoritative Sales Order/specification-version link and amendment-review contract.
+- Sales Dispatch Request fields, assignment/handoff and multiple-shipment relationship with Dispatch.
+- Warehouse allocation/reservation and cancellation-release contract.
+- Customer delivery confirmation and order-closure/discrepancy rules.
 
 
 ## Flutter Sales Order and Box Specification screens — implemented source
 
 The consolidated `integration/full-erp` branch now includes the installed Flutter POC screens and API client integration.
 
-- Sales Orders screen: list/status filter, create DRAFT order, select active customer/group, active Box Specification version and unit, set due date, amend quantity/due date with a required reason, and view immutable revision history.
+- Separate Paras and Others Sales Order screens: group-scoped active customer selection, DRAFT creation, active Box Specification version and unit selection, due date, quantity/due-date amendment with a required reason, status filter and immutable revision history.
 - Box Specifications screen: search, create a reusable specification, enter flexible JSON-object attributes, append a version with a required reason, and view version history.
 - Main navigation is permission-gated by the new Sales-specific read/write permissions. They remain ADMIN-only.
 - The UI deliberately does not invent factory dimension fields or expose unapproved order status transitions, commercial terms, Dispatch or Production handoffs.
