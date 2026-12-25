@@ -30,6 +30,10 @@ void main() {
       'salesOrderId': 'order-1',
       'salesOrderReference': 'SO-100',
       'salesBoxSpecificationVersionId': 'spec-version-4',
+      'salesOrderRevisionAtCreation': 1,
+      'salesOrderReviewedRevision': 1,
+      'salesOrderRevisionPending': 2,
+      'salesOrderReviewRequired': true,
       'specificationVersion': 'BX-01-v4',
       'plannedQuantity': 600,
       'quantityUnit': 'BOX',
@@ -39,6 +43,9 @@ void main() {
 
     expect(job.salesOrderId, 'order-1');
     expect(job.salesBoxSpecificationVersionId, 'spec-version-4');
+    expect(job.salesOrderRevisionAtCreation, 1);
+    expect(job.salesOrderRevisionPending, 2);
+    expect(job.salesOrderReviewRequired, isTrue);
     expect(job.salesOrderReference, 'SO-100');
 
     final legacy = ProductionJobCardView.fromJson(<String, dynamic>{
