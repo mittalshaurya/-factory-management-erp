@@ -93,10 +93,6 @@ class ProductionManagementIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private SalesOrderService salesOrders;
 
-    private final List<UUID> fixtureOrderIds = new ArrayList<>();
-    private final List<UUID> fixtureSpecificationIds = new ArrayList<>();
-    private final List<UUID> fixtureSpecificationVersionIds = new ArrayList<>();
-    private final List<UUID> fixtureCustomerIds = new ArrayList<>();
     private final List<UUID> fixtureUnitIds = new ArrayList<>();
 
 
@@ -115,10 +111,6 @@ class ProductionManagementIntegrationTest {
         jdbc.execute("TRUNCATE TABLE sales_order_versions, sales_orders, "
                 + "sales_box_specification_versions, sales_box_specifications, sales_customers");
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
-        fixtureOrderIds.clear();
-        fixtureSpecificationVersionIds.clear();
-        fixtureSpecificationIds.clear();
-        fixtureCustomerIds.clear();
         fixtureUnitIds.clear();
         accounts.deleteAllInBatch();
     }
@@ -270,9 +262,6 @@ class ProductionManagementIntegrationTest {
         UUID specificationId = UUID.randomUUID();
         UUID specificationVersionId = UUID.randomUUID();
         fixtureUnitIds.add(unitId);
-        fixtureCustomerIds.add(customerId);
-        fixtureSpecificationIds.add(specificationId);
-        fixtureSpecificationVersionIds.add(specificationVersionId);
 
         jdbc.update("""
                 INSERT INTO units_of_measure (id, code, name, decimal_places, active)
@@ -298,7 +287,6 @@ class ProductionManagementIntegrationTest {
                         "SO-" + token, customerId, CustomerCategory.PARAS, specificationVersionId,
                         new BigDecimal("100"), unitId, LocalDate.of(2027, 1, 10), null),
                 actorId);
-        fixtureOrderIds.add(order.id());
         return order;
     }
 
