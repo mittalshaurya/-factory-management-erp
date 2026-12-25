@@ -324,6 +324,36 @@ class SalesOrderIntegrationTest {
         mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CLOSED"));
+
+        MvcResult returnResult = mockMvc.perform(post(
+                        "/api/sales/orders/{orderId}/dispatch-requests/{requestId}/customer-returns",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"requestedQuantity":1,"customerFindings":"Customer returned one damaged box",
+                                 "evidenceReference":"RETURN-PHOTO-1"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.receivedBoxCount").value(0))
+                .andReturn();
+        String customerReturnId = stringValue(returnResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"plannedShipmentQuantity":1}
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/sales/orders/{orderId}/customer-returns", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(customerReturnId))
+                .andExpect(jsonPath("$[0].status").value("REPORTED"));
     }
 
     @Test
