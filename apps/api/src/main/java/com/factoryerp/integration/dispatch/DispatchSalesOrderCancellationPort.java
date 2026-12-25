@@ -5,5 +5,8 @@ import java.util.UUID;
 
 /** Dispatch-owned hold command; shipment state and loading evidence remain Dispatch-owned. */
 public interface DispatchSalesOrderCancellationPort {
-    int placeCancellationHold(List<UUID> shipmentIds, UUID cancellationId, String reason, UUID actorId);
+    DispatchHoldSnapshot placeCancellationHold(List<UUID> shipmentIds, List<String> salesOrderNumbers,
+            UUID cancellationId, String reason, UUID actorId);
+
+    record DispatchHoldSnapshot(List<UUID> shipmentIds, int shipmentCount) {}
 }
