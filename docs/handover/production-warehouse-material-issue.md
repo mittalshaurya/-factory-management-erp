@@ -16,6 +16,7 @@ Status: implemented on feature/warehouse-production-material-issue; tests are ad
 6. Warehouse can reverse the full original issue through a linked REVERSAL movement.
 
 ## API
+- Warehouse UI now has a Material issues tab with Job Card and location selection, available FIFO reel balances, issue/reversal actions, and reel registration from the Inwards tab.
 - POST /api/warehouse/inwards/{id}/reels
 - GET /api/warehouse/inwards/{id}/reels
 - GET /api/warehouse/reels/{id}/balance?locationId=...
