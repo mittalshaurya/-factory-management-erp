@@ -136,4 +136,4 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 
 ### Verification state
 
-Tests and builds were deliberately not run while the user's CI credit limit is unavailable. Commits use `[skip ci]`; no CI result is claimed. This branch is not yet merged or deployed.
+Tests and builds were deliberately not run while the user's CI credit limit is unavailable. Commits use `[skip ci]`; no CI result is claimed. PR #17 is merged into `integration/full-erp` at `2fc8b016b9e49c745208800a1048ace9e8b8090f`. The integration branch is not deployed.
