@@ -1,6 +1,7 @@
 package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
+import com.factoryerp.integration.sales.SalesOrderProductionLookup;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
@@ -20,15 +21,32 @@ public class ProductionService {
  private final ProductionReworkRepository reworks;
  private final AuditService audit;
  private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;
+ private final SalesOrderProductionLookup salesOrders;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;
  }
- @Transactional public ProductionJobCard createJobCard(String number,String order,String specVersion,String snapshot,BigDecimal planned,String unit,UUID actor){
-  ProductionJobCard job=jobs.save(new ProductionJobCard(number,order,specVersion,snapshot,planned,unit));
-  // Create the zero balance with the Job Card so first receipts are serialized
-  // against an existing row rather than racing to insert the first balance.
-  balances.save(new CorrugatedWipBalance(job.getId(),unit));
-  audit.record(actor,"CREATE","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),Map.of("jobCardNumber",number,"salesOrderReference",order,"status",job.getStatus()));
+ @Transactional(readOnly=true) public java.util.List<SalesOrderProductionLookup.ProductionOrderSnapshot> salesOrdersForJobCards(){
+  return salesOrders.listOrders();
+ }
+ @Transactional public ProductionJobCard createJobCard(String number,UUID salesOrderId,BigDecimal planned,UUID actor){
+  var order=salesOrders.findOrder(salesOrderId)
+   .orElseThrow(()->new NotFoundException("Sales Order not found"));
+  if(order.quantityUnitCode()==null||order.quantityUnitCode().isBlank()||order.quantityUnitCode().length()>20)
+   throw new ConflictException("The Sales Order unit code is not supported by Production");
+  if(order.specificationSnapshot()==null||order.specificationSnapshot().isBlank())
+   throw new ConflictException("The Sales Order has no immutable Box Specification snapshot");
+  String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
+  ProductionJobCard job=jobs.save(new ProductionJobCard(number,order.id(),order.salesOrderNumber(),
+   order.boxSpecificationVersionId(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
+  // One Sales Order may have multiple Job Cards. Each Job Card snapshots the
+  // selected immutable specification version at creation; later Sales amendments
+  // do not rewrite this Production record.
+  balances.save(new CorrugatedWipBalance(job.getId(),order.quantityUnitCode()));
+  audit.record(actor,"CREATE","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),
+   Map.of("jobCardNumber",number,"salesOrderId",order.id().toString(),
+    "salesOrderReference",order.salesOrderNumber(),
+    "salesBoxSpecificationVersionId",order.boxSpecificationVersionId().toString(),
+    "plannedQuantity",planned,"quantityUnit",order.quantityUnitCode(),"status",job.getStatus()));
   return job;
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
