@@ -109,11 +109,11 @@ class ProductionManagementIntegrationTest {
         movements.deleteAllInBatch();
         balances.deleteAllInBatch();
         jobs.deleteAllInBatch();
-        fixtureOrderIds.forEach(id -> jdbc.update("DELETE FROM sales_order_versions WHERE sales_order_id = ?", id));
-        fixtureOrderIds.forEach(id -> jdbc.update("DELETE FROM sales_orders WHERE id = ?", id));
-        fixtureSpecificationVersionIds.forEach(id -> jdbc.update("DELETE FROM sales_box_specification_versions WHERE id = ?", id));
-        fixtureSpecificationIds.forEach(id -> jdbc.update("DELETE FROM sales_box_specifications WHERE id = ?", id));
-        fixtureCustomerIds.forEach(id -> jdbc.update("DELETE FROM sales_customers WHERE id = ?", id));
+        // Sales version tables are intentionally append-only (DELETE triggers).
+        // The disposable PostgreSQL suite truncates only the related Sales fixture
+        // tables together so test cleanup does not weaken those immutability rules.
+        jdbc.execute("TRUNCATE TABLE sales_order_versions, sales_orders, "
+                + "sales_box_specification_versions, sales_box_specifications, sales_customers");
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureOrderIds.clear();
         fixtureSpecificationVersionIds.clear();
