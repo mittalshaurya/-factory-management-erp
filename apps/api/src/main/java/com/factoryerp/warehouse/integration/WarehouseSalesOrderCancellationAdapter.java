@@ -44,6 +44,7 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
                     UPDATE warehouse_stock_reservations
                     SET cancellation_hold_id = ?
                     WHERE source_record_id = ?
+                      AND source_system LIKE 'DSP:%'
                       AND status = 'ACTIVE'
                       AND cancellation_hold_id IS NULL
                     """, cancellationId, dispatchId);
