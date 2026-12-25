@@ -360,34 +360,248 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     }
   }
 
+  Future<SalesDeliveryConfirmation?> _recordCustomerDelivery(
+      SalesOrder order, SalesDispatchRequestView request, String initialQuantity) async {
+    final quantity = TextEditingController(text: initialQuantity);
+    final confirmer = TextEditingController();
+    final evidence = TextEditingController();
+    final findings = TextEditingController();
+    final form = GlobalKey<FormState>();
+    String outcome = 'DELIVERED';
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<SalesDeliveryConfirmation>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Record customer delivery')),
+        content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+          key: form, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${order.salesOrderNumber} · ${request.dispatchReference ?? request.requestReference}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: outcome, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer delivery outcome')),
+              items: <String>['DELIVERED','PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED','RETURN_REPORTED']
+                .map((value) => DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value))))
+                .toList(growable: false),
+              onChanged: saving ? null : (value) => setDialogState(() => outcome = value ?? 'DELIVERED'),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer-confirmed delivered quantity')),
+              validator: (value) {
+                final parsed = num.tryParse(value ?? '');
+                return parsed == null || parsed < 0
+                  ? tr(dialogContext, 'Enter a valid non-negative quantity.') : null;
+              }),
+            const SizedBox(height: 8),
+            TextFormField(controller: confirmer,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer confirmer')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter the customer confirmer.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: evidence,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer delivery evidence reference'))),
+            const SizedBox(height: 8),
+            TextFormField(controller: findings, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer-side findings'),
+                helperText: outcome == 'DELIVERED' ? null : tr(dialogContext, 'Required for discrepancies, failed, refused or returned deliveries.')),
+              validator: (value) => outcome != 'DELIVERED' && (value == null || value.trim().isEmpty)
+                ? tr(dialogContext, 'Enter the customer-side findings.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ]),
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              final value = await widget.api.confirmSalesDelivery(
+                salesOrderId: order.id, requestId: request.id, outcome: outcome,
+                deliveredQuantity: quantity.text, customerConfirmer: confirmer.text,
+                evidenceReference: evidence.text, customerFindings: findings.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, value);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save customer confirmation'))),
+        ],
+      )),
+    );
+    quantity.dispose(); confirmer.dispose(); evidence.dispose(); findings.dispose();
+    return saved;
+  }
+
+  Future<SalesDeliveryConfirmation?> _resolveDeliveryDiscrepancy(
+      SalesOrder order, SalesDispatchRequestView request) async {
+    final disposition = TextEditingController();
+    final quantity = TextEditingController(text: '0');
+    final reason = TextEditingController();
+    final evidence = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<SalesDeliveryConfirmation>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Admin delivery discrepancy disposition')),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${order.salesOrderNumber} · ${request.dispatchReference ?? request.requestReference}'),
+            const SizedBox(height: 12),
+            TextFormField(controller: disposition,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Disposition')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter the Admin disposition.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Quantity explicitly accounted for'),
+                helperText: tr(dialogContext, 'Use zero when the shortfall still requires follow-up.')),
+              validator: (value) {
+                final parsed = num.tryParse(value ?? '');
+                return parsed == null || parsed < 0
+                  ? tr(dialogContext, 'Enter a valid non-negative quantity.') : null;
+              }),
+            const SizedBox(height: 8),
+            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Admin resolution reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter the Admin resolution reason.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: evidence,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Reviewed evidence reference'))),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              final value = await widget.api.resolveSalesDeliveryDiscrepancy(
+                salesOrderId: order.id, requestId: request.id,
+                disposition: disposition.text, accountedQuantity: quantity.text,
+                reason: reason.text, reviewedEvidenceReference: evidence.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, value);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save Admin disposition'))),
+        ],
+      )),
+    );
+    disposition.dispose(); quantity.dispose(); reason.dispose(); evidence.dispose();
+    return saved;
+  }
+
   Future<void> _showDispatchRequests(SalesOrder order) async {
     try {
       final requests = await widget.api.listSalesDispatchRequests(order.id);
+      final Map<String, DispatchShipmentView> shipmentById = <String, DispatchShipmentView>{};
+      try {
+        for (final shipment in await widget.api.listDispatchShipments()) {
+          shipmentById[shipment.id] = shipment;
+        }
+      } catch (_) {
+        // Sales read access can exist without Dispatch read access; the backend
+        // still enforces the factory-exit gate on the confirmation endpoint.
+      }
+      final Map<String, SalesDeliveryConfirmation?> deliveryByRequest = <String, SalesDeliveryConfirmation?>{};
+      for (final request in requests.where((value) => value.status == 'DISPATCH_CREATED')) {
+        try {
+          deliveryByRequest[request.id] = await widget.api.getSalesDeliveryConfirmation(
+            salesOrderId: order.id, requestId: request.id);
+        } on ApiException catch (error) {
+          if (error.statusCode != 404) rethrow;
+          deliveryByRequest[request.id] = null;
+        }
+      }
       if (!mounted) return;
-      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-        title: Text(tr(dialogContext, 'Dispatch Requests') + ' · ' + order.salesOrderNumber),
-        content: SizedBox(width: 620, height: 420,
-          child: requests.isEmpty
-            ? Center(child: Text(tr(dialogContext, 'No Dispatch Requests found.')))
-            : ListView.separated(itemCount: requests.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (context, index) {
-                  final request = requests[index];
-                  return ListTile(
-                    title: Text('${request.requestReference} · ${tr(context, request.status)}'),
-                    subtitle: Text('${request.customerName}\n${request.plannedShipmentQuantity} / ${request.orderQuantity} ${request.quantityUnitCode} · ${request.productReference}'
-                      + (request.dispatchReference == null ? '' : '\n${request.dispatchReference}')
-                      + (request.cancellationReason == null ? '' : '\n${request.cancellationReason}')),
-                    trailing: (request.status == 'ASSIGNED' || request.status == 'DISPATCH_CREATED')
-                      ? IconButton(tooltip: tr(context, 'Cancel Dispatch Request'),
-                          onPressed: () => _cancelDispatchRequest(order, request),
-                          icon: const Icon(Icons.cancel_outlined))
-                      : null,
-                  );
-                })),
-        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
-          child: Text(tr(dialogContext, 'Close')))],
-      ));
+      await showDialog<void>(context: context, builder: (dialogContext) =>
+        StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(tr(dialogContext, 'Dispatch Requests') + ' · ' + order.salesOrderNumber),
+          content: SizedBox(width: 680, height: 460,
+            child: requests.isEmpty
+              ? Center(child: Text(tr(dialogContext, 'No Dispatch Requests found.')))
+              : ListView.separated(itemCount: requests.length,
+                  separatorBuilder: (_, __) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final request = requests[index];
+                    final shipment = request.dispatchShipmentId == null
+                      ? null : shipmentById[request.dispatchShipmentId];
+                    final confirmation = deliveryByRequest[request.id];
+                    final canConfirm = request.status == 'DISPATCH_CREATED'
+                      && (shipment == null || shipment.status == 'DISPATCH_COMPLETED');
+                    final canResolve = widget.canWrite && confirmation != null
+                      && (confirmation.outcome == 'PARTIAL_DELIVERY'
+                        || confirmation.outcome == 'DISCREPANCY_REPORTED')
+                      && confirmation.resolution == null;
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                      ListTile(
+                        title: Text('${request.requestReference} · ${tr(context, request.status)}'),
+                        subtitle: Text('${request.customerName}\n${request.plannedShipmentQuantity} / ${request.orderQuantity} ${request.quantityUnitCode} · ${request.productReference}'
+                          + (request.dispatchReference == null ? '' : '\n${request.dispatchReference}')
+                          + (shipment == null ? '' : '\n${tr(context, 'Actual loaded quantity')}: ${shipment.actualLoadedQuantity}')
+                          + (request.cancellationReason == null ? '' : '\n${request.cancellationReason}')),
+                        trailing: (request.status == 'ASSIGNED' || request.status == 'DISPATCH_CREATED')
+                          ? IconButton(tooltip: tr(context, 'Cancel Dispatch Request'),
+                              onPressed: () => _cancelDispatchRequest(order, request),
+                              icon: const Icon(Icons.cancel_outlined))
+                          : null,
+                      ),
+                      if (confirmation != null)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Text('${tr(context, 'Customer delivery')}: ${tr(context, confirmation.outcome)} · ${confirmation.deliveredQuantity}'
+                            + (confirmation.resolution == null ? '' : '\n${tr(context, 'Admin disposition')}: ${confirmation.resolution!.disposition} · ${confirmation.resolution!.accountedQuantity}'))),
+                      if (canConfirm)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                            onPressed: () async {
+                              final initial = shipment?.actualLoadedQuantity != null
+                                && shipment!.actualLoadedQuantity != '0'
+                                ? shipment.actualLoadedQuantity : request.plannedShipmentQuantity;
+                              final saved = await _recordCustomerDelivery(order, request, initial);
+                              if (saved != null && dialogContext.mounted) {
+                                setDialogState(() => deliveryByRequest[request.id] = saved);
+                              }
+                            },
+                            icon: const Icon(Icons.fact_check_outlined),
+                            label: Text(tr(context, confirmation == null
+                              ? 'Record customer delivery' : 'Add delivery confirmation revision')),
+                          ))),
+                      if (canResolve)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                            onPressed: () async {
+                              final saved = await _resolveDeliveryDiscrepancy(order, request);
+                              if (saved != null && dialogContext.mounted) {
+                                setDialogState(() => deliveryByRequest[request.id] = saved);
+                              }
+                            },
+                            icon: const Icon(Icons.rule_folder_outlined),
+                            label: Text(tr(context, 'Resolve delivery discrepancy')),
+                          ))),
+                      if (request.status == 'DISPATCH_CREATED' && shipment != null
+                          && shipment.status != 'DISPATCH_COMPLETED' && confirmation == null)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Text(tr(context, 'Awaiting Dispatch factory exit'))),
+                    ]);
+                  })),
+          actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Close')))],
+        )));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
     }
