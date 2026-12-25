@@ -34,11 +34,12 @@ The Warehouse integration test fixtures have been changed to create real supplie
 
 ### Production finished-box output → Warehouse batch and QR registration
 
-- Warehouse now has a finished-box batch registry and individual box QR identifiers. Each batch is linked to an opaque Production Job Card reference, a Master Data Item and a Warehouse storage location.
-- Every box starts in PENDING_QUALITY. Batch registration creates no stock movement and does not increase available stock.
+- Warehouse has a finished-box batch registry and individual box QR identifiers. Each batch is linked to a Production Job Card reference, a Master Data Item and a Warehouse storage location.
+- The Production-owned `ProductionFinishedBoxOutputLookup` locks and validates the referenced Job Card and returns its recorded bundle output. Warehouse rejects cancelled/missing Job Cards, Job Cards without recorded bundles, and any batch that would make cumulative Warehouse receipts exceed Production's recorded output (25 boxes per bundle).
+- The batch/box registry and Production output check use existing tables; no new schema or migration was introduced. Every box starts in PENDING_QUALITY. Batch registration creates no stock movement and does not increase available stock.
 - Quality owns each box's APPROVED / HELD / REJECTED outcome. The WarehouseFinishedBoxQualityPort is the internal command contract; Warehouse updates its own box state and posts one immutable INWARD movement only for an approved box.
-- Quality can read the pending/held box queue with quality:read. The Quality-owned Box Quality workflow and authoritative Production output/quantity validation are not yet connected. The new Quality port is not exposed as a Warehouse self-approval endpoint.
-- Sales Order reservations and Dispatch issue remain gated until Sales publishes an authoritative order contract and Dispatch consumes a Warehouse allocation.
+- Quality can read the pending/held box queue with quality:read. The Quality-owned Box Quality workflow is connected; the new Quality port is not exposed as a Warehouse self-approval endpoint.
+- Sales Order reservations and Dispatch issue remain gated until Sales publishes an authoritative order contract. Dispatch allocation/issue is already connected to the Warehouse finished-box ledger.
 
 ## Remaining cross-module contracts
 
@@ -173,3 +174,12 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - The Maintenance Flutter screen is now linked from the main navigation, but remains POC source and is not physically validated on Windows/Android.
 - Master Data has not approved a controlled spare-parts item category. The current available-reel list includes all accepted reels for active items across active locations; operator selection is required. Do not treat spare-part category filtering as implemented.
 - The feature remains unverified and is not production-ready until the deferred consolidated API/Flutter suites pass and the item-classification gate is resolved.
+
+
+### Production finished-box output validation details
+
+- Production owns the bundle records and calculates 25 boxes per bundle. The new read-only `ProductionFinishedBoxOutputLookup` uses the Production Job Card repository and bundle history; the Job Card row is locked during Warehouse batch receipt.
+- Warehouse checks the Job Card exists, is not cancelled, and has at least one recorded bundle. It sums existing Warehouse batch counts for the canonical Job Card number and rejects a new receipt that would exceed Production's total recorded boxes.
+- Warehouse stores the canonical Job Card number as a scalar reference. It does not duplicate Production bundle data or introduce a cross-module foreign key.
+- This validates quantity against recorded Production bundles, not the finished-good SKU mapping. Master Data still needs a controlled finished-goods classification/base-unit contract.
+- Java adapter and Warehouse service tests were added but not run. No build, migration or deployment was run; the branch remains unverified.
