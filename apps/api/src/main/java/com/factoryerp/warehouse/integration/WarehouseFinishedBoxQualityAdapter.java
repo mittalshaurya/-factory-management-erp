@@ -33,7 +33,7 @@ public class WarehouseFinishedBoxQualityAdapter implements WarehouseFinishedBoxQ
             throw new IllegalArgumentException("Quality decision reference, disposition and inspector are required.");
         }
         List<BoxRow> rows = jdbc.query("""
-                SELECT b.id, b.box_code, b.status, b.quality_decision_reference,
+                SELECT b.id, b.box_code, b.status, b.quality_decision_reference, b.cancellation_hold_id,
                        b.stock_movement_id, ba.item_id, ba.location_id, ba.batch_reference
                 FROM warehouse_finished_boxes b
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
@@ -42,11 +42,15 @@ public class WarehouseFinishedBoxQualityAdapter implements WarehouseFinishedBoxQ
                 """, (rs, row) -> new BoxRow(
                 rs.getObject("id", UUID.class), rs.getString("box_code"), rs.getString("status"),
                 rs.getObject("quality_decision_reference", UUID.class),
+                rs.getObject("cancellation_hold_id", UUID.class),
                 rs.getObject("stock_movement_id", UUID.class),
                 rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                 rs.getString("batch_reference")), boxId);
         if (rows.isEmpty()) throw new NotFoundException("Finished box was not found.");
         BoxRow box = rows.getFirst();
+        if (box.cancellationHoldId() != null) {
+            throw new ConflictException("Quality cannot release or disposition a finished box while its Sales Order cancellation hold is active.");
+        }
 
         String targetStatus = switch (disposition) {
             case APPROVED -> "AVAILABLE";
@@ -115,5 +119,6 @@ public class WarehouseFinishedBoxQualityAdapter implements WarehouseFinishedBoxQ
     }
 
     private record BoxRow(UUID id, String boxCode, String status, UUID qualityDecisionReference,
-                          UUID stockMovementId, UUID itemId, UUID locationId, String batchReference) {}
+                          UUID cancellationHoldId, UUID stockMovementId, UUID itemId, UUID locationId,
+                          String batchReference) {}
 }
