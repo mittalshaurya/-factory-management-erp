@@ -595,7 +595,11 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
               value: disposition, isExpanded: true,
               decoration: InputDecoration(labelText: tr(dialogContext, 'Return disposition')),
               items: <String>['REDELIVER','CREDIT'].map((value) =>
-                DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value)))).toList(),
+                DropdownMenuItem<String>(
+                  value: value,
+                  enabled: value != 'REDELIVER'
+                    || customerReturn.qualityApprovedCount == customerReturn.receivedBoxCount,
+                  child: Text(tr(dialogContext, value)))).toList(),
               onChanged: saving ? null : (value) => setDialogState(() {
                 disposition = value ?? 'REDELIVER';
                 quantity.text = disposition == 'CREDIT' ? customerReturn.requestedQuantity : '0';
