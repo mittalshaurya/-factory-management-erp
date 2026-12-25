@@ -37,6 +37,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.hamcrest.Matchers.containsString;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -308,6 +310,28 @@ class ProductionManagementIntegrationTest {
         assertTrue(first.getSpecificationSnapshot().contains("SPEC-"));
         assertEquals(jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?", String.class,
                 order.quantityUnitId()), first.getQuantityUnit());
+    }
+
+
+    @Test
+    void productionJobCardManagersCanSelectSalesOrdersThroughTheReadOnlyContract() throws Exception {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        String password = "Production-Sales-Select-25!";
+        String username = "production-sales-select-" + UUID.randomUUID();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole, username,
+                passwordEncoder.encode(password))).getId();
+        SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
+
+        MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"username\\":\\"" + username + "\\",\\"password\\":\\"" + password + "\\"}"))
+                .andExpect(status().isOk()).andReturn();
+        MockHttpSession session = (MockHttpSession) login.getRequest().getSession(false);
+
+        mockMvc.perform(get("/api/production/sales-orders").session(session))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(order.salesOrderNumber())))
+                .andExpect(content().string(containsString("SPEC-")));
     }
 
     @Test
