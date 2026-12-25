@@ -1,6 +1,7 @@
 package com.factoryerp.warehouse.controller;
 
 import com.factoryerp.security.ErpPrincipal;
+import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.warehouse.service.WarehouseService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -27,6 +28,16 @@ public class WarehouseController {
             @AuthenticationPrincipal ErpPrincipal actor) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(service.transferStock(input.toRequest(), actor.getAccountId()));
+    }
+
+
+    @PostMapping("/dispatch-allocations")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseDispatchAllocationPort.AllocationSnapshot> allocateFinishedBoxesForDispatch(
+            @Valid @RequestBody DispatchAllocationInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.allocateFinishedBoxesForDispatch(
+                input.dispatchShipmentId(), input.itemId(), input.locationId(), actor.getAccountId()));
     }
 
     @GetMapping("/movements")
@@ -192,6 +203,7 @@ public class WarehouseController {
     }
 
     public record ReviewInput(@NotBlank @Size(max = 500) String reason) {}
+    public record DispatchAllocationInput(@NotNull UUID dispatchShipmentId, @NotNull UUID itemId, @NotNull UUID locationId) {}
 
     public record ReelRowInput(@NotBlank @Size(max = 120) String reelLabel,
                                @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity) {}
