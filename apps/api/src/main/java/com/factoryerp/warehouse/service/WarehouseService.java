@@ -203,10 +203,13 @@ public class WarehouseService {
         if (key == null || key.length() > 160) throw new IllegalArgumentException("An idempotency key of at most 160 characters is required.");
         String reason = clean(request.reason());
         if (reason == null) throw new IllegalArgumentException("An issue reason is required.");
-        WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        WarehouseStockReel reelSnapshot = reels.findById(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
+                .filter(value -> value.getItem().getId().equals(item.getId()))
+                .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         if (!"ACCEPTED".equals(reel.getInward().getStatus())) throw new ConflictException("Only Quality-accepted reels can be issued to Production.");
-        Item item = reel.getItem();
-        if (!item.isActive()) throw new ConflictException("The reel's item is inactive.");
         StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
                 .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
         var existing = movements.findByIdempotencyKey(key);
@@ -217,7 +220,8 @@ public class WarehouseService {
                     && reel.getId().equals(previous.getReel() == null ? null : previous.getReel().getId())
                     && item.getId().equals(previous.getItem().getId())
                     && location.getId().equals(previous.getSourceLocation() == null ? null : previous.getSourceLocation().getId())
-                    && request.quantity().compareTo(previous.getQuantity()) == 0;
+                    && request.quantity().compareTo(previous.getQuantity()) == 0
+                    && reason.equals(previous.getReason());
             if (!same) throw new ConflictException("The idempotency key was already used for a different stock movement.");
             return movementView(previous);
         }
@@ -225,14 +229,31 @@ public class WarehouseService {
         if (onHand == null) onHand = BigDecimal.ZERO;
         BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), reel.getId());
         if (reserved == null) reserved = BigDecimal.ZERO;
-        if (request.quantity().compareTo(onHand.subtract(reserved)) > 0) throw new ConflictException("Issue quantity exceeds the available balance of this reel.");
+        BigDecimal available = onHand.subtract(reserved);
+        if (request.quantity().compareTo(available) > 0) throw new ConflictException("Issue quantity exceeds the available balance of this reel.");
+
+        WarehouseStockReel firstFifoReel = reels.findAllByItem_IdAndInward_StatusOrderByCreatedAtAsc(item.getId(), "ACCEPTED")
+                .stream().filter(candidate -> {
+                    BigDecimal candidateOnHand = movements.calculateReelOnHand(item.getId(), location.getId(), candidate.getId());
+                    BigDecimal candidateReserved = reservations.calculateReserved(item.getId(), location.getId(), candidate.getId());
+                    return candidateOnHand != null && candidateReserved != null
+                            ? candidateOnHand.compareTo(candidateReserved) > 0
+                            : (candidateOnHand != null ? candidateOnHand : BigDecimal.ZERO)
+                                .compareTo(candidateReserved == null ? BigDecimal.ZERO : candidateReserved) > 0;
+                }).findFirst().orElse(null);
+        String fifoOverrideReason = clean(request.fifoOverrideReason());
+        if (firstFifoReel != null && !firstFifoReel.getId().equals(reel.getId()) && fifoOverrideReason == null) {
+            throw new ConflictException("FIFO requires issuing the oldest available reel. Provide a recorded override reason to issue a different reel.");
+        }
         UserAccount actor = accounts.findById(actorId).orElseThrow(() -> new NotFoundException("Acting account was not found."));
         WarehouseStockMovement movement = movements.save(new WarehouseStockMovement(item, reel, "ISSUE", request.quantity(),
                 location, null, "PRODUCTION_JOB_CARD", job.id(), key, null, null, reason, actor));
         audit.record(actorId, "WAREHOUSE_MATERIAL_ISSUED_TO_PRODUCTION", "PRODUCTION_JOB_CARD", job.id(), reason, null,
                 Map.of("jobCardNumber", job.jobCardNumber(), "itemId", item.getId().toString(), "reelId", reel.getId().toString(),
                         "reelLabel", reel.getReelLabel() == null ? "" : reel.getReelLabel(), "quantity", request.quantity().toPlainString(),
-                        "unit", item.getBaseUnit().getCode(), "locationId", location.getId().toString(), "movementId", movement.getId().toString()));
+                        "unit", item.getBaseUnit().getCode(), "locationId", location.getId().toString(), "movementId", movement.getId().toString(),
+                        "fifoMode", firstFifoReel == null || firstFifoReel.getId().equals(reel.getId()) ? "FIFO" : "OVERRIDE",
+                        "fifoOverrideReason", fifoOverrideReason == null ? "" : fifoOverrideReason));
         return movementView(movement);
     }
 
@@ -254,6 +275,7 @@ public class WarehouseService {
         if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
         var existing = movements.findByReversalOf_Id(original.getId());
         if (existing.isPresent()) return movementView(existing.get());
+        items.findByIdForUpdate(original.getItem().getId()).orElseThrow(() -> new NotFoundException("Warehouse item was not found."));
         WarehouseStockReel reel = reels.findByIdForUpdate(original.getReel().getId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         UserAccount actor = accounts.findById(actorId).orElseThrow(() -> new NotFoundException("Acting account was not found."));
         String key = "warehouse-material-issue-reversal:" + original.getId();
@@ -311,7 +333,7 @@ public class WarehouseService {
         WarehouseStockReel reel = null;
         BigDecimal onHand;
         if (request.reelId() != null) {
-            reel = reels.findById(request.reelId())
+            reel = reels.findByIdForUpdate(request.reelId())
                     .filter(value -> value.getItem().getId().equals(item.getId()))
                     .orElseThrow(() -> new NotFoundException("Reel for this item was not found."));
             onHand = movements.calculateReelOnHand(item.getId(), source.getId(), reel.getId());
@@ -393,7 +415,7 @@ public class WarehouseService {
         WarehouseStockReel reel = null;
         BigDecimal bookQuantity;
         if (request.reelId() != null) {
-            reel = reels.findById(request.reelId())
+            reel = reels.findByIdForUpdate(request.reelId())
                     .filter(value -> value.getItem().getId().equals(item.getId()))
                     .orElseThrow(() -> new NotFoundException("Reel for this item was not found."));
             bookQuantity = movements.calculateReelOnHand(item.getId(), location.getId(), reel.getId());
@@ -508,7 +530,7 @@ public class WarehouseService {
     public record ReelInput(String reelLabel, BigDecimal quantity) {}
     public record ReelView(UUID id, UUID inwardId, UUID itemId, String itemCode, String reelLabel, BigDecimal initialQuantity, String baseUnitCode) {}
     public record ReelBalanceView(UUID reelId, String reelLabel, UUID itemId, String itemCode, String baseUnitCode, UUID locationId, String locationCode, BigDecimal onHand, BigDecimal reserved, BigDecimal available) {}
-    public record MaterialIssueRequest(UUID jobCardId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason) {}
+    public record MaterialIssueRequest(UUID jobCardId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason, String fifoOverrideReason) {}
 
     public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
                                   UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
