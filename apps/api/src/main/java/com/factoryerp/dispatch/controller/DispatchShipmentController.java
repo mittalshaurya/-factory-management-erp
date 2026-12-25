@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -48,6 +49,57 @@ public class DispatchShipmentController {
         return service.recordDeliveryChallan(id, body.challanReference(), actor.getAccountId());
     }
 
+
+    @PutMapping("/{id}/quality-pdi")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView recordQualityPdi(@PathVariable UUID id,
+            @Valid @RequestBody PdiReference body, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.recordQualityPdi(id, body.reportId(), actor.getAccountId());
+    }
+
+    @PutMapping("/{id}/quality-override")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView overrideQuality(@PathVariable UUID id,
+            @Valid @RequestBody QualityOverride body, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.overrideQuality(id, new DispatchShipmentService.QualityOverride(
+                body.inspectionType(), body.reason()), actor.getAccountId(), actor.getRoleCode());
+    }
+
+    @PostMapping("/{id}/ready-to-load")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView markReadyToLoad(@PathVariable UUID id,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.markReadyToLoad(id, actor.getAccountId());
+    }
+
+    @PostMapping("/{id}/loading/start")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView startLoading(@PathVariable UUID id,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.startLoading(id, actor.getAccountId());
+    }
+
+    @PostMapping("/{id}/loading/scan-box")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView scanBox(@PathVariable UUID id,
+            @Valid @RequestBody ScanBox body, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.scanBox(id, body.boxCode(), actor.getAccountId());
+    }
+
+    @PostMapping("/{id}/factory-exit")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView completeDispatch(@PathVariable UUID id,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.completeDispatch(id, actor.getAccountId());
+    }
+
+    @GetMapping("/{id}/warehouse-allocation/boxes")
+    @PreAuthorize("hasAuthority('dispatch:read')")
+    public List<com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort.AllocatedBox> listAllocatedBoxes(
+            @PathVariable UUID id) {
+        return service.listAllocatedBoxes(id);
+    }
+
     @PutMapping("/{id}/cancel")
     @PreAuthorize("hasAuthority('dispatch:write')")
     public DispatchShipmentService.ShipmentView cancel(@PathVariable UUID id,
@@ -67,6 +119,10 @@ public class DispatchShipmentController {
             body.plannedShipmentQuantity(),body.approvalReason()),actor.getAccountId(),actor.getRoleCode());
     }
 
+    public record PdiReference(@NotNull UUID reportId) {}
+        public record QualityOverride(@NotBlank @Pattern(regexp="(?i)BOX|VEHICLE") String inspectionType,
+                @NotBlank @Size(max=500) String reason) {}
+        public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
     public record AssignTransport(
         @NotBlank @Size(max=120) String transporterReference,
         @NotNull Map<String,String> transporterSnapshot,
