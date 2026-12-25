@@ -1,6 +1,6 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box disposition, Production bundle-output validation, Maintenance spare-parts integration and Production Job Card validation for Quality reports. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: source-consolidation checkpoint, 2026-12-26. Updated with Quality finished-box disposition, Production bundle-output validation, Maintenance spare-parts integration and Production Job Card validation for Quality reports. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
 
 ## Ownership boundaries
 
