@@ -408,6 +408,14 @@ public class SalesOrderService {
         String notes = command.notes() == null ? current.notes() : cleanOptional(command.notes());
         String reason = required(command.changeReason(), 500, "Amendment reason");
         if (quantity.signum() <= 0) throw new IllegalArgumentException("Order quantity must be greater than zero.");
+        BigDecimal activeDispatchQuantity = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(planned_shipment_quantity), 0)
+                FROM sales_dispatch_requests
+                WHERE sales_order_id = ? AND status <> 'CANCELLED'
+                """, BigDecimal.class, id);
+        if (activeDispatchQuantity != null && activeDispatchQuantity.compareTo(quantity) > 0) {
+            throw new ConflictException("The amended Sales Order quantity cannot be lower than its active Dispatch Requests.");
+        }
         if (!customerId.equals(current.customerId()) || group != current.group()) {
             requireCustomer(customerId, group);
         } else {
