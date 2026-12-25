@@ -718,7 +718,9 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                             Text('${tr(context, 'Customer return')}: ${customerReturn.returnReference} · ${tr(context, customerReturn.status)} · ${customerReturn.receivedBoxCount}/${customerReturn.requestedQuantity}'),
                             if (customerReturn.resolution != null)
-                              Text('${tr(context, 'Admin disposition')}: ${tr(context, customerReturn.resolution!.disposition)} · ${customerReturn.resolution!.accountedQuantity}'),
+                              Text('${tr(context, 'Admin disposition')}: ${tr(context, customerReturn.resolution!.disposition)} · ${customerReturn.resolution!.accountedQuantity}'
+                                + (customerReturn.resolution!.followUpDispatchRequestId == null ? ''
+                                  : '\n${tr(context, 'Follow-up Dispatch Request')}: ${customerReturn.resolution!.followUpDispatchRequestId}')),
                             if (widget.canWrite && customerReturn.resolution == null
                                 && customerReturn.receivedBoxCount == num.tryParse(customerReturn.requestedQuantity)
                                 && customerReturn.pendingQualityCount == 0)
