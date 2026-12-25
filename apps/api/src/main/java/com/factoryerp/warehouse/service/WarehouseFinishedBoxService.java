@@ -63,7 +63,7 @@ public class WarehouseFinishedBoxService {
         Long previouslyRegistered = jdbc.queryForObject("""
                 SELECT COALESCE(SUM(box_count), 0)
                 FROM warehouse_finished_box_batches
-                WHERE lower(production_job_card_reference) = lower(?)
+                WHERE production_job_card_reference = ?
                 """, Long.class, productionOutput.jobCardNumber());
         long alreadyReceived = previouslyRegistered == null ? 0L : previouslyRegistered;
         if (alreadyReceived + request.boxCount() > productionOutput.bundledBoxCount()) {
