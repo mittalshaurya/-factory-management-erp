@@ -1,6 +1,8 @@
 package com.factoryerp.warehouse.service;
 
 import com.factoryerp.audit.AuditService;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.integration.production.ProductionFinishedBoxOutputLookup;
 import com.factoryerp.masterdata.domain.Item;
 import com.factoryerp.masterdata.domain.StorageLocation;
 import com.factoryerp.masterdata.domain.UnitOfMeasure;
@@ -28,6 +30,7 @@ class WarehouseFinishedBoxServiceTest {
     @Mock StorageLocationRepository locations;
     @Mock UserAccountRepository accounts;
     @Mock AuditService audit;
+    @Mock ProductionFinishedBoxOutputLookup productionOutputs;
 
     @Test
     void receivesBatchAndCreatesUniquePendingBoxIdentifiersWithoutPostingStock() {
@@ -51,10 +54,14 @@ class WarehouseFinishedBoxServiceTest {
         when(location.getCode()).thenReturn("FG-A1");
         when(accounts.findById(actorId)).thenReturn(Optional.of(actor));
         when(actor.getId()).thenReturn(actorId);
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
+        when(productionOutputs.findByJobCardNumberForUpdate("JOB-2026-001")).thenReturn(Optional.of(
+                new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
+                        UUID.randomUUID(), "JOB-2026-001", "IN_PROGRESS", 25L)));
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
-                jdbc, items, locations, accounts, audit);
+                jdbc, items, locations, accounts, audit, productionOutputs);
         WarehouseFinishedBoxService.FinishedBoxBatchView result = service.receiveBatch(
                 new WarehouseFinishedBoxService.ReceiveBatchRequest(
                         "BATCH-2026-001", "JOB-2026-001", itemId, locationId, 3), actorId);
@@ -68,8 +75,28 @@ class WarehouseFinishedBoxServiceTest {
         assertEquals(3, result.boxes().stream().map(WarehouseFinishedBoxService.FinishedBoxView::boxCode).distinct().count());
         verify(jdbc, times(4)).update(anyString(), any(Object[].class));
         verify(jdbc, never()).update(contains("warehouse_stock_movements"), any(Object[].class));
+        verify(productionOutputs).findByJobCardNumberForUpdate("JOB-2026-001");
         verify(audit).record(eq(actorId), eq("WAREHOUSE_FINISHED_BOX_BATCH_RECEIVED"),
                 eq("WAREHOUSE_FINISHED_BOX_BATCH"), eq(result.id()), isNull(), isNull(), anyMap());
+    }
+
+    @Test
+    void rejectsFinishedBoxReceiptThatExceedsRecordedProductionBundles() {
+        String jobCardNumber = "JOB-2026-003";
+        when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
+                new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
+                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L)));
+        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(24L);
+
+        WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
+                jdbc, items, locations, accounts, audit, productionOutputs);
+
+        assertThrows(ConflictException.class, () -> service.receiveBatch(
+                new WarehouseFinishedBoxService.ReceiveBatchRequest(
+                        "BATCH-2026-003", jobCardNumber, UUID.randomUUID(), UUID.randomUUID(), 2),
+                UUID.randomUUID()));
+        verifyNoInteractions(items, locations, accounts, audit);
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
     }
 
     @Test
@@ -80,6 +107,6 @@ class WarehouseFinishedBoxServiceTest {
                 new WarehouseFinishedBoxService.ReceiveBatchRequest(
                         "BATCH-2026-002", "JOB-2026-002", UUID.randomUUID(), UUID.randomUUID(), 0),
                 UUID.randomUUID()));
-        verifyNoInteractions(jdbc, items, locations, accounts, audit);
+        verifyNoInteractions(jdbc, items, locations, accounts, audit, productionOutputs);
     }
 }
