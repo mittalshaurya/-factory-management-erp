@@ -35,7 +35,7 @@ CREATE TABLE warehouse_customer_return_receipts (
     quality_decided_by UUID REFERENCES user_accounts(id) ON DELETE RESTRICT,
     quality_decided_at TIMESTAMPTZ,
     stock_movement_id UUID UNIQUE REFERENCES warehouse_stock_movements(id) ON DELETE RESTRICT,
-    CONSTRAINT uq_customer_return_original_box UNIQUE (sales_customer_return_id, original_finished_box_id),
+    CONSTRAINT uq_customer_return_original_box UNIQUE (original_finished_box_id),
     CONSTRAINT ck_customer_return_quality_state CHECK (
         (receipt_status = 'PENDING_QUALITY' AND quality_decision_reference IS NULL
             AND quality_decided_by IS NULL AND quality_decided_at IS NULL AND stock_movement_id IS NULL)
