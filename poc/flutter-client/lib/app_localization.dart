@@ -721,4 +721,19 @@ const Map<String, String> _hindi = <String, String>{
   'Mark reviewed': 'समीक्षा पूरी चिह्नित करें',
   'Sales Order amendment requires Production review': 'Sales Order संशोधन के लिए Production समीक्षा आवश्यक है',
 
+  'Create Dispatch Request': 'डिस्पैच अनुरोध बनाएँ',
+  'Planned shipment quantity': 'नियोजित भेजी जाने वाली मात्रा',
+  'Each Dispatch Request represents one shipment. Partial shipments require a separate Admin approval in Dispatch.': 'प्रत्येक Dispatch Request एक शिपमेंट के लिए है। आंशिक शिपमेंट के लिए Dispatch में अलग Admin स्वीकृति आवश्यक है।',
+  'Assign to Dispatch': 'Dispatch को सौंपें',
+  'Dispatch Request assigned to Dispatch': 'Dispatch Request को Dispatch को सौंप दिया गया',
+  'Dispatch Requests': 'Dispatch अनुरोध',
+  'No Dispatch Requests found.': 'कोई Dispatch अनुरोध नहीं मिला।',
+  'No Sales Dispatch Requests are waiting for Dispatch.': 'Dispatch के लिए कोई Sales Dispatch Request प्रतीक्षा में नहीं है।',
+  'Create Dispatch shipment from Sales Request': 'Sales Request से Dispatch शिपमेंट बनाएँ',
+  'Sales Dispatch Request': 'Sales Dispatch Request',
+  'Select a Sales Dispatch Request.': 'Sales Dispatch Request चुनें।',
+  'Shipment quantity': 'शिपमेंट की मात्रा',
+  'An Admin approval reason is required for a partial shipment.': 'आंशिक शिपमेंट के लिए Admin स्वीकृति का कारण आवश्यक है।',
+  'Create shipment': 'शिपमेंट बनाएँ',
+
 };
