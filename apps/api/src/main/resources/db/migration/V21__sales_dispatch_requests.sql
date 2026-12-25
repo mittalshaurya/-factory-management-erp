@@ -9,6 +9,7 @@ CREATE TABLE sales_dispatch_requests (
     request_reference VARCHAR(120) NOT NULL UNIQUE,
     sales_order_number_snapshot VARCHAR(60) NOT NULL,
     customer_reference VARCHAR(120) NOT NULL,
+    customer_name_snapshot VARCHAR(160) NOT NULL,
     product_reference VARCHAR(120) NOT NULL,
     quantity_unit_code VARCHAR(20) NOT NULL,
     order_quantity NUMERIC(14,3) NOT NULL CHECK (order_quantity > 0),
