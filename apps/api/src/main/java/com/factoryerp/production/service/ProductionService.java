@@ -2,6 +2,7 @@ package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.integration.sales.SalesOrderProductionLookup;
+import com.factoryerp.integration.maintenance.MaintenanceMachineAvailabilityLookup;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
@@ -22,8 +23,9 @@ public class ProductionService {
  private final AuditService audit;
  private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
  private final SalesOrderProductionLookup salesOrders;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;
+ private final MaintenanceMachineAvailabilityLookup maintenanceMachines;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders,MaintenanceMachineAvailabilityLookup maintenanceMachines){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;this.maintenanceMachines=maintenanceMachines;
  }
  @Transactional(readOnly=true) public java.util.List<SalesOrderProductionLookup.ProductionOrderSnapshot> salesOrdersForJobCards(){
   return salesOrders.listOrders();
@@ -131,6 +133,13 @@ public class ProductionService {
   ProductionJobCard job=findJob(jobId);
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
+  if(machine!=null&&!machine.isBlank()){
+   var blockingBreakdown=maintenanceMachines.findBlockingBreakdown(machine);
+   if(blockingBreakdown.isPresent()){
+    var breakdown=blockingBreakdown.get();
+    throw new ConflictException("Machine '"+machine.trim()+"' has an open Maintenance breakdown ("+breakdown.status()+"); Production cannot record a stage until Maintenance records a passing machine test.");
+   }
+  }
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
   if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new ConflictException("Previous production stage must be recorded first");
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
