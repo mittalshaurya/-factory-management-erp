@@ -652,6 +652,44 @@ import 'warehouse_models.dart';
 
 
 
+
+  Future<List<ProductionJobCardView>> listProductionJobCards() async {
+    final Object? result = await _send('GET', '/api/production/job-cards');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Production Job Card response was invalid.');
+    return result.map((value) => ProductionJobCardView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<List<ProductionMaterialIssueView>> listProductionMaterialIssues(String jobCardId) async {
+    final Object? result = await _send('GET',
+      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-issues');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse material issue response was invalid.');
+    return result.map((value) => ProductionMaterialIssueView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<void> confirmProductionMaterialReady(String jobCardId) async {
+    await _send('POST', '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-ready',
+      body: <String, Object?>{}, includeCsrf: true);
+  }
+
+  Future<ProductionJobCardView> createProductionJobCard({
+    required String jobCardNumber, required String salesOrderReference,
+    required String specificationVersion, required String specificationSnapshot,
+    required String plannedQuantity, required String quantityUnit,
+  }) async {
+    final Object? result = await _send('POST', '/api/production/job-cards',
+      body: <String, Object?>{
+        'jobCardNumber': jobCardNumber.trim(),
+        'salesOrderReference': salesOrderReference.trim(),
+        'specificationVersion': specificationVersion.trim(),
+        'specificationSnapshot': specificationSnapshot,
+        'plannedQuantity': num.parse(plannedQuantity),
+        'quantityUnit': quantityUnit.trim(),
+      }, includeCsrf: true);
+    return ProductionJobCardView.fromJson(_asObject(result));
+  }
+
   Future<List<DispatchShipmentView>> listDispatchShipments() async {
     final Object? result = await _send('GET', '/api/dispatch/shipments');
     if (result is! List<dynamic>) throw const ApiException(null, 'The Dispatch shipment response was invalid.');
