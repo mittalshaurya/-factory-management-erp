@@ -2,6 +2,8 @@ package com.factoryerp.maintenance.application;
 
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.integration.warehouse.WarehouseMaintenanceSparePartPort;
 import com.factoryerp.employee.domain.Employee;
 import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.employee.domain.EmploymentStatus;
@@ -26,13 +28,16 @@ public class MaintenanceService {
     private final EmployeeRepository employees;
     private final UserAccountRepository accounts;
     private final AuditService audit;
+    private final WarehouseMaintenanceSparePartPort warehouseSpareParts;
 
     public MaintenanceService(MaintenanceBreakdownRepository breakdowns, EmployeeRepository employees,
-                              UserAccountRepository accounts, AuditService audit) {
+                              UserAccountRepository accounts, AuditService audit,
+                              WarehouseMaintenanceSparePartPort warehouseSpareParts) {
         this.breakdowns = breakdowns;
         this.employees = employees;
         this.accounts = accounts;
         this.audit = audit;
+        this.warehouseSpareParts = warehouseSpareParts;
     }
 
     @Transactional
@@ -50,7 +55,7 @@ public class MaintenanceService {
 
     @Transactional
     public BreakdownView assign(UUID id, UUID technicianId, ErpPrincipal actor) {
-        var record = find(id);
+        var record = findForUpdate(id);
         Employee technician = employees.findById(technicianId)
                 .orElseThrow(() -> new NotFoundException("Technician employee was not found."));
         if (technician.getEmploymentStatus() != EmploymentStatus.ACTIVE) {
@@ -73,7 +78,7 @@ public class MaintenanceService {
 
     @Transactional
     public BreakdownView startRepair(UUID id, ErpPrincipal actor) {
-        var record = find(id);
+        var record = findForUpdate(id);
         Instant now = Instant.now();
         record.startRepair(actor.getEmployeeId(), now);
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
@@ -86,7 +91,7 @@ public class MaintenanceService {
 
     @Transactional
     public BreakdownView recordMachineTest(UUID id, boolean operational, String note, ErpPrincipal actor) {
-        var record = find(id);
+        var record = findForUpdate(id);
         Instant now = Instant.now();
         BreakdownStatus before = record.getStatus();
         record.recordMachineTest(actor.getEmployeeId(), operational, now);
@@ -100,6 +105,43 @@ public class MaintenanceService {
                 record.getId(), auditNote, Map.of("status", before.name()),
                 Map.of("status", record.getStatus().name()));
         return view(record);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WarehouseMaintenanceSparePartPort.ReelAvailability> listAvailableSpareParts() {
+        return warehouseSpareParts.listAvailableReels();
+    }
+
+    @Transactional(readOnly = true)
+    public List<WarehouseMaintenanceSparePartPort.MovementSnapshot> listSparePartUsage(UUID breakdownId) {
+        find(breakdownId);
+        return warehouseSpareParts.listSparePartMovements(breakdownId);
+    }
+
+    @Transactional
+    public WarehouseMaintenanceSparePartPort.MovementSnapshot recordSparePartUsage(
+            UUID breakdownId, UUID reelId, UUID locationId, java.math.BigDecimal quantity,
+            String idempotencyKey, String reason, String fifoOverrideReason, ErpPrincipal actor) {
+        var record = findForUpdate(breakdownId);
+        UUID employeeId = actor.getEmployeeId();
+        if (record.getStatus() != BreakdownStatus.IN_PROGRESS) {
+            throw new ConflictException("Spare parts can only be issued while the breakdown repair is in progress.");
+        }
+        if (employeeId == null || record.getAssignedTechnician() == null
+                || !record.getAssignedTechnician().getId().equals(employeeId)) {
+            throw new ConflictException("Only the assigned Maintenance technician can record spare-part usage.");
+        }
+        var movement = warehouseSpareParts.issueSparePart(
+                new WarehouseMaintenanceSparePartPort.SparePartIssueCommand(
+                        breakdownId, reelId, locationId, quantity, idempotencyKey,
+                        reason, fifoOverrideReason, actor.getAccountId()));
+        audit.record(actor.getAccountId(), "MAINTENANCE_SPARE_PART_USAGE_RECORDED",
+                "MAINTENANCE_BREAKDOWN", breakdownId, reason, null,
+                Map.of("warehouseMovementId", movement.movementId().toString(),
+                        "itemId", movement.itemId().toString(), "itemCode", movement.itemCode(),
+                        "reelId", movement.reelId().toString(), "quantity", movement.quantity().toPlainString(),
+                        "movementType", movement.movementType()));
+        return movement;
     }
 
     @Transactional(readOnly = true)
@@ -122,6 +164,11 @@ public class MaintenanceService {
 
     private MaintenanceBreakdownRecord find(UUID id) {
         return breakdowns.findById(id)
+                .orElseThrow(() -> new NotFoundException("Maintenance breakdown was not found."));
+    }
+
+    private MaintenanceBreakdownRecord findForUpdate(UUID id) {
+        return breakdowns.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Maintenance breakdown was not found."));
     }
 
