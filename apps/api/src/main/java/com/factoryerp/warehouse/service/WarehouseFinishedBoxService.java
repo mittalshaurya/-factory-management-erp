@@ -65,9 +65,14 @@ public class WarehouseFinishedBoxService {
             throw new ConflictException("Production has not recorded any finished bundles for this Job Card.");
         }
         Long previouslyRegistered = jdbc.queryForObject("""
-                SELECT COALESCE(SUM(box_count), 0)
-                FROM warehouse_finished_box_batches
-                WHERE production_job_card_reference = ?
+                SELECT COALESCE(SUM(batch.box_count), 0)
+                FROM warehouse_finished_box_batches batch
+                WHERE batch.production_job_card_reference = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM warehouse_finished_boxes returned_box
+                      WHERE returned_box.batch_id = batch.id
+                        AND returned_box.customer_return_receipt_id IS NOT NULL
+                  )
                 """, Long.class, productionOutput.jobCardNumber());
         long alreadyReceived = previouslyRegistered == null ? 0L : previouslyRegistered;
         if (alreadyReceived + request.boxCount() > productionOutput.bundledBoxCount()) {
