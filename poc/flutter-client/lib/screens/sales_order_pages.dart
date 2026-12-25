@@ -312,8 +312,10 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
           itemCount: _orders.length, separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final order = _orders[index];
-            final customer = _customers.where((value) => value.id == order.customerId).firstOrNull;
-            final spec = _specifications.where((value) => value.latestVersionId == order.boxSpecificationVersionId).firstOrNull;
+            final matchingCustomers = _customers.where((value) => value.id == order.customerId);
+            final matchingSpecifications = _specifications.where((value) => value.latestVersionId == order.boxSpecificationVersionId);
+            final customer = matchingCustomers.isEmpty ? null : matchingCustomers.first;
+            final spec = matchingSpecifications.isEmpty ? null : matchingSpecifications.first;
             return Card(child: Padding(padding: const EdgeInsets.all(8), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                 Row(children: <Widget>[
