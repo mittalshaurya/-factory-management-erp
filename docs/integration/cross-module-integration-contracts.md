@@ -94,7 +94,7 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Warehouse now implements the finished-box batch/individual QR registry and a Quality-to-Warehouse disposition port. Pending, held and rejected boxes do not create usable stock; approved boxes post through the immutable Warehouse ledger.
 - Quality's per-box APPROVED / HELD / REJECTED workflow is implemented and calls the Warehouse disposition port. Only APPROVED boxes enter the Warehouse stock ledger; HELD/REJECTED boxes remain unavailable.
 - Production Job Card output validation is implemented: Warehouse rejects finished-box receipts that exceed recorded Production bundle output (25 boxes per bundle).
-- Dispatch allocation, QR loading verification and exit issue are connected to Warehouse finished-box reservations/movements. The authoritative Sales Order lifecycle and order-driven reservation rules remain open.
+- Dispatch allocation, QR loading verification and exit issue are connected to Warehouse finished-box reservations/movements. Sales now has a DRAFT order record/API, but order-driven reservation rules and the Sales Dispatch Request handoff remain open.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 
