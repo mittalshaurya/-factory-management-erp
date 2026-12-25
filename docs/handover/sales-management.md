@@ -124,7 +124,7 @@ The consolidated branch now includes the Sales Order and reusable Box Specificat
 
 ### Flutter POC
 
-- Added Sales Orders screen with active customer, latest Box Specification version and active unit selection; DRAFT order creation; quantity/due-date amendment with mandatory reason; revision history; and status filtering.
+- Added separate Paras and Others Sales Order screens with group-scoped active customer selection, latest Box Specification version and active unit selection; DRAFT order creation; quantity/due-date amendment with mandatory reason; revision history; and status filtering.
 - Added Box Specifications screen with search, create, flexible JSON-object attributes, append-version with a reason, and version history.
 - Added permission-gated home navigation for the new Sales permissions.
 - Added API models/client methods and English/Hindi labels.
