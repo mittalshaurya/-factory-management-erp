@@ -113,8 +113,9 @@ class MasterDataIntegrationTest {
         MvcResult itemResult = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + itemCode + "\",\"name\":\"Test item\",\"baseUnitId\":\""
-                                + unitId + "\",\"category\":\"Raw material\"}"))
-                .andExpect(status().isCreated()).andReturn();
+                                + unitId + "\",\"category\":\"Raw material\",\"itemType\":\"RAW_MATERIAL\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.itemType").value("RAW_MATERIAL")).andReturn();
         String itemId = responseId(itemResult.getResponse().getContentAsString());
 
         mockMvc.perform(get("/api/masters/items/" + itemId + "/conversions").session(admin))
