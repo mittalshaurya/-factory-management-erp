@@ -692,6 +692,16 @@ import 'warehouse_models.dart';
       Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<void> acknowledgeProductionSalesOrderReview({
+    required String jobCardId,
+    required String reviewNote,
+  }) async {
+    await _send('POST',
+      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/sales-order-review',
+      body: <String, Object?>{'reviewNote': reviewNote.trim()},
+      includeCsrf: true);
+  }
+
   Future<void> confirmProductionMaterialReady(String jobCardId) async {
     await _send('POST', '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-ready',
       body: <String, Object?>{}, includeCsrf: true);
