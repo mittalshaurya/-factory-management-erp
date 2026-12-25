@@ -98,7 +98,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
             List<CustomerReturnReceipt> prior = jdbc.query("""
                     SELECT id, sales_customer_return_id, dispatch_shipment_id,
                            original_finished_box_id, original_box_code, item_id,
-                           location_id, receipt_status, stock_movement_id
+                           location_id, receipt_status, stock_movement_id, returned_finished_box_id
                     FROM warehouse_customer_return_receipts
                     WHERE original_finished_box_id = ?
                     FOR UPDATE
@@ -107,7 +107,8 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                     rs.getObject("dispatch_shipment_id", UUID.class),
                     rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                     rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
-                    rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class)), box.id());
+                    rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class),
+                    rs.getObject("returned_finished_box_id", UUID.class), null), box.id());
             if (!prior.isEmpty()) {
                 CustomerReturnReceipt receipt = prior.getFirst();
                 if (!returnId.equals(receipt.salesCustomerReturnId())) {
@@ -125,7 +126,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                     """, receiptId, returnId, shipmentId, box.id(), box.code(),
                     box.itemId(), box.locationId(), actorId);
             result.add(new CustomerReturnReceipt(receiptId, returnId, shipmentId, box.id(),
-                    box.code(), box.itemId(), box.locationId(), "PENDING_QUALITY", null));
+                    box.code(), box.itemId(), box.locationId(), "PENDING_QUALITY", null, null, null));
         }
         audit.record(actorId, "WAREHOUSE_CUSTOMER_RETURN_RECEIVED", "SALES_CUSTOMER_RETURN",
                 returnId, null, Map.of("dispatchShipmentId", shipmentId.toString()),
@@ -157,7 +158,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         return jdbc.query("""
                 SELECT id, sales_customer_return_id, dispatch_shipment_id,
                        original_finished_box_id, original_box_code, item_id,
-                       location_id, receipt_status, stock_movement_id
+                       location_id, receipt_status, stock_movement_id, returned_finished_box_id
                 FROM warehouse_customer_return_receipts
                 WHERE sales_customer_return_id = ?
                 ORDER BY received_at, original_box_code
@@ -166,7 +167,8 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 rs.getObject("dispatch_shipment_id", UUID.class),
                 rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                 rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
-                rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class)), returnId);
+                rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class),
+                rs.getObject("returned_finished_box_id", UUID.class), null), returnId);
     }
 
 
@@ -231,6 +233,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
             throw new ConflictException("A final customer-return Quality disposition cannot be overwritten.");
         }
         UUID movementId = null;
+        UUID returnedBoxId = null;
         if (disposition == CustomerReturnQualityDisposition.APPROVED) {
             movementId = UUID.randomUUID();
             jdbc.update("""
@@ -241,13 +244,42 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                     """, movementId, receipt.itemId(), receipt.locationId(), receipt.id(),
                     "customer-return:" + receipt.id() + ":quality-accept",
                     "Customer return cleared by Quality decision " + decisionId, inspectorId);
+            BoxOrigin origin = jdbc.query("""
+                    SELECT ba.production_job_card_reference
+                    FROM warehouse_finished_boxes b
+                    JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
+                    WHERE b.id = ?
+                    """, (rs, row) -> new BoxOrigin(rs.getString("production_job_card_reference")),
+                    receipt.originalBoxId()).stream().findFirst()
+                    .orElseThrow(() -> new NotFoundException("Original production batch for the returned box was not found."));
+            UUID returnedBatchId = UUID.randomUUID();
+            UUID newBoxId = UUID.randomUUID();
+            String returnedBatchReference = "RET-BATCH-" + returnedBatchId;
+            String returnedBoxCode = "RET-" + newBoxId;
+            jdbc.update("""
+                    INSERT INTO warehouse_finished_box_batches
+                        (id, batch_reference, production_job_card_reference, item_id, location_id,
+                         box_count, status, created_by_account_id)
+                    VALUES (?, ?, ?, ?, ?, 1, 'CLEARED', ?)
+                    """, returnedBatchId, returnedBatchReference, origin.productionJobCardReference(),
+                    receipt.itemId(), receipt.locationId(), inspectorId);
+            jdbc.update("""
+                    INSERT INTO warehouse_finished_boxes
+                        (id, batch_id, box_code, status, quality_decision_reference,
+                         quality_decided_by_account_id, quality_decided_at, stock_movement_id,
+                         customer_return_receipt_id)
+                    VALUES (?, ?, ?, 'AVAILABLE', ?, ?, CURRENT_TIMESTAMP, ?, ?)
+                    """, newBoxId, returnedBatchId, returnedBoxCode, decisionId,
+                    inspectorId, movementId, receipt.id());
+            returnedBoxId = newBoxId;
         }
         jdbc.update("""
                 UPDATE warehouse_customer_return_receipts
                 SET receipt_status = ?, quality_decision_reference = ?, quality_decided_by = ?,
-                    quality_decided_at = CURRENT_TIMESTAMP, stock_movement_id = ?
+                    quality_decided_at = CURRENT_TIMESTAMP, stock_movement_id = ?,
+                    returned_finished_box_id = ?
                 WHERE id = ?
-                """, target, decisionId, inspectorId, movementId, receiptId);
+                """, target, decisionId, inspectorId, movementId, returnedBoxId, receiptId);
         audit.record(inspectorId, "WAREHOUSE_CUSTOMER_RETURN_QUALITY_DISPOSITION_RECORDED",
                 "WAREHOUSE_CUSTOMER_RETURN_RECEIPT", receiptId, null,
                 Map.of("receiptStatus", receipt.status()),
