@@ -767,5 +767,7 @@ const Map<String, String> _hindi = <String, String>{
   'Resolve delivery discrepancy': 'डिलीवरी अंतर का समाधान करें',
   'Awaiting Dispatch factory exit': 'Dispatch के फैक्टरी से निकलने की प्रतीक्षा',
   'Add delivery confirmation revision': 'डिलीवरी पुष्टि संशोधन जोड़ें',
+  'Clear customer findings or choose a discrepancy outcome.': 'ग्राहक जानकारी हटाएँ या अंतर वाला परिणाम चुनें।',
+  'Revise Admin disposition': 'Admin निपटारा संशोधित करें',
 
 };
