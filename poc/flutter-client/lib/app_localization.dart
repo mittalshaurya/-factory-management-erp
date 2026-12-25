@@ -769,5 +769,7 @@ const Map<String, String> _hindi = <String, String>{
   'Add delivery confirmation revision': 'डिलीवरी पुष्टि संशोधन जोड़ें',
   'Clear customer findings or choose a discrepancy outcome.': 'ग्राहक जानकारी हटाएँ या अंतर वाला परिणाम चुनें।',
   'Revise Admin disposition': 'Admin निपटारा संशोधित करें',
+  'CLOSED': 'बंद',
+  'CANCELLED': 'रद्द',
 
 };
