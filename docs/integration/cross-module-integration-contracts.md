@@ -154,3 +154,22 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - No approved BOM/material requirement list exists, so required-versus-issued-versus-consumed material reconciliation cannot be enforced.
 - Production Job Card completion does not yet consume a Quality-owned final clearance record. Existing Quality reports and special-attention decisions are separate records and do not currently provide one authoritative Job Card completion disposition.
 - Production stage routing, output/wastage reconciliation and completion approval need to be connected to the final Quality clearance contract before enforcing a complete-job gate.
+
+
+## Maintenance ↔ Warehouse spare-parts issue integration
+
+- Maintenance owns the breakdown and assigned-technician workflow. Warehouse remains the sole owner of accepted reel availability and stock movements.
+- Added `WarehouseMaintenanceSparePartPort` and `WarehouseMaintenanceSparePartAdapter`; Maintenance calls the port and does not import Warehouse repositories.
+- The assigned technician can post actual spare-part usage only while the breakdown is `IN_PROGRESS`. Maintenance verifies the authenticated employee matches the assigned technician. A locked breakdown read serializes spare-part posting with machine-test closure.
+- Warehouse validates the active item, accepted inward/reel, active location, positive quantity, available reel balance and idempotency key. FIFO is the default; selecting a later reel requires a recorded override reason.
+- Warehouse posts one immutable `ISSUE` movement with source system `MAINTENANCE_BREAKDOWN` and source record ID equal to the breakdown ID. The existing movement records the actor, reel, item, location, quantity, reason and timestamp.
+- Maintenance exposes available reel balances and per-breakdown movement history through its own permission-scoped APIs. The Maintenance Technician role receives no Warehouse read/write permission.
+- Warehouse-authorised users can reverse an original Maintenance spare-part issue through a linked immutable `REVERSAL`; the original movement is retained.
+- No new schema or migration was added. No Maintenance-owned stock balance or spare-parts consumption table was introduced.
+
+### Maintenance spare-parts verification boundary and gates
+
+- Java service/adapter tests and a Flutter Maintenance screen widget test were added but not run. No Java build, Flutter analyze/test/build, migration or deployment was run. Commits use `[skip ci]`; no passing CI result is claimed.
+- The Maintenance Flutter screen is now linked from the main navigation, but remains POC source and is not physically validated on Windows/Android.
+- Master Data has not approved a controlled spare-parts item category. The current available-reel list includes all accepted reels for active items across active locations; operator selection is required. Do not treat spare-part category filtering as implemented.
+- The feature remains unverified and is not production-ready until the deferred consolidated API/Flutter suites pass and the item-classification gate is resolved.
