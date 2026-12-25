@@ -154,3 +154,14 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - V19 adds nullable scalar Sales IDs without cross-module foreign keys. Existing Job Card string references and snapshots remain intact and are not backfilled.
 - Production Flutter POC now selects Sales Orders and no longer asks operators to manually type the specification snapshot or quantity unit.
 - Tests were added but not run. No migration, build, deployment or physical device validation was performed.
+
+## Sales Order amendments and Production review — 2026-12-25
+
+**Source checkpoint:** [af6b12c](https://github.com/mittalshaurya/-factory-management-erp/commit/af6b12cf62b2c9181d53aef5f957e899e6caa191)
+
+- Every Sales Order amendment now calls the Production-owned change port in the same database transaction.
+- Production flags all Job Cards linked by Sales Order ID for review and records the pending Sales revision. Each affected Job Card receives an audit event.
+- Legacy Job Cards whose string reference exactly matches the previous/current Sales Order number are also flagged; their historical references and specification snapshots are not rewritten and their scalar IDs remain NULL.
+- Production can acknowledge review with a required note. This records the reviewed revision, actor, time and note and clears the pending flag, without silently changing the Job Card's quantity or production specification snapshot.
+- The Sales amendment remains versioned and immutable. The original Job Card production basis remains preserved.
+- Backend integration and Flutter model tests were added but not run. No migration or deployment was performed.
