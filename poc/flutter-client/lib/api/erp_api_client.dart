@@ -480,6 +480,28 @@ import 'warehouse_models.dart';
 
 
 
+  Future<Map<String, dynamic>> recordQualityFinishedBoxInspection({
+    required String warehouseFinishedBoxId,
+    required String disposition,
+    required String inspectionNotes,
+  }) async {
+    return _asObject(await _send('POST', '/api/quality/finished-box-inspections',
+      body: <String, Object?>{
+        'warehouseFinishedBoxId': warehouseFinishedBoxId,
+        'disposition': disposition,
+        'inspectionNotes': inspectionNotes.trim(),
+      }, includeCsrf: true));
+  }
+
+  Future<List<Map<String, dynamic>>> listQualityFinishedBoxInspectionsForBox(
+      String warehouseFinishedBoxId) async {
+    final Object? result = await _send('GET',
+      '/api/quality/finished-box-inspections?warehouseFinishedBoxId='
+        + Uri.encodeQueryComponent(warehouseFinishedBoxId));
+    return _asObjectList(result);
+  }
+
+
   Future<Map<String, dynamic>> recordQualityInwardInspection({
     required String warehouseInwardId,
     required String disposition,
