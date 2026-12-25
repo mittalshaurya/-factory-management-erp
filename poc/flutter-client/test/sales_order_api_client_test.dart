@@ -41,6 +41,55 @@ void main() {
         'resolvedBy': 'account-1', 'resolvedAt': '2026-12-25T09:00:00Z',
       },
     };
+    const customerReturn = <String, Object?>{
+      'id': 'return-1', 'returnReference': 'RET-1', 'salesOrderId': 'order-1',
+      'salesDispatchRequestId': 'request-1', 'dispatchShipmentId': 'shipment-1',
+      'requestedQuantity': 1, 'customerFindings': 'Customer reported one damaged box',
+      'evidenceReference': 'RETURN-PHOTO-1', 'reportedBy': 'account-1',
+      'reportedAt': '2026-12-25T10:00:00Z', 'status': 'REPORTED',
+      'receivedBoxCount': 0, 'pendingQualityCount': 0, 'qualityApprovedCount': 0,
+      'qualityRejectedCount': 0, 'resolution': null,
+    };
+    const resolvedReturn = <String, Object?>{
+      'id': 'return-1', 'returnReference': 'RET-1', 'salesOrderId': 'order-1',
+      'salesDispatchRequestId': 'request-1', 'dispatchShipmentId': 'shipment-1',
+      'requestedQuantity': 1, 'customerFindings': 'Customer reported one damaged box',
+      'evidenceReference': 'RETURN-PHOTO-1', 'reportedBy': 'account-1',
+      'reportedAt': '2026-12-25T10:00:00Z', 'status': 'RESOLVED_CREDIT',
+      'receivedBoxCount': 1, 'pendingQualityCount': 0, 'qualityApprovedCount': 1,
+      'qualityRejectedCount': 0,
+      'resolution': <String, Object?>{
+        'id': 'return-resolution-1', 'disposition': 'CREDIT',
+        'accountedQuantity': 1, 'reason': 'Credit approved', 'resolvedBy': 'account-1',
+        'resolvedAt': '2026-12-25T11:00:00Z',
+      },
+    };
+    const receipt = <String, Object?>{
+      'id': 'receipt-1', 'salesCustomerReturnId': 'return-1',
+      'dispatchShipmentId': 'shipment-1', 'originalFinishedBoxId': 'box-1',
+      'originalBoxCode': 'QR-BOX-1', 'itemId': 'item-1', 'locationId': 'location-1',
+      'receiptStatus': 'PENDING_QUALITY', 'stockMovementId': null,
+    };
+    const qualityItem = <String, Object?>{
+      'id': 'receipt-1', 'salesCustomerReturnId': 'return-1',
+      'dispatchShipmentId': 'shipment-1', 'originalFinishedBoxId': 'box-1',
+      'originalBoxCode': 'QR-BOX-1', 'itemId': 'item-1', 'itemCode': 'BX-01',
+      'itemName': 'Standard box', 'locationId': 'location-1', 'locationCode': 'FG-01',
+      'receiptStatus': 'PENDING_QUALITY',
+    };
+    const qualityInspection = <String, Object?>{
+      'id': 'quality-return-1', 'warehouseCustomerReturnReceiptId': 'receipt-1',
+      'salesCustomerReturnId': 'return-1', 'originalFinishedBoxId': 'box-1',
+      'originalBoxCode': 'QR-BOX-1', 'itemId': 'item-1', 'itemCode': 'BX-01',
+      'itemName': 'Standard box', 'disposition': 'APPROVED',
+      'inspectionNotes': 'Outer damage inspected; contents passed',
+      'inspectorAccountId': 'account-1', 'inspectedAt': '2026-12-25T10:30:00Z',
+    };
+    const returnQueue = <String, Object?>{
+      'id': 'return-1', 'dispatchShipmentId': 'shipment-1', 'requestedQuantity': 1,
+      'receivedBoxCount': 0, 'pendingQualityCount': 0,
+      'qualityApprovedCount': 0, 'qualityRejectedCount': 0,
+    };
     const order = <String, Object?>{
       'id': 'order-1', 'salesOrderNumber': 'SO-100', 'customerId': 'customer-1',
       'salesGroup': 'PARAS', 'boxSpecificationVersionId': 'spec-version-1',
@@ -106,6 +155,26 @@ void main() {
         } else if (request.method == 'POST' &&
             request.uri.path == '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-resolution') {
           response.write(jsonEncode(delivery));
+        } else if (request.method == 'GET' && request.uri.path == '/api/sales/orders/order-1/customer-returns') {
+          response.write(jsonEncode(<Object?>[customerReturn]));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/sales/orders/order-1/dispatch-requests/request-1/customer-returns') {
+          response.write(jsonEncode(customerReturn));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/sales/orders/order-1/customer-returns/return-1/resolution') {
+          response.write(jsonEncode(resolvedReturn));
+        } else if (request.method == 'GET' && request.uri.path == '/api/warehouse/customer-returns') {
+          response.write(jsonEncode(<Object?>[returnQueue]));
+        } else if (request.method == 'POST' &&
+            request.uri.path == '/api/warehouse/customer-returns/return-1/receipts') {
+          response.write(jsonEncode(<Object?>[receipt]));
+        } else if (request.method == 'GET' &&
+            request.uri.path == '/api/warehouse/customer-returns/return-1/receipts') {
+          response.write(jsonEncode(<Object?>[receipt]));
+        } else if (request.method == 'GET' && request.uri.path == '/api/quality/customer-return-inspections/pending') {
+          response.write(jsonEncode(<Object?>[qualityItem]));
+        } else if (request.method == 'POST' && request.uri.path == '/api/quality/customer-return-inspections') {
+          response.write(jsonEncode(qualityInspection));
         } else {
           response.statusCode = HttpStatus.notFound;
           response.write('{}');
@@ -171,6 +240,42 @@ void main() {
       expect(resolved.resolution?.disposition, 'CUSTOMER_ACCEPTED_SHORTFALL');
       expect(path, '/api/sales/orders/order-1/dispatch-requests/request-1/delivery-resolution');
       expect(body?['accountedQuantity'], 50);
+    });
+
+    test('connects Sales returns to Warehouse receipt and independent Quality inspection', () async {
+      final reported = await api.reportSalesCustomerReturn(
+        salesOrderId: 'order-1', requestId: 'request-1',
+        requestedQuantity: '1', customerFindings: 'Customer reported one damaged box',
+        evidenceReference: 'RETURN-PHOTO-1');
+      expect(reported.returnReference, 'RET-1');
+      expect(path, '/api/sales/orders/order-1/dispatch-requests/request-1/customer-returns');
+      expect(body?['requestedQuantity'], 1);
+
+      final listed = await api.listSalesCustomerReturns('order-1');
+      expect(listed.single.status, 'REPORTED');
+
+      final queue = await api.listWarehouseCustomerReturns();
+      expect(queue.single.id, 'return-1');
+
+      final received = await api.receiveWarehouseCustomerReturn(
+        returnId: 'return-1', dispatchShipmentId: 'shipment-1', boxCodes: <String>['QR-BOX-1']);
+      expect(received.single.receiptStatus, 'PENDING_QUALITY');
+      expect(path, '/api/warehouse/customer-returns/return-1/receipts');
+
+      final pending = await api.listPendingCustomerReturnQuality();
+      expect(pending.single.originalBoxCode, 'QR-BOX-1');
+
+      final inspected = await api.inspectCustomerReturn(
+        receiptId: 'receipt-1', idempotencyKey: 'return-quality-1',
+        disposition: 'APPROVED', inspectionNotes: 'Outer damage inspected; contents passed');
+      expect(inspected.disposition, 'APPROVED');
+      expect(path, '/api/quality/customer-return-inspections');
+
+      final resolved = await api.resolveSalesCustomerReturn(
+        salesOrderId: 'order-1', returnId: 'return-1',
+        disposition: 'CREDIT', accountedQuantity: '1', reason: 'Credit approved');
+      expect(resolved.resolution?.disposition, 'CREDIT');
+      expect(path, '/api/sales/orders/order-1/customer-returns/return-1/resolution');
     });
 
     test('creates, amends and reads Sales Order history', () async {
