@@ -327,7 +327,7 @@ class ProductionManagementIntegrationTest {
                 order.id(), new BigDecimal("60"), actorId);
         String unitCode = jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?",
                 String.class, order.quantityUnitId());
-        String legacySnapshot = "{\\"legacy\\":true}";
+        String legacySnapshot = "{\"legacy\":true}";
         var legacy = jobs.saveAndFlush(new com.factoryerp.production.domain.ProductionJobCard(
                 "P-LEGACY-" + UUID.randomUUID().toString().substring(0, 8),
                 order.salesOrderNumber(), "LEGACY-SPEC", legacySnapshot, new BigDecimal("20"), unitCode));
