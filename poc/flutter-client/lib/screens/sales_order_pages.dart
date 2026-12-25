@@ -249,6 +249,88 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     if (saved == true) await _load();
   }
 
+  Future<void> _createDispatchRequest(SalesOrder order) async {
+    final quantity = TextEditingController(text: order.quantity);
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<SalesDispatchRequestView>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Create Dispatch Request')),
+        content: SizedBox(width: 440, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${order.salesOrderNumber} · ${tr(dialogContext, 'Order quantity')}: ${order.quantity}'),
+            const SizedBox(height: 12),
+            TextFormField(controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Planned shipment quantity'),
+                border: const OutlineInputBorder(),
+                helperText: tr(dialogContext, 'Each Dispatch Request represents one shipment. Partial shipments require a separate Admin approval in Dispatch.')),
+              validator: (value) {
+                final parsed = num.tryParse(value ?? '');
+                return parsed == null || parsed <= 0
+                  ? tr(dialogContext, 'Enter a positive quantity.') : null;
+              }),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              final request = await widget.api.createSalesDispatchRequest(
+                salesOrderId: order.id, plannedShipmentQuantity: quantity.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, request);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Assign to Dispatch'))),
+        ],
+      )),
+    );
+    quantity.dispose();
+    if (saved != null && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Dispatch Request assigned to Dispatch') + ': ' + saved.requestReference),
+      ));
+    }
+  }
+
+  Future<void> _showDispatchRequests(SalesOrder order) async {
+    try {
+      final requests = await widget.api.listSalesDispatchRequests(order.id);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text(tr(dialogContext, 'Dispatch Requests') + ' · ' + order.salesOrderNumber),
+        content: SizedBox(width: 620, height: 420,
+          child: requests.isEmpty
+            ? Center(child: Text(tr(dialogContext, 'No Dispatch Requests found.')))
+            : ListView.separated(itemCount: requests.length,
+                separatorBuilder: (_, __) => const Divider(height: 1),
+                itemBuilder: (context, index) {
+                  final request = requests[index];
+                  return ListTile(
+                    title: Text('${request.requestReference} · ${tr(context, request.status)}'),
+                    subtitle: Text('${request.customerName}\n${request.plannedShipmentQuantity} / ${request.orderQuantity} ${request.quantityUnitCode} · ${request.productReference}'
+                      + (request.dispatchReference == null ? '' : '\n${request.dispatchReference}')),
+                  );
+                })),
+        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
+          child: Text(tr(dialogContext, 'Close')))],
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
   Future<void> _showHistory(SalesOrder order) async {
     try {
       final versions = await widget.api.listSalesOrderVersions(order.id);
@@ -328,6 +410,12 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                 Wrap(spacing: 8, children: <Widget>[
                   OutlinedButton.icon(onPressed: () => _showHistory(order),
                     icon: const Icon(Icons.history), label: Text(tr(context, 'History'))),
+                  OutlinedButton.icon(onPressed: () => _showDispatchRequests(order),
+                    icon: const Icon(Icons.local_shipping_outlined), label: Text(tr(context, 'Dispatch Requests'))),
+                  if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
+                    OutlinedButton.icon(onPressed: () => _createDispatchRequest(order),
+                      icon: const Icon(Icons.assignment_turned_in_outlined),
+                      label: Text(tr(context, 'Create Dispatch Request'))),
                   if (widget.canWrite && order.status == 'DRAFT')
                     OutlinedButton.icon(onPressed: () => _amendOrder(order),
                       icon: const Icon(Icons.edit_outlined), label: Text(tr(context, 'Amend'))),
