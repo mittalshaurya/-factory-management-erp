@@ -87,6 +87,28 @@ CREATE TABLE sales_customer_return_resolutions (
 CREATE INDEX ix_sales_customer_return_resolutions_latest
     ON sales_customer_return_resolutions(sales_customer_return_id, revision_number DESC);
 
+-- Extend the immutable Warehouse ledger with an explicit customer-return inbound movement.
+ALTER TABLE warehouse_stock_movements
+    DROP CONSTRAINT warehouse_stock_movements_movement_type_check;
+ALTER TABLE warehouse_stock_movements
+    ADD CONSTRAINT warehouse_stock_movements_movement_type_check
+    CHECK (movement_type IN (
+        'INWARD','RETURN_IN','ISSUE','TRANSFER_OUT','TRANSFER_IN','ADJUSTMENT','REVERSAL'
+    ));
+ALTER TABLE warehouse_stock_movements
+    DROP CONSTRAINT ck_warehouse_movement_location;
+ALTER TABLE warehouse_stock_movements
+    ADD CONSTRAINT ck_warehouse_movement_location CHECK (
+        (movement_type IN ('INWARD','RETURN_IN') AND source_location_id IS NULL
+            AND destination_location_id IS NOT NULL)
+        OR (movement_type = 'ISSUE' AND source_location_id IS NOT NULL AND destination_location_id IS NULL)
+        OR (movement_type = 'TRANSFER_OUT' AND source_location_id IS NOT NULL
+            AND destination_location_id IS NULL AND transfer_group_id IS NOT NULL)
+        OR (movement_type = 'TRANSFER_IN' AND source_location_id IS NULL
+            AND destination_location_id IS NOT NULL AND transfer_group_id IS NOT NULL)
+        OR movement_type IN ('ADJUSTMENT','REVERSAL')
+    );
+
 -- All Quality decisions and Sales return resolutions are append-only.
 CREATE TRIGGER trg_quality_customer_return_inspections_immutable
     BEFORE UPDATE OR DELETE ON quality_customer_return_inspections
