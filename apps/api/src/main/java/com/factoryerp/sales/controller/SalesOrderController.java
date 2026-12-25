@@ -87,6 +87,37 @@ public class SalesOrderController {
                 user.getAccountId(), user.getRoleCode());
     }
 
+    @GetMapping("/{orderId}/customer-returns")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public List<SalesOrderService.SalesCustomerReturnView> customerReturns(@PathVariable UUID orderId) {
+        return service.listCustomerReturns(orderId);
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/customer-returns")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public ResponseEntity<SalesOrderService.SalesCustomerReturnView> reportCustomerReturn(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody CustomerReturnInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.reportCustomerReturn(
+                orderId, requestId, new SalesOrderService.CustomerReturnCommand(
+                        body.requestedQuantity(), body.customerFindings(), body.evidenceReference()),
+                user.getAccountId()));
+    }
+
+    @PostMapping("/{orderId}/customer-returns/{returnId}/resolution")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesCustomerReturnView resolveCustomerReturn(
+            @PathVariable UUID orderId, @PathVariable UUID returnId,
+            @Valid @RequestBody CustomerReturnResolutionInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.resolveCustomerReturn(orderId, returnId,
+                new SalesOrderService.CustomerReturnResolutionCommand(
+                        body.disposition(), body.accountedQuantity(), body.reason(),
+                        body.reviewedEvidenceReference()),
+                user.getAccountId(), user.getRoleCode());
+    }
+
     @PostMapping("/{orderId}/dispatch-requests/{requestId}/cancel")
     @PreAuthorize("hasAuthority('sales:orders:write')")
     public SalesOrderService.SalesDispatchRequestView cancelDispatchRequest(
@@ -151,6 +182,19 @@ public class SalesOrderController {
     public record DeliveryResolutionInput(
             @NotBlank @Size(max = 120) String disposition,
             @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal accountedQuantity,
+            @NotBlank @Size(max = 1000) String reason,
+            @Size(max = 240) String reviewedEvidenceReference) {}
+
+    public record CustomerReturnInput(
+            @NotNull @DecimalMin(value = "0.001") @Digits(integer = 11, fraction = 3)
+            BigDecimal requestedQuantity,
+            @NotBlank @Size(max = 1000) String customerFindings,
+            @Size(max = 240) String evidenceReference) {}
+
+    public record CustomerReturnResolutionInput(
+            @NotBlank @Pattern(regexp = "(?i)^(REDELIVER|CREDIT)$") String disposition,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3)
+            BigDecimal accountedQuantity,
             @NotBlank @Size(max = 1000) String reason,
             @Size(max = 240) String reviewedEvidenceReference) {}
 
