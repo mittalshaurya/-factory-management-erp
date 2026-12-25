@@ -118,13 +118,11 @@ class DispatchPolicyTest {
     }
 
     @Test
-    void adminMayExplicitlyOverrideCriticalInspectionFailure() {
+    void criticalInspectionFailureCannotBeOverriddenEvenByAdmin() {
         InspectionOverride adminOverride = new InspectionOverride(
                 authority(ApprovalAuthority.ADMIN, "box-report"));
-        QualityGate criticalFailure = failed("box-report", InspectionSeverity.CRITICAL, adminOverride);
-        assertDoesNotThrow(() -> DispatchPolicy.assertCanStartLoading(readiness(
-                DispatchStatus.READY_TO_LOAD, quantityPlan("100", "100", "100", null),
-                criticalFailure, passed("vehicle-report"), "challan-1")));
+        assertThrows(IllegalArgumentException.class,
+                () -> failed("box-report", InspectionSeverity.CRITICAL, adminOverride));
     }
 
     @Test
