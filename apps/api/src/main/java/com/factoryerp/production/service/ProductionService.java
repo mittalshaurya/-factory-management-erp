@@ -2,6 +2,7 @@ package com.factoryerp.production.service;
 import com.factoryerp.audit.AuditService;
 import com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup;
 import com.factoryerp.integration.sales.SalesOrderProductionLookup;
+import com.factoryerp.integration.quality.ProductionJobCardQualityLookup;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.production.domain.*;
@@ -22,8 +23,9 @@ public class ProductionService {
  private final AuditService audit;
  private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
  private final SalesOrderProductionLookup salesOrders;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;
+ private final ProductionJobCardQualityLookup qualityCompletion;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders,ProductionJobCardQualityLookup qualityCompletion){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;this.qualityCompletion=qualityCompletion;
  }
  @Transactional(readOnly=true) public java.util.List<SalesOrderProductionLookup.ProductionOrderSnapshot> salesOrdersForJobCards(){
   return salesOrders.listOrders();
@@ -47,6 +49,27 @@ public class ProductionService {
     "salesOrderReference",order.salesOrderNumber(),
     "salesBoxSpecificationVersionId",order.boxSpecificationVersionId().toString(),
     "plannedQuantity",planned,"quantityUnit",order.quantityUnitCode(),"status",job.getStatus()));
+  return job;
+ }
+
+ @Transactional public ProductionJobCard completeJobCard(UUID jobId,UUID actor){
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId)
+   .orElseThrow(()->new NotFoundException("Job Card not found"));
+  if("COMPLETED".equals(job.getStatus()))return job;
+  if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
+  if(!job.isMaterialReady())throw new ConflictException("Job Card must be released for production before final completion");
+  if(job.isSalesOrderReviewRequired())throw new ConflictException("A pending Sales Order amendment must be reviewed before Job Card completion");
+  var quality=qualityCompletion.findCompletionSnapshot(job.getJobCardNumber());
+  if(!quality.allBoxesApproved()){
+   throw new ConflictException("Final completion is blocked by finished-box Quality: total="+quality.totalBoxes()
+    +", approved="+quality.approvedBoxes()+", pending/uninspected="+quality.pendingBoxes()
+    +", held="+quality.heldBoxes()+", rejected="+quality.rejectedBoxes()
+    +". Every finished box must have an APPROVED Quality disposition.");
+  }
+  job.complete();
+  audit.record(actor,"JOB_CARD_COMPLETED","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),
+   Map.of("jobCardNumber",job.getJobCardNumber(),"status",job.getStatus(),
+    "finishedBoxes",quality.totalBoxes(),"qualityApprovedBoxes",quality.approvedBoxes()));
   return job;
  }
  @Transactional public void acknowledgeSalesOrderAmendment(UUID jobId,String note,UUID actor){
@@ -80,7 +103,7 @@ public class ProductionService {
   return warehouseMaterialIssues.listMaterialIssues(jobId);
  }
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.CORRUGATION))throw new ConflictException("Corrugation stage must be recorded before WIP receipt");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
