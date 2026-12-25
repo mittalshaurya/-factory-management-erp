@@ -179,7 +179,7 @@ class _WarehouseInwardsTabState extends State<_WarehouseInwardsTab> {
                     trailing: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: <Widget>[
                       Chip(label: Text(tr(context, row.status))),
                       TextButton.icon(
-                        onPressed: (widget.canWrite || row.status == 'ACCEPTED') ? () => _manageReels(row) : null,
+                        onPressed: ((widget.canWrite && row.status == 'AWAITING_QUALITY') || row.status == 'ACCEPTED') ? () => _manageReels(row) : null,
                         icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Reels')),
                       ),
                     ]),
