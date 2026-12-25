@@ -54,6 +54,7 @@ import 'warehouse_models.dart';
     required String code,
     required String name,
     required String baseUnitId,
+    required String itemType,
     String? category,
     String? specificationNotes,
   }) async {
@@ -62,6 +63,7 @@ import 'warehouse_models.dart';
         'code': code.trim(),
         'name': name.trim(),
         'baseUnitId': baseUnitId,
+        'itemType': itemType,
         if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
         if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
           'specificationNotes': specificationNotes.trim(),
@@ -76,6 +78,7 @@ import 'warehouse_models.dart';
     required String code,
     required String name,
     required String baseUnitId,
+    required String itemType,
     required bool active,
     String? category,
     String? specificationNotes,
@@ -85,6 +88,7 @@ import 'warehouse_models.dart';
         'code': code.trim(),
         'name': name.trim(),
         'baseUnitId': baseUnitId,
+        'itemType': itemType,
         'active': active,
         if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
         if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
