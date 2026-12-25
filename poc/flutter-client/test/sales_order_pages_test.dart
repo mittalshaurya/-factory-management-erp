@@ -53,11 +53,11 @@ void main() {
     final locale = AppLocaleController();
     await tester.pumpWidget(AppLocaleScope(
       controller: locale,
-      child: MaterialApp(home: SalesOrdersPage(api: api, canWrite: false)),
+      child: MaterialApp(home: SalesOrdersPage(api: api, group: 'PARAS', canWrite: false)),
     ));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sales Orders'), findsOneWidget);
+    expect(find.text('Paras Sales Orders'), findsOneWidget);
     expect(find.text('SO-100'), findsOneWidget);
     expect(find.text('Paras Customer · PARAS'), findsOneWidget);
     expect(find.text('Create Sales Order'), findsNothing);
