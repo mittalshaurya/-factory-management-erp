@@ -83,6 +83,19 @@ public class WarehouseController {
         return service.getReelBalance(id, locationId);
     }
 
+
+    @GetMapping("/material-issues/job-cards")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.IssueableJobCardView> listIssueableJobCards() {
+        return service.listIssueableJobCards();
+    }
+
+    @GetMapping("/reels/available")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseService.ReelBalanceView> listAvailableReels(@RequestParam UUID locationId) {
+        return service.listAvailableReels(locationId);
+    }
+
     @PostMapping("/material-issues")
     @PreAuthorize("hasAuthority('warehouse:write')")
     public ResponseEntity<WarehouseService.MovementView> issueMaterialToJobCard(
