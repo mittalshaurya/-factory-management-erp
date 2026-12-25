@@ -206,8 +206,8 @@ public class WarehouseService {
 
     @Transactional
     public MovementView issueMaterialToJobCard(MaterialIssueRequest request, UUID actorId) {
-        var job = productionJobs.findJobCard(request.jobCardId()).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
-        if ("COMPLETED".equals(job.status()) || "CANCELLED".equals(job.status())) throw new ConflictException("Materials cannot be issued to a completed or cancelled Job Card.");
+        var job = productionJobs.findJobCardForUpdate(request.jobCardId()).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
+        if ("COMPLETED".equals(job.status()) || "CANCELLED".equals(job.status()) || job.cancellationHoldId() != null) throw new ConflictException("Materials cannot be issued to a completed, cancelled or cancellation-held Job Card.");
         if (request.quantity() == null || request.quantity().signum() <= 0) throw new IllegalArgumentException("Issue quantity must be positive.");
         String key = clean(request.idempotencyKey());
         if (key == null || key.length() > 160) throw new IllegalArgumentException("An idempotency key of at most 160 characters is required.");
