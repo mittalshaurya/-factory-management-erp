@@ -12,6 +12,7 @@
 - Dispatch readiness checks require transport, Delivery Challan, active Warehouse allocation, quantity approval where applicable, and both Quality gates.
 - Minor inspection failures may be overridden by Admin with evidence; critical failures cannot be overridden. Major defects and failed vehicle checks remain blocked.
 - Dispatch loading scans individual QR boxes and rejects boxes not allocated to that shipment. Duplicate scans are idempotent.
+- After factory exit, Dispatch can record transporter update, delivery-reported or discrepancy-reported status, with evidence references for delivery/discrepancy.
 - Factory exit posts one immutable Warehouse ISSUE movement per box and consumes the associated reservation in the same transaction as Dispatch completion.
 - Pre-loading cancellation releases reservations. In-progress cancellation is Admin-only and blocked after a box has been scanned because no Warehouse return workflow exists.
 - Warehouse UI now includes Dispatch allocations; Dispatch Management is available in the main navigation.
@@ -32,7 +33,7 @@
 2. Product reference to Master Data finished-goods item mapping is not approved; Warehouse requires manual matching batch selection.
 3. Finished-box item base unit must represent one box.
 4. Sales Order and dispatch-request lifecycle is not yet authoritative; Dispatch uses manually supplied Sales references.
-5. Transporter delivery confirmation and Sales delivery closure are not connected.
+5. Dispatch transporter delivery status capture is connected; Sales delivery closure is not connected.
 6. Cancellation after scanning requires a Warehouse return workflow.
 
 ## Test/build state
