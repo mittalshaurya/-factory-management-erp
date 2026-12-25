@@ -13,6 +13,7 @@ ON CONFLICT DO NOTHING;
 
 CREATE TABLE quality_finished_box_inspections (
     id UUID PRIMARY KEY,
+    idempotency_key VARCHAR(120) NOT NULL UNIQUE,
     warehouse_finished_box_id UUID NOT NULL,
     box_code VARCHAR(80) NOT NULL,
     warehouse_batch_id UUID NOT NULL,
