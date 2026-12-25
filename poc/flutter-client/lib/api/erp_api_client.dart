@@ -482,12 +482,14 @@ import 'warehouse_models.dart';
 
   Future<Map<String, dynamic>> recordQualityFinishedBoxInspection({
     required String warehouseFinishedBoxId,
+    required String idempotencyKey,
     required String disposition,
     required String inspectionNotes,
   }) async {
     return _asObject(await _send('POST', '/api/quality/finished-box-inspections',
       body: <String, Object?>{
         'warehouseFinishedBoxId': warehouseFinishedBoxId,
+        'idempotencyKey': idempotencyKey,
         'disposition': disposition,
         'inspectionNotes': inspectionNotes.trim(),
       }, includeCsrf: true));
