@@ -829,3 +829,55 @@ class DispatchShipmentView {
 
 String _dispatchDecimal(Object? value) => value == null ? '0' : value.toString();
 DateTime? _dispatchDateTime(Object? value) => value == null ? null : DateTime.tryParse(value.toString());
+
+
+class ProductionJobCardView {
+  const ProductionJobCardView({
+    required this.id, required this.jobCardNumber, required this.salesOrderReference,
+    required this.specificationVersion, required this.plannedQuantity, required this.quantityUnit,
+    required this.materialReady, required this.status,
+  });
+  final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
+  final bool materialReady;
+
+  factory ProductionJobCardView.fromJson(Map<String, dynamic> json) => ProductionJobCardView(
+    id: _requiredString(json, 'id'),
+    jobCardNumber: _requiredString(json, 'jobCardNumber'),
+    salesOrderReference: _requiredString(json, 'salesOrderReference'),
+    specificationVersion: _requiredString(json, 'specificationVersion'),
+    plannedQuantity: _productionDecimal(json['plannedQuantity']),
+    quantityUnit: _requiredString(json, 'quantityUnit'),
+    materialReady: json['materialReady'] == true,
+    status: _requiredString(json, 'status'),
+  );
+}
+
+class ProductionMaterialIssueView {
+  const ProductionMaterialIssueView({
+    required this.movementId, required this.itemId, required this.itemCode,
+    required this.movementType, required this.quantity, required this.reelId,
+    required this.sourceLocationId, required this.destinationLocationId,
+    required this.sourceSystem, required this.sourceRecordId, required this.reason,
+    required this.occurredAt,
+  });
+  final String movementId, itemId, itemCode, movementType, quantity;
+  final String? reelId, sourceLocationId, destinationLocationId, sourceSystem, sourceRecordId, reason;
+  final DateTime? occurredAt;
+
+  factory ProductionMaterialIssueView.fromJson(Map<String, dynamic> json) => ProductionMaterialIssueView(
+    movementId: _requiredString(json, 'movementId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    movementType: _requiredString(json, 'movementType'),
+    quantity: _productionDecimal(json['quantity']),
+    reelId: json['reelId'] as String?,
+    sourceLocationId: json['sourceLocationId'] as String?,
+    destinationLocationId: json['destinationLocationId'] as String?,
+    sourceSystem: json['sourceSystem'] as String?,
+    sourceRecordId: json['sourceRecordId'] as String?,
+    reason: json['reason'] as String?,
+    occurredAt: _dispatchDateTime(json['occurredAt']),
+  );
+}
+
+String _productionDecimal(Object? value) => value == null ? '0' : value.toString();
