@@ -113,19 +113,23 @@ public class ProductionService {
  }
  @Transactional public void receiveCorrugatedWip(UUID jobId,BigDecimal quantity,String unit,String palletReference,String reason,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot receive WIP");
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.CORRUGATION))throw new ConflictException("Corrugation stage must be recorded before WIP receipt");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
   CorrugatedWipBalance balance=lockedBalance(jobId);
+  if(balance.isCancellationHeld())throw new ConflictException("Corrugated WIP is on Sales Order cancellation hold");
   BigDecimal before=balance.getAvailableQuantity(); balance.receive(quantity);
   CorrugatedWipMovement movement=movements.save(new CorrugatedWipMovement(jobId,"CORRUGATION_RECEIPT",quantity,unit,palletReference,reason,actor));
   audit.record(actor,"WIP_RECEIVE","PRODUCTION_WIP",movement.getId(),reason,Map.of("quantity",before),Map.of("quantity",balance.getAvailableQuantity()));
  }
  @Transactional public void issueWip(UUID jobId,BigDecimal quantity,String unit,String destinationMachine,String shift,String reason,UUID actor){
   ProductionJobCard job=findJob(jobId);
+  if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot issue WIP");
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
   CorrugatedWipBalance balance=lockedBalance(jobId);
+  if(balance.isCancellationHeld())throw new ConflictException("Corrugated WIP is on Sales Order cancellation hold");
   if(quantity==null||quantity.signum()<=0)throw new IllegalArgumentException("Issued WIP quantity must be positive");
   if(balance.getAvailableQuantity().compareTo(quantity)<0)throw new ConflictException("Insufficient corrugated WIP for this issue");
   BigDecimal before=balance.getAvailableQuantity(); balance.issue(quantity);
@@ -138,6 +142,7 @@ public class ProductionService {
   if(!original.getMovementType().equals("CORRUGATION_RECEIPT")&&!original.getMovementType().equals("PRINTING_SLOTTING_ISSUE"))
    throw new ConflictException("Only original WIP receipts and issues can be reversed");
   CorrugatedWipBalance balance=lockedBalance(original.getJobCardId());
+  if(balance.isCancellationHeld())throw new ConflictException("Corrugated WIP movements cannot be reversed while a Sales Order cancellation hold is active");
   if(movements.existsByReversalOfMovementId(movementId))throw new ConflictException("This WIP movement has already been reversed");
   if(stages.existsByJobCardIdAndStage(original.getJobCardId(),ProductionStage.PRINTING_SLOTTING))
    throw new ConflictException("Printing/Slotting has been recorded; posted WIP movements can no longer be reversed safely");
@@ -199,6 +204,7 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<ProductionBundle> bundleHistory(UUID jobId){return bundles.findByJobCardIdOrderByBundledAtDesc(jobId);}
  @Transactional public ProductionReworkRecord recordRework(UUID jobId,String defect,String hold,BigDecimal quantity,String unit,int pass,String disposition,UUID actor){
   ProductionJobCard job=findJob(jobId);
+  if("CANCELLED".equals(job.getStatus())||"COMPLETED".equals(job.getStatus())||job.getCancellationHoldId()!=null)throw new ConflictException("Rework cannot be recorded against a closed or cancellation-held Job Card");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Rework unit must match Job Card unit");
   ProductionReworkRecord r=reworks.save(new ProductionReworkRecord(jobId,defect,hold,quantity,unit,pass,disposition,actor));
   audit.record(actor,"REWORK_RECORDED","PRODUCTION_REWORK",r.getId(),defect,Map.of(),Map.of("jobCardId",jobId.toString(),"quantity",quantity,"pass",pass));
