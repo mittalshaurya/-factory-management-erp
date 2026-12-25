@@ -515,7 +515,8 @@ class _BoxSpecificationsPageState extends State<BoxSpecificationsPage> {
                   },
                   itemBuilder: (_) => <PopupMenuEntry<String>>[
                     PopupMenuItem(value: 'history', child: Text(tr(context, 'History'))),
-                    if (widget.canWrite) PopupMenuItem(value: 'version', child: Text(tr(context, 'Add version'))),
+                    if (widget.canWrite && specification.active)
+                      PopupMenuItem(value: 'version', child: Text(tr(context, 'Add version'))),
                   ],
                 ),
               ));
