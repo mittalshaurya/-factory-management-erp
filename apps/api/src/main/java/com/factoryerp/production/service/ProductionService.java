@@ -49,6 +49,18 @@ public class ProductionService {
     "plannedQuantity",planned,"quantityUnit",order.quantityUnitCode(),"status",job.getStatus()));
   return job;
  }
+ @Transactional public void acknowledgeSalesOrderAmendment(UUID jobId,String note,UUID actor){
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId)
+   .orElseThrow(()->new NotFoundException("Job Card not found"));
+  if(!job.isSalesOrderReviewRequired())throw new ConflictException("No Sales Order amendment is awaiting review");
+  int pending=job.getSalesOrderRevisionPending();
+  boolean wasRequired=job.isSalesOrderReviewRequired();
+  job.acknowledgeSalesOrderReview(actor,note);
+  audit.record(actor,"SALES_ORDER_AMENDMENT_REVIEWED","PRODUCTION_JOB_CARD",jobId,note,
+   Map.of("reviewRequired",wasRequired,"pendingRevision",pending),
+   Map.of("reviewRequired",false,"reviewedRevision",job.getSalesOrderReviewedRevision(),
+    "reviewNote",job.getSalesOrderReviewNote()));
+ }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
   ProductionJobCard job=findJob(jobId);
   if(job.isMaterialReady())throw new ConflictException("Material readiness has already been confirmed for this Job Card");
