@@ -1259,6 +1259,61 @@ import 'warehouse_models.dart';
     return SalesDispatchRequestView.fromJson(_asObject(result));
   }
 
+  Future<SalesDeliveryConfirmation> getSalesDeliveryConfirmation({
+    required String salesOrderId,
+    required String requestId,
+  }) async {
+    final Object? result = await _send('GET',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-confirmation');
+    return SalesDeliveryConfirmation.fromJson(_asObject(result));
+  }
+
+  Future<SalesDeliveryConfirmation> confirmSalesDelivery({
+    required String salesOrderId,
+    required String requestId,
+    required String outcome,
+    required String deliveredQuantity,
+    required String customerConfirmer,
+    String? evidenceReference,
+    String? customerFindings,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-confirmation',
+      body: <String, Object?>{
+        'outcome': outcome,
+        'deliveredQuantity': num.parse(deliveredQuantity),
+        'customerConfirmer': customerConfirmer.trim(),
+        if (evidenceReference != null && evidenceReference.trim().isNotEmpty)
+          'evidenceReference': evidenceReference.trim(),
+        if (customerFindings != null && customerFindings.trim().isNotEmpty)
+          'customerFindings': customerFindings.trim(),
+      }, includeCsrf: true);
+    return SalesDeliveryConfirmation.fromJson(_asObject(result));
+  }
+
+  Future<SalesDeliveryConfirmation> resolveSalesDeliveryDiscrepancy({
+    required String salesOrderId,
+    required String requestId,
+    required String disposition,
+    required String accountedQuantity,
+    required String reason,
+    String? reviewedEvidenceReference,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-resolution',
+      body: <String, Object?>{
+        'disposition': disposition.trim(),
+        'accountedQuantity': num.parse(accountedQuantity),
+        'reason': reason.trim(),
+        if (reviewedEvidenceReference != null && reviewedEvidenceReference.trim().isNotEmpty)
+          'reviewedEvidenceReference': reviewedEvidenceReference.trim(),
+      }, includeCsrf: true);
+    return SalesDeliveryConfirmation.fromJson(_asObject(result));
+  }
+
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
     final Object? result = await _send('GET', '/api/sales/orders/${Uri.encodeComponent(orderId)}/versions');
     if (result is! List<dynamic>) {
