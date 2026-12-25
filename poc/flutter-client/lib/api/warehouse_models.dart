@@ -297,3 +297,59 @@ class WarehousePendingQualityBoxView {
     locationCode: _warehouseString(json, 'locationCode'),
   );
 }
+
+
+class WarehouseEligibleDispatchShipmentView {
+  const WarehouseEligibleDispatchShipmentView({
+    required this.id, required this.dispatchReference, required this.salesOrderReference,
+    required this.customerReference, required this.productReference,
+    required this.plannedShipmentQuantity, required this.status,
+  });
+  final String id, dispatchReference, salesOrderReference, customerReference, productReference, plannedShipmentQuantity, status;
+
+  factory WarehouseEligibleDispatchShipmentView.fromJson(Map<String, dynamic> json) =>
+      WarehouseEligibleDispatchShipmentView(
+        id: _warehouseString(json, 'id'),
+        dispatchReference: _warehouseString(json, 'dispatchReference'),
+        salesOrderReference: _warehouseString(json, 'salesOrderReference'),
+        customerReference: json['customerReference'] as String? ?? '',
+        productReference: json['productReference'] as String? ?? '',
+        plannedShipmentQuantity: _warehouseDecimal(json['plannedShipmentQuantity']),
+        status: _warehouseString(json, 'status'),
+      );
+}
+
+class WarehouseDispatchAllocationView {
+  const WarehouseDispatchAllocationView({
+    required this.allocationReference, required this.dispatchId, required this.itemId,
+    required this.locationId, required this.allocatedQuantity, required this.status,
+  });
+  final String allocationReference, dispatchId, itemId, locationId, allocatedQuantity, status;
+
+  factory WarehouseDispatchAllocationView.fromJson(Map<String, dynamic> json) =>
+      WarehouseDispatchAllocationView(
+        allocationReference: _warehouseString(json, 'allocationReference'),
+        dispatchId: _warehouseString(json, 'dispatchId'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        allocatedQuantity: _warehouseDecimal(json['allocatedQuantity']),
+        status: _warehouseString(json, 'status'),
+      );
+}
+
+class WarehouseAllocatedBoxView {
+  const WarehouseAllocatedBoxView({
+    required this.boxId, required this.boxCode, required this.itemId,
+    required this.locationId, required this.status,
+  });
+  final String boxId, boxCode, itemId, locationId, status;
+
+  factory WarehouseAllocatedBoxView.fromJson(Map<String, dynamic> json) =>
+      WarehouseAllocatedBoxView(
+        boxId: _warehouseString(json, 'boxId'),
+        boxCode: _warehouseString(json, 'boxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        status: _warehouseString(json, 'status'),
+      );
+}
