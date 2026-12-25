@@ -75,10 +75,10 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
             jdbc.update("""
                     INSERT INTO warehouse_stock_reservations
                         (id, item_id, location_id, reel_id, quantity, source_system,
-                         source_record_id, idempotency_key, status, actor_account_id)
-                    VALUES (?, ?, ?, NULL, 1, 'SALES_ORDER_CANCELLATION', ?, ?, 'ACTIVE', ?)
+                         source_record_id, idempotency_key, status, actor_account_id, cancellation_hold_id)
+                    VALUES (?, ?, ?, NULL, 1, 'SALES_ORDER_CANCELLATION', ?, ?, 'ACTIVE', ?, ?)
                     """, UUID.randomUUID(), box.itemId(), box.locationId(), cancellationId,
-                    "sales-cancel-box:" + box.id(), actorId);
+                    "sales-cancel-box:" + box.id(), actorId, cancellationId);
             reservations++;
         }
 
