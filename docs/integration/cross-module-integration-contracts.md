@@ -1,6 +1,6 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box disposition, Production bundle-output validation and Maintenance spare-parts integration. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: implementation checkpoint, 2026-12-25. Updated with Quality finished-box disposition, Production bundle-output validation, Maintenance spare-parts integration and Production Job Card validation for Quality reports. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
 
 ## Ownership boundaries
 
@@ -31,6 +31,14 @@ Warehouse inward requests already carry `goodsReceiptId` and `goodsReceiptLineId
 This uses the existing Purchase and Warehouse tables; no new schema or migration is introduced. The inward remains `AWAITING_QUALITY`. It does not create an `INWARD` stock movement and does not make stock available. Quality disposition and posting the accepted quantity to the Warehouse ledger remain separate.
 
 The Warehouse integration test fixtures have been changed to create real suppliers, purchase orders and goods receipts through the Purchase API rather than using fabricated receipt UUIDs. Tests have not been run because CI credits are deferred.
+
+### Production Job Card identity → Quality job-level reports
+
+- Quality job-level report submission resolves the supplied Job Card number through the Production-owned `ProductionJobCardLookup` port.
+- Unknown Job Card references are rejected before a Quality report is stored. The canonical Production Job Card number is persisted and included in the audit event.
+- Production owns the Job Card and its identifier; Quality owns the report and observations. Quality does not query Production repositories or create a duplicate Job Card record.
+- This is a read-only reference validation only. It does not infer Quality clearance, require a particular set of report forms, or change the special-attention/admin-review workflow.
+- No schema, migration or cross-module foreign key was added. A Quality integration test covers unknown Job Card rejection; tests remain unrun.
 
 ### Production finished-box output → Warehouse batch and QR registration
 
@@ -65,9 +73,9 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - A material/BOM requirement list and Production-side raw-material consumption/wastage capture are still not implemented. The system therefore records what Warehouse issued to each Job Card, but does not yet calculate required-versus-consumed material or enforce a planned quantity by specification.
 
 ### Maintenance spare parts → Warehouse ledger
-- Maintenance currently records breakdown/repair work and technician activity.
-- No complete spare-part requirement, technician-confirmed usage or stock-deduction workflow is connected.
-- Required next contract: Maintenance records required parts against a maintenance job; Warehouse validates and reserves stock; deduction occurs only after the approved confirmation step. This requires detailed workflow/permission review before adding tables or fields.
+- Maintenance owns breakdown/repair work and assigned-technician activity. The assigned technician records actual spare-part use while a breakdown is in progress; Warehouse validates the accepted reel balance and posts the immutable ISSUE movement. Warehouse-authorised users can create linked reversals.
+- Maintenance reads accepted reel availability and per-breakdown movement history through a Maintenance-facing port. No Maintenance-owned stock balance or spare-parts table is created.
+- A spare-part requirement list and controlled Master Data spare-parts category remain open; the current reel selector is not category-filtered.
 
 ### Sales orders → Production job cards → Dispatch
 - The current Sales feature branch contributes customer-directory functionality only; it does not yet implement a Sales Order lifecycle.
@@ -78,8 +86,10 @@ The Warehouse integration test fixtures have been changed to create real supplie
 ### Quality clearance and Finished Box Storage → Dispatch
 - Quality inspection records and Dispatch's final box/vehicle checkpoints are separate concerns.
 - Warehouse now implements the finished-box batch/individual QR registry and a Quality-to-Warehouse disposition port. Pending, held and rejected boxes do not create usable stock; approved boxes post through the immutable Warehouse ledger.
-- The Box Quality workflow is not yet implemented in Quality, so the disposition port has no Quality caller yet. Production Job Card output validation, Sales Order reservations/allocations and Dispatch issue remain open.
-- Required next contract: Quality owns pass/reject disposition; Warehouse owns available finished-box quantities/locations; Dispatch can allocate only eligible Warehouse quantities and must not bypass quality/storage controls.
+- Quality's per-box APPROVED / HELD / REJECTED workflow is implemented and calls the Warehouse disposition port. Only APPROVED boxes enter the Warehouse stock ledger; HELD/REJECTED boxes remain unavailable.
+- Production Job Card output validation is implemented: Warehouse rejects finished-box receipts that exceed recorded Production bundle output (25 boxes per bundle).
+- Dispatch allocation, QR loading verification and exit issue are connected to Warehouse finished-box reservations/movements. The authoritative Sales Order lifecycle and order-driven reservation rules remain open.
+- Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 - Keep Box Quality, Finished Box Storage and Dispatch as distinct workflows.
 
 ### Admin/CEO factory-wide overview
