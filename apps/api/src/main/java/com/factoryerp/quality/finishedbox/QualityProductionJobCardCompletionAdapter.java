@@ -35,6 +35,7 @@ public class QualityProductionJobCardCompletionAdapter implements ProductionJobC
                     LIMIT 1
                 ) latest ON TRUE
                 WHERE batch.production_job_card_reference = ?
+                  AND box.customer_return_receipt_id IS NULL
                 """, (rs, row) -> new CompletionSnapshot(
                 rs.getLong("total_boxes"),
                 rs.getLong("approved_boxes"),
