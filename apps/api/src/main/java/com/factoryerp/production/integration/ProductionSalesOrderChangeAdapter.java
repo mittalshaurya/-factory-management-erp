@@ -24,14 +24,16 @@ public class ProductionSalesOrderChangeAdapter implements ProductionSalesOrderCh
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public void markSalesOrderAmended(UUID salesOrderId, int revisionNumber, String changeReason, UUID actorId) {
-        if (salesOrderId == null || revisionNumber < 1) {
+    public void markSalesOrderAmended(UUID salesOrderId, String previousOrderNumber, String currentOrderNumber,
+                                      int revisionNumber, String changeReason, UUID actorId) {
+        if (salesOrderId == null || previousOrderNumber == null || currentOrderNumber == null || revisionNumber < 1) {
             throw new IllegalArgumentException("A valid Sales Order and revision are required.");
         }
         List<JobLink> linkedJobs = jdbc.query("""
                 SELECT id, job_card_number, sales_order_review_required, sales_order_revision_pending
                 FROM production_job_cards
                 WHERE sales_order_id = ?
+                   OR (sales_order_id IS NULL AND sales_order_reference IN (?, ?))
                 ORDER BY created_at, id
                 FOR UPDATE
                 """, (rs, row) -> {
@@ -39,7 +41,7 @@ public class ProductionSalesOrderChangeAdapter implements ProductionSalesOrderCh
             return new JobLink(rs.getObject("id", UUID.class), rs.getString("job_card_number"),
                     rs.getBoolean("sales_order_review_required"),
                     pending == null ? null : ((Number) pending).intValue());
-        }, salesOrderId);
+        }, salesOrderId, previousOrderNumber, currentOrderNumber);
 
         for (JobLink job : linkedJobs) {
             jdbc.update("""
