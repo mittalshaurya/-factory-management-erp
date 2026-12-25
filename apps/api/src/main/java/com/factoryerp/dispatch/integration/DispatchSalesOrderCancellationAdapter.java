@@ -25,19 +25,33 @@ public class DispatchSalesOrderCancellationAdapter implements DispatchSalesOrder
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public int placeCancellationHold(List<UUID> shipmentIds, UUID cancellationId, String reason, UUID actorId) {
-        int held = 0;
-        for (UUID shipmentId : shipmentIds) {
-            List<ShipmentRow> rows = jdbc.query("""
-                    SELECT id, dispatch_reference, status, cancellation_hold_id
-                    FROM dispatch_shipments
-                    WHERE id = ?
-                    FOR UPDATE
-                    """, (rs, row) -> new ShipmentRow(rs.getObject("id", UUID.class),
-                    rs.getString("dispatch_reference"), rs.getString("status"),
-                    rs.getObject("cancellation_hold_id", UUID.class)), shipmentId);
-            if (rows.isEmpty()) continue;
-            ShipmentRow shipment = rows.getFirst();
+    public DispatchHoldSnapshot placeCancellationHold(List<UUID> requestedShipmentIds,
+            List<String> salesOrderNumbers, UUID cancellationId, String reason, UUID actorId) {
+        if (salesOrderNumbers == null || salesOrderNumbers.isEmpty()) {
+            throw new ConflictException("Sales Order number history is unavailable; linked Dispatch records cannot be identified safely.");
+        }
+        List<UUID> ids = requestedShipmentIds == null ? List.of() : requestedShipmentIds.stream().distinct().toList();
+        String idPredicate = ids.isEmpty() ? "FALSE" : "id IN (" +
+                String.join(", ", java.util.Collections.nCopies(ids.size(), "?")) + ")";
+        String orderPredicate = "lower(trim(sales_order_reference)) IN (" +
+                String.join(", ", java.util.Collections.nCopies(salesOrderNumbers.size(), "lower(trim(?))")) + ")";
+        String sql = """
+                SELECT id, dispatch_reference, status, cancellation_hold_id
+                FROM dispatch_shipments
+                WHERE (%s) OR (%s)
+                ORDER BY id
+                FOR UPDATE
+                """.formatted(idPredicate, orderPredicate);
+        List<Object> parameters = new java.util.ArrayList<>();
+        parameters.addAll(ids);
+        parameters.addAll(salesOrderNumbers);
+        List<ShipmentRow> shipments = jdbc.query(sql, (rs, row) -> new ShipmentRow(
+                rs.getObject("id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getString("status"), rs.getObject("cancellation_hold_id", UUID.class)),
+                parameters.toArray());
+
+        List<UUID> heldIds = new java.util.ArrayList<>();
+        for (ShipmentRow shipment : shipments) {
             if ("DISPATCH_COMPLETED".equals(shipment.status())) {
                 throw new ConflictException("Sales Order cancellation is blocked because Dispatch " +
                         shipment.reference() + " has already exited the factory. Resolve its customer delivery/return first.");
@@ -50,15 +64,15 @@ public class DispatchSalesOrderCancellationAdapter implements DispatchSalesOrder
                         UPDATE dispatch_shipments
                         SET cancellation_hold_id = ?, updated_at = CURRENT_TIMESTAMP, version = version + 1
                         WHERE id = ?
-                        """, cancellationId, shipmentId);
+                        """, cancellationId, shipment.id());
                 audit.record(actorId, "DISPATCH_SHIPMENT_CANCELLATION_HOLD_PLACED",
-                        "DISPATCH_SHIPMENT", shipmentId, reason,
+                        "DISPATCH_SHIPMENT", shipment.id(), reason,
                         Map.of("status", shipment.status()),
                         Map.of("status", shipment.status(), "cancellationHoldId", cancellationId.toString()));
-                held++;
             }
+            heldIds.add(shipment.id());
         }
-        return held;
+        return new DispatchHoldSnapshot(List.copyOf(heldIds), heldIds.size());
     }
 
     private record ShipmentRow(UUID id, String reference, String status, UUID holdId) {}
