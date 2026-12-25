@@ -232,3 +232,22 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production's review acknowledgement requires a note, clears the pending flag, and records the reviewed revision/actor/time/note. It does not rewrite the original Job Card quantity or Box Specification snapshot.
 - Multiple amendments before acknowledgement move the pending revision forward while retaining each amendment/flag event in audit history.
 - Integration tests cover one-order-to-many-job flagging, legacy string-reference matching, snapshot preservation and acknowledgement. Tests/builds were not run.
+
+
+## Sales customer delivery confirmation and order closure — 2026-12-25
+
+**Working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
+**Current implementation checkpoint:** V22 migration and Sales/Dispatch delivery-confirmation API source are added; this branch is not merged into the integration branch.
+
+- Dispatch remains authoritative for factory exit, actual loaded quantity and transporter delivery updates. Sales reads a read-only Dispatch snapshot through `DispatchDeliveryLookup`; Sales does not query or update Dispatch tables directly.
+- Sales records customer-side delivery outcome, delivered quantity, customer confirmer, confirmation time, optional evidence reference and customer findings. Confirmation is rejected until Dispatch has recorded factory exit and a positive actual loaded quantity.
+- Customer confirmation is separate from transporter status. A transporter `DELIVERY_REPORTED` update does not close a Sales Order.
+- Sales confirmation and Admin discrepancy dispositions are append-only revision records. Dispatch transporter-side findings remain in Dispatch; Sales customer-side findings remain in Sales. Admin resolution records a disposition, quantity accounted for, reason and optional reviewed-evidence reference.
+- Sales Order closure requires every active Dispatch Request to have a Dispatch-created shipment and a current customer confirmation; no failed, refused or return-reported outcome may be outstanding; every partial/delivery discrepancy must have an Admin resolution; and delivered plus explicitly dispositioned quantity must equal the full Sales Order quantity. Closing appends a Sales Order version and audit event.
+- Existing Sales order permissions remain Admin-only. No role/delegate permissions were broadened.
+- `RETURN_REPORTED`, `FAILED` and `REFUSED` deliberately keep the order open. Returned boxes still require the separate Warehouse/Quality return and disposition workflow before they can become saleable; that handoff is not yet implemented.
+- Added V22, `DispatchDeliveryLookup`, its Dispatch-owned adapter, Sales service/controller endpoints and integration-test source. The test covers pre-factory-exit rejection, transporter update not closing the order, two-shipment confirmation, partial-delivery Admin disposition and final order closure.
+- Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
+- Flutter Sales screens for delivery confirmation/resolution have not yet been added.
+
+**Next gate:** integrate failed/refused/return outcomes with a traceable Sales re-dispatch and Warehouse/Quality return disposition path, then add the installed-client POC screens and run disposable PostgreSQL tests when CI is available.
