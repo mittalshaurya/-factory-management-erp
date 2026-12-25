@@ -93,3 +93,47 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - Before merging or deploying, run the consolidated PostgreSQL 19 Flyway/migration and module integration suite, Flutter analyze/tests, Android build and Windows build.
 - Validate the full migration stream and all API/permission contracts on a fresh disposable database.
 - Do not run migrations on a production database as part of this development step.
+
+
+## Dispatch ↔ Warehouse ↔ Quality finished-box lifecycle
+
+Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
+
+### Integrated contract
+
+1. **Dispatch shipment** retains the Sales dispatch-request and Sales-order references. The current Sales module does not yet create authoritative dispatch requests, so these references are still supplied to Dispatch.
+2. **Warehouse allocation** is Warehouse-owned. Warehouse lists Dispatch shipments in `ASSIGNED` state without an allocation, selects a specific Quality-cleared finished-box batch, and reserves the required number of individual QR boxes. Selection is FIFO within the chosen batch.
+3. Allocation uses the existing `warehouse_stock_reservations` ledger. Each box has one reservation with a Dispatch allocation reference and Dispatch shipment source reference. No new stock schema is introduced.
+4. **Quality PDI** is read through a Quality-owned lookup port. Dispatch attaches the PDI report, requires complete box and vehicle checklists, and matches the PDI truck number to the assigned vehicle registration when that snapshot is present.
+5. Box inspection outcomes map as follows: no defects = pass; minor defects = failed/minor and may be overridden by Admin; critical defects = hard stop. Major defects and failed vehicle checks remain blocked because no approved severity/override mapping exists for them.
+6. Dispatch can become `READY_TO_LOAD` only when transport, Delivery Challan, active Warehouse allocation, quantity approval (if partial), and both Quality gates are satisfied.
+7. Loading records one QR scan per allocated box. A scan is accepted only when that box is actively reserved for the same Dispatch shipment. Duplicate scans are idempotent.
+8. Factory exit posts one immutable Warehouse `ISSUE` movement per box and changes the related reservation to `CONSUMED`. The Dispatch completion, movements, reservation updates, loading event and audit event share one database transaction.
+9. Cancellation before loading releases active reservations. In-progress cancellation requires Admin approval and is blocked once any box has been scanned; a Warehouse return workflow is not yet implemented.
+
+### API and UI additions
+
+- Warehouse:
+  - `GET /api/warehouse/dispatch-allocations/eligible-shipments`
+  - `POST /api/warehouse/dispatch-allocations` (requires Dispatch shipment, batch, item and location IDs)
+  - `GET /api/warehouse/dispatch-allocations/{dispatchId}`
+  - `GET /api/warehouse/dispatch-allocations/{dispatchId}/boxes`
+  - Warehouse tab for selecting a batch and allocating its QR boxes.
+- Dispatch:
+  - Attach Quality PDI and record an Admin minor-failure override.
+  - Mark ready, start loading, scan box QR, view allocated QR boxes and complete factory exit.
+  - Dispatch Management page is exposed in the main navigation.
+- Warehouse finished-box lookup now displays `ALLOCATED` and `DISPATCHED` derived from reservations and immutable stock issues. Available counts exclude allocated and dispatched boxes.
+
+### Remaining integration gates
+
+- **Finished-box Quality disposition is still missing.** The Warehouse `WarehouseFinishedBoxQualityPort` adapter has no Quality-owned caller or Quality-owned finished-box inspection record. Existing Quality records cover Job Card reports, inward inspections and PDI; none records per-box finished-goods disposition. Consequently, boxes remain unavailable for Dispatch until a Quality-owned inspection workflow is approved and connected. Implementing that record requires approval for a new Quality schema.
+- No approved Master Data classification maps Dispatch product references to finished-goods item codes. Warehouse currently requires an operator to select the matching batch; the API records the product reference and selected batch for audit.
+- Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
+- Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
+- Dispatch can record transporter update, delivery-reported or discrepancy-reported status after factory exit, with an evidence reference for delivery/discrepancy. Sales delivery closure is not yet connected.
+- Scanned-box cancellation/return is blocked pending a Warehouse return contract.
+
+### Verification state
+
+Tests and builds were deliberately not run while the user's CI credit limit is unavailable. Commits use `[skip ci]`; no CI result is claimed. This branch is not yet merged or deployed.

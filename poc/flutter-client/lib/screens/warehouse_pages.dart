@@ -13,7 +13,7 @@ class WarehouseHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 5,
+    length: 6,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Warehouse Management')),
@@ -24,6 +24,7 @@ class WarehouseHomePage extends StatelessWidget {
           Tab(text: tr(context, 'Material issues')),
           Tab(text: tr(context, 'Stocktakes')),
           Tab(text: tr(context, 'Finished boxes')),
+          Tab(text: tr(context, 'Dispatch allocations')),
         ]),
       ),
       body: TabBarView(children: <Widget>[
@@ -32,6 +33,7 @@ class WarehouseHomePage extends StatelessWidget {
         _WarehouseMaterialIssuesTab(api: api, canWrite: canWrite),
         _WarehouseStocktakeTab(api: api, canWrite: canWrite),
         _FinishedBoxBatchesTab(api: api, canWrite: canWrite),
+        _WarehouseDispatchAllocationsTab(api: api, canWrite: canWrite),
       ]),
     ),
   );
@@ -655,7 +657,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
       )),
     );
     batch.dispose(); job.dispose(); count.dispose();
-    if (saved == true) await _load();
+    if (saved == true && mounted) await _load();
   }
 
   Future<void> _loadBatchDetails(String batchId) async {
@@ -940,5 +942,154 @@ class _ReelInputControllers {
   final TextEditingController label = TextEditingController();
   final TextEditingController quantity = TextEditingController();
   void dispose() { label.dispose(); quantity.dispose(); }
+}
+
+
+
+class _WarehouseDispatchAllocationsTab extends StatefulWidget {
+  const _WarehouseDispatchAllocationsTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+
+  @override
+  State<_WarehouseDispatchAllocationsTab> createState() => _WarehouseDispatchAllocationsTabState();
+}
+
+class _WarehouseDispatchAllocationsTabState extends State<_WarehouseDispatchAllocationsTab> {
+  List<WarehouseEligibleDispatchShipmentView> _shipments = <WarehouseEligibleDispatchShipmentView>[];
+  List<WarehouseFinishedBoxBatchView> _batches = <WarehouseFinishedBoxBatchView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final values = await Future.wait<Object>(<Future<Object>>[
+        widget.api.listWarehouseEligibleDispatchShipments(),
+        widget.api.listWarehouseFinishedBoxBatches(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _shipments = values[0] as List<WarehouseEligibleDispatchShipmentView>;
+        _batches = values[1] as List<WarehouseFinishedBoxBatchView>;
+      });
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _allocate(WarehouseEligibleDispatchShipmentView shipment) async {
+    final quantity = num.tryParse(shipment.plannedShipmentQuantity);
+    if (quantity == null || quantity <= 0 || quantity != quantity.roundToDouble()) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Dispatch allocation requires a whole number of finished boxes.'))));
+      return;
+    }
+    final eligibleBatches = _batches.where((batch) =>
+      batch.availableCount >= quantity.toInt()).toList(growable: false);
+    if (eligibleBatches.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'No Quality-cleared batch has enough available boxes for this shipment.'))));
+      return;
+    }
+    String selectedBatchId = eligibleBatches.first.id;
+    final formKey = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(tr(context, 'Allocate finished boxes')),
+        content: SizedBox(width: 460, child: Form(key: formKey, child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(shipment.dispatchReference + ' · ' + tr(context, 'Planned boxes') + ': ' + shipment.plannedShipmentQuantity),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: selectedBatchId,
+              decoration: InputDecoration(labelText: tr(context, 'Quality-cleared finished-box batch')),
+              items: eligibleBatches.map((batch) => DropdownMenuItem(
+                value: batch.id,
+                child: Text(batch.batchReference + ' · ' + batch.itemCode + ' · ' + batch.locationCode + ' · ' + batch.availableCount.toString()),
+              )).toList(),
+              onChanged: (value) { if (value != null) setDialogState(() => selectedBatchId = value); },
+            ),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(
+            onPressed: widget.canWrite ? () async {
+              if (!formKey.currentState!.validate()) return;
+              final batch = eligibleBatches.firstWhere((value) => value.id == selectedBatchId);
+              try {
+                final allocation = await widget.api.allocateWarehouseFinishedBoxesForDispatch(
+                  dispatchShipmentId: shipment.id, batchId: batch.id, itemId: batch.itemId, locationId: batch.locationId);
+                final boxes = await widget.api.listWarehouseDispatchAllocationBoxes(shipment.id);
+                if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+                if (!mounted) return;
+                await showDialog<void>(context: context, builder: (context) => AlertDialog(
+                  title: Text(tr(context, 'Warehouse allocation recorded')),
+                  content: SizedBox(width: 460, height: 360, child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(allocation.allocatedQuantity + ' ' + tr(context, 'boxes') + ' · ' + allocation.status),
+                      SelectableText(allocation.allocationReference),
+                      const Divider(),
+                      Expanded(child: ListView.builder(
+                        itemCount: boxes.length,
+                        itemBuilder: (context, index) => ListTile(
+                          dense: true,
+                          leading: SizedBox(width: 52, height: 52,
+                            child: QrImageView(data: boxes[index].boxCode, size: 52)),
+                          title: SelectableText(boxes[index].boxCode),
+                          subtitle: Text(tr(context, boxes[index].status)),
+                        ),
+                      )),
+                    ],
+                  )),
+                  actions: <Widget>[
+                    TextButton(onPressed: () => Navigator.pop(context), child: Text(tr(context, 'Close'))),
+                  ],
+                ));
+              } catch (error) {
+                if (dialogContext.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(error.toString())));
+              }
+            } : null,
+            child: Text(tr(context, 'Allocate')),
+          ),
+        ],
+      )));
+    if (saved == true) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: _loading ? const Center(child: CircularProgressIndicator())
+      : _error != null ? _WarehouseError(message: _error!, onRetry: _load)
+      : ListView(children: <Widget>[
+          Row(children: <Widget>[
+            Expanded(child: Text(tr(context, 'Dispatch shipments awaiting Warehouse allocation'),
+              style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+          ]),
+          Text(tr(context, 'Select the matching Quality-cleared finished-box batch. The system reserves individual QR boxes in FIFO order.')),
+          const SizedBox(height: 12),
+          if (_shipments.isEmpty) Center(child: Text(tr(context, 'No Dispatch shipments are awaiting allocation.'))),
+          ..._shipments.map((shipment) => Card(child: ListTile(
+            title: Text(shipment.dispatchReference),
+            subtitle: Text(tr(context, 'Sales order') + ': ' + shipment.salesOrderReference + '\n'
+              + tr(context, 'Product') + ': ' + shipment.productReference + ' · '
+              + tr(context, 'Planned boxes') + ': ' + shipment.plannedShipmentQuantity),
+            isThreeLine: true,
+            trailing: widget.canWrite ? FilledButton(
+              onPressed: () => _allocate(shipment), child: Text(tr(context, 'Allocate'))) : null,
+          ))),
+        ]),
+  );
 }
 

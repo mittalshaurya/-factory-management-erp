@@ -1,6 +1,7 @@
 package com.factoryerp.warehouse.controller;
 
 import com.factoryerp.security.ErpPrincipal;
+import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.warehouse.service.WarehouseService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -27,6 +28,35 @@ public class WarehouseController {
             @AuthenticationPrincipal ErpPrincipal actor) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(service.transferStock(input.toRequest(), actor.getAccountId()));
+    }
+
+
+
+    @GetMapping("/dispatch-allocations/eligible-shipments")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseDispatchAllocationPort.EligibleDispatchShipment> listEligibleDispatchShipments() {
+        return service.listEligibleDispatchShipments();
+    }
+
+    @GetMapping("/dispatch-allocations/{dispatchId}")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public WarehouseDispatchAllocationPort.AllocationSnapshot getDispatchAllocation(@PathVariable UUID dispatchId) {
+        return service.getDispatchAllocation(dispatchId);
+    }
+
+    @GetMapping("/dispatch-allocations/{dispatchId}/boxes")
+    @PreAuthorize("hasAuthority('warehouse:read')")
+    public List<WarehouseDispatchAllocationPort.AllocatedBox> listDispatchAllocationBoxes(@PathVariable UUID dispatchId) {
+        return service.listDispatchAllocationBoxes(dispatchId);
+    }
+
+    @PostMapping("/dispatch-allocations")
+    @PreAuthorize("hasAuthority('warehouse:write')")
+    public ResponseEntity<WarehouseDispatchAllocationPort.AllocationSnapshot> allocateFinishedBoxesForDispatch(
+            @Valid @RequestBody DispatchAllocationInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.allocateFinishedBoxesForDispatch(
+                input.dispatchShipmentId(), input.batchId(), input.itemId(), input.locationId(), actor.getAccountId()));
     }
 
     @GetMapping("/movements")
@@ -192,6 +222,7 @@ public class WarehouseController {
     }
 
     public record ReviewInput(@NotBlank @Size(max = 500) String reason) {}
+    public record DispatchAllocationInput(@NotNull UUID dispatchShipmentId, @NotNull UUID batchId, @NotNull UUID itemId, @NotNull UUID locationId) {}
 
     public record ReelRowInput(@NotBlank @Size(max = 120) String reelLabel,
                                @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity) {}

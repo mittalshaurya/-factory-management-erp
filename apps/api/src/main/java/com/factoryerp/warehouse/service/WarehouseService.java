@@ -11,6 +11,7 @@ import com.factoryerp.masterdata.repository.StorageLocationRepository;
 import com.factoryerp.masterdata.repository.UnitOfMeasureRepository;
 import com.factoryerp.integration.purchase.PurchaseGoodsReceiptLineLookup;
 import com.factoryerp.integration.production.ProductionJobCardLookup;
+import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.masterdata.domain.ItemUnitConversion;
 import com.factoryerp.masterdata.repository.ItemUnitConversionRepository;
 import com.factoryerp.security.UserAccount;
@@ -47,6 +48,7 @@ public class WarehouseService {
     private final AuditService audit;
     private final WarehouseStockMovementRepository movements;
     private final WarehouseStockReservationRepository reservations;
+    private final WarehouseDispatchAllocationPort dispatchAllocations;
     private final WarehouseStockReelRepository reels;
     private final WarehouseStocktakeRepository stocktakes;
     private final WarehouseStocktakeLineRepository stocktakeLines;
@@ -59,6 +61,7 @@ public class WarehouseService {
                             UserAccountRepository accounts, AuditService audit,
                             WarehouseStockMovementRepository movements,
                             WarehouseStockReservationRepository reservations,
+                            WarehouseDispatchAllocationPort dispatchAllocations,
                             WarehouseStockReelRepository reels,
                             WarehouseStocktakeRepository stocktakes,
                             WarehouseStocktakeLineRepository stocktakeLines) {
@@ -73,6 +76,7 @@ public class WarehouseService {
         this.audit = audit;
         this.movements = movements;
         this.reservations = reservations;
+        this.dispatchAllocations = dispatchAllocations;
         this.reels = reels;
         this.stocktakes = stocktakes;
         this.stocktakeLines = stocktakeLines;
@@ -261,6 +265,29 @@ public class WarehouseService {
         return movementView(movement);
     }
 
+
+
+
+    @Transactional(readOnly = true)
+    public List<WarehouseDispatchAllocationPort.EligibleDispatchShipment> listEligibleDispatchShipments() {
+        return dispatchAllocations.listEligibleDispatchShipments();
+    }
+
+    @Transactional(readOnly = true)
+    public WarehouseDispatchAllocationPort.AllocationSnapshot getDispatchAllocation(UUID dispatchId) {
+        return dispatchAllocations.getCurrentAllocation(dispatchId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<WarehouseDispatchAllocationPort.AllocatedBox> listDispatchAllocationBoxes(UUID dispatchId) {
+        return dispatchAllocations.listCurrentAllocatedBoxes(dispatchId);
+    }
+
+    @Transactional
+    public WarehouseDispatchAllocationPort.AllocationSnapshot allocateFinishedBoxesForDispatch(
+            UUID dispatchId, UUID batchId, UUID itemId, UUID locationId, UUID actorId) {
+        return dispatchAllocations.allocate(dispatchId, batchId, itemId, locationId, actorId);
+    }
 
     @Transactional(readOnly = true)
     public List<IssueableJobCardView> listIssueableJobCards() {

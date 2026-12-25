@@ -96,7 +96,16 @@ public class WarehouseFinishedBoxService {
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
                        ba.location_id, l.code AS location_code, ba.box_count, ba.status,
-                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE') AS available_count,
+                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE'
+                           AND NOT EXISTS (
+                               SELECT 1 FROM warehouse_stock_reservations r
+                               WHERE r.status = 'ACTIVE'
+                                 AND r.idempotency_key LIKE 'dispatch-box-reservation:' || b.id::text || ':%'
+                           )
+                           AND NOT EXISTS (
+                               SELECT 1 FROM warehouse_stock_movements m
+                               WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text
+                           )) AS available_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'REJECTED') AS rejected_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'PENDING_QUALITY') AS pending_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'HELD') AS held_count
@@ -137,7 +146,16 @@ public class WarehouseFinishedBoxService {
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
                        ba.location_id, l.code AS location_code, ba.box_count, ba.status,
-                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE') AS available_count,
+                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE'
+                           AND NOT EXISTS (
+                               SELECT 1 FROM warehouse_stock_reservations r
+                               WHERE r.status = 'ACTIVE'
+                                 AND r.idempotency_key LIKE 'dispatch-box-reservation:' || b.id::text || ':%'
+                           )
+                           AND NOT EXISTS (
+                               SELECT 1 FROM warehouse_stock_movements m
+                               WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text
+                           )) AS available_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'REJECTED') AS rejected_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'PENDING_QUALITY') AS pending_count,
                        COUNT(b.id) FILTER (WHERE b.status = 'HELD') AS held_count
@@ -152,10 +170,21 @@ public class WarehouseFinishedBoxService {
         if (batches.isEmpty()) throw new NotFoundException("Finished-box batch was not found.");
         FinishedBoxBatchView batch = batches.getFirst();
         List<FinishedBoxView> boxes = jdbc.query("""
-                SELECT id, box_code, status, quality_decision_reference, stock_movement_id
-                FROM warehouse_finished_boxes
-                WHERE batch_id = ?
-                ORDER BY box_code
+                SELECT b.id, b.box_code,
+                       CASE
+                           WHEN EXISTS (SELECT 1 FROM warehouse_stock_movements m
+                                        WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text)
+                               THEN 'DISPATCHED'
+                           WHEN EXISTS (SELECT 1 FROM warehouse_stock_reservations r
+                                        WHERE r.status = 'ACTIVE'
+                                          AND r.idempotency_key LIKE 'dispatch-box-reservation:' || b.id::text || ':%')
+                               THEN 'ALLOCATED'
+                           ELSE b.status
+                       END AS status,
+                       b.quality_decision_reference, b.stock_movement_id
+                FROM warehouse_finished_boxes b
+                WHERE b.batch_id = ?
+                ORDER BY b.box_code
                 """, (rs, row) -> boxRow(rs), batchId);
         return withBoxes(batch, boxes);
     }
@@ -164,9 +193,20 @@ public class WarehouseFinishedBoxService {
     public FinishedBoxView scanBox(String boxCode) {
         String code = requireText(boxCode, "Box QR code", 80);
         List<FinishedBoxView> boxes = jdbc.query("""
-                SELECT id, box_code, status, quality_decision_reference, stock_movement_id
-                FROM warehouse_finished_boxes
-                WHERE box_code = ?
+                SELECT b.id, b.box_code,
+                       CASE
+                           WHEN EXISTS (SELECT 1 FROM warehouse_stock_movements m
+                                        WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text)
+                               THEN 'DISPATCHED'
+                           WHEN EXISTS (SELECT 1 FROM warehouse_stock_reservations r
+                                        WHERE r.status = 'ACTIVE'
+                                          AND r.idempotency_key LIKE 'dispatch-box-reservation:' || b.id::text || ':%')
+                               THEN 'ALLOCATED'
+                           ELSE b.status
+                       END AS status,
+                       b.quality_decision_reference, b.stock_movement_id
+                FROM warehouse_finished_boxes b
+                WHERE b.box_code = ?
                 """, (rs, row) -> boxRow(rs), code);
         if (boxes.isEmpty()) throw new NotFoundException("Finished box QR code was not found.");
         return boxes.getFirst();

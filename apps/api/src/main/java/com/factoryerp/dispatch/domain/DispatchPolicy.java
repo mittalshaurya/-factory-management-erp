@@ -165,8 +165,8 @@ public final class DispatchPolicy {
                     if (!qualityReportReference.equals(evidence.scopeReference())) {
                         throw new IllegalArgumentException("Inspection override must be scoped to its Quality report");
                     }
-                    if (severity == InspectionSeverity.CRITICAL && evidence.authority() != ApprovalAuthority.ADMIN) {
-                        throw new IllegalArgumentException("Only Admin may override a critical inspection failure");
+                    if (severity == InspectionSeverity.CRITICAL) {
+                        throw new IllegalArgumentException("Critical inspection failures cannot be overridden; loading remains blocked");
                     }
                 }
             }
@@ -179,9 +179,7 @@ public final class DispatchPolicy {
             if (result != InspectionResult.FAILED || override == null) {
                 return false;
             }
-            return severity == InspectionSeverity.MINOR
-                    || (severity == InspectionSeverity.CRITICAL
-                    && override.evidence().authority() == ApprovalAuthority.ADMIN);
+            return severity == InspectionSeverity.MINOR;
         }
     }
 
