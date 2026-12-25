@@ -9,5 +9,5 @@ public interface SalesCustomerReturnLookup {
     Optional<SalesCustomerReturnSnapshot> findReturn(UUID salesCustomerReturnId);
     java.util.List<SalesCustomerReturnSnapshot> listReportedReturns();
 
-    record SalesCustomerReturnSnapshot(UUID id, UUID dispatchShipmentId, BigDecimal requestedQuantity) {}
+    record SalesCustomerReturnSnapshot(UUID id, String returnReference, UUID dispatchShipmentId, BigDecimal requestedQuantity) {}
 }
