@@ -134,7 +134,7 @@ public class WarehouseFinishedBoxService {
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
                        ba.location_id, l.code AS location_code, ba.box_count, ba.status,
-                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE'
+                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL
                            AND NOT EXISTS (
                                SELECT 1 FROM warehouse_stock_reservations r
                                WHERE r.status = 'ACTIVE'
@@ -184,7 +184,7 @@ public class WarehouseFinishedBoxService {
                 SELECT ba.id, ba.batch_reference, ba.production_job_card_reference,
                        ba.item_id, i.item_code, i.name AS item_name, u.code AS base_unit_code,
                        ba.location_id, l.code AS location_code, ba.box_count, ba.status,
-                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE'
+                       COUNT(b.id) FILTER (WHERE b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL
                            AND NOT EXISTS (
                                SELECT 1 FROM warehouse_stock_reservations r
                                WHERE r.status = 'ACTIVE'
@@ -210,6 +210,7 @@ public class WarehouseFinishedBoxService {
         List<FinishedBoxView> boxes = jdbc.query("""
                 SELECT b.id, b.box_code,
                        CASE
+                           WHEN b.cancellation_hold_id IS NOT NULL THEN 'CANCELLED_HOLD'
                            WHEN EXISTS (SELECT 1 FROM warehouse_stock_movements m
                                         WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text)
                                THEN 'DISPATCHED'
@@ -233,6 +234,7 @@ public class WarehouseFinishedBoxService {
         List<FinishedBoxView> boxes = jdbc.query("""
                 SELECT b.id, b.box_code,
                        CASE
+                           WHEN b.cancellation_hold_id IS NOT NULL THEN 'CANCELLED_HOLD'
                            WHEN EXISTS (SELECT 1 FROM warehouse_stock_movements m
                                         WHERE m.idempotency_key = 'dispatch-box-issue:' || b.id::text)
                                THEN 'DISPATCHED'
