@@ -14,6 +14,15 @@
 - Production → Quality → Warehouse: stage and bundle progress continues while the Job Card is `IN_PROGRESS`; final completion requires full Warehouse registration of all Production-bundled boxes and latest `APPROVED` Quality disposition for every box. Job Card row locking serializes stage, bundle, receipt and completion actions.
 - Flutter API client/models/localization/screens combine Sales delivery/returns, item classification and final Job Card completion actions.
 
+## Sales Order cancellation hold — V25
+
+- POST /api/sales/orders/{id}/cancel is available to the existing Sales Order write authority and requires a reason. It applies only after at least one linked Job Card has started (stage/WIP activity or IN_PROGRESS/COMPLETED).
+- The Sales-owned sales_order_cancellations row is immutable and snapshots affected Job Cards, WIP, finished boxes, reservations and Dispatch shipments. Each module stores only a scalar cancellation reference and audits its own hold.
+- Production cancels non-completed linked Job Cards and holds their WIP balances. Completed Job Cards retain their historical COMPLETED status but receive the hold reference.
+- Warehouse holds all finished-box QR identities linked to the affected Job Cards and active Dispatch reservations. Finished boxes without an existing active Dispatch reservation receive a hold reservation so aggregate available stock is reduced without fabricating or mutating a stock movement.
+- Dispatch retains each shipment's existing state/loading evidence and blocks all further shipment writes while the cancellation reference is present. Factory-exited shipments are a hard stop and must be resolved through the customer delivery/return workflow first.
+- The Sales Order and its active Dispatch Requests become CANCELLED. Open customer returns, closed/already-cancelled orders, no linked Job Cards and pre-start production block this command.
+- No Admin disposition/release endpoint has been added yet. Holds cannot be cleared through normal module operations; the exact disposition codes, cost treatment and authorised release workflow are still approval gates. No database migration was applied and no deployment occurred.
 ## Ownership preserved
 
 - Sales owns customers, Sales Orders, Box Specification versions, Dispatch Requests, customer delivery evidence, discrepancy/return reporting and commercial return resolution.
@@ -31,7 +40,7 @@
 - Sales Box Specification/product reference to a specific finished-good item code remains undefined. Classification validates item type/base unit but does not infer SKU mapping.
 - Transporter, vehicle and driver master records are required by the approved Dispatch workflow, but their master-data ownership, fields and numbering rules remain undefined. Dispatch currently stores opaque references and immutable shipment snapshots only; no duplicate master tables are created.
 - CEO KPI definitions, thresholds, refresh behaviour, detail visibility and action permissions remain open. Existing Admin audit/activity is not the complete CEO dashboard.
-- Sales Order cancellation after Production starts is an approved controlled-status-change requirement but has no end-to-end command yet. WIP, finished boxes, reserved stock and related costs must remain traceable; the exact disposition/hold rules and cross-module cancellation behaviour need specification before implementation.
+- Post-start Sales Order cancellation now has a source-level vertical slice (V25): immutable Sales cancellation evidence, Production Job Card/WIP holds, Warehouse finished-box QR and reservation holds, Dispatch shipment execution holds, Sales API and English/Hindi POC action. Factory-exited shipments and unresolved customer returns block cancellation. No stock movement is rewritten or held stock automatically released. Admin disposition/release mapping, pre-production cancellation policy and cost accounting remain open.
 - Partial dispatch currently enforces Admin approval only. The approved workflow also allows explicitly authorised delegates, but the delegate list/role assignment is undefined.
 - Post-Warehouse-allocation Dispatch quantity-change request/approval is not implemented; it must preserve Warehouse allocation ownership and use the approved Admin/delegate authority.
 - Detailed Sales role/delegate grants remain Admin-only pending the role matrix.
