@@ -110,7 +110,7 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                 SELECT b.id, b.box_code
                 FROM warehouse_finished_boxes b
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
-                WHERE ba.id = ? AND ba.item_id = ? AND ba.location_id = ? AND b.status = 'AVAILABLE'
+                WHERE ba.id = ? AND ba.item_id = ? AND ba.location_id = ? AND b.status = 'AVAILABLE' AND b.cancellation_hold_id IS NULL
                   AND b.stock_movement_id IS NOT NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM warehouse_stock_reservations r
@@ -317,7 +317,9 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
 
     private List<ReservationRow> reservationRows(UUID dispatchId, String allocationReference, boolean lock) {
         String sql = """
-                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity, r.status
+                SELECT b.id AS box_id, b.box_code, ba.id AS batch_id, r.item_id, r.location_id, r.quantity,
+                       CASE WHEN b.cancellation_hold_id IS NOT NULL OR r.cancellation_hold_id IS NOT NULL
+                            THEN 'HELD' ELSE r.status END AS status
                 FROM warehouse_stock_reservations r
                 JOIN warehouse_finished_boxes b
                   ON r.idempotency_key = 'dispatch-box-reservation:' || b.id::text || ':' || r.source_system
