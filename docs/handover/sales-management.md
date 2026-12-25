@@ -181,6 +181,6 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - `RETURN_REPORTED`, `FAILED` and `REFUSED` deliberately keep the order open. Returned boxes still require the separate Warehouse/Quality return and disposition workflow before they can become saleable; that handoff is not yet implemented.
 - Added V22, `DispatchDeliveryLookup`, its Dispatch-owned adapter, Sales service/controller endpoints and integration-test source. The test covers pre-factory-exit rejection, transporter update not closing the order, two-shipment confirmation, partial-delivery Admin disposition and final order closure.
 - Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
-- Flutter Sales screens for delivery confirmation/resolution have not yet been added.
+- The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
 
-**Next gate:** integrate failed/refused/return outcomes with a traceable Sales re-dispatch and Warehouse/Quality return disposition path, then add the installed-client POC screens and run disposable PostgreSQL tests when CI is available.
+**Next gate:** integrate failed/refused/return outcomes with a traceable Sales re-dispatch and Warehouse/Quality return disposition path, then run the backend and Flutter test/build suites when CI is available.
