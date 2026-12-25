@@ -214,6 +214,8 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ### Sales Order → Production Job Card
 
+**Source checkpoint:** [267c959](https://github.com/mittalshaurya/-factory-management-erp/commit/267c95916e40fb3a7f83c3c34cf7a2e98ab7ce87)
+
 - Added `SalesOrderProductionLookup` as a read-only cross-module contract. The Sales-owned adapter returns the canonical Sales Order, customer, current selected Box Specification version and immutable attribute snapshot, quantity unit, due date and current status.
 - Production exposes `GET /api/production/sales-orders` to Job Card managers and accepts only a Sales Order ID plus planned quantity on new Job Card creation. It does not accept client-authored specification snapshots, order numbers or quantity units.
 - Production stores `sales_order_id` and `sales_box_specification_version_id` as nullable scalar references in V19. No cross-module foreign keys or duplicate Sales records are created. Existing string references remain intact and null scalar IDs are left unbackfilled.
