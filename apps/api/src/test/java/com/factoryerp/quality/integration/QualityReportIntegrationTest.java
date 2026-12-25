@@ -6,6 +6,7 @@ import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +62,24 @@ class QualityReportIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JdbcTemplate jdbc;
 
+    private static final List<String> JOB_CARD_FIXTURES = List.of(
+            "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001",
+            "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
+
+    @BeforeEach
+    void createProductionJobCardFixtures() {
+        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?, ?, ?, ?, ?)",
+                JOB_CARD_FIXTURES.toArray());
+        for (String jobCardNumber : JOB_CARD_FIXTURES) {
+            jdbc.update("""
+                    INSERT INTO production_job_cards
+                        (id, job_card_number, sales_order_reference, specification_version,
+                         specification_snapshot, planned_quantity, quantity_unit, material_ready, status)
+                    VALUES (?, ?, ?, 'TEST-SPEC-1', '{}', 1, 'BOXES', FALSE, 'PLANNED')
+                    """, UUID.randomUUID(), jobCardNumber, "TEST-SO-" + jobCardNumber);
+        }
+    }
+
     @AfterEach
     void removeQualityReportFixturesBeforeEmployeeIntegrationTests() {
         jdbc.update("""
@@ -78,7 +97,38 @@ class QualityReportIntegrationTest {
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?, ?))
                 """, "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
         jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?, ?)",
-                "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001", "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
+                JOB_CARD_FIXTURES.toArray());
+        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?, ?, ?, ?, ?)",
+                JOB_CARD_FIXTURES.toArray());
+    }
+
+    @Test
+    void reportSubmissionRejectsUnknownProductionJobCardReference() throws Exception {
+        String username = "quality-unknown-job-" + UUID.randomUUID().toString().substring(0, 8);
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UserAccount admin = accounts.saveAndFlush(new UserAccount(
+                null, adminRole, username, passwordEncoder.encode(PASSWORD)));
+        admin.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(admin);
+        MockHttpSession session = login(username);
+
+        mockMvc.perform(post("/api/quality/reports").session(session).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "formType":"BOARD_LINE_INSPECTION",
+                                  "reportDate":"2026-12-25",
+                                  "jobCardReference":"QC-MISSING-001",
+                                  "observations":[
+                                    {"parameterCode":"board_size","observationSlot":1,"valueText":"A"},
+                                    {"parameterCode":"board_size","observationSlot":2,"valueText":"B"},
+                                    {"parameterCode":"board_size","observationSlot":3,"valueText":"C"},
+                                    {"parameterCode":"board_size","observationSlot":4,"valueText":"D"},
+                                    {"parameterCode":"board_size","observationSlot":5,"valueText":"E"}
+                                  ]
+                                }
+                                """))
+                .andExpect(status().isNotFound());
     }
 
     @Test
