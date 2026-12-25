@@ -30,5 +30,5 @@ public class SalesOrderCancellationController {
         return cancellations.cancelAfterProductionStarted(id, body.reason(), user.getAccountId());
     }
 
-    public record CancelSalesOrderInput(@NotBlank @Size(max = 1000) String reason) {}
+    public record CancelSalesOrderInput(@NotBlank @Size(max = 500) String reason) {}
 }
