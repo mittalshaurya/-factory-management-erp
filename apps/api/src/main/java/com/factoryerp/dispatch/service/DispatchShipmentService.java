@@ -333,6 +333,19 @@ public class DispatchShipmentService {
                         "warehouseReservationReleaseReference", release.releaseReference(),
                         "releasedBoxCount", release.releasedBoxCount(),
                         "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
+        // New Sales-owned requests use their UUID as the immutable Dispatch reference.
+        // Legacy shipment references remain supported without attempting a false link.
+        try {
+            UUID requestId = UUID.fromString(shipment.getSalesDispatchRequestReference());
+            if (salesRequests.findRequest(requestId).filter(request -> "DISPATCH_CREATED".equals(request.status())).isPresent()) {
+                requireText(command.salesCancellationReference(), "Sales cancellation reference");
+                salesRequests.recordDispatchCancelled(requestId, command.salesCancellationReference(),
+                        command.approvalReason() == null ? "Cancellation recorded by Dispatch" : command.approvalReason(),
+                        actorId);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Historical free-text request references are not authoritative UUID links.
+        }
         return view(saved);
     }
 
