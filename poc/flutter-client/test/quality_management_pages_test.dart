@@ -14,11 +14,13 @@ class _MemoryStore implements SecureValueStore {
 }
 
 class _QualityApi extends ErpApiClient {
-  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[], this.instrumentRows = const <Map<String, dynamic>>[]}) : super(secureStore: _MemoryStore());
+  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[], this.instrumentRows = const <Map<String, dynamic>>[], this.pendingInwards = const <WarehouseInwardView>[]}) : super(secureStore: _MemoryStore());
 
   final List<Map<String, dynamic>> pdiReports;
   final List<Map<String, dynamic>> kraftReports;
   final List<Map<String, dynamic>> instrumentRows;
+  final List<WarehouseInwardView> pendingInwards;
+  bool inspectionRecorded = false;
 
   @override
   Future<List<Map<String, dynamic>>> listQualityReports({
@@ -47,7 +49,18 @@ class _QualityApi extends ErpApiClient {
   Future<List<Map<String, dynamic>>> listIncomingKraftPaperReports({DateTime? receivedDate, String? search}) async => kraftReports;
 
   @override
-  Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async => const <WarehouseInwardView>[];
+  Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async => pendingInwards;
+
+  @override
+  Future<Map<String, dynamic>> recordQualityInwardInspection({
+    required String warehouseInwardId,
+    required String disposition,
+    required String acceptedQuantity,
+    required String inspectionNotes,
+  }) async {
+    inspectionRecorded = true;
+    return <String, dynamic>{'id': 'inspection-1'};
+  }
 }
 
 void main() {
@@ -75,6 +88,71 @@ void main() {
     expect(find.text('PDI'), findsOneWidget);
     expect(find.text('Incoming kraft paper'), findsOneWidget);
     expect(find.text('Your account has no Quality permissions.'), findsNothing);
+  });
+
+  testWidgets('Quality inward inspector can record a disposition from the pending queue',
+      (tester) async {
+    final inward = WarehouseInwardView(
+      id: 'inward-1',
+      goodsReceiptId: 'receipt-1',
+      goodsReceiptLineId: 'receipt-line-1',
+      itemId: 'item-1',
+      itemCode: 'KRAFT-01',
+      itemName: 'Kraft paper',
+      sourceQuantity: '100',
+      sourceUnitCode: 'KG',
+      checkedQuantity: '98',
+      checkedUnitCode: 'KG',
+      locationId: 'location-1',
+      locationCode: 'RAW-01',
+      status: 'AWAITING_QUALITY',
+    );
+    final api = _QualityApi(pendingInwards: <WarehouseInwardView>[inward]);
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:inward:inspect'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pending inward'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspect'), findsOneWidget);
+
+    await tester.tap(find.text('Inspect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Record inward inspection'), findsOneWidget);
+    expect(find.text('Disposition'), findsOneWidget);
+    expect(find.text('Accepted quantity'), findsOneWidget);
+
+    await tester.enterText(
+      find.byWidgetPredicate((widget) =>
+          widget is TextField && widget.decoration?.labelText == 'Inspection findings and reason'),
+      'Paper condition acceptable',
+    );
+    await tester.tap(find.text('Record decision'));
+    await tester.pumpAndSettle();
+
+    expect(api.inspectionRecorded, isTrue);
+    expect(find.text('Quality inward inspection recorded.'), findsOneWidget);
+  });
+
+  testWidgets('Quality read-only access does not expose inward disposition controls',
+      (tester) async {
+    final api = _QualityApi();
+    addTearDown(api.close);
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pending inward'));
+    await tester.pumpAndSettle();
+    expect(find.text('Inspect'), findsNothing);
   });
 
   testWidgets('instrument calibration history exposes a printable register', (tester) async {

@@ -321,6 +321,22 @@ import 'warehouse_models.dart';
 
 
 
+  Future<Map<String, dynamic>> recordQualityInwardInspection({
+    required String warehouseInwardId,
+    required String disposition,
+    required String acceptedQuantity,
+    required String inspectionNotes,
+  }) async {
+    return _asObject(await _send('POST', '/api/quality/inward-inspections',
+      body: <String, Object?>{
+        'warehouseInwardId': warehouseInwardId,
+        'disposition': disposition,
+        'acceptedQuantity': num.parse(acceptedQuantity),
+        'inspectionNotes': inspectionNotes.trim(),
+      }, includeCsrf: true));
+  }
+
+
   Future<List<Map<String, dynamic>>> listQualityForms() async {
     return _asObjectList(await _send('GET', '/api/quality/forms'));
   }

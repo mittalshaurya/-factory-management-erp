@@ -1,6 +1,6 @@
 # Factory ERP — cross-module integration contracts
 
-Status: implementation checkpoint, 2026-12-24. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
+Status: implementation checkpoint, 2026-12-25. This document records observed repository behaviour and the next integration contracts. It does not approve new database schemas or change the approved department ownership model.
 
 ## Ownership boundaries
 
@@ -35,13 +35,16 @@ The Warehouse integration test fixtures have been changed to create real supplie
 ## Remaining cross-module contracts
 
 ### Quality disposition → Warehouse stock availability
-- Existing Warehouse inward schema has `quality_decision_ref` and statuses `AWAITING_QUALITY`, `ACCEPTED`, `HELD`, `REJECTED`.
-- Quality Inspectors with `quality:read` now have a read-only `GET /api/warehouse/inwards/pending-quality` queue. The Quality client exposes this as a Pending inward tab; Warehouse remains the owner of the inward records.
-- The pending queue is visibility only: it does not record an inspection result, change inward status or post stock.
-- Current Quality source forms/report workflows do not yet submit a linked decision to a Warehouse inward.
-- No approved Quality disposition currently changes Warehouse inward status or posts the corresponding stock movement.
-- Required next contract: a Quality-owned decision, linked to the exact inward/receipt line, is recorded and audited; only an accepted disposition may cause Warehouse to post an idempotent `INWARD` movement using the accepted checked quantity. Held/rejected quantities remain unavailable.
-- Do not invent inspection thresholds or allow Purchase/Warehouse to set Quality decisions. The exact decision workflow and any required new fields must be approved before schema changes.
+- Quality Inspectors with `quality:read` retain the read-only `GET /api/warehouse/inwards/pending-quality` queue. It exposes the pending Warehouse inward facts without granting Warehouse write access.
+- A separate Quality-owned `quality_inward_inspections` record now links the exact Warehouse inward and Purchase goods-receipt line. It records inspector, timestamp, inspection notes, disposition and accepted quantity in the checked unit.
+- The Quality API exposes `POST /api/quality/inward-inspections` under the dedicated `quality:inward:inspect` permission. The permission is assigned to ADMIN and QUALITY_INSPECTOR; it does not grant `warehouse:write`.
+- This workflow is separate from Job Card reports, special-attention cases, Incoming Kraft Paper and PDI forms. No existing Quality form was repurposed.
+- Quality owns the decision record. A Warehouse-owned integration adapter locks and updates the Warehouse inward, and Warehouse remains the only owner of stock movements and balances.
+- `ACCEPT` requires a positive accepted quantity no greater than checked quantity. The accepted quantity is converted from the inward checked unit to the item's configured base unit, and only that quantity is posted as an immutable `INWARD` movement with an idempotency key tied to the Quality decision. If accepted quantity is less than checked quantity, the remainder is not made available.
+- `HOLD` and `REJECT` require accepted quantity zero. They update the Warehouse inward status to `HELD` or `REJECTED` and do not post stock.
+- The Quality inspection insert, Warehouse status update, movement and audit writes share one database transaction. The Warehouse inward is row-locked; a unique Quality inward link and unique movement idempotency key prevent duplicate disposition/posting.
+- The Quality inspection migration intentionally stores Warehouse inward and receipt-line identifiers as scalar references rather than cross-module foreign keys. No inspection thresholds or acceptance criteria are invented; inspectors record actual findings and the disposition.
+- Flutter Quality Management now exposes a permission-gated inspection form from the Pending inward tab. English/Hindi labels and API/client test cases have been added.
 
 ### Production material issue/consumption → Warehouse ledger
 - Production job cards and WIP records are implemented independently from the Warehouse stock ledger.
@@ -73,7 +76,8 @@ The Warehouse integration test fixtures have been changed to create real supplie
 
 ## Verification boundary
 
-- This integration branch is unverified until the user authorises CI testing after credits reload.
+- The Quality inward disposition feature is on `feature/quality-inward-disposition`, based on `integration/cross-module-contracts` at `c560b51ff8a47f235683858472ce816244d6eb20`; it has not been merged.
+- Backend and Flutter integration tests have been added but remain unrun. The user has deferred tests, builds and CI until credits reload.
 - Before merging or deploying, run the consolidated PostgreSQL 19 Flyway/migration and module integration suite, Flutter analyze/tests, Android build and Windows build.
 - Validate the full migration stream and all API/permission contracts on a fresh disposable database.
 - Do not run migrations on a production database as part of this development step.

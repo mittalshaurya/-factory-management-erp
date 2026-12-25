@@ -18,6 +18,7 @@ class QualityManagementPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final canRead = permissions.contains('quality:read');
+    final canInspectInwards = permissions.contains('quality:inward:inspect');
     final canReport = permissions.contains('quality:report');
     final canReview = permissions.contains('quality:special-attention:review');
     final canManageInstruments = permissions.contains('quality:instruments:manage');
@@ -27,7 +28,7 @@ class QualityManagementPage extends StatelessWidget {
       tabs.add(Tab(text: tr(context, 'Reports')));
       pages.add(_ReportsTab(api: api, canSubmit: canReport));
       tabs.add(Tab(text: tr(context, 'Pending inward')));
-      pages.add(_PendingWarehouseInwardsTab(api: api));
+      pages.add(_PendingWarehouseInwardsTab(api: api, canInspect: canInspectInwards));
       tabs.add(Tab(text: tr(context, 'Instruments')));
       pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
     }
@@ -67,8 +68,9 @@ class QualityManagementPage extends StatelessWidget {
 }
 
 class _PendingWarehouseInwardsTab extends StatefulWidget {
-  const _PendingWarehouseInwardsTab({required this.api});
+  const _PendingWarehouseInwardsTab({required this.api, required this.canInspect});
   final ErpApiClient api;
+  final bool canInspect;
 
   @override
   State<_PendingWarehouseInwardsTab> createState() => _PendingWarehouseInwardsTabState();
@@ -94,6 +96,19 @@ class _PendingWarehouseInwardsTabState extends State<_PendingWarehouseInwardsTab
       if (mounted) setState(() => error = exception.message);
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> inspect(WarehouseInwardView inward) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _QualityInwardInspectionDialog(api: widget.api, inward: inward),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'Quality inward inspection recorded.'))),
+      );
+      await load();
     }
   }
 
@@ -130,12 +145,159 @@ class _PendingWarehouseInwardsTabState extends State<_PendingWarehouseInwardsTab
                                       '${inward.discrepancyNote == null ? '' : '\n${inward.discrepancyNote}'}',
                                     ),
                                     isThreeLine: true,
-                                    trailing: const Icon(Icons.pending_actions_outlined),
+                                    trailing: widget.canInspect
+                                        ? FilledButton(
+                                            onPressed: () => inspect(inward),
+                                            child: Text(tr(context, 'Inspect')),
+                                          )
+                                        : const Icon(Icons.pending_actions_outlined),
                                   ),
                                 )),
                           ],
                         ),
                 ),
+    );
+  }
+}
+
+class _QualityInwardInspectionDialog extends StatefulWidget {
+  const _QualityInwardInspectionDialog({required this.api, required this.inward});
+  final ErpApiClient api;
+  final WarehouseInwardView inward;
+
+  @override
+  State<_QualityInwardInspectionDialog> createState() => _QualityInwardInspectionDialogState();
+}
+
+class _QualityInwardInspectionDialogState extends State<_QualityInwardInspectionDialog> {
+  final notes = TextEditingController();
+  late final TextEditingController acceptedQuantity;
+  String disposition = 'ACCEPT';
+  String? error;
+  bool saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    acceptedQuantity = TextEditingController(text: widget.inward.checkedQuantity);
+  }
+
+  @override
+  void dispose() {
+    notes.dispose();
+    acceptedQuantity.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (notes.text.trim().isEmpty) {
+      setState(() => error = tr(context, 'Record the inspection findings.'));
+      return;
+    }
+    final quantity = num.tryParse(acceptedQuantity.text.trim());
+    if (quantity == null || quantity < 0 || quantity > num.parse(widget.inward.checkedQuantity)) {
+      setState(() => error = tr(context, 'Enter a valid accepted quantity not exceeding the checked quantity.'));
+      return;
+    }
+    if (disposition == 'ACCEPT' && quantity <= 0) {
+      setState(() => error = tr(context, 'An accepted decision requires a positive quantity.'));
+      return;
+    }
+    if (disposition != 'ACCEPT' && quantity != 0) {
+      setState(() => error = tr(context, 'Hold and Reject require zero accepted quantity.'));
+      return;
+    }
+
+    setState(() { saving = true; error = null; });
+    try {
+      await widget.api.recordQualityInwardInspection(
+        warehouseInwardId: widget.inward.id,
+        disposition: disposition,
+        acceptedQuantity: acceptedQuantity.text.trim(),
+        inspectionNotes: notes.text,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => error = exception.message);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inward = widget.inward;
+    return AlertDialog(
+      title: Text(tr(context, 'Record inward inspection')),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 460,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${inward.itemName} (${inward.itemCode})',
+                  style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text('${tr(context, 'Checked quantity')}: ${inward.checkedQuantity} ${inward.checkedUnitCode}'),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: disposition,
+                decoration: InputDecoration(labelText: tr(context, 'Disposition')),
+                items: [
+                  DropdownMenuItem(value: 'ACCEPT', child: Text(tr(context, 'Accept'))),
+                  DropdownMenuItem(value: 'HOLD', child: Text(tr(context, 'Hold'))),
+                  DropdownMenuItem(value: 'REJECT', child: Text(tr(context, 'Reject'))),
+                ],
+                onChanged: saving ? null : (value) {
+                  if (value == null) return;
+                  setState(() {
+                    disposition = value;
+                    acceptedQuantity.text = value == 'ACCEPT' ? inward.checkedQuantity : '0';
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: acceptedQuantity,
+                enabled: !saving && disposition == 'ACCEPT',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Accepted quantity'),
+                  helperText: inward.checkedUnitCode,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notes,
+                enabled: !saving,
+                minLines: 3,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Inspection findings and reason'),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => Navigator.of(context).pop(false),
+          child: Text(tr(context, 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: saving ? null : save,
+          child: saving
+              ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+              : Text(tr(context, 'Record decision')),
+        ),
+      ],
     );
   }
 }
