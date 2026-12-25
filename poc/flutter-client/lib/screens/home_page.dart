@@ -17,6 +17,7 @@ import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
 import 'admin_audit_explorer_page.dart';
 import 'quality_management_pages.dart';
+import 'maintenance_pages.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({required this.auth, super.key});
@@ -39,6 +40,7 @@ class HomePage extends StatelessWidget {
     final bool canWriteDispatch = account.hasPermission('dispatch:write');
     final bool canReadQuality = account.hasPermission('quality:read');
     final bool canReadProduction = account.hasPermission('production:read');
+    final bool canAccessMaintenance = account.permissions.any((permission) => permission.startsWith('maintenance:'));
     final bool canManageProduction = account.hasPermission('production:job-cards:manage');
     final bool canAccessQuality = account.permissions.any((permission) => permission.startsWith('quality:'));
     final bool canWriteSales = account.hasPermission('sales:write');
@@ -190,6 +192,19 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Manage Job Cards and review Warehouse material issues before confirming readiness.'),
                   onTap: () => _open(context, ProductionHomePage(
                     api: auth.api, canManage: canManageProduction, canReadQuality: canReadQuality,
+                  )),
+                ),
+              ],
+              if (canAccessMaintenance) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Maintenance Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.build_outlined,
+                  title: tr(context, 'Maintenance Management'),
+                  subtitle: tr(context, 'Report breakdowns, assign technicians, record repairs and spare parts.'),
+                  onTap: () => _open(context, MaintenanceHomePage(
+                    api: auth.api, permissions: account.permissions.toSet(),
                   )),
                 ),
               ],
