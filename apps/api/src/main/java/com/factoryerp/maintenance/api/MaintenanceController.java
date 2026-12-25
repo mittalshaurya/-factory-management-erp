@@ -3,6 +3,7 @@ package com.factoryerp.maintenance.api;
 import com.factoryerp.maintenance.application.MaintenanceService;
 import com.factoryerp.maintenance.application.MaintenanceService.BreakdownView;
 import com.factoryerp.maintenance.domain.BreakdownStatus;
+import com.factoryerp.integration.warehouse.WarehouseMaintenanceSparePartPort;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +14,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
+import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/maintenance/breakdowns")
@@ -58,9 +60,39 @@ public class MaintenanceController {
         return service.recordMachineTest(id, request.operational(), request.note(), actor);
     }
 
+    @GetMapping("/spare-parts/available")
+    @PreAuthorize("hasAuthority('maintenance:work')")
+    public List<WarehouseMaintenanceSparePartPort.ReelAvailability> listAvailableSpareParts() {
+        return service.listAvailableSpareParts();
+    }
+
+    @GetMapping("/{id}/spare-parts")
+    @PreAuthorize("hasAuthority('maintenance:read')")
+    public List<WarehouseMaintenanceSparePartPort.MovementSnapshot> listSparePartUsage(@PathVariable UUID id) {
+        return service.listSparePartUsage(id);
+    }
+
+    @PostMapping("/{id}/spare-parts")
+    @PreAuthorize("hasAuthority('maintenance:work')")
+    public ResponseEntity<WarehouseMaintenanceSparePartPort.MovementSnapshot> recordSparePartUsage(
+            @PathVariable UUID id, @Valid @RequestBody SparePartUsageRequest request,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.recordSparePartUsage(
+                id, request.reelId(), request.locationId(), request.quantity(),
+                request.idempotencyKey(), request.reason(), request.fifoOverrideReason(), actor));
+    }
+
     public record ReportBreakdownRequest(
             @NotBlank @Size(max = 120) String machineReference,
             @NotBlank @Size(max = 2000) String problemDescription) {}
     public record AssignTechnicianRequest(@NotNull UUID technicianEmployeeId) {}
     public record MachineTestRequest(@NotNull Boolean operational, @Size(max = 2000) String note) {}
+    public record SparePartUsageRequest(
+            @NotNull UUID reelId,
+            @NotNull UUID locationId,
+            @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity,
+            @NotBlank @Size(max = 160) String idempotencyKey,
+            @NotBlank @Size(max = 500) String reason,
+            @Size(max = 500) String fifoOverrideReason) {}
+
 }
