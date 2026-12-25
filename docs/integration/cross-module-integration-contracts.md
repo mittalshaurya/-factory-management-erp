@@ -232,3 +232,15 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production's review acknowledgement requires a note, clears the pending flag, and records the reviewed revision/actor/time/note. It does not rewrite the original Job Card quantity or Box Specification snapshot.
 - Multiple amendments before acknowledgement move the pending revision forward while retaining each amendment/flag event in audit history.
 - Integration tests cover one-order-to-many-job flagging, legacy string-reference matching, snapshot preservation and acknowledgement. Tests/builds were not run.
+
+
+### Quality → Production final Job Card completion gate
+
+- Production updates Job Card status/history as stage runs are recorded. Final completion is a separate Production-owned action; stage progress is not replaced by Quality clearance.
+- Quality owns immutable per-box inspection history. The read-only `ProductionJobCardQualityLookup` contract exposes a count summary for the latest disposition of each finished box linked by the canonical Job Card reference. Latest means highest `inspected_at`, then inspection UUID for deterministic ties.
+- Production's `POST /api/production/job-cards/{id}/complete` is protected by the existing `production:job-cards:manage` permission. It requires material readiness, no pending Sales Order amendment, at least one registered finished box, and every linked box's latest Quality disposition to be `APPROVED`.
+- A box with no inspection is pending/uninspected. Latest `HELD` or `REJECTED` decisions block completion. No boxes also blocks completion; Production cannot close a Job Card merely because a Quality query returned no failures.
+- The Quality adapter is read-only and queries Warehouse box identity plus Quality's latest inspection. Production never writes or changes Quality outcomes. Warehouse rejects any finished-box batch received after the Job Card becomes `COMPLETED`.
+- Production locks the Job Card during stage recording and final completion; Warehouse's finished-box receipt already obtains the same row lock through `ProductionFinishedBoxOutputLookup`, serializing box receipt against completion.
+- Existing permissions and ownership are retained. No new table, migration, role grant or cross-module foreign key was added.
+- Test source covers no boxes, uninspected boxes, HELD, REJECTED, all boxes approved, and Warehouse post-completion receipt rejection. Tests/builds/CI have not been run under the current CI deferral; no migration or deployment occurred.
