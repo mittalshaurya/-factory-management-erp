@@ -313,6 +313,46 @@ class ProductionManagementIntegrationTest {
     }
 
 
+
+    @Test
+    void salesAmendmentsFlagEveryLinkedJobAndProductionReviewDoesNotRewriteItsSnapshot() {
+        Role adminRole = roles.findByCode("ADMIN").orElseThrow();
+        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
+                "production-sales-review-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
+
+        var first = production.createJobCard("P-REVIEW-A-" + UUID.randomUUID().toString().substring(0, 8),
+                order.id(), new BigDecimal("40"), actorId);
+        var second = production.createJobCard("P-REVIEW-B-" + UUID.randomUUID().toString().substring(0, 8),
+                order.id(), new BigDecimal("60"), actorId);
+        String originalSnapshot = first.getSpecificationSnapshot();
+        UUID originalSpecificationVersion = first.getSalesBoxSpecificationVersionId();
+
+        SalesOrderService.SalesOrderView amended = salesOrders.amendOrder(order.id(),
+                new SalesOrderService.AmendOrderCommand(null, null, null, null,
+                        new BigDecimal("120"), null, null, null,
+                        "Increase order quantity", order.version()), actorId);
+
+        var firstFlagged = jobs.findById(first.getId()).orElseThrow();
+        var secondFlagged = jobs.findById(second.getId()).orElseThrow();
+        assertTrue(firstFlagged.isSalesOrderReviewRequired());
+        assertTrue(secondFlagged.isSalesOrderReviewRequired());
+        assertEquals(amended.revisionNumber(), firstFlagged.getSalesOrderRevisionPending());
+        assertEquals(order.revisionNumber(), firstFlagged.getSalesOrderRevisionAtCreation());
+        assertEquals(originalSpecificationVersion, firstFlagged.getSalesBoxSpecificationVersionId());
+        assertEquals(originalSnapshot, firstFlagged.getSpecificationSnapshot());
+
+        String reviewNote = "Reviewed; existing production run retains its original basis";
+        production.acknowledgeSalesOrderAmendment(first.getId(), reviewNote, actorId);
+        var reviewed = jobs.findById(first.getId()).orElseThrow();
+        assertFalse(reviewed.isSalesOrderReviewRequired());
+        assertNull(reviewed.getSalesOrderRevisionPending());
+        assertEquals(amended.revisionNumber(), reviewed.getSalesOrderReviewedRevision());
+        assertEquals(reviewNote, reviewed.getSalesOrderReviewNote());
+        assertEquals(originalSpecificationVersion, reviewed.getSalesBoxSpecificationVersionId());
+        assertEquals(originalSnapshot, reviewed.getSpecificationSnapshot());
+    }
+
     @Test
     void productionJobCardManagersCanSelectSalesOrdersThroughTheReadOnlyContract() throws Exception {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
