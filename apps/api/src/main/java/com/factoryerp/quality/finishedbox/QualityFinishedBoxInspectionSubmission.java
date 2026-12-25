@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 public record QualityFinishedBoxInspectionSubmission(
+        @NotBlank @Size(max = 120) String idempotencyKey,
         @NotNull UUID warehouseFinishedBoxId,
         @NotNull FinishedBoxQualityDisposition disposition,
         @NotBlank @Size(max = 2000) String inspectionNotes
