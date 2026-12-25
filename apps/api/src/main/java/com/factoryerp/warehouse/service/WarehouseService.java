@@ -261,6 +261,32 @@ public class WarehouseService {
         return movementView(movement);
     }
 
+
+    @Transactional(readOnly = true)
+    public List<IssueableJobCardView> listIssueableJobCards() {
+        return productionJobs.findIssueableJobCards().stream()
+                .map(job -> new IssueableJobCardView(job.id(), job.jobCardNumber(), job.status()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReelBalanceView> listAvailableReels(UUID locationId) {
+        StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        return reels.findAllByInward_StatusOrderByCreatedAtAsc("ACCEPTED").stream()
+                .map(reel -> {
+                    BigDecimal onHand = movements.calculateReelOnHand(reel.getItem().getId(), location.getId(), reel.getId());
+                    BigDecimal reserved = reservations.calculateReserved(reel.getItem().getId(), location.getId(), reel.getId());
+                    BigDecimal actual = onHand == null ? BigDecimal.ZERO : onHand;
+                    BigDecimal held = reserved == null ? BigDecimal.ZERO : reserved;
+                    return new ReelBalanceView(reel.getId(), reel.getReelLabel(), reel.getItem().getId(),
+                            reel.getItem().getCode(), reel.getItem().getBaseUnit().getCode(),
+                            location.getId(), location.getCode(), actual, held, actual.subtract(held));
+                })
+                .filter(reel -> reel.available().signum() > 0)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<MovementView> listMaterialIssues(UUID jobCardId) {
         productionJobs.findJobCard(jobCardId).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
@@ -535,6 +561,7 @@ public class WarehouseService {
     public record ReelView(UUID id, UUID inwardId, UUID itemId, String itemCode, String reelLabel, BigDecimal initialQuantity, String baseUnitCode) {}
     public record ReelBalanceView(UUID reelId, String reelLabel, UUID itemId, String itemCode, String baseUnitCode, UUID locationId, String locationCode, BigDecimal onHand, BigDecimal reserved, BigDecimal available) {}
     public record MaterialIssueRequest(UUID jobCardId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason, String fifoOverrideReason) {}
+    public record IssueableJobCardView(UUID id, String jobCardNumber, String status) {}
 
     public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
                                   UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
