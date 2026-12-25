@@ -322,6 +322,50 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
     }
   }
 
+
+  Future<void> _updateDeliveryStatus(DispatchShipmentView shipment) async {
+    String selected = 'UPDATE_RECORDED';
+    final evidence = TextEditingController();
+    final notes = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (context, setDialogState) => AlertDialog(
+        title: Text(tr(context, 'Transporter delivery update')),
+        content: SizedBox(width: 440, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selected,
+              decoration: InputDecoration(labelText: tr(context, 'Delivery status')),
+              items: <String>['UPDATE_RECORDED', 'DELIVERY_REPORTED', 'DISCREPANCY_REPORTED']
+                .map((value) => DropdownMenuItem(value: value, child: Text(tr(context, value)))).toList(),
+              onChanged: (value) { if (value != null) setDialogState(() => selected = value); },
+            ),
+            _field(evidence, tr(context, 'Evidence reference'),
+              isRequired: selected == 'DELIVERY_REPORTED' || selected == 'DISCREPANCY_REPORTED'),
+            _field(notes, tr(context, 'Delivery notes'), maxLines: 3),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!form.currentState!.validate()) return;
+            try {
+              await widget.api.recordDispatchTransporterDeliveryStatus(
+                shipmentId: shipment.id, status: selected,
+                evidenceReference: evidence.text, notes: notes.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(context, 'Save update'))),
+        ],
+      )));
+    evidence.dispose(); notes.dispose();
+    if (saved == true && mounted) await _load();
+  }
+
   Future<void> _cancel(DispatchShipmentView shipment) async {
     final salesRef = TextEditingController();
     final reason = TextEditingController();
@@ -391,6 +435,9 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                     + (shipment.vehicleReference ?? '—') + ' · '
                     + (shipment.driverReference ?? '—') + ' · '
                     + (shipment.deliveryChallanReference ?? tr(context, 'No Delivery Challan')))),
+                if (shipment.status == 'DISPATCH_COMPLETED') ListTile(
+                  title: Text(tr(context, 'Transporter delivery status')),
+                  subtitle: Text(tr(context, shipment.transporterDeliveryStatus))),
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
                   if (widget.canWrite && shipment.status == 'ASSIGNED') OutlinedButton(
                     onPressed: () => _assignTransport(shipment), child: Text(tr(context, 'Assign transport'))),
@@ -410,6 +457,8 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                     child: Text(tr(context, 'Start loading'))),
                   if (widget.canWrite && shipment.status == 'LOADING') OutlinedButton(
                     onPressed: () => _scanBox(shipment), child: Text(tr(context, 'Scan box QR'))),
+                  if (widget.canWrite && shipment.status == 'DISPATCH_COMPLETED') OutlinedButton(
+                    onPressed: () => _updateDeliveryStatus(shipment), child: Text(tr(context, 'Update delivery status'))),
                   if (shipment.warehouseAllocationReference != null) OutlinedButton(
                     onPressed: () => _showAllocatedBoxes(shipment), child: Text(tr(context, 'Allocated boxes'))),
                   if (widget.canWrite && shipment.status == 'LOADING'
