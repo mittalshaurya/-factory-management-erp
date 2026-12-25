@@ -94,7 +94,7 @@ The earlier Java runs that failed because the integration tests raced migration 
 
 The Sales Order and Box Specification schema, APIs and Flutter POC screens are now implemented on the consolidated integration branch. The remaining work is cross-module integration; do not silently add unapproved lifecycle or commercial rules.
 
-1. **Production:** add authoritative Sales Order and selected Box Specification version references to Job Cards using the agreed one-order-to-many-jobs relationship. Preserve existing string references/history and provide a controlled migration/backfill plan before changing them.
+1. **Production:** authoritative Sales Order and selected Box Specification version links are now implemented for newly created Job Cards. Existing legacy Job Cards retain their string references and remain unbackfilled; a controlled historical reconciliation is still separate work.
 2. **Warehouse:** Sales must not maintain stock balances or reserve/allocate stock itself. Warehouse owns finished-stock allocation and linked reservation release.
 3. **Dispatch:** implement Sales-owned Dispatch Request creation/assignment using the existing Dispatch shipment contract; support multiple shipment records per order without recreating Sales Orders.
 4. **Delivery closure:** Sales customer delivery confirmation remains separate from Dispatch factory-exit/transporter status. Order closure needs the approved full-quantity and discrepancy-disposition rules.
@@ -126,7 +126,7 @@ The consolidated branch now includes the Sales Order and reusable Box Specificat
 - Added Box Specifications screen with search, create, flexible JSON-object attributes, append-version with a reason, and version history.
 - Added permission-gated home navigation for the new Sales permissions.
 - Added API models/client methods and English/Hindi labels.
-- The screens intentionally do not expose confirmation/release/cancellation, Dispatch requests, customer delivery, pricing or Production linkage.
+- The screens intentionally do not expose confirmation/release/cancellation, Dispatch requests, customer delivery, pricing or order-driven stock allocation.
 
 ### Tests and verification
 
@@ -137,6 +137,18 @@ The consolidated branch now includes the Sales Order and reusable Box Specificat
 
 ### Remaining integration gates
 
-- Production Job Cards still need authoritative Sales Order and selected specification-version references; existing string references are not silently rewritten.
+- Newly created Production Job Cards now store authoritative Sales Order and selected specification-version IDs through a read-only Sales contract. Legacy Job Cards are preserved without guessed backfill.
 - Sales Dispatch Request creation/assignment and Dispatch handoff are not implemented.
 - Detailed order status transitions, numbering policy, commercial rate/value fields, permitted specification overrides, actual factory specification attributes and Sales role/delegate grants remain open.
+
+
+## Sales → Production Job Card integration — 2026-12-25
+
+The consolidated branch now links newly created Production Job Cards to the Sales-owned order and selected immutable Box Specification version.
+
+- Production selects an existing Sales Order through `GET /api/production/sales-orders`; the endpoint is permission-gated by `production:job-cards:manage`.
+- Job Card creation accepts the Sales Order ID and planned quantity only. Sales supplies the canonical order number, customer, selected specification version/snapshot, quantity unit and due date through an internal read-only contract.
+- One Sales Order can be linked to multiple Job Cards. No unapproved aggregate quantity allocation or release-status rule was added.
+- V19 adds nullable scalar Sales IDs without cross-module foreign keys. Existing Job Card string references and snapshots remain intact and are not backfilled.
+- Production Flutter POC now selects Sales Orders and no longer asks operators to manually type the specification snapshot or quantity unit.
+- Tests were added but not run. No migration, build, deployment or physical device validation was performed.
