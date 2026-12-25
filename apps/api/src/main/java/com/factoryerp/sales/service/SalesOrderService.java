@@ -567,6 +567,247 @@ public class SalesOrderService {
                 snapshot);
     }
 
+
+    @Transactional
+    public SalesCustomerReturnView reportCustomerReturn(UUID salesOrderId, UUID requestId,
+            CustomerReturnCommand command, UUID actorId) {
+        OrderCurrent order = lockOrderForDelivery(salesOrderId);
+        if ("CANCELLED".equalsIgnoreCase(order.status())) {
+            throw new ConflictException("A cancelled Sales Order cannot accept a customer return.");
+        }
+        if ("CLOSED".equalsIgnoreCase(order.status())) reopenOrderForCustomerReturn(salesOrderId, order, actorId);
+        SalesDispatchRequestCurrent request = jdbc.query("""
+                SELECT status, dispatch_shipment_id
+                FROM sales_dispatch_requests
+                WHERE id = ? AND sales_order_id = ?
+                FOR UPDATE
+                """, (rs, row) -> new SalesDispatchRequestCurrent(
+                rs.getString("status"), rs.getObject("dispatch_shipment_id", UUID.class)),
+                requestId, salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Dispatch Request not found."));
+        if (!"DISPATCH_CREATED".equals(request.status()) || request.dispatchShipmentId() == null) {
+            throw new ConflictException("A customer return must reference a Dispatch-created shipment.");
+        }
+        SalesDeliveryConfirmationCurrent confirmation = jdbc.query("""
+                SELECT id, dispatch_shipment_id, outcome, delivered_quantity
+                FROM sales_dispatch_delivery_confirmations
+                WHERE sales_order_id = ? AND sales_dispatch_request_id = ?
+                ORDER BY revision_number DESC
+                LIMIT 1
+                FOR UPDATE
+                """, (rs, row) -> new SalesDeliveryConfirmationCurrent(
+                rs.getObject("id", UUID.class), rs.getObject("dispatch_shipment_id", UUID.class),
+                rs.getString("outcome"), rs.getBigDecimal("delivered_quantity")),
+                salesOrderId, requestId).stream().findFirst()
+                .orElseThrow(() -> new ConflictException("Customer delivery must be confirmed before a return can be reported."));
+        if (!request.dispatchShipmentId().equals(confirmation.dispatchShipmentId())
+                || !List.of("DELIVERED", "PARTIAL_DELIVERY").contains(confirmation.outcome())) {
+            throw new ConflictException("Only a delivered shipment can be reported as a customer return.");
+        }
+        DispatchDeliveryLookup.DispatchDeliverySnapshot shipment = dispatchDeliveryLookup
+                .findShipment(request.dispatchShipmentId())
+                .orElseThrow(() -> new NotFoundException("Linked Dispatch shipment not found."));
+        if (!"DISPATCH_COMPLETED".equals(shipment.status()) || shipment.factoryExitAt() == null) {
+            throw new ConflictException("The linked shipment must have a recorded factory exit.");
+        }
+        BigDecimal quantity = command.requestedQuantity();
+        if (quantity == null || quantity.signum() <= 0
+                || quantity.stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Customer returns must be a positive whole number of individually identified boxes.");
+        }
+        BigDecimal previouslyReturned = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(requested_quantity), 0)
+                FROM sales_customer_returns
+                WHERE delivery_confirmation_id = ?
+                """, BigDecimal.class, confirmation.id());
+        BigDecimal returnable = confirmation.deliveredQuantity()
+                .subtract(previouslyReturned == null ? BigDecimal.ZERO : previouslyReturned);
+        if (quantity.compareTo(returnable) > 0) {
+            throw new ConflictException("The reported return quantity exceeds the delivered quantity not already returned.");
+        }
+        String findings = required(command.customerFindings(), 1000, "Customer return findings");
+        String evidence = cleanOptional(command.evidenceReference());
+        UUID returnId = UUID.randomUUID();
+        String reference = "RET-" + returnId;
+        jdbc.update("""
+                INSERT INTO sales_customer_returns
+                    (id, return_reference, sales_order_id, sales_dispatch_request_id,
+                     delivery_confirmation_id, dispatch_shipment_id, requested_quantity,
+                     customer_findings, evidence_reference, reported_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, returnId, reference, salesOrderId, requestId, confirmation.id(),
+                request.dispatchShipmentId(), quantity, findings, evidence, actorId);
+        audit.record(actorId, "SALES_CUSTOMER_RETURN_REPORTED", "SALES_CUSTOMER_RETURN",
+                returnId, findings, null,
+                Map.of("returnReference", reference, "salesOrderId", salesOrderId.toString(),
+                        "dispatchShipmentId", request.dispatchShipmentId().toString(),
+                        "requestedQuantity", quantity.toPlainString(),
+                        "evidenceReference", evidence == null ? "" : evidence));
+        return getCustomerReturn(salesOrderId, returnId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SalesCustomerReturnView> listCustomerReturns(UUID salesOrderId) {
+        return customerReturnViews(salesOrderId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public SalesCustomerReturnView getCustomerReturn(UUID salesOrderId, UUID returnId) {
+        return customerReturnViews(salesOrderId, returnId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales customer return was not found."));
+    }
+
+    @Transactional
+    public SalesCustomerReturnView resolveCustomerReturn(UUID salesOrderId, UUID returnId,
+            CustomerReturnResolutionCommand command, UUID actorId, String actorRole) {
+        if (!"ADMIN".equals(actorRole)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Customer return commercial disposition currently requires an authenticated Admin.");
+        }
+        OrderCurrent order = lockOrderForDelivery(salesOrderId);
+        if ("CANCELLED".equalsIgnoreCase(order.status())) {
+            throw new ConflictException("A cancelled Sales Order cannot receive a customer return resolution.");
+        }
+        ReturnCurrent customerReturn = jdbc.query("""
+                SELECT id, dispatch_shipment_id, requested_quantity
+                FROM sales_customer_returns
+                WHERE id = ? AND sales_order_id = ?
+                FOR UPDATE
+                """, (rs, row) -> new ReturnCurrent(rs.getObject("id", UUID.class),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getBigDecimal("requested_quantity")),
+                returnId, salesOrderId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales customer return was not found."));
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*) FROM sales_customer_return_resolutions
+                WHERE sales_customer_return_id = ?
+                """, Long.class, returnId) > 0) {
+            throw new ConflictException("This customer return already has a final Admin disposition.");
+        }
+        long received = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM warehouse_customer_return_receipts
+                WHERE sales_customer_return_id = ?
+                """, Long.class, returnId);
+        long pending = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM warehouse_customer_return_receipts
+                WHERE sales_customer_return_id = ?
+                  AND receipt_status IN ('PENDING_QUALITY','HELD')
+                """, Long.class, returnId);
+        long approved = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM warehouse_customer_return_receipts
+                WHERE sales_customer_return_id = ? AND receipt_status = 'QUALITY_APPROVED'
+                """, Long.class, returnId);
+        if (customerReturn.requestedQuantity().stripTrailingZeros().scale() > 0
+                || received != customerReturn.requestedQuantity().longValueExact() || pending > 0) {
+            throw new ConflictException("Warehouse must receive every reported box and Quality must finish every inspection before Admin can resolve the return.");
+        }
+        String disposition = required(command.disposition(), 24, "Customer return disposition").toUpperCase(java.util.Locale.ROOT);
+        BigDecimal accounted = command.accountedQuantity();
+        if ("CREDIT".equals(disposition)) {
+            if (accounted == null || accounted.compareTo(customerReturn.requestedQuantity()) != 0) {
+                throw new IllegalArgumentException("CREDIT must account for the full customer-return quantity.");
+            }
+        } else if ("REDELIVER".equals(disposition)) {
+            if (accounted == null || accounted.signum() != 0 || approved != received) {
+                throw new ConflictException("REDELIVER requires every returned box to pass Quality and zero quantity to be commercially accounted for.");
+            }
+        } else {
+            throw new IllegalArgumentException("Customer return disposition must be CREDIT or REDELIVER.");
+        }
+        String reason = required(command.reason(), 1000, "Admin customer return resolution reason");
+        String evidence = cleanOptional(command.reviewedEvidenceReference());
+        UUID resolutionId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO sales_customer_return_resolutions
+                    (id, sales_customer_return_id, revision_number, disposition,
+                     accounted_quantity, reason, reviewed_evidence_reference, resolved_by)
+                VALUES (?, ?, 1, ?, ?, ?, ?, ?)
+                """, resolutionId, returnId, disposition, accounted, reason, evidence, actorId);
+        audit.record(actorId, "SALES_CUSTOMER_RETURN_RESOLVED", "SALES_CUSTOMER_RETURN",
+                returnId, reason, Map.of("requestedQuantity", customerReturn.requestedQuantity().toPlainString()),
+                Map.of("disposition", disposition, "accountedQuantity", accounted.toPlainString(),
+                        "reviewedEvidenceReference", evidence == null ? "" : evidence));
+        if ("REDELIVER".equals(disposition)) {
+            createDispatchRequest(salesOrderId, customerReturn.requestedQuantity(), actorId);
+        }
+        closeOrderIfFulfilled(salesOrderId, actorId);
+        return getCustomerReturn(salesOrderId, returnId);
+    }
+
+    private void reopenOrderForCustomerReturn(UUID salesOrderId, OrderCurrent current, UUID actorId) {
+        int revision = current.revisionNumber() + 1;
+        Map<String, Object> snapshot = orderSnapshot(current.number(), current.customerId(), current.group(),
+                current.specificationVersionId(), current.quantity(), current.unitId(), current.dueDate(),
+                "DRAFT", current.notes(), revision);
+        jdbc.update("""
+                UPDATE sales_orders
+                SET status = 'DRAFT', closed_at = NULL, closed_by = NULL,
+                    updated_by = ?, updated_at = CURRENT_TIMESTAMP,
+                    revision_number = ?, version = version + 1
+                WHERE id = ? AND version = ?
+                """, actorId, revision, salesOrderId, current.version());
+        jdbc.update("""
+                INSERT INTO sales_order_versions
+                    (id, sales_order_id, version_number, box_specification_version_id,
+                     snapshot, change_reason, changed_by)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
+                """, UUID.randomUUID(), salesOrderId, revision, current.specificationVersionId(),
+                writeJson(snapshot), "Reopened for a reported customer return", actorId);
+        audit.record(actorId, "SALES_ORDER_REOPENED_FOR_CUSTOMER_RETURN", "SALES_ORDER",
+                salesOrderId, "Customer return reported after order closure",
+                Map.of("status", "CLOSED"), snapshot);
+    }
+
+    private List<SalesCustomerReturnView> customerReturnViews(UUID salesOrderId, UUID returnId) {
+        return jdbc.query("""
+                SELECT cr.id, cr.return_reference, cr.sales_order_id, cr.sales_dispatch_request_id,
+                       cr.dispatch_shipment_id, cr.requested_quantity, cr.customer_findings,
+                       cr.evidence_reference, cr.reported_by, cr.reported_at,
+                       COUNT(wr.id) AS received_box_count,
+                       COUNT(wr.id) FILTER (WHERE wr.receipt_status IN ('PENDING_QUALITY','HELD')) AS pending_quality_count,
+                       COUNT(wr.id) FILTER (WHERE wr.receipt_status = 'QUALITY_APPROVED') AS quality_approved_count,
+                       COUNT(wr.id) FILTER (WHERE wr.receipt_status = 'REJECTED') AS quality_rejected_count,
+                       resolution.id AS resolution_id, resolution.disposition,
+                       resolution.accounted_quantity, resolution.reason AS resolution_reason,
+                       resolution.reviewed_evidence_reference, resolution.resolved_by, resolution.resolved_at
+                FROM sales_customer_returns cr
+                LEFT JOIN warehouse_customer_return_receipts wr ON wr.sales_customer_return_id = cr.id
+                LEFT JOIN LATERAL (
+                    SELECT id, disposition, accounted_quantity, reason, reviewed_evidence_reference,
+                           resolved_by, resolved_at
+                    FROM sales_customer_return_resolutions
+                    WHERE sales_customer_return_id = cr.id
+                    ORDER BY revision_number DESC
+                    LIMIT 1
+                ) resolution ON TRUE
+                WHERE cr.sales_order_id = ? AND (? IS NULL OR cr.id = ?)
+                GROUP BY cr.id, resolution.id
+                ORDER BY cr.reported_at DESC
+                """, (rs, row) -> {
+                    SalesCustomerReturnResolutionView resolution = rs.getObject("resolution_id", UUID.class) == null
+                            ? null : new SalesCustomerReturnResolutionView(
+                            rs.getObject("resolution_id", UUID.class), rs.getString("disposition"),
+                            rs.getBigDecimal("accounted_quantity"), rs.getString("resolution_reason"),
+                            rs.getString("reviewed_evidence_reference"),
+                            rs.getObject("resolved_by", UUID.class), rs.getTimestamp("resolved_at").toInstant());
+                    long received = rs.getLong("received_box_count");
+                    long pending = rs.getLong("pending_quality_count");
+                    String status = resolution != null ? "RESOLVED_" + resolution.disposition()
+                            : pending > 0 ? "QUALITY_PENDING"
+                            : received == 0 ? "REPORTED"
+                            : received < rs.getBigDecimal("requested_quantity").longValue() ? "PARTIALLY_RECEIVED"
+                            : "QUALITY_COMPLETE";
+                    return new SalesCustomerReturnView(
+                            rs.getObject("id", UUID.class), rs.getString("return_reference"),
+                            rs.getObject("sales_order_id", UUID.class),
+                            rs.getObject("sales_dispatch_request_id", UUID.class),
+                            rs.getObject("dispatch_shipment_id", UUID.class),
+                            rs.getBigDecimal("requested_quantity"), rs.getString("customer_findings"),
+                            rs.getString("evidence_reference"), rs.getObject("reported_by", UUID.class),
+                            rs.getTimestamp("reported_at").toInstant(), status, received, pending,
+                            rs.getLong("quality_approved_count"), rs.getLong("quality_rejected_count"), resolution);
+                }, salesOrderId, returnId, returnId);
+    }
+
     @Transactional
     public SalesDispatchRequestView cancelDispatchRequest(UUID salesOrderId, UUID requestId,
             String cancellationReference, String reason, UUID actorId, String actorRole) {
@@ -1021,6 +1262,18 @@ public class SalesOrderService {
     public record SalesOrderVersionView(UUID id, UUID salesOrderId, int versionNumber,
                                         UUID boxSpecificationVersionId, Map<String, Object> snapshot,
                                         String changeReason, UUID changedBy, Instant changedAt) {}
+    public record CustomerReturnCommand(BigDecimal requestedQuantity, String customerFindings,
+            String evidenceReference) {}
+    public record CustomerReturnResolutionCommand(String disposition, BigDecimal accountedQuantity,
+            String reason, String reviewedEvidenceReference) {}
+    public record SalesCustomerReturnView(UUID id, String returnReference, UUID salesOrderId,
+            UUID salesDispatchRequestId, UUID dispatchShipmentId, BigDecimal requestedQuantity,
+            String customerFindings, String evidenceReference, UUID reportedBy, Instant reportedAt,
+            String status, long receivedBoxCount, long pendingQualityCount, long qualityApprovedCount,
+            long qualityRejectedCount, SalesCustomerReturnResolutionView resolution) {}
+    public record SalesCustomerReturnResolutionView(UUID id, String disposition, BigDecimal accountedQuantity,
+            String reason, String reviewedEvidenceReference, UUID resolvedBy, Instant resolvedAt) {}
+    private record ReturnCurrent(UUID id, UUID dispatchShipmentId, BigDecimal requestedQuantity) {}
     public record ConfirmDeliveryCommand(String outcome, BigDecimal deliveredQuantity,
             String customerConfirmer, String evidenceReference, String customerFindings) {}
     public record DeliveryResolutionCommand(String disposition, BigDecimal accountedQuantity,
