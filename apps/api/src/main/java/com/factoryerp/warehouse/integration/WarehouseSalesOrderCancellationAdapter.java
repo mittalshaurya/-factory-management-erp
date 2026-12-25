@@ -57,6 +57,8 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
                 FROM warehouse_finished_boxes b
                 JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
                 WHERE b.cancellation_hold_id = ?
+                  AND b.status = 'AVAILABLE'
+                  AND b.stock_movement_id IS NOT NULL
                   AND NOT EXISTS (
                       SELECT 1 FROM warehouse_stock_reservations r
                       WHERE r.status = 'ACTIVE'
