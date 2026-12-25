@@ -1,8 +1,8 @@
 # Sales Management — Handover
 
-**Status date:** 2026-12-21  
-**Module:** Sales Management — independent customer-directory increment  
-**Branch:** `feature/sales-customer-management-java`  
+**Status date:** 2026-12-25  
+**Module:** Sales Management — customer directory, Sales Orders and reusable Box Specifications  
+**Branch:** `integration/full-erp` (consolidated integration)  
 **Repository:** `mittalshaurya/-factory-management-erp`  
 **Specification:** `docs/superpowers/specs/2026-12-21-sales-customer-directory-design.md`  
 **Plan:** `docs/superpowers/plans/2026-12-21-sales-customer-directory.md`
@@ -13,9 +13,9 @@ The project is being developed in separate chats/branches. Do not overwrite anot
 
 - Employee & User Management: `feature/employee-user-management-java`
 - Master Data & Warehouse Foundation: `feature/master-data-warehouse-foundation`
-- Sales Management: this branch, `feature/sales-customer-management-java`
+- Sales Management originated on `feature/sales-customer-management-java`; the current consolidated implementation is on `integration/full-erp`.
 
-This branch was started from the Employee branch snapshot before the Master Data changes. It is isolated from both active branches. When the Master Data branch has its V2 migration and API contracts ready, integrate/rebase Sales deliberately against the agreed integration branch (expected to be `feature/master-data-warehouse-foundation`), preserving V2 before Sales V3. Do not merge directly to main without coordinating branch order.
+The earlier isolated-branch notes below describe the original customer-directory increment. They are historical; use the consolidated migration and integration checkpoints near the end of this handover as the current source of truth.
 
 ## Implemented in this increment
 
@@ -84,11 +84,11 @@ The earlier Java runs that failed because the integration tests raced migration 
 
 ## Migration safety and integration order
 
-- Sales uses Flyway V3 to leave the planned Master Data V2 version free.
-- Apply migrations in order after branch integration: existing V1, Master Data V2 (when supplied by its workstream), then Sales V3.
-- The CI workflow uses a disposable PostgreSQL 19 service. It is not the user's local database.
-- Local defaults remain `ERP_FLYWAY_ENABLED=false` and `ERP_JPA_DDL_AUTO=none`. This branch has not run a migration against a factory/local database.
-- The API README notes that PostgreSQL 19 compatibility with the selected Flyway release must be verified before any real database migration.
+- The original isolated Sales customer-directory branch used V3. In the consolidated integration branch, customer-directory persistence is integrated through V13 and the new Sales Order/Box Specification foundation uses V18.
+- Use the migration order in the consolidated `integration/full-erp` branch; do not transplant the isolated V3 migration or renumber migrations independently.
+- The CI workflow uses a disposable PostgreSQL database. It is not the user's local database.
+- Local defaults remain `ERP_FLYWAY_ENABLED=false` and `ERP_JPA_DDL_AUTO=none`. No factory/local database migration has been run.
+- PostgreSQL/Flyway compatibility must be verified in disposable CI before any real database migration.
 
 ## Remaining stop point — Production and Dispatch integration gates
 
