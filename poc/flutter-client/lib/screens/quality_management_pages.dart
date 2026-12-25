@@ -19,6 +19,7 @@ class QualityManagementPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final canRead = permissions.contains('quality:read');
     final canInspectInwards = permissions.contains('quality:inward:inspect');
+    final canInspectFinishedBoxes = permissions.contains('quality:finished-box:inspect');
     final canReport = permissions.contains('quality:report');
     final canReview = permissions.contains('quality:special-attention:review');
     final canManageInstruments = permissions.contains('quality:instruments:manage');
@@ -29,6 +30,8 @@ class QualityManagementPage extends StatelessWidget {
       pages.add(_ReportsTab(api: api, canSubmit: canReport));
       tabs.add(Tab(text: tr(context, 'Pending inward')));
       pages.add(_PendingWarehouseInwardsTab(api: api, canInspect: canInspectInwards));
+      tabs.add(Tab(text: tr(context, 'Finished boxes')));
+      pages.add(_PendingFinishedBoxesTab(api: api, canInspect: canInspectFinishedBoxes));
       tabs.add(Tab(text: tr(context, 'Instruments')));
       pages.add(_InstrumentsTab(api: api, canManage: canManageInstruments));
     }
@@ -63,6 +66,237 @@ class QualityManagementPage extends StatelessWidget {
         ),
         body: TabBarView(children: pages),
       ),
+    );
+  }
+}
+
+
+class _PendingFinishedBoxesTab extends StatefulWidget {
+  const _PendingFinishedBoxesTab({required this.api, required this.canInspect});
+  final ErpApiClient api;
+  final bool canInspect;
+
+  @override
+  State<_PendingFinishedBoxesTab> createState() => _PendingFinishedBoxesTabState();
+}
+
+class _PendingFinishedBoxesTabState extends State<_PendingFinishedBoxesTab> {
+  bool loading = true;
+  String? error;
+  List<WarehousePendingQualityBoxView> boxes = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listPendingQualityFinishedBoxes();
+      if (mounted) setState(() => boxes = result);
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => error = exception.message);
+    } catch (exception) {
+      if (mounted) setState(() => error = exception.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> inspect(WarehousePendingQualityBoxView box) async {
+    List<Map<String, dynamic>> history = const [];
+    try {
+      history = await widget.api.listQualityFinishedBoxInspectionsForBox(box.boxId);
+    } on ApiException catch (exception) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(exception.message)),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _QualityFinishedBoxInspectionDialog(
+        api: widget.api, box: box, history: history,
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr(context, 'Finished-box Quality inspection recorded.'))),
+      );
+      await load();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : error != null
+              ? _ErrorPanel(message: error!, retry: load)
+              : RefreshIndicator(
+                  onRefresh: load,
+                  child: boxes.isEmpty
+                      ? ListView(children: <Widget>[
+                          const SizedBox(height: 100),
+                          Center(child: Text(tr(context, 'No finished boxes are awaiting Quality inspection.'))),
+                        ])
+                      : ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: <Widget>[
+                            Text(tr(context, 'Pending and held finished boxes'),
+                                style: Theme.of(context).textTheme.titleMedium),
+                            const SizedBox(height: 8),
+                            ...boxes.map((box) => Card(
+                              child: ListTile(
+                                title: Text('${box.boxCode} · ${box.itemName} (${box.itemCode})'),
+                                subtitle: Text(
+                                  '${tr(context, 'Status')}: ${tr(context, box.status)}\n'
+                                  '${tr(context, 'Batch')}: ${box.batchReference}\n'
+                                  '${tr(context, 'Production Job Card')}: ${box.productionJobCardReference}\n'
+                                  '${tr(context, 'Storage location')}: ${box.locationCode}',
+                                ),
+                                isThreeLine: true,
+                                trailing: widget.canInspect
+                                  ? FilledButton(
+                                      onPressed: () => inspect(box),
+                                      child: Text(tr(context, 'Inspect')),
+                                    )
+                                  : const Icon(Icons.pending_actions_outlined),
+                              ),
+                            )),
+                          ],
+                        ),
+                ),
+    );
+  }
+}
+
+class _QualityFinishedBoxInspectionDialog extends StatefulWidget {
+  const _QualityFinishedBoxInspectionDialog({
+    required this.api, required this.box, required this.history,
+  });
+  final ErpApiClient api;
+  final WarehousePendingQualityBoxView box;
+  final List<Map<String, dynamic>> history;
+
+  @override
+  State<_QualityFinishedBoxInspectionDialog> createState() =>
+      _QualityFinishedBoxInspectionDialogState();
+}
+
+class _QualityFinishedBoxInspectionDialogState extends State<_QualityFinishedBoxInspectionDialog> {
+  final notes = TextEditingController();
+  String disposition = 'APPROVED';
+  String? error;
+  bool saving = false;
+
+  @override
+  void dispose() {
+    notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> save() async {
+    if (notes.text.trim().isEmpty) {
+      setState(() => error = tr(context, 'Record the inspection findings.'));
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      await widget.api.recordQualityFinishedBoxInspection(
+        warehouseFinishedBoxId: widget.box.boxId,
+        disposition: disposition,
+        inspectionNotes: notes.text,
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (exception) {
+      if (mounted) setState(() => error = exception.message);
+    } catch (exception) {
+      if (mounted) setState(() => error = exception.toString());
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final box = widget.box;
+    return AlertDialog(
+      title: Text(tr(context, 'Finished-box Quality inspection')),
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 480,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(box.boxCode, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 4),
+              Text('${box.itemName} (${box.itemCode})'),
+              Text('${tr(context, 'Batch')}: ${box.batchReference}'),
+              Text('${tr(context, 'Production Job Card')}: ${box.productionJobCardReference}'),
+              Text('${tr(context, 'Current status')}: ${tr(context, box.status)}'),
+              if (widget.history.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 12),
+                Text(tr(context, 'Previous inspection history'),
+                    style: Theme.of(context).textTheme.titleSmall),
+                ...widget.history.map((entry) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tr(context, (entry['disposition'] ?? '').toString())),
+                  subtitle: Text('${entry['inspectedAt'] ?? ''} · ${entry['inspectionNotes'] ?? ''}'),
+                )),
+              ],
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: disposition,
+                decoration: InputDecoration(labelText: tr(context, 'Disposition')),
+                items: <DropdownMenuItem<String>>[
+                  DropdownMenuItem(value: 'APPROVED', child: Text(tr(context, 'Approve'))),
+                  DropdownMenuItem(value: 'HELD', child: Text(tr(context, 'Hold'))),
+                  DropdownMenuItem(value: 'REJECTED', child: Text(tr(context, 'Reject'))),
+                ],
+                onChanged: saving ? null : (value) {
+                  if (value != null) setState(() => disposition = value);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notes,
+                maxLength: 2000,
+                minLines: 3,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Inspection findings'),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              if (error != null) ...<Widget>[
+                const SizedBox(height: 8),
+                Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: saving ? null : () => Navigator.of(context).pop(false),
+          child: Text(tr(context, 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: saving ? null : save,
+          child: saving
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(tr(context, 'Save disposition')),
+        ),
+      ],
     );
   }
 }
