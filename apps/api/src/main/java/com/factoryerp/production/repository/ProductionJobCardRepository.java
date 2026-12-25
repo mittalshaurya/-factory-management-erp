@@ -11,7 +11,7 @@ import java.util.UUID;
 public interface ProductionJobCardRepository extends JpaRepository<ProductionJobCard,UUID> {
  Optional<ProductionJobCard> findByJobCardNumber(String jobCardNumber);
  @Lock(LockModeType.PESSIMISTIC_WRITE)
- @Query("select j from ProductionJobCard j where lower(j.jobCardNumber) = lower(:jobCardNumber)")
+ @Query("select j from ProductionJobCard j where j.jobCardNumber = :jobCardNumber")
  Optional<ProductionJobCard> findByJobCardNumberForUpdate(@Param("jobCardNumber") String jobCardNumber);
  List<ProductionJobCard> findAllByStatusInOrderByCreatedAtDesc(List<String> statuses);
 }
