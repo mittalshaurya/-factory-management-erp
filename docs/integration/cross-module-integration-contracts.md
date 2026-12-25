@@ -78,10 +78,11 @@ The Warehouse integration test fixtures have been changed to create real supplie
 - A spare-part requirement list and controlled Master Data spare-parts category remain open; the current reel selector is not category-filtered.
 
 ### Sales orders → Production job cards → Dispatch
-- The current Sales feature branch contributes customer-directory functionality only; it does not yet implement a Sales Order lifecycle.
-- Production and Dispatch currently carry sales-order references as strings, not validated links to an authoritative Sales Order record.
-- Required next contract: Sales owns order/customer/line/quantity/deadline records; Production consumes approved order data to create job cards; Dispatch consumes the same order and produced/quality-cleared quantities and reports dispatch completion back to Sales.
-- Sales Order fields, status transitions, approvals and partial shipment rules remain to be designed. Do not invent them or treat string references as completed integration.
+- The current Sales feature branch still implements the customer directory only; the authoritative Sales Order lifecycle and Box Specification master have not yet been created.
+- The Comprehensive Decision Pack was approved as the working default on 2026-12-14. Adopted rules include: one Sales Order may link to multiple Job Cards; each Job Card belongs to one order; versioned order/specification amendments preserve the production basis and flag affected jobs; one order may have multiple shipment/Dispatch records; Sales creates and assigns the Dispatch request; Warehouse owns allocation; Sales confirms customer delivery separately from Dispatch factory-exit completion.
+- Production and Dispatch still carry Sales Order references as strings. The next integration must replace these unvalidated references with the authoritative Sales Order contract while preserving existing history and avoiding duplicate order records.
+- Exact box-specification attributes/units/tolerances, permitted order-level overrides, commercial rate/value fields, detailed order status transitions and permission grants remain open. Do not invent them.
+- Adding the Sales Order, versioned Box Specification and Dispatch-request persistence tables is a new schema operation. No tables have been created in this increment; explicit approval is still required before creating them.
 
 ### Quality clearance and Finished Box Storage → Dispatch
 - Quality inspection records and Dispatch's final box/vehicle checkpoints are separate concerns.
