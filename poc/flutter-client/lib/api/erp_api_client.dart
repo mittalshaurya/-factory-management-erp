@@ -695,7 +695,7 @@ import 'warehouse_models.dart';
   Future<DispatchShipmentView> recordDispatchDeliveryChallan(String shipmentId, String challanReference) async {
     final Object? result = await _send('PUT',
       '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/delivery-challan',
-      body: <String, Object?>{'deliveryChallanReference': challanReference.trim()}, includeCsrf: true);
+      body: <String, Object?>{'challanReference': challanReference.trim()}, includeCsrf: true);
     return DispatchShipmentView.fromJson(_asObject(result));
   }
 
