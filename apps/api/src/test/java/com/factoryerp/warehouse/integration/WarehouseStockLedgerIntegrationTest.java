@@ -496,7 +496,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.sourceSystem").value("MAINTENANCE_BREAKDOWN"))
                 .andExpect(jsonPath("$.sourceRecordId").value(breakdownId))
                 .andReturn();
-        String movementId = responseId(issueResult.getResponse().getContentAsString());
+        String movementId = responseMovementId(issueResult.getResponse().getContentAsString());
 
         mockMvc.perform(post("/api/maintenance/breakdowns/" + breakdownId + "/spare-parts")
                         .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(issueBody))
@@ -596,6 +596,12 @@ class WarehouseStockLedgerIntegrationTest {
                         .content("{\"code\":\"" + code + "\",\"name\":\"Warehouse location\",\"locationType\":\"AREA\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return responseId(result.getResponse().getContentAsString());
+    }
+
+    private static String responseMovementId(String json) {
+        Matcher matcher = Pattern.compile("\\\"movementId\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
+        if (!matcher.find()) throw new AssertionError("Expected movementId in response: " + json);
+        return matcher.group(1);
     }
 
     private static String responseId(String json) {
