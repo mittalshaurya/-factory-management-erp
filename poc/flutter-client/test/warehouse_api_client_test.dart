@@ -62,6 +62,25 @@ void main() {
         } else if (request.method == 'POST' && request.uri.path == '/api/warehouse/transfers') {
           response.statusCode = HttpStatus.created;
           response.write(jsonEncode(transfer));
+        } else if (request.method == 'GET' && request.uri.path == '/api/warehouse/finished-boxes/pending-quality') {
+          response.write(jsonEncode(<Object?>[
+            <String, Object?>{
+              'boxId': 'box-1', 'boxCode': 'BOX-001', 'status': 'PENDING_QUALITY',
+              'batchId': 'batch-1', 'batchReference': 'BATCH-1',
+              'productionJobCardReference': 'JOB-1', 'itemId': 'item-1',
+              'itemCode': 'FG-01', 'itemName': 'Finished carton', 'baseUnitCode': 'BOX',
+              'locationId': 'location-1', 'locationCode': 'FG-A1',
+            }
+          ]));
+        } else if (request.method == 'POST' && request.uri.path == '/api/warehouse/finished-box-batches') {
+          response.statusCode = HttpStatus.created;
+          response.write(jsonEncode(<String, Object?>{
+            'id': 'batch-1', 'batchReference': 'BATCH-1', 'productionJobCardReference': 'JOB-1',
+            'itemId': 'item-1', 'itemCode': 'FG-01', 'itemName': 'Finished carton',
+            'baseUnitCode': 'BOX', 'locationId': 'location-1', 'locationCode': 'FG-A1',
+            'boxCount': 2, 'availableCount': 0, 'rejectedCount': 0,
+            'pendingQualityCount': 2, 'heldCount': 0, 'status': 'PENDING_QUALITY', 'boxes': <Object?>[],
+          }));
         } else if (request.method == 'POST' && request.uri.path == '/api/warehouse/stocktakes') {
           response.statusCode = HttpStatus.created;
           response.write(jsonEncode(<String, Object?>{
@@ -110,6 +129,31 @@ void main() {
       expect(lastPath, '/api/warehouse/transfers');
       expect(lastBody?['quantity'], 25);
       expect(lastBody?['idempotencyKey'], 'test-transfer-001');
+      expect(csrfHeader, 'csrf-token');
+    });
+
+    test('loads the Quality-only pending finished-box queue', () async {
+      final rows = await api.listPendingQualityFinishedBoxes();
+      expect(rows, hasLength(1));
+      expect(rows.single.boxCode, 'BOX-001');
+      expect(rows.single.batchReference, 'BATCH-1');
+      expect(rows.single.status, 'PENDING_QUALITY');
+      expect(lastMethod, 'GET');
+      expect(lastPath, '/api/warehouse/finished-boxes/pending-quality');
+    });
+
+    test('receives a finished-box batch with CSRF protection', () async {
+      final result = await api.receiveWarehouseFinishedBoxBatch(
+        batchReference: 'BATCH-1', productionJobCardReference: 'JOB-1',
+        itemId: 'item-1', locationId: 'location-1', boxCount: 2,
+      );
+      expect(result.id, 'batch-1');
+      expect(result.status, 'PENDING_QUALITY');
+      expect(result.pendingQualityCount, 2);
+      expect(lastMethod, 'POST');
+      expect(lastPath, '/api/warehouse/finished-box-batches');
+      expect(lastBody?['batchReference'], 'BATCH-1');
+      expect(lastBody?['boxCount'], 2);
       expect(csrfHeader, 'csrf-token');
     });
 

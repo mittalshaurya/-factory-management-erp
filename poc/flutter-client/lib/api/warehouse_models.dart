@@ -161,3 +161,83 @@ String _warehouseDecimal(Object? value) {
   if (value is num || value is String) return value.toString();
   throw const FormatException('The Warehouse API returned an invalid quantity.');
 }
+
+
+class WarehouseFinishedBoxView {
+  const WarehouseFinishedBoxView({
+    required this.id, required this.boxCode, required this.status,
+    this.qualityDecisionReference, this.stockMovementId,
+  });
+  final String id, boxCode, status;
+  final String? qualityDecisionReference, stockMovementId;
+
+  factory WarehouseFinishedBoxView.fromJson(Map<String, dynamic> json) => WarehouseFinishedBoxView(
+    id: _warehouseString(json, 'id'),
+    boxCode: _warehouseString(json, 'boxCode'),
+    status: _warehouseString(json, 'status'),
+    qualityDecisionReference: json['qualityDecisionReference'] as String?,
+    stockMovementId: json['stockMovementId'] as String?,
+  );
+}
+
+class WarehouseFinishedBoxBatchView {
+  const WarehouseFinishedBoxBatchView({
+    required this.id, required this.batchReference, required this.productionJobCardReference,
+    required this.itemId, required this.itemCode, required this.itemName, required this.baseUnitCode,
+    required this.locationId, required this.locationCode, required this.boxCount,
+    required this.availableCount, required this.rejectedCount, required this.pendingQualityCount,
+    required this.heldCount, required this.status, required this.boxes,
+  });
+  final String id, batchReference, productionJobCardReference, itemId, itemCode, itemName, baseUnitCode;
+  final String locationId, locationCode, status;
+  final int boxCount, availableCount, rejectedCount, pendingQualityCount, heldCount;
+  final List<WarehouseFinishedBoxView> boxes;
+
+  factory WarehouseFinishedBoxBatchView.fromJson(Map<String, dynamic> json) => WarehouseFinishedBoxBatchView(
+    id: _warehouseString(json, 'id'),
+    batchReference: _warehouseString(json, 'batchReference'),
+    productionJobCardReference: _warehouseString(json, 'productionJobCardReference'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    boxCount: (json['boxCount'] as num).toInt(),
+    availableCount: (json['availableCount'] as num).toInt(),
+    rejectedCount: (json['rejectedCount'] as num).toInt(),
+    pendingQualityCount: (json['pendingQualityCount'] as num).toInt(),
+    heldCount: (json['heldCount'] as num).toInt(),
+    status: _warehouseString(json, 'status'),
+    boxes: (json['boxes'] as List<dynamic>? ?? const <dynamic>[])
+      .map((value) => WarehouseFinishedBoxView.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false),
+  );
+}
+
+
+class WarehousePendingQualityBoxView {
+  const WarehousePendingQualityBoxView({
+    required this.boxId, required this.boxCode, required this.status,
+    required this.batchId, required this.batchReference, required this.productionJobCardReference,
+    required this.itemId, required this.itemCode, required this.itemName, required this.baseUnitCode,
+    required this.locationId, required this.locationCode,
+  });
+  final String boxId, boxCode, status, batchId, batchReference, productionJobCardReference;
+  final String itemId, itemCode, itemName, baseUnitCode, locationId, locationCode;
+
+  factory WarehousePendingQualityBoxView.fromJson(Map<String, dynamic> json) => WarehousePendingQualityBoxView(
+    boxId: _warehouseString(json, 'boxId'),
+    boxCode: _warehouseString(json, 'boxCode'),
+    status: _warehouseString(json, 'status'),
+    batchId: _warehouseString(json, 'batchId'),
+    batchReference: _warehouseString(json, 'batchReference'),
+    productionJobCardReference: _warehouseString(json, 'productionJobCardReference'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+  );
+}
