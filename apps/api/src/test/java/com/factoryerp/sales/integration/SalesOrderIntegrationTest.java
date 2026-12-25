@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -63,6 +64,7 @@ class SalesOrderIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void adminCanCreateSpecificationOrderAndAppendAmendmentHistory() throws Exception {
@@ -189,6 +191,90 @@ class SalesOrderIntegrationTest {
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("DISPATCH_CREATED"));
+
+        MvcResult firstShipmentResult = mockMvc.perform(get("/api/dispatch/shipments").session(admin))
+                .andExpect(status().isOk()).andReturn();
+        String firstShipmentId = stringValue(firstShipmentResult.getResponse().getContentAsString(), "id");
+
+        MvcResult secondShipmentResult = mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", secondRequestId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\\"approvalReason\\":\\"Admin approved the second shipment-specific partial dispatch\\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
+                .andReturn();
+        String secondShipmentId = stringValue(secondShipmentResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-1"}
+                                """))
+                .andExpect(status().isConflict());
+
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED', actual_loaded_quantity = ?,
+                    factory_exit_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """, 700, UUID.fromString(firstShipmentId));
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED', actual_loaded_quantity = ?,
+                    factory_exit_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """, 800, UUID.fromString(secondShipmentId));
+
+        mockMvc.perform(put("/api/dispatch/shipments/{id}/transporter-delivery-status", firstShipmentId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"DELIVERY_REPORTED","evidenceReference":"TRANSPORTER-1","notes":"Transporter reports delivered"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-1"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("DELIVERED"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, secondRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"PARTIAL_DELIVERY","deliveredQuantity":750,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-2",
+                                 "customerFindings":"Customer confirms 750; 50 units short"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("PARTIAL_DELIVERY"));
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-resolution",
+                        orderId, secondRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"disposition":"CUSTOMER_ACCEPTED_SHORTFALL","accountedQuantity":50,
+                                 "reason":"Admin reviewed both parties' evidence and recorded the agreed quantity disposition"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resolution.disposition").value("CUSTOMER_ACCEPTED_SHORTFALL"));
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
     }
 
     @Test
