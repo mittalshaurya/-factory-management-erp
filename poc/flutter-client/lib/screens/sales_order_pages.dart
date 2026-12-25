@@ -249,6 +249,60 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     if (saved == true) await _load();
   }
 
+  Future<void> _cancelSalesOrder(SalesOrder order) async {
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Cancel Sales Order') + ' · ' + order.salesOrderNumber),
+        content: SizedBox(width: 480, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text(tr(dialogContext, 'This action is only available after Production has started.')),
+            const SizedBox(height: 8),
+            Text(tr(dialogContext, 'Affected WIP, finished boxes and reserved stock will become non-allocatable holds. Nothing will be automatically released, scrapped or reassigned.')),
+            const SizedBox(height: 8),
+            Text(tr(dialogContext, 'Admin disposition is required before any held stock can return to normal allocation.')),
+            const SizedBox(height: 12),
+            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Cancellation reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a cancellation reason.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Keep Sales Order'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.cancelSalesOrder(salesOrderId: order.id, reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } on ApiException catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.message);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Place cancellation hold'))),
+        ],
+      )),
+    );
+    reason.dispose();
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Sales Order cancelled; operational holds remain pending Admin disposition.')),
+      ));
+      await _load();
+    }
+  }
+
   Future<void> _createDispatchRequest(SalesOrder order) async {
     final quantity = TextEditingController(text: order.quantity);
     final form = GlobalKey<FormState>();
@@ -891,6 +945,10 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                   if (widget.canWrite && order.status == 'DRAFT')
                     OutlinedButton.icon(onPressed: () => _amendOrder(order),
                       icon: const Icon(Icons.edit_outlined), label: Text(tr(context, 'Amend'))),
+                  if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
+                    OutlinedButton.icon(onPressed: () => _cancelSalesOrder(order),
+                      icon: const Icon(Icons.pause_circle_outline),
+                      label: Text(tr(context, 'Cancel Sales Order'))),
                 ]),
               ],
             )));
