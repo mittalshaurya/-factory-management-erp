@@ -485,7 +485,7 @@ public class DispatchShipmentService {
                 s.getFinalBoxQualityOverride(), s.getVehicleQualityReference(), s.getVehicleQualityResult().name(),
                 s.getVehicleQualitySeverity().name(), s.getVehicleQualityOverride(),
                 s.getWarehouseReservationReleaseReference(), s.getQuantityApproval(),
-                s.getTransporterDeliveryStatus().name(), s.getCreatedAt(), s.getUpdatedAt(), s.getVersion());
+                s.getTransporterDeliveryStatus().name(), s.getCancellationHoldId(), s.getCreatedAt(), s.getUpdatedAt(), s.getVersion());
     }
 
     private static void requireText(String value, String label) {
@@ -514,6 +514,6 @@ public class DispatchShipmentService {
         String finalBoxQualitySeverity, Map<String,Object> finalBoxQualityOverride,
         String vehicleQualityReference, String vehicleQualityResult, String vehicleQualitySeverity,
         Map<String,Object> vehicleQualityOverride, String warehouseReservationReleaseReference,
-        Map<String,Object> quantityApproval, String transporterDeliveryStatus, Instant createdAt,
+        Map<String,Object> quantityApproval, String transporterDeliveryStatus, UUID cancellationHoldId, Instant createdAt,
         Instant updatedAt, long version) {}
 }
