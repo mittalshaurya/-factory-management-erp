@@ -29,7 +29,7 @@
 
 ## Remaining blockers
 
-1. Quality has no per-finished-box inspection record or workflow. The Warehouse finished-box Quality port has no Quality-owned caller. Existing Quality records do not represent this decision. A new Quality-owned inspection schema is required and must be approved before implementation.
+1. Quality-owned per-finished-box inspection is now implemented on `integration/full-erp` through migration V17. Quality records APPROVED/HELD/REJECTED and required findings in its own immutable history, then calls the Warehouse disposition port transactionally. HELD boxes can be re-inspected; APPROVED/REJECTED are final. This source increment remains unverified until tests, migration and builds are run.
 2. Product reference to Master Data finished-goods item mapping is not approved; Warehouse requires manual matching batch selection.
 3. Finished-box item base unit must represent one box.
 4. Sales Order and dispatch-request lifecycle is not yet authoritative; Dispatch uses manually supplied Sales references.
