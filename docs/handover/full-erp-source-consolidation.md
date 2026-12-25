@@ -30,6 +30,7 @@
 - Material BOM/specification-to-raw-material requirements and actual reel-level consumption/wastage reconciliation are not defined; Warehouse issue history is traceable, but no required-versus-consumed calculation is invented.
 - Sales Box Specification/product reference to a specific finished-good item code remains undefined. Classification validates item type/base unit but does not infer SKU mapping.
 - CEO KPI definitions, thresholds, refresh behaviour, detail visibility and action permissions remain open. Existing Admin audit/activity is not the complete CEO dashboard.
+- Sales Order cancellation after Production starts is an approved controlled-status-change requirement but has no end-to-end command yet. WIP, finished boxes, reserved stock and related costs must remain traceable; the exact disposition/hold rules and cross-module cancellation behaviour need specification before implementation.
 - Partial dispatch currently enforces Admin approval only. The approved workflow also allows explicitly authorised delegates, but the delegate list/role assignment is undefined.
 - Post-Warehouse-allocation Dispatch quantity-change request/approval is not implemented; it must preserve Warehouse allocation ownership and use the approved Admin/delegate authority.
 - Detailed Sales role/delegate grants remain Admin-only pending the role matrix.
