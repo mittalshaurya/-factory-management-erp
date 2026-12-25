@@ -881,3 +881,83 @@ class ProductionMaterialIssueView {
 }
 
 String _productionDecimal(Object? value) => value == null ? '0' : value.toString();
+
+
+class MaintenanceBreakdownView {
+  const MaintenanceBreakdownView({
+    required this.id, required this.machineReference, required this.problemDescription,
+    required this.reportedByAccountId, required this.status, required this.reportedAt,
+    this.assignedTechnicianEmployeeId, this.repairStartedAt, this.closedAt,
+    this.events = const <Map<String, dynamic>>[],
+  });
+  final String id, machineReference, problemDescription, reportedByAccountId, status;
+  final DateTime reportedAt;
+  final String? assignedTechnicianEmployeeId;
+  final DateTime? repairStartedAt, closedAt;
+  final List<Map<String, dynamic>> events;
+
+  factory MaintenanceBreakdownView.fromJson(Map<String, dynamic> json) => MaintenanceBreakdownView(
+    id: _requiredString(json, 'id'),
+    machineReference: _requiredString(json, 'machineReference'),
+    problemDescription: _requiredString(json, 'problemDescription'),
+    reportedByAccountId: _requiredString(json, 'reportedByAccountId'),
+    status: _requiredString(json, 'status'),
+    reportedAt: DateTime.parse(_requiredString(json, 'reportedAt')),
+    assignedTechnicianEmployeeId: json['assignedTechnicianEmployeeId'] as String?,
+    repairStartedAt: _dispatchDateTime(json['repairStartedAt']),
+    closedAt: _dispatchDateTime(json['closedAt']),
+    events: (json['events'] as List<dynamic>? ?? const <dynamic>[])
+      .whereType<Map>().map((value) => Map<String, dynamic>.from(value)).toList(growable: false),
+  );
+}
+
+class MaintenanceAvailableReelView {
+  const MaintenanceAvailableReelView({
+    required this.reelId, required this.itemId, required this.itemCode,
+    required this.baseUnitCode, required this.locationId, required this.locationCode,
+    required this.onHand, required this.reserved, required this.available,
+    this.reelLabel,
+  });
+  final String reelId, itemId, itemCode, baseUnitCode, locationId, locationCode;
+  final String onHand, reserved, available;
+  final String? reelLabel;
+
+  factory MaintenanceAvailableReelView.fromJson(Map<String, dynamic> json) => MaintenanceAvailableReelView(
+    reelId: _requiredString(json, 'reelId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    baseUnitCode: _requiredString(json, 'baseUnitCode'),
+    locationId: _requiredString(json, 'locationId'),
+    locationCode: _requiredString(json, 'locationCode'),
+    onHand: _productionDecimal(json['onHand']),
+    reserved: _productionDecimal(json['reserved']),
+    available: _productionDecimal(json['available']),
+    reelLabel: json['reelLabel'] as String?,
+  );
+}
+
+class MaintenanceSparePartMovementView {
+  const MaintenanceSparePartMovementView({
+    required this.movementId, required this.itemId, required this.itemCode,
+    required this.movementType, required this.quantity, required this.sourceSystem,
+    required this.sourceRecordId, required this.occurredAt,
+    this.reelId, this.locationId, this.reason,
+  });
+  final String movementId, itemId, itemCode, movementType, quantity, sourceSystem, sourceRecordId;
+  final String? reelId, locationId, reason;
+  final DateTime? occurredAt;
+
+  factory MaintenanceSparePartMovementView.fromJson(Map<String, dynamic> json) => MaintenanceSparePartMovementView(
+    movementId: _requiredString(json, 'movementId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    movementType: _requiredString(json, 'movementType'),
+    quantity: _productionDecimal(json['quantity']),
+    sourceSystem: _requiredString(json, 'sourceSystem'),
+    sourceRecordId: _requiredString(json, 'sourceRecordId'),
+    occurredAt: _dispatchDateTime(json['occurredAt']),
+    reelId: json['reelId'] as String?,
+    locationId: json['locationId'] as String?,
+    reason: json['reason'] as String?,
+  );
+}
