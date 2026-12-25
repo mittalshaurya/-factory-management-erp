@@ -77,7 +77,6 @@ public class SalesOrderCancellationService {
                 SELECT dispatch_shipment_id
                 FROM sales_dispatch_requests
                 WHERE sales_order_id = ? AND dispatch_shipment_id IS NOT NULL
-                  AND status <> 'CANCELLED'
                 ORDER BY created_at, id
                 FOR UPDATE
                 """, (rs, row) -> rs.getObject(1, UUID.class), salesOrderId);
