@@ -21,9 +21,9 @@ CREATE INDEX ix_sales_customer_returns_request ON sales_customer_returns(sales_d
 
 CREATE TABLE warehouse_customer_return_receipts (
     id UUID PRIMARY KEY,
-    sales_customer_return_id UUID NOT NULL REFERENCES sales_customer_returns(id) ON DELETE RESTRICT,
+    sales_customer_return_id UUID NOT NULL,
     dispatch_shipment_id UUID NOT NULL,
-    original_finished_box_id UUID NOT NULL REFERENCES warehouse_finished_boxes(id) ON DELETE RESTRICT,
+    original_finished_box_id UUID NOT NULL,
     original_box_code VARCHAR(80) NOT NULL,
     item_id UUID NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
     location_id UUID NOT NULL REFERENCES storage_locations(id) ON DELETE RESTRICT,
@@ -55,12 +55,11 @@ CREATE INDEX ix_warehouse_customer_return_receipts_return
 CREATE TABLE quality_customer_return_inspections (
     id UUID PRIMARY KEY,
     idempotency_key VARCHAR(120) NOT NULL UNIQUE,
-    warehouse_customer_return_receipt_id UUID NOT NULL
-        REFERENCES warehouse_customer_return_receipts(id) ON DELETE RESTRICT,
+    warehouse_customer_return_receipt_id UUID NOT NULL,
     sales_customer_return_id UUID NOT NULL REFERENCES sales_customer_returns(id) ON DELETE RESTRICT,
     original_finished_box_id UUID NOT NULL REFERENCES warehouse_finished_boxes(id) ON DELETE RESTRICT,
     original_box_code VARCHAR(80) NOT NULL,
-    item_id UUID NOT NULL REFERENCES items(id) ON DELETE RESTRICT,
+    item_id UUID NOT NULL,
     inspector_account_id UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
     inspected_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     disposition VARCHAR(16) NOT NULL CHECK (disposition IN ('APPROVED','HELD','REJECTED')),
@@ -110,12 +109,19 @@ ALTER TABLE warehouse_stock_movements
     );
 
 -- All Quality decisions and Sales return resolutions are append-only.
+CREATE FUNCTION prevent_customer_return_mutation() RETURNS trigger
+LANGUAGE plpgsql AS $
+BEGIN
+    RAISE EXCEPTION '% rows are immutable; append a new decision instead', TG_TABLE_NAME
+        USING ERRCODE = '55000';
+END;
+$;
 CREATE TRIGGER trg_quality_customer_return_inspections_immutable
     BEFORE UPDATE OR DELETE ON quality_customer_return_inspections
-    FOR EACH ROW EXECUTE FUNCTION prevent_sales_version_mutation();
+    FOR EACH ROW EXECUTE FUNCTION prevent_customer_return_mutation();
 CREATE TRIGGER trg_sales_customer_return_resolutions_immutable
     BEFORE UPDATE OR DELETE ON sales_customer_return_resolutions
-    FOR EACH ROW EXECUTE FUNCTION prevent_sales_version_mutation();
+    FOR EACH ROW EXECUTE FUNCTION prevent_customer_return_mutation();
 
 -- Reuse the existing independent finished-box inspection authority for returned-box inspection.
 -- No new permission or role grant is introduced.
