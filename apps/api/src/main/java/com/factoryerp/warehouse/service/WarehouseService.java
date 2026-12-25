@@ -285,8 +285,8 @@ public class WarehouseService {
 
     @Transactional
     public WarehouseDispatchAllocationPort.AllocationSnapshot allocateFinishedBoxesForDispatch(
-            UUID dispatchId, UUID itemId, UUID locationId, UUID actorId) {
-        return dispatchAllocations.allocate(dispatchId, itemId, locationId, actorId);
+            UUID dispatchId, UUID batchId, UUID itemId, UUID locationId, UUID actorId) {
+        return dispatchAllocations.allocate(dispatchId, batchId, itemId, locationId, actorId);
     }
 
     @Transactional(readOnly = true)
