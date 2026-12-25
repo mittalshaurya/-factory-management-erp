@@ -87,7 +87,7 @@ public class SalesOrderCancellationService {
                 UNION
                 SELECT snapshot ->> 'salesOrderNumber'
                 FROM sales_order_versions
-                WHERE sales_order_id = ? AND snapshot ? 'salesOrderNumber'
+                WHERE sales_order_id = ? AND jsonb_exists(snapshot, 'salesOrderNumber')
                 """, (rs, row) -> rs.getString(1), salesOrderId, salesOrderId);
 
         UUID cancellationId = UUID.randomUUID();
