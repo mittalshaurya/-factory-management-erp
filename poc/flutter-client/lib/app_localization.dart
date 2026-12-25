@@ -705,4 +705,6 @@ const Map<String, String> _hindi = <String, String>{
   'Manage Paras customer orders and revisions.': 'पारस ग्राहकों के आदेश और संशोधन प्रबंधित करें।',
   'Manage Others customer orders and revisions.': 'अन्य ग्राहकों के आदेश और संशोधन प्रबंधित करें।',
 
+  'Enter a positive quantity.': 'सकारात्मक मात्रा दर्ज करें।',
+
 };
