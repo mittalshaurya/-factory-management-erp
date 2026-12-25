@@ -1,6 +1,7 @@
 package com.factoryerp.sales.service;
 
 import com.factoryerp.audit.AuditService;
+import com.factoryerp.integration.production.ProductionSalesOrderChangePort;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.sales.domain.CustomerCategory;
@@ -31,11 +32,14 @@ public class SalesOrderService {
     private final JdbcTemplate jdbc;
     private final AuditService audit;
     private final JsonMapper json;
+    private final ProductionSalesOrderChangePort productionChanges;
 
-    public SalesOrderService(JdbcTemplate jdbc, AuditService audit, JsonMapper json) {
+    public SalesOrderService(JdbcTemplate jdbc, AuditService audit, JsonMapper json,
+                             ProductionSalesOrderChangePort productionChanges) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.json = json;
+        this.productionChanges = productionChanges;
     }
 
     @Transactional(readOnly = true)
@@ -333,6 +337,9 @@ public class SalesOrderService {
                         current.specificationVersionId(), current.quantity(), current.unitId(),
                         current.dueDate(), current.status(), current.notes(), current.revisionNumber()),
                 snapshot);
+        // Production owns Job Cards and flags each linked job for review. The
+        // adapter participates in this transaction; Sales never edits Production rows.
+        productionChanges.markSalesOrderAmended(id, revision, reason, actorId);
         return getOrder(id);
     }
 
