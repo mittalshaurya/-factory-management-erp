@@ -294,6 +294,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - BOM/specification-to-raw-material requirement mapping, automatic material reservation at Job Card release, and actual reel-level consumption/wastage capture remain open because no approved BOM and consumption rules exist.
 - Mapping a Sales Box Specification/product reference to a particular Master Data finished-good item remains open; no SKU mapping is guessed.
 - CEO dashboard KPIs, action thresholds, refresh behaviour and exact action permissions remain open. The existing Admin audit/activity view is not represented as the complete dashboard.
+- Sales Order cancellation after Production has begun is an approved controlled-status-change requirement but has no end-to-end command yet. The required WIP, finished-box, reserved-stock and cost dispositions must remain traceable; the exact operational disposition rules and cross-module cancellation/hold behaviour need to be specified before implementation.
 - Detailed Sales role/delegate permissions remain Admin-only until the role matrix is approved.
 - The current partial-dispatch approval check is Admin-only. The approved decision also permits explicitly authorised delegates, but the delegate list/role assignment remains undefined and must not be guessed.
 - A post-Warehouse-allocation Dispatch quantity-change request/approval workflow is not yet implemented. It must retain Warehouse ownership of the allocation and use the approved Admin/delegate authority once that mapping is defined.
