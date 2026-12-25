@@ -40,3 +40,4 @@
 - No local/factory database migration or production deployment occurred.
 - Original feature branches and draft PRs #18 and #19 remain unchanged/open. This branch does not merge them into `integration/full-erp`.
 - Do not treat this source candidate as verified or production-ready. Once CI capacity is available, run the consolidated PostgreSQL/Flyway backend suite, Flutter analysis/tests and Windows/Android builds before any merge or deployment.
+- Returned replacement QR boxes are excluded from the original Production Job Card's bundled-output count. Customer-return batches retain the original Job Card reference for traceability but are not counted as new Production output.
