@@ -86,7 +86,7 @@ void main() {
       'inspectorAccountId': 'account-1', 'inspectedAt': '2026-12-25T10:30:00Z',
     };
     const returnQueue = <String, Object?>{
-      'id': 'return-1', 'dispatchShipmentId': 'shipment-1', 'requestedQuantity': 1,
+      'id': 'return-1', 'returnReference': 'RET-1', 'dispatchShipmentId': 'shipment-1', 'requestedQuantity': 1,
       'receivedBoxCount': 0, 'pendingQualityCount': 0,
       'qualityApprovedCount': 0, 'qualityRejectedCount': 0,
     };
