@@ -32,6 +32,17 @@ class WarehouseInwardView {
   );
 }
 
+class WarehouseIssueableJobCardView {
+  const WarehouseIssueableJobCardView({required this.id, required this.jobCardNumber, required this.status});
+  final String id, jobCardNumber, status;
+
+  factory WarehouseIssueableJobCardView.fromJson(Map<String, dynamic> json) => WarehouseIssueableJobCardView(
+    id: _warehouseString(json, 'id'),
+    jobCardNumber: _warehouseString(json, 'jobCardNumber'),
+    status: _warehouseString(json, 'status'),
+  );
+}
+
 class WarehouseReelInput {
   const WarehouseReelInput({required this.reelLabel, required this.quantity});
   final String reelLabel, quantity;
