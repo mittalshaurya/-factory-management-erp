@@ -345,7 +345,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                   if (widget.canManage && !job.materialReady && job.status == 'PLANNED') FilledButton.icon(
                     onPressed: () => _confirmMaterialReady(job),
                     icon: const Icon(Icons.check_circle_outline), label: Text(tr(context, 'Confirm material ready'))),
-                  if (widget.canManage && job.status == 'IN_PROGRESS' && !job.salesOrderReviewRequired)
+                  if (widget.canManage && job.status == 'IN_PROGRESS')
                     FilledButton.icon(
                       onPressed: () => _completeJobCard(job),
                       icon: const Icon(Icons.verified_outlined), label: Text(tr(context, 'Complete Job Card'))),
