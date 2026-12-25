@@ -211,6 +211,7 @@ class _QualityFinishedBoxInspectionDialogState extends State<_QualityFinishedBox
     try {
       await widget.api.recordQualityFinishedBoxInspection(
         warehouseFinishedBoxId: widget.box.boxId,
+        idempotencyKey: 'finished-box-${widget.box.boxId}-${DateTime.now().microsecondsSinceEpoch}',
         disposition: disposition,
         inspectionNotes: notes.text,
       );
