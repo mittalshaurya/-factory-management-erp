@@ -961,3 +961,112 @@ class MaintenanceSparePartMovementView {
     reason: json['reason'] as String?,
   );
 }
+
+
+class BoxSpecification {
+  const BoxSpecification({
+    required this.id, required this.specificationCode, required this.name,
+    required this.active, required this.attributes, required this.version,
+    this.latestVersionId, this.latestVersionNumber,
+    this.createdAt, this.updatedAt,
+  });
+  final String id, specificationCode, name;
+  final bool active;
+  final Map<String, dynamic> attributes;
+  final int version;
+  final String? latestVersionId;
+  final int? latestVersionNumber;
+  final DateTime? createdAt, updatedAt;
+
+  factory BoxSpecification.fromJson(Map<String, dynamic> json) => BoxSpecification(
+    id: _requiredString(json, 'id'),
+    specificationCode: _requiredString(json, 'specificationCode'),
+    name: _requiredString(json, 'name'),
+    active: json['active'] == true,
+    attributes: Map<String, dynamic>.from(json['attributes'] as Map? ?? const <String, dynamic>{}),
+    version: (json['version'] as num?)?.toInt() ?? 0,
+    latestVersionId: json['latestVersionId'] as String?,
+    latestVersionNumber: (json['latestVersionNumber'] as num?)?.toInt(),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+  );
+}
+
+class BoxSpecificationVersion {
+  const BoxSpecificationVersion({
+    required this.id, required this.specificationId, required this.versionNumber,
+    required this.attributes, required this.changeReason, required this.createdBy,
+    required this.createdAt,
+  });
+  final String id, specificationId, changeReason, createdBy;
+  final int versionNumber;
+  final Map<String, dynamic> attributes;
+  final DateTime createdAt;
+
+  factory BoxSpecificationVersion.fromJson(Map<String, dynamic> json) => BoxSpecificationVersion(
+    id: _requiredString(json, 'id'),
+    specificationId: _requiredString(json, 'specificationId'),
+    versionNumber: (json['versionNumber'] as num).toInt(),
+    attributes: Map<String, dynamic>.from(json['attributes'] as Map? ?? const <String, dynamic>{}),
+    changeReason: _requiredString(json, 'changeReason'),
+    createdBy: _requiredString(json, 'createdBy'),
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+  );
+}
+
+class SalesOrder {
+  const SalesOrder({
+    required this.id, required this.salesOrderNumber, required this.customerId,
+    required this.salesGroup, required this.boxSpecificationVersionId,
+    required this.quantity, required this.quantityUnitId, required this.dueDate,
+    required this.status, required this.revisionNumber, required this.version,
+    this.notes, this.createdBy, this.updatedBy, this.createdAt, this.updatedAt,
+  });
+  final String id, salesOrderNumber, customerId, salesGroup, boxSpecificationVersionId;
+  final String quantity, quantityUnitId, dueDate, status;
+  final String? notes, createdBy, updatedBy;
+  final int revisionNumber, version;
+  final DateTime? createdAt, updatedAt;
+
+  factory SalesOrder.fromJson(Map<String, dynamic> json) => SalesOrder(
+    id: _requiredString(json, 'id'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerId: _requiredString(json, 'customerId'),
+    salesGroup: _requiredString(json, 'salesGroup'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    quantity: (json['quantity'] ?? '0').toString(),
+    quantityUnitId: _requiredString(json, 'quantityUnitId'),
+    dueDate: _requiredString(json, 'dueDate'),
+    status: _requiredString(json, 'status'),
+    notes: json['notes'] as String?,
+    createdBy: json['createdBy'] as String?,
+    updatedBy: json['updatedBy'] as String?,
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    revisionNumber: (json['revisionNumber'] as num).toInt(),
+    version: (json['version'] as num).toInt(),
+  );
+}
+
+class SalesOrderVersion {
+  const SalesOrderVersion({
+    required this.id, required this.salesOrderId, required this.versionNumber,
+    required this.boxSpecificationVersionId, required this.snapshot,
+    required this.changeReason, required this.changedBy, required this.changedAt,
+  });
+  final String id, salesOrderId, boxSpecificationVersionId, changeReason, changedBy;
+  final int versionNumber;
+  final Map<String, dynamic> snapshot;
+  final DateTime changedAt;
+
+  factory SalesOrderVersion.fromJson(Map<String, dynamic> json) => SalesOrderVersion(
+    id: _requiredString(json, 'id'),
+    salesOrderId: _requiredString(json, 'salesOrderId'),
+    versionNumber: (json['versionNumber'] as num).toInt(),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    snapshot: Map<String, dynamic>.from(json['snapshot'] as Map? ?? const <String, dynamic>{}),
+    changeReason: _requiredString(json, 'changeReason'),
+    changedBy: _requiredString(json, 'changedBy'),
+    changedAt: DateTime.parse(_requiredString(json, 'changedAt')),
+  );
+}
