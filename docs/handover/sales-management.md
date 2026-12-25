@@ -144,6 +144,8 @@ The consolidated branch now includes the Sales Order and reusable Box Specificat
 
 ## Sales → Production Job Card integration — 2026-12-25
 
+**Source checkpoint:** [267c959](https://github.com/mittalshaurya/-factory-management-erp/commit/267c95916e40fb3a7f83c3c34cf7a2e98ab7ce87)
+
 The consolidated branch now links newly created Production Job Cards to the Sales-owned order and selected immutable Box Specification version.
 
 - Production selects an existing Sales Order through `GET /api/production/sales-orders`; the endpoint is permission-gated by `production:job-cards:manage`.
