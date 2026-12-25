@@ -1,5 +1,7 @@
 package com.factoryerp.warehouse.integration;
 
+import com.factoryerp.employee.domain.Employee;
+import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -61,6 +63,7 @@ class WarehouseStockLedgerIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private EmployeeRepository employees;
 
     @Test
     void employeeCannotReadWarehouseRecords() throws Exception {
@@ -420,6 +423,108 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     @Test
+    void assignedMaintenanceTechnicianIssuesSparePartThroughWarehouseLedgerAndAdminCanReverseIt() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "MSP" + suffix);
+        String itemId = createItem(admin, "MSP" + suffix, unitId);
+        String locationId = createLocation(admin, "MSPL" + suffix);
+        ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "100");
+
+        MvcResult inwardResult = mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"goodsReceiptId\":\"" + receipt.receiptId() + "\","
+                                + "\"goodsReceiptLineId\":\"" + receipt.lineId() + "\","
+                                + "\"itemId\":\"" + itemId + "\","
+                                + "\"sourceQuantity\":100,\"sourceUnitId\":\"" + unitId + "\","
+                                + "\"checkedQuantity\":100,\"checkedUnitId\":\"" + unitId + "\","
+                                + "\"locationId\":\"" + locationId + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String inwardId = responseId(inwardResult.getResponse().getContentAsString());
+
+        MvcResult reelsResult = mockMvc.perform(post("/api/warehouse/inwards/" + inwardId + "/reels")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reels\":[{\"reelLabel\":\"MAINT-REEL-" + suffix + "\",\"quantity\":100}]}"))
+                .andExpect(status().isCreated()).andReturn();
+        String reelId = responseId(reelsResult.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/quality/inward-inspections").session(session("QUALITY_INSPECTOR")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"warehouseInwardId\":\"" + inwardId + "\","
+                                + "\"disposition\":\"ACCEPT\",\"acceptedQuantity\":100,"
+                                + "\"inspectionNotes\":\"Spare part stock accepted\"}"))
+                .andExpect(status().isCreated());
+
+        MvcResult employeeResult = mockMvc.perform(post("/api/employees").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Maintenance Technician " + suffix + "\","
+                                + "\"designation\":\"Technician\",\"departmentCode\":\"MAINTENANCE\","
+                                + "\"joiningDate\":\"2026-12-25\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String employeeId = responseId(employeeResult.getResponse().getContentAsString());
+        Employee employee = employees.findById(UUID.fromString(employeeId)).orElseThrow();
+        Role technicianRole = roles.findByCode("MAINTENANCE_TECHNICIAN").orElseThrow();
+        String username = "maintenance-" + suffix.toLowerCase(java.util.Locale.ROOT);
+        UserAccount technicianAccount = new UserAccount(employee, technicianRole, username,
+                passwordEncoder.encode(PASSWORD));
+        technicianAccount.changePassword(passwordEncoder.encode(PASSWORD));
+        accounts.saveAndFlush(technicianAccount);
+        MockHttpSession technician = login(username);
+
+        MvcResult breakdownResult = mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"machineReference\":\"CORRUGATOR-" + suffix + "\","
+                                + "\"problemDescription\":\"Drive bearing replacement\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String breakdownId = responseId(breakdownResult.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/maintenance/breakdowns/" + breakdownId + "/assignment").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"technicianEmployeeId\":\"" + employeeId + "\"}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/maintenance/breakdowns/" + breakdownId + "/repair-start")
+                        .session(technician).with(csrf()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+
+        String issueBody = "{\"reelId\":\"" + reelId + "\",\"locationId\":\"" + locationId + "\","
+                + "\"quantity\":25,\"idempotencyKey\":\"maintenance-spare-" + suffix + "\","
+                + "\"reason\":\"Replace drive bearing\"}";
+        MvcResult issueResult = mockMvc.perform(post("/api/maintenance/breakdowns/" + breakdownId + "/spare-parts")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementType").value("ISSUE"))
+                .andExpect(jsonPath("$.sourceSystem").value("MAINTENANCE_BREAKDOWN"))
+                .andExpect(jsonPath("$.sourceRecordId").value(breakdownId))
+                .andReturn();
+        String movementId = responseId(issueResult.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/maintenance/breakdowns/" + breakdownId + "/spare-parts")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementId").value(movementId));
+
+        mockMvc.perform(get("/api/maintenance/breakdowns/" + breakdownId + "/spare-parts").session(technician))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].movementType").value("ISSUE"));
+        mockMvc.perform(get("/api/warehouse/reels/" + reelId + "/balance").session(admin)
+                        .param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(75))
+                .andExpect(jsonPath("$.available").value(75));
+
+        mockMvc.perform(post("/api/warehouse/maintenance-spare-parts/" + breakdownId + "/" + movementId + "/reverse")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Unused bearing returned to reel\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementType").value("REVERSAL"));
+        mockMvc.perform(get("/api/warehouse/reels/" + reelId + "/balance").session(admin)
+                        .param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(100))
+                .andExpect(jsonPath("$.available").value(100));
+    }
+
+    @Test
     void maintenanceTechnicianCanReadSparePartAvailabilityWithoutWarehouseReadPermission() throws Exception {
         MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
 
@@ -497,6 +602,14 @@ class WarehouseStockLedgerIntegrationTest {
         Matcher matcher = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
         if (!matcher.find()) throw new AssertionError("Expected id in response: " + json);
         return matcher.group(1);
+    }
+
+    private MockHttpSession login(String username) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/auth/login").with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isOk()).andReturn();
+        return (MockHttpSession) result.getRequest().getSession(false);
     }
 
     private MockHttpSession session(String roleCode) throws Exception {
