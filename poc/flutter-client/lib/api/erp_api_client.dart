@@ -1090,6 +1090,128 @@ import 'warehouse_models.dart';
 
 
 
+  Future<List<BoxSpecification>> listBoxSpecifications({bool? active, String query = ''}) async {
+    final Map<String, String> parameters = <String, String>{};
+    if (active != null) parameters['active'] = active.toString();
+    if (query.trim().isNotEmpty) parameters['q'] = query.trim();
+    final String suffix = parameters.isEmpty ? '' : '?\u0024{Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', '/api/sales/box-specifications\u0024suffix');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Box Specification list response was invalid.');
+    }
+    return result.map((value) => BoxSpecification.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
+  Future<BoxSpecification> createBoxSpecification({
+    required String specificationCode,
+    required String name,
+    required Map<String, dynamic> attributes,
+    String? changeReason,
+  }) async {
+    final Object? result = await _send('POST', '/api/sales/box-specifications',
+      body: <String, Object?>{
+        'specificationCode': specificationCode.trim(),
+        'name': name.trim(),
+        'attributes': attributes,
+        if (changeReason != null && changeReason.trim().isNotEmpty) 'changeReason': changeReason.trim(),
+      }, includeCsrf: true);
+    return BoxSpecification.fromJson(_asObject(result));
+  }
+
+  Future<BoxSpecification> addBoxSpecificationVersion({
+    required String specificationId,
+    required Map<String, dynamic> attributes,
+    required String changeReason,
+    required int version,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/box-specifications/\u0024{Uri.encodeComponent(specificationId)}/versions',
+      body: <String, Object?>{
+        'attributes': attributes,
+        'changeReason': changeReason.trim(),
+        'version': version,
+      }, includeCsrf: true);
+    return BoxSpecification.fromJson(_asObject(result));
+  }
+
+  Future<List<BoxSpecificationVersion>> listBoxSpecificationVersions(String specificationId) async {
+    final Object? result = await _send('GET',
+      '/api/sales/box-specifications/\u0024{Uri.encodeComponent(specificationId)}/versions');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Box Specification history response was invalid.');
+    }
+    return result.map((value) => BoxSpecificationVersion.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
+  Future<List<SalesOrder>> listSalesOrders({String? group, String? status, String? customerId}) async {
+    final Map<String, String> parameters = <String, String>{
+      if (group != null && group.isNotEmpty) 'group': group,
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (customerId != null && customerId.isNotEmpty) 'customerId': customerId,
+    };
+    final String suffix = parameters.isEmpty ? '' : '?\u0024{Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', '/api/sales/orders\u0024suffix');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales Order list response was invalid.');
+    }
+    return result.map((value) => SalesOrder.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
+  Future<SalesOrder> createSalesOrder({
+    required String salesOrderNumber,
+    required String customerId,
+    required String salesGroup,
+    required String boxSpecificationVersionId,
+    required String quantity,
+    required String quantityUnitId,
+    required String dueDate,
+    String? notes,
+  }) async {
+    final Object? result = await _send('POST', '/api/sales/orders',
+      body: <String, Object?>{
+        'salesOrderNumber': salesOrderNumber.trim(),
+        'customerId': customerId,
+        'salesGroup': salesGroup,
+        'boxSpecificationVersionId': boxSpecificationVersionId,
+        'quantity': quantity.trim(),
+        'quantityUnitId': quantityUnitId,
+        'dueDate': dueDate,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return SalesOrder.fromJson(_asObject(result));
+  }
+
+  Future<SalesOrder> amendSalesOrder({
+    required String orderId,
+    required int version,
+    required String changeReason,
+    String? quantity,
+    String? dueDate,
+    String? notes,
+  }) async {
+    final Object? result = await _send('PUT', '/api/sales/orders/\u0024{Uri.encodeComponent(orderId)}',
+      body: <String, Object?>{
+        'version': version,
+        'changeReason': changeReason.trim(),
+        if (quantity != null && quantity.trim().isNotEmpty) 'quantity': quantity.trim(),
+        if (dueDate != null && dueDate.isNotEmpty) 'dueDate': dueDate,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return SalesOrder.fromJson(_asObject(result));
+  }
+
+  Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
+    final Object? result = await _send('GET', '/api/sales/orders/\u0024{Uri.encodeComponent(orderId)}/versions');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales Order history response was invalid.');
+    }
+    return result.map((value) => SalesOrderVersion.fromJson(Map<String, dynamic>.from(value as Map)))
+        .toList(growable: false);
+  }
+
   Future<AdminDashboardActivityFeed> getAdminDashboardActivity({int limit = 20}) async {
     final int boundedLimit = limit.clamp(1, 50).toInt();
     final Object? result = await _send(
