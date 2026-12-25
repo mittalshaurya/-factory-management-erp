@@ -110,13 +110,22 @@ class HomePage extends StatelessWidget {
                     )),
                   ),
                 ],
-                if (canReadSalesOrders)
+                if (canReadSalesOrders) ...<Widget>[
                   _HomeAction(
                     icon: Icons.receipt_long_outlined,
-                    title: tr(context, 'Sales Orders'),
-                    subtitle: tr(context, 'Create orders, review revisions and manage due dates.'),
-                    onTap: () => _open(context, SalesOrdersPage(api: auth.api, canWrite: canWriteSalesOrders)),
+                    title: tr(context, 'Paras Sales Orders'),
+                    subtitle: tr(context, 'Manage Paras customer orders and revisions.'),
+                    onTap: () => _open(context, SalesOrdersPage(
+                      api: auth.api, group: 'PARAS', canWrite: canWriteSalesOrders)),
                   ),
+                  _HomeAction(
+                    icon: Icons.receipt_long_outlined,
+                    title: tr(context, 'Others Sales Orders'),
+                    subtitle: tr(context, 'Manage Others customer orders and revisions.'),
+                    onTap: () => _open(context, SalesOrdersPage(
+                      api: auth.api, group: 'OTHERS', canWrite: canWriteSalesOrders)),
+                  ),
+                ],
                 if (canReadBoxSpecifications)
                   _HomeAction(
                     icon: Icons.inventory_2_outlined,
