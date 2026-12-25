@@ -719,8 +719,22 @@ public class SalesOrderService {
                 returnId, reason, Map.of("requestedQuantity", customerReturn.requestedQuantity().toPlainString()),
                 Map.of("disposition", disposition, "accountedQuantity", accounted.toPlainString(),
                         "reviewedEvidenceReference", evidence == null ? "" : evidence));
+        UUID followUpRequestId = null;
         if ("REDELIVER".equals(disposition)) {
-            createDispatchRequest(salesOrderId, customerReturn.requestedQuantity(), actorId);
+            SalesDispatchRequestView followUp = createDispatchRequest(
+                    salesOrderId, customerReturn.requestedQuantity(), actorId);
+            followUpRequestId = followUp.id();
+            jdbc.update("""
+                    INSERT INTO sales_customer_return_resolutions
+                        (id, sales_customer_return_id, revision_number, disposition,
+                         accounted_quantity, reason, reviewed_evidence_reference,
+                         follow_up_dispatch_request_id, resolved_by)
+                    VALUES (?, ?, 2, ?, ?, ?, ?, ?, ?)
+                    """, UUID.randomUUID(), returnId, disposition, accounted, reason,
+                    evidence, followUpRequestId, actorId);
+            audit.record(actorId, "SALES_CUSTOMER_RETURN_REDELIVERY_REQUEST_CREATED",
+                    "SALES_CUSTOMER_RETURN", returnId, reason, null,
+                    Map.of("followUpDispatchRequestId", followUpRequestId.toString()));
         }
         closeOrderIfFulfilled(salesOrderId, actorId);
         return getCustomerReturn(salesOrderId, returnId);
@@ -757,11 +771,12 @@ public class SalesOrderService {
                        cr.evidence_reference, cr.reported_by, cr.reported_at,
                        resolution.id AS resolution_id, resolution.disposition,
                        resolution.accounted_quantity, resolution.reason AS resolution_reason,
-                       resolution.reviewed_evidence_reference, resolution.resolved_by, resolution.resolved_at
+                       resolution.reviewed_evidence_reference, resolution.follow_up_dispatch_request_id,
+                       resolution.resolved_by, resolution.resolved_at
                 FROM sales_customer_returns cr
                 LEFT JOIN LATERAL (
                     SELECT id, disposition, accounted_quantity, reason, reviewed_evidence_reference,
-                           resolved_by, resolved_at
+                           follow_up_dispatch_request_id, resolved_by, resolved_at
                     FROM sales_customer_return_resolutions
                     WHERE sales_customer_return_id = cr.id
                     ORDER BY revision_number DESC
@@ -775,6 +790,7 @@ public class SalesOrderService {
                             rs.getObject("resolution_id", UUID.class), rs.getString("disposition"),
                             rs.getBigDecimal("accounted_quantity"), rs.getString("resolution_reason"),
                             rs.getString("reviewed_evidence_reference"),
+                            rs.getObject("follow_up_dispatch_request_id", UUID.class),
                             rs.getObject("resolved_by", UUID.class), rs.getTimestamp("resolved_at").toInstant());
                     return new SalesCustomerReturnView(
                             rs.getObject("id", UUID.class), rs.getString("return_reference"),
@@ -1265,7 +1281,8 @@ public class SalesOrderService {
             String status, long receivedBoxCount, long pendingQualityCount, long qualityApprovedCount,
             long qualityRejectedCount, SalesCustomerReturnResolutionView resolution) {}
     public record SalesCustomerReturnResolutionView(UUID id, String disposition, BigDecimal accountedQuantity,
-            String reason, String reviewedEvidenceReference, UUID resolvedBy, Instant resolvedAt) {}
+            String reason, String reviewedEvidenceReference, UUID followUpDispatchRequestId,
+            UUID resolvedBy, Instant resolvedAt) {}
     private record ReturnCurrent(UUID id, UUID dispatchShipmentId, BigDecimal requestedQuantity) {}
     public record ConfirmDeliveryCommand(String outcome, BigDecimal deliveredQuantity,
             String customerConfirmer, String evidenceReference, String customerFindings) {}
