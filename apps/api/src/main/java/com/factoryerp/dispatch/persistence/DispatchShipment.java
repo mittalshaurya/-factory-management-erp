@@ -65,7 +65,7 @@ public class DispatchShipment {
     @Column(name="actual_loaded_quantity", precision=14, scale=3) private BigDecimal actualLoadedQuantity;
     @Column(name="loading_started_at") private Instant loadingStartedAt;
     @Column(name="factory_exit_at") private Instant factoryExitAt;
-    @Column(name="sales_cancellation_reference", length=120) private String salesCancellationReference;
+    @Column(name="sales_cancellation_reference", length=120) private String salesCancellationReference;\n    @Column(name="cancellation_hold_id") private UUID cancellationHoldId;
     @Column(name="warehouse_reservation_release_reference", length=120) private String warehouseReservationReleaseReference;
     @JdbcTypeCode(SqlTypes.JSON) @Column(name="cancellation_approval", columnDefinition="jsonb") private Map<String,Object> cancellationApproval;
     @Enumerated(EnumType.STRING) @Column(name="transporter_delivery_status", nullable=false, length=32) private TransporterDeliveryStatus transporterDeliveryStatus = TransporterDeliveryStatus.NOT_REPORTED;
@@ -194,7 +194,7 @@ public class DispatchShipment {
         this.status = Status.CANCELLED;
         this.updatedBy = actor;
     }
-    public String getSalesCancellationReference(){return salesCancellationReference;}
+    public String getSalesCancellationReference(){return salesCancellationReference;}\n    public UUID getCancellationHoldId(){return cancellationHoldId;}
     public String getWarehouseReservationReleaseReference(){return warehouseReservationReleaseReference;}
     public Map<String,Object> getCancellationApproval(){return cancellationApproval;}
 
