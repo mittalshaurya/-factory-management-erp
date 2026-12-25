@@ -720,7 +720,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                             if (customerReturn.resolution != null)
                               Text('${tr(context, 'Admin disposition')}: ${tr(context, customerReturn.resolution!.disposition)} · ${customerReturn.resolution!.accountedQuantity}'),
                             if (widget.canWrite && customerReturn.resolution == null
-                                && customerReturn.receivedBoxCount == customerReturn.requestedQuantity.toNum()
+                                && customerReturn.receivedBoxCount == num.tryParse(customerReturn.requestedQuantity)
                                 && customerReturn.pendingQualityCount == 0)
                               Align(alignment: Alignment.centerLeft, child: TextButton.icon(
                                 onPressed: () async {
