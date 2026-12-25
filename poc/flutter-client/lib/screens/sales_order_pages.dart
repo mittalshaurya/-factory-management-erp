@@ -380,7 +380,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             DropdownButtonFormField<String>(
               value: outcome, isExpanded: true,
               decoration: InputDecoration(labelText: tr(dialogContext, 'Customer delivery outcome')),
-              items: <String>['DELIVERED','PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED','RETURN_REPORTED']
+              items: <String>['DELIVERED','PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED']
                 .map((value) => DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value))))
                 .toList(growable: false),
               onChanged: saving ? null : (value) => setDialogState(() => outcome = value ?? 'DELIVERED'),
