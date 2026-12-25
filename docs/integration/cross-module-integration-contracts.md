@@ -302,3 +302,4 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 - This is a source-consolidation branch assembled from the Sales delivery/returns, Master Data classification, Maintenance machine-availability and Production Quality-completion feature branches. It is not merged into `integration/full-erp` and no production deployment occurred.
 - Tests, builds, Flyway migrations and CI were not run, per the current CI-credit deferral. Source integration must not be described as verified or production-ready.
+- V23 Quality-approved customer returns create a fresh QR and a separate return batch linked to the original Job Card for traceability. Production completion and Warehouse original-output reconciliation explicitly exclude these return-created QR boxes/batches, so a return cannot inflate the original Production bundle count or block later completion.
