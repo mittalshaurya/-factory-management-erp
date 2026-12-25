@@ -33,6 +33,8 @@ public class ProductionService {
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
   ProductionJobCard job=findJob(jobId);
+  if(job.isMaterialReady())throw new ConflictException("Material readiness has already been confirmed for this Job Card");
+  if(!"PLANNED".equals(job.getStatus()))throw new ConflictException("Material readiness can only be confirmed while the Job Card is planned");
   var warehouseMovements=warehouseMaterialIssues.listMaterialIssues(jobId);
   long issueCount=warehouseMovements.stream().filter(m->"ISSUE".equals(m.movementType())).count();
   long reversalCount=warehouseMovements.stream().filter(m->"REVERSAL".equals(m.movementType())).count();
