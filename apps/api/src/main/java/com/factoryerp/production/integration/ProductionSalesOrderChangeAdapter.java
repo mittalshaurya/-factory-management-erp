@@ -33,7 +33,7 @@ public class ProductionSalesOrderChangeAdapter implements ProductionSalesOrderCh
                 SELECT id, job_card_number, sales_order_review_required, sales_order_revision_pending
                 FROM production_job_cards
                 WHERE sales_order_id = ?
-                   OR (sales_order_id IS NULL AND sales_order_reference IN (?, ?))
+                   OR (sales_order_id IS NULL AND lower(trim(sales_order_reference)) IN (lower(trim(?)), lower(trim(?))))
                 ORDER BY created_at, id
                 FOR UPDATE
                 """, (rs, row) -> {
