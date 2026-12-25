@@ -120,9 +120,9 @@ public class DispatchShipmentController {
     }
 
     public record PdiReference(@NotNull UUID reportId) {}
-        public record QualityOverride(@NotBlank @Pattern(regexp="(?i)BOX|VEHICLE") String inspectionType,
+    public record QualityOverride(@NotBlank @Pattern(regexp="(?i)^(BOX|VEHICLE)$") String inspectionType,
                 @NotBlank @Size(max=500) String reason) {}
-        public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
+    public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
     public record AssignTransport(
         @NotBlank @Size(max=120) String transporterReference,
         @NotNull Map<String,String> transporterSnapshot,
