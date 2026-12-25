@@ -1243,6 +1243,22 @@ import 'warehouse_models.dart';
     return SalesDispatchRequestView.fromJson(_asObject(result));
   }
 
+  Future<SalesDispatchRequestView> cancelSalesDispatchRequest({
+    required String salesOrderId,
+    required String requestId,
+    required String cancellationReference,
+    required String reason,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
+        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/cancel',
+      body: <String, Object?>{
+        'cancellationReference': cancellationReference.trim(),
+        'reason': reason.trim(),
+      }, includeCsrf: true);
+    return SalesDispatchRequestView.fromJson(_asObject(result));
+  }
+
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
     final Object? result = await _send('GET', '/api/sales/orders/${Uri.encodeComponent(orderId)}/versions');
     if (result is! List<dynamic>) {
