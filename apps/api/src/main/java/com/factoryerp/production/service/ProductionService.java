@@ -94,7 +94,7 @@ public class ProductionService {
     "reviewNote",job.getSalesOrderReviewNote()));
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if(job.isMaterialReady())throw new ConflictException("Material readiness has already been confirmed for this Job Card");
   if(!"PLANNED".equals(job.getStatus()))throw new ConflictException("Material readiness can only be confirmed while the Job Card is planned");
   var warehouseMovements=warehouseMaterialIssues.listMaterialIssues(jobId);
@@ -124,7 +124,7 @@ public class ProductionService {
   audit.record(actor,"WIP_RECEIVE","PRODUCTION_WIP",movement.getId(),reason,Map.of("quantity",before),Map.of("quantity",balance.getAvailableQuantity()));
  }
  @Transactional public void issueWip(UUID jobId,BigDecimal quantity,String unit,String destinationMachine,String shift,String reason,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot issue WIP");
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
@@ -138,6 +138,7 @@ public class ProductionService {
  }
  @Transactional public CorrugatedWipMovement reverseWipMovement(UUID movementId,String reason,UUID actor){
   CorrugatedWipMovement original=movements.findById(movementId).orElseThrow(()->new NotFoundException("WIP movement not found"));
+  jobs.findByIdForUpdate(original.getJobCardId()).orElseThrow(()->new NotFoundException("Job Card not found"));
   if(original.getMovementType().equals("REVERSAL"))throw new ConflictException("A reversal cannot itself be reversed");
   if(!original.getMovementType().equals("CORRUGATION_RECEIPT")&&!original.getMovementType().equals("PRINTING_SLOTTING_ISSUE"))
    throw new ConflictException("Only original WIP receipts and issues can be reversed");
@@ -203,7 +204,7 @@ public class ProductionService {
  }
  @Transactional(readOnly=true) public java.util.List<ProductionBundle> bundleHistory(UUID jobId){return bundles.findByJobCardIdOrderByBundledAtDesc(jobId);}
  @Transactional public ProductionReworkRecord recordRework(UUID jobId,String defect,String hold,BigDecimal quantity,String unit,int pass,String disposition,UUID actor){
-  ProductionJobCard job=findJob(jobId);
+  ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
   if("CANCELLED".equals(job.getStatus())||"COMPLETED".equals(job.getStatus())||job.getCancellationHoldId()!=null)throw new ConflictException("Rework cannot be recorded against a closed or cancellation-held Job Card");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Rework unit must match Job Card unit");
   ProductionReworkRecord r=reworks.save(new ProductionReworkRecord(jobId,defect,hold,quantity,unit,pass,disposition,actor));
