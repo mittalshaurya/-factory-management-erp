@@ -1094,8 +1094,8 @@ import 'warehouse_models.dart';
     final Map<String, String> parameters = <String, String>{};
     if (active != null) parameters['active'] = active.toString();
     if (query.trim().isNotEmpty) parameters['q'] = query.trim();
-    final String suffix = parameters.isEmpty ? '' : '?\u0024{Uri(queryParameters: parameters).query}';
-    final Object? result = await _send('GET', '/api/sales/box-specifications\u0024suffix');
+    final String suffix = parameters.isEmpty ? '' : '?${Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', '/api/sales/box-specifications$suffix');
     if (result is! List<dynamic>) {
       throw const ApiException(null, 'The Box Specification list response was invalid.');
     }
@@ -1126,7 +1126,7 @@ import 'warehouse_models.dart';
     required int version,
   }) async {
     final Object? result = await _send('POST',
-      '/api/sales/box-specifications/\u0024{Uri.encodeComponent(specificationId)}/versions',
+      '/api/sales/box-specifications/${Uri.encodeComponent(specificationId)}/versions',
       body: <String, Object?>{
         'attributes': attributes,
         'changeReason': changeReason.trim(),
@@ -1137,7 +1137,7 @@ import 'warehouse_models.dart';
 
   Future<List<BoxSpecificationVersion>> listBoxSpecificationVersions(String specificationId) async {
     final Object? result = await _send('GET',
-      '/api/sales/box-specifications/\u0024{Uri.encodeComponent(specificationId)}/versions');
+      '/api/sales/box-specifications/${Uri.encodeComponent(specificationId)}/versions');
     if (result is! List<dynamic>) {
       throw const ApiException(null, 'The Box Specification history response was invalid.');
     }
@@ -1151,8 +1151,8 @@ import 'warehouse_models.dart';
       if (status != null && status.isNotEmpty) 'status': status,
       if (customerId != null && customerId.isNotEmpty) 'customerId': customerId,
     };
-    final String suffix = parameters.isEmpty ? '' : '?\u0024{Uri(queryParameters: parameters).query}';
-    final Object? result = await _send('GET', '/api/sales/orders\u0024suffix');
+    final String suffix = parameters.isEmpty ? '' : '?${Uri(queryParameters: parameters).query}';
+    final Object? result = await _send('GET', '/api/sales/orders$suffix');
     if (result is! List<dynamic>) {
       throw const ApiException(null, 'The Sales Order list response was invalid.');
     }
@@ -1192,7 +1192,7 @@ import 'warehouse_models.dart';
     String? dueDate,
     String? notes,
   }) async {
-    final Object? result = await _send('PUT', '/api/sales/orders/\u0024{Uri.encodeComponent(orderId)}',
+    final Object? result = await _send('PUT', '/api/sales/orders/${Uri.encodeComponent(orderId)}',
       body: <String, Object?>{
         'version': version,
         'changeReason': changeReason.trim(),
@@ -1204,7 +1204,7 @@ import 'warehouse_models.dart';
   }
 
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
-    final Object? result = await _send('GET', '/api/sales/orders/\u0024{Uri.encodeComponent(orderId)}/versions');
+    final Object? result = await _send('GET', '/api/sales/orders/${Uri.encodeComponent(orderId)}/versions');
     if (result is! List<dynamic>) {
       throw const ApiException(null, 'The Sales Order history response was invalid.');
     }
