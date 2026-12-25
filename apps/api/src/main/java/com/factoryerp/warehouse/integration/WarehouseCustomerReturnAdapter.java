@@ -54,11 +54,27 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
         if (header.requestedQuantity().stripTrailingZeros().scale() > 0) {
             throw new ConflictException("Warehouse QR receipt requires a whole-box return quantity.");
         }
+        long newBoxCount = 0;
+        for (String code : codes) {
+            newBoxCount += jdbc.queryForObject("""
+                    SELECT COUNT(*)
+                    FROM warehouse_finished_boxes b
+                    JOIN warehouse_stock_movements issue
+                      ON issue.idempotency_key = 'dispatch-box-issue:' || b.id::text
+                     AND issue.source_system = 'DISPATCH'
+                     AND issue.source_record_id = ?
+                    WHERE b.box_code = ?
+                      AND NOT EXISTS (
+                          SELECT 1 FROM warehouse_customer_return_receipts r
+                          WHERE r.original_finished_box_id = b.id
+                      )
+                    """, Long.class, shipmentId, code);
+        }
         long existingCount = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM warehouse_customer_return_receipts
                 WHERE sales_customer_return_id = ?
                 """, Long.class, returnId);
-        if (existingCount + codes.size() > header.requestedQuantity().longValueExact()) {
+        if (existingCount + newBoxCount > header.requestedQuantity().longValueExact()) {
             throw new ConflictException("Received QR box count cannot exceed the quantity reported by Sales.");
         }
 
@@ -153,6 +169,23 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 rs.getObject("original_finished_box_id", UUID.class), rs.getString("original_box_code"),
                 rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class),
                 rs.getString("receipt_status"), rs.getObject("stock_movement_id", UUID.class)), returnId);
+    }
+
+
+    @Override
+    @Transactional(readOnly = true)
+    public WarehouseCustomerReturnPort.ReturnReceiptSummary getSummary(UUID returnId) {
+        return jdbc.query("""
+                SELECT COUNT(*) AS received_count,
+                       COUNT(*) FILTER (WHERE receipt_status IN ('PENDING_QUALITY','HELD')) AS pending_count,
+                       COUNT(*) FILTER (WHERE receipt_status = 'QUALITY_APPROVED') AS approved_count,
+                       COUNT(*) FILTER (WHERE receipt_status = 'REJECTED') AS rejected_count
+                FROM warehouse_customer_return_receipts
+                WHERE sales_customer_return_id = ?
+                """, (rs, row) -> new WarehouseCustomerReturnPort.ReturnReceiptSummary(
+                rs.getLong("received_count"), rs.getLong("pending_count"),
+                rs.getLong("approved_count"), rs.getLong("rejected_count")), returnId)
+                .getFirst();
     }
 
     @Override
