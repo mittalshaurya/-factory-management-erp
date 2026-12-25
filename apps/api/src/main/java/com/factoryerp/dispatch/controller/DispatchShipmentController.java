@@ -93,6 +93,15 @@ public class DispatchShipmentController {
         return service.completeDispatch(id, actor.getAccountId());
     }
 
+
+    @PutMapping("/{id}/transporter-delivery-status")
+    @PreAuthorize("hasAuthority('dispatch:write')")
+    public DispatchShipmentService.ShipmentView recordTransporterDeliveryStatus(@PathVariable UUID id,
+            @Valid @RequestBody TransporterDeliveryStatusInput body, @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.recordTransporterDeliveryStatus(id, new DispatchShipmentService.TransporterDeliveryUpdate(
+                body.status(), body.evidenceReference(), body.notes()), actor.getAccountId());
+    }
+
     @GetMapping("/{id}/warehouse-allocation/boxes")
     @PreAuthorize("hasAuthority('dispatch:read')")
     public List<com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort.AllocatedBox> listAllocatedBoxes(
@@ -123,6 +132,8 @@ public class DispatchShipmentController {
     public record QualityOverride(@NotBlank @Pattern(regexp="(?i)^(BOX|VEHICLE)$") String inspectionType,
                 @NotBlank @Size(max=500) String reason) {}
     public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
+    public record TransporterDeliveryStatusInput(@NotBlank @Pattern(regexp="(?i)UPDATE_RECORDED|DELIVERY_REPORTED|DISCREPANCY_REPORTED") String status,
+            @Size(max=120) String evidenceReference, @Size(max=500) String notes) {}
     public record AssignTransport(
         @NotBlank @Size(max=120) String transporterReference,
         @NotNull Map<String,String> transporterSnapshot,
