@@ -41,4 +41,4 @@
 - Unit tests added/updated for PDI-to-Dispatch mapping and critical-failure policy.
 - No tests, builds, migrations or deployments were run, by instruction while CI credits are unavailable.
 - All commits use `[skip ci]`; no green CI status is claimed.
-- Not merged or deployed.
+- Merged into `integration/full-erp` via PR #17 at `2fc8b016b9e49c745208800a1048ace9e8b8090f`; not deployed.
