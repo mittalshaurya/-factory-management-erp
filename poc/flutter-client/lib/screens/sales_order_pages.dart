@@ -514,9 +514,142 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     return saved;
   }
 
+  Future<SalesCustomerReturn?> _reportCustomerReturn(
+      SalesOrder order, SalesDispatchRequestView request) async {
+    final quantity = TextEditingController(text: '1');
+    final findings = TextEditingController();
+    final evidence = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<SalesCustomerReturn>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Report customer return')),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${order.salesOrderNumber} · ${request.dispatchReference ?? request.requestReference}'),
+            const SizedBox(height: 12),
+            TextFormField(controller: quantity,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Returned box quantity')),
+              validator: (value) {
+                final parsed = num.tryParse(value ?? '');
+                return parsed == null || parsed <= 0 || parsed != parsed.truncateToDouble()
+                  ? tr(dialogContext, 'Enter a positive whole number of returned boxes.') : null;
+              }),
+            const SizedBox(height: 8),
+            TextFormField(controller: findings, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer return findings')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter the customer return findings.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: evidence,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Return evidence reference'))),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              final value = await widget.api.reportSalesCustomerReturn(
+                salesOrderId: order.id, requestId: request.id,
+                requestedQuantity: quantity.text, customerFindings: findings.text,
+                evidenceReference: evidence.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, value);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save return report'))),
+        ],
+      )),
+    );
+    quantity.dispose(); findings.dispose(); evidence.dispose();
+    return saved;
+  }
+
+  Future<SalesCustomerReturn?> _resolveCustomerReturn(
+      SalesOrder order, SalesCustomerReturn customerReturn) async {
+    String disposition = 'REDELIVER';
+    final quantity = TextEditingController(text: '0');
+    final reason = TextEditingController();
+    final evidence = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<SalesCustomerReturn>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Admin customer return disposition')),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${customerReturn.returnReference} · ${customerReturn.receivedBoxCount}/${customerReturn.requestedQuantity}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: disposition, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Return disposition')),
+              items: <String>['REDELIVER','CREDIT'].map((value) =>
+                DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value)))).toList(),
+              onChanged: saving ? null : (value) => setDialogState(() {
+                disposition = value ?? 'REDELIVER';
+                quantity.text = disposition == 'CREDIT' ? customerReturn.requestedQuantity : '0';
+              }),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(controller: quantity, readOnly: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Quantity accounted for'))),
+            const SizedBox(height: 8),
+            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Admin return resolution reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter the Admin return resolution reason.') : null),
+            const SizedBox(height: 8),
+            TextFormField(controller: evidence,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Reviewed evidence reference'))),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              final value = await widget.api.resolveSalesCustomerReturn(
+                salesOrderId: order.id, returnId: customerReturn.id,
+                disposition: disposition, accountedQuantity: quantity.text,
+                reason: reason.text, reviewedEvidenceReference: evidence.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, value);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save Admin return disposition'))),
+        ],
+      )),
+    );
+    quantity.dispose(); reason.dispose(); evidence.dispose();
+    return saved;
+  }
+
   Future<void> _showDispatchRequests(SalesOrder order) async {
     try {
       final requests = await widget.api.listSalesDispatchRequests(order.id);
+      final returns = await widget.api.listSalesCustomerReturns(order.id);
+      final Map<String, List<SalesCustomerReturn>> returnsByRequest = <String, List<SalesCustomerReturn>>{};
+      for (final value in returns) {
+        returnsByRequest.putIfAbsent(value.salesDispatchRequestId, () => <SalesCustomerReturn>[]).add(value);
+      }
       final Map<String, DispatchShipmentView> shipmentById = <String, DispatchShipmentView>{};
       try {
         for (final shipment in await widget.api.listDispatchShipments()) {
@@ -553,6 +686,11 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                     final orderOpen = order.status != 'CLOSED' && order.status != 'CANCELLED';
                     final canConfirm = orderOpen && request.status == 'DISPATCH_CREATED'
                       && (shipment == null || shipment.status == 'DISPATCH_COMPLETED');
+                    final canReportReturn = widget.canWrite && order.status != 'CANCELLED'
+                      && request.status == 'DISPATCH_CREATED' && confirmation != null
+                      && (confirmation.outcome == 'DELIVERED' || confirmation.outcome == 'PARTIAL_DELIVERY')
+                      && (shipment == null || shipment.status == 'DISPATCH_COMPLETED');
+                    final requestReturns = returnsByRequest[request.id] ?? <SalesCustomerReturn>[];
                     final canResolve = orderOpen && widget.canWrite && confirmation != null
                       && (confirmation.outcome == 'PARTIAL_DELIVERY'
                         || confirmation.outcome == 'DISCREPANCY_REPORTED'
@@ -575,6 +713,42 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Text('${tr(context, 'Customer delivery')}: ${tr(context, confirmation.outcome)} · ${confirmation.deliveredQuantity}'
                             + (confirmation.resolution == null ? '' : '\n${tr(context, 'Admin disposition')}: ${confirmation.resolution!.disposition} · ${confirmation.resolution!.accountedQuantity}'))),
+                      for (final customerReturn in requestReturns)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                            Text('${tr(context, 'Customer return')}: ${customerReturn.returnReference} · ${tr(context, customerReturn.status)} · ${customerReturn.receivedBoxCount}/${customerReturn.requestedQuantity}'),
+                            if (customerReturn.resolution != null)
+                              Text('${tr(context, 'Admin disposition')}: ${tr(context, customerReturn.resolution!.disposition)} · ${customerReturn.resolution!.accountedQuantity}'),
+                            if (widget.canWrite && customerReturn.resolution == null
+                                && customerReturn.receivedBoxCount == customerReturn.requestedQuantity.toNum()
+                                && customerReturn.pendingQualityCount == 0)
+                              Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                                onPressed: () async {
+                                  final saved = await _resolveCustomerReturn(order, customerReturn);
+                                  if (saved != null && dialogContext.mounted) {
+                                    setDialogState(() {
+                                      final list = returnsByRequest[request.id] ?? <SalesCustomerReturn>[];
+                                      final at = list.indexWhere((value) => value.id == saved.id);
+                                      if (at >= 0) list[at] = saved;
+                                    });
+                                  }
+                                },
+                                icon: const Icon(Icons.assignment_turned_in_outlined),
+                                label: Text(tr(context, 'Resolve customer return')),
+                              )),
+                          ])),
+                      if (canReportReturn)
+                        Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                          child: Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                            onPressed: () async {
+                              final saved = await _reportCustomerReturn(order, request);
+                              if (saved != null && dialogContext.mounted) {
+                                setDialogState(() => returnsByRequest.putIfAbsent(request.id, () => <SalesCustomerReturn>[]).insert(0, saved));
+                              }
+                            },
+                            icon: const Icon(Icons.assignment_return_outlined),
+                            label: Text(tr(context, 'Report customer return')),
+                          ))),
                       if (canConfirm)
                         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Align(alignment: Alignment.centerLeft, child: TextButton.icon(
