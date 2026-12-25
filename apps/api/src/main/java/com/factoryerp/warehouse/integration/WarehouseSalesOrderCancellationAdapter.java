@@ -37,6 +37,7 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
                       AND b.cancellation_hold_id IS NULL
                     """, cancellationId, jobNumber);
         }
+
         int reservations = 0;
         for (UUID dispatchId : dispatchShipmentIds) {
             reservations += jdbc.update("""
@@ -47,6 +48,37 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
                       AND cancellation_hold_id IS NULL
                     """, cancellationId, dispatchId);
         }
+
+        // Finished boxes without a Dispatch reservation also leave aggregate
+        // Warehouse availability. Use a reservation, never a fabricated move.
+        List<HeldBox> unreservedBoxes = jdbc.query("""
+                SELECT b.id, ba.item_id, ba.location_id
+                FROM warehouse_finished_boxes b
+                JOIN warehouse_finished_box_batches ba ON ba.id = b.batch_id
+                WHERE b.cancellation_hold_id = ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM warehouse_stock_reservations r
+                      WHERE r.status = 'ACTIVE'
+                        AND r.idempotency_key LIKE 'dispatch-box-reservation:' || b.id::text || ':%'
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM warehouse_stock_reservations r
+                      WHERE r.idempotency_key = 'sales-cancel-box:' || b.id::text
+                  )
+                FOR UPDATE OF b
+                """, (rs, row) -> new HeldBox(rs.getObject("id", UUID.class),
+                rs.getObject("item_id", UUID.class), rs.getObject("location_id", UUID.class)), cancellationId);
+        for (HeldBox box : unreservedBoxes) {
+            jdbc.update("""
+                    INSERT INTO warehouse_stock_reservations
+                        (id, item_id, location_id, reel_id, quantity, source_system,
+                         source_record_id, idempotency_key, status, actor_account_id)
+                    VALUES (?, ?, ?, NULL, 1, 'SALES_ORDER_CANCELLATION', ?, ?, 'ACTIVE', ?)
+                    """, UUID.randomUUID(), box.itemId(), box.locationId(), cancellationId,
+                    "sales-cancel-box:" + box.id(), actorId);
+            reservations++;
+        }
+
         audit.record(actorId, "WAREHOUSE_SALES_ORDER_CANCELLATION_HOLDS_PLACED",
                 "SALES_ORDER_CANCELLATION", cancellationId, reason, null,
                 Map.of("finishedBoxesHeld", boxes, "reservationsHeld", reservations,
@@ -54,4 +86,6 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
                         "jobCardCount", jobCardNumbers.size()));
         return new WarehouseHoldSnapshot(boxes, reservations);
     }
+
+    private record HeldBox(UUID id, UUID itemId, UUID locationId) {}
 }
