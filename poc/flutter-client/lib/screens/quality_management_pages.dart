@@ -195,6 +195,13 @@ class _QualityFinishedBoxInspectionDialogState extends State<_QualityFinishedBox
   String disposition = 'APPROVED';
   String? error;
   bool saving = false;
+  late final String idempotencyKey;
+
+  @override
+  void initState() {
+    super.initState();
+    idempotencyKey = 'finished-box-${widget.box.boxId}-${DateTime.now().microsecondsSinceEpoch}';
+  }
 
   @override
   void dispose() {
@@ -211,7 +218,7 @@ class _QualityFinishedBoxInspectionDialogState extends State<_QualityFinishedBox
     try {
       await widget.api.recordQualityFinishedBoxInspection(
         warehouseFinishedBoxId: widget.box.boxId,
-        idempotencyKey: 'finished-box-${widget.box.boxId}-${DateTime.now().microsecondsSinceEpoch}',
+        idempotencyKey: idempotencyKey,
         disposition: disposition,
         inspectionNotes: notes.text,
       );
