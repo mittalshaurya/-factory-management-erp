@@ -27,4 +27,7 @@ public interface WarehouseStockMovementRepository extends JpaRepository<Warehous
     BigDecimal calculateReelOnHand(@Param("itemId") UUID itemId, @Param("locationId") UUID locationId,
                                    @Param("reelId") UUID reelId);
     List<WarehouseStockMovement> findAllByItem_IdOrderByOccurredAtDesc(UUID itemId);
+    java.util.Optional<WarehouseStockMovement> findByIdempotencyKey(String idempotencyKey);
+    java.util.Optional<WarehouseStockMovement> findByReversalOf_Id(UUID movementId);
+    List<WarehouseStockMovement> findAllBySourceSystemAndSourceRecordIdOrderByOccurredAtDesc(String sourceSystem, UUID sourceRecordId);
 }
