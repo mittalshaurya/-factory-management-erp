@@ -1,0 +1,95 @@
+package com.factoryerp.sales.controller;
+
+import com.factoryerp.sales.domain.CustomerCategory;
+import com.factoryerp.sales.service.SalesOrderService;
+import com.factoryerp.security.ErpPrincipal;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/sales/orders")
+public class SalesOrderController {
+    private final SalesOrderService service;
+
+    public SalesOrderController(SalesOrderService service) {
+        this.service = service;
+    }
+
+    @GetMapping
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public List<SalesOrderService.SalesOrderView> list(
+            @RequestParam(required = false) CustomerCategory group,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) UUID customerId) {
+        return service.listOrders(group, status, customerId);
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public SalesOrderService.SalesOrderView get(@PathVariable UUID id) {
+        return service.getOrder(id);
+    }
+
+    @GetMapping("/{id}/versions")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public List<SalesOrderService.SalesOrderVersionView> versions(@PathVariable UUID id) {
+        return service.orderVersions(id);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesOrderView create(
+            @Valid @RequestBody CreateOrderInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.createOrder(new SalesOrderService.CreateOrderCommand(
+                body.salesOrderNumber(), body.customerId(), body.salesGroup(),
+                body.boxSpecificationVersionId(), body.quantity(), body.quantityUnitId(),
+                body.dueDate(), body.notes()), user.getAccountId());
+    }
+
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesOrderView amend(
+            @PathVariable UUID id,
+            @Valid @RequestBody AmendOrderInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.amendOrder(id, new SalesOrderService.AmendOrderCommand(
+                body.salesOrderNumber(), body.customerId(), body.salesGroup(),
+                body.boxSpecificationVersionId(), body.quantity(), body.quantityUnitId(),
+                body.dueDate(), body.notes(), body.changeReason(), body.version()), user.getAccountId());
+    }
+
+    public record CreateOrderInput(
+            @NotBlank @Size(max = 60) String salesOrderNumber,
+            @NotNull UUID customerId,
+            @NotNull CustomerCategory salesGroup,
+            @NotNull UUID boxSpecificationVersionId,
+            @NotNull @DecimalMin(value = "0.001") BigDecimal quantity,
+            @NotNull UUID quantityUnitId,
+            @NotNull LocalDate dueDate,
+            @Size(max = 4000) String notes) {}
+
+    public record AmendOrderInput(
+            @Size(max = 60) String salesOrderNumber,
+            UUID customerId,
+            CustomerCategory salesGroup,
+            UUID boxSpecificationVersionId,
+            @DecimalMin(value = "0.001") BigDecimal quantity,
+            UUID quantityUnitId,
+            LocalDate dueDate,
+            @Size(max = 4000) String notes,
+            @NotBlank @Size(max = 500) String changeReason,
+            @NotNull @PositiveOrZero Long version) {}
+}
