@@ -10,6 +10,9 @@ import com.factoryerp.masterdata.repository.ItemRepository;
 import com.factoryerp.masterdata.repository.StorageLocationRepository;
 import com.factoryerp.masterdata.repository.UnitOfMeasureRepository;
 import com.factoryerp.integration.purchase.PurchaseGoodsReceiptLineLookup;
+import com.factoryerp.integration.production.ProductionJobCardLookup;
+import com.factoryerp.masterdata.domain.ItemUnitConversion;
+import com.factoryerp.masterdata.repository.ItemUnitConversionRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.warehouse.domain.WarehouseInward;
@@ -36,7 +39,9 @@ public class WarehouseService {
     private final WarehouseInwardRepository inwards;
     private final ItemRepository items;
     private final UnitOfMeasureRepository units;
+    private final ItemUnitConversionRepository itemConversions;
     private final PurchaseGoodsReceiptLineLookup purchaseReceiptLines;
+    private final ProductionJobCardLookup productionJobs;
     private final StorageLocationRepository locations;
     private final UserAccountRepository accounts;
     private final AuditService audit;
@@ -47,8 +52,10 @@ public class WarehouseService {
     private final WarehouseStocktakeLineRepository stocktakeLines;
 
     public WarehouseService(WarehouseInwardRepository inwards, ItemRepository items,
-                            UnitOfMeasureRepository units, StorageLocationRepository locations,
+                            UnitOfMeasureRepository units, ItemUnitConversionRepository itemConversions,
+                            StorageLocationRepository locations,
                             PurchaseGoodsReceiptLineLookup purchaseReceiptLines,
+                            ProductionJobCardLookup productionJobs,
                             UserAccountRepository accounts, AuditService audit,
                             WarehouseStockMovementRepository movements,
                             WarehouseStockReservationRepository reservations,
@@ -58,8 +65,10 @@ public class WarehouseService {
         this.inwards = inwards;
         this.items = items;
         this.units = units;
+        this.itemConversions = itemConversions;
         this.locations = locations;
         this.purchaseReceiptLines = purchaseReceiptLines;
+        this.productionJobs = productionJobs;
         this.accounts = accounts;
         this.audit = audit;
         this.movements = movements;
@@ -132,6 +141,144 @@ public class WarehouseService {
                         "status", inward.getStatus()));
 
         return InwardView.from(inward);
+    }
+
+
+    @Transactional
+    public List<ReelView> registerInwardReels(UUID inwardId, List<ReelInput> inputs, UUID actorId) {
+        WarehouseInward inward = inwards.findByIdForUpdate(inwardId)
+                .orElseThrow(() -> new NotFoundException("Warehouse inward was not found."));
+        if (!"AWAITING_QUALITY".equals(inward.getStatus())) throw new ConflictException("Reels can only be registered before Quality disposition.");
+        if (inputs == null || inputs.isEmpty() || inputs.size() > 200) throw new IllegalArgumentException("Register between one and 200 reels.");
+        if (!reels.findAllByInward_IdOrderByCreatedAtAsc(inwardId).isEmpty()) throw new ConflictException("Reels have already been registered for this inward.");
+        Item item = inward.getItem();
+        ItemUnitConversion conversion = itemConversions.findAllByItem_IdOrderByUnit_CodeAsc(item.getId()).stream()
+                .filter(c -> c.getUnit().getId().equals(inward.getCheckedUnit().getId())).findFirst()
+                .orElseThrow(() -> new ConflictException("No approved item conversion exists for the inward checked unit."));
+        BigDecimal enteredTotal = BigDecimal.ZERO;
+        java.util.Set<String> labels = new java.util.HashSet<>();
+        List<WarehouseStockReel> saved = new java.util.ArrayList<>();
+        for (ReelInput input : inputs) {
+            String label = clean(input.reelLabel());
+            if (label == null || label.length() > 120) throw new IllegalArgumentException("Every reel requires a label of at most 120 characters.");
+            if (input.quantity() == null || input.quantity().signum() <= 0) throw new IllegalArgumentException("Every reel quantity must be positive.");
+            if (!labels.add(label.toLowerCase(java.util.Locale.ROOT))) throw new ConflictException("Reel labels must be unique within an inward.");
+            enteredTotal = enteredTotal.add(input.quantity());
+            BigDecimal baseQuantity = input.quantity().multiply(conversion.getFactorToBase()).setScale(6, java.math.RoundingMode.HALF_UP);
+            if (baseQuantity.signum() <= 0) throw new IllegalArgumentException("A reel quantity rounds to zero in the item's base unit.");
+            saved.add(reels.save(new WarehouseStockReel(inward, item, label, baseQuantity)));
+        }
+        if (enteredTotal.compareTo(inward.getCheckedQuantity()) != 0) throw new ConflictException("The sum of reel quantities must exactly match the checked inward quantity.");
+        audit.record(actorId, "WAREHOUSE_INWARD_REELS_REGISTERED", "WAREHOUSE_INWARD", inwardId, null, null,
+                Map.of("reelCount", saved.size(), "checkedQuantity", inward.getCheckedQuantity().toPlainString(),
+                        "checkedUnit", inward.getCheckedUnit().getCode()));
+        return saved.stream().map(this::reelView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReelView> listInwardReels(UUID inwardId) {
+        inwards.findById(inwardId).orElseThrow(() -> new NotFoundException("Warehouse inward was not found."));
+        return reels.findAllByInward_IdOrderByCreatedAtAsc(inwardId).stream().map(this::reelView).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public ReelBalanceView getReelBalance(UUID reelId, UUID locationId) {
+        WarehouseStockReel reel = reels.findById(reelId).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        BigDecimal onHand = movements.calculateReelOnHand(reel.getItem().getId(), location.getId(), reel.getId());
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(reel.getItem().getId(), location.getId(), reel.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        return new ReelBalanceView(reel.getId(), reel.getReelLabel(), reel.getItem().getId(), reel.getItem().getCode(),
+                reel.getItem().getBaseUnit().getCode(), location.getId(), location.getCode(), onHand, reserved, onHand.subtract(reserved));
+    }
+
+    @Transactional
+    public MovementView issueMaterialToJobCard(MaterialIssueRequest request, UUID actorId) {
+        var job = productionJobs.findJobCard(request.jobCardId()).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
+        if ("COMPLETED".equals(job.status()) || "CANCELLED".equals(job.status())) throw new ConflictException("Materials cannot be issued to a completed or cancelled Job Card.");
+        if (request.quantity() == null || request.quantity().signum() <= 0) throw new IllegalArgumentException("Issue quantity must be positive.");
+        String key = clean(request.idempotencyKey());
+        if (key == null || key.length() > 160) throw new IllegalArgumentException("An idempotency key of at most 160 characters is required.");
+        String reason = clean(request.reason());
+        if (reason == null) throw new IllegalArgumentException("An issue reason is required.");
+        WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        if (!"ACCEPTED".equals(reel.getInward().getStatus())) throw new ConflictException("Only Quality-accepted reels can be issued to Production.");
+        Item item = reel.getItem();
+        if (!item.isActive()) throw new ConflictException("The reel's item is inactive.");
+        StorageLocation location = locations.findById(request.locationId()).filter(StorageLocation::isActive)
+                .orElseThrow(() -> new NotFoundException("Active storage location was not found."));
+        var existing = movements.findByIdempotencyKey(key);
+        if (existing.isPresent()) {
+            WarehouseStockMovement previous = existing.get();
+            boolean same = "ISSUE".equals(previous.getMovementType()) && "PRODUCTION_JOB_CARD".equals(previous.getSourceSystem())
+                    && job.id().equals(previous.getSourceRecordId())
+                    && reel.getId().equals(previous.getReel() == null ? null : previous.getReel().getId())
+                    && item.getId().equals(previous.getItem().getId())
+                    && location.getId().equals(previous.getSourceLocation() == null ? null : previous.getSourceLocation().getId())
+                    && request.quantity().compareTo(previous.getQuantity()) == 0;
+            if (!same) throw new ConflictException("The idempotency key was already used for a different stock movement.");
+            return movementView(previous);
+        }
+        BigDecimal onHand = movements.calculateReelOnHand(item.getId(), location.getId(), reel.getId());
+        if (onHand == null) onHand = BigDecimal.ZERO;
+        BigDecimal reserved = reservations.calculateReserved(item.getId(), location.getId(), reel.getId());
+        if (reserved == null) reserved = BigDecimal.ZERO;
+        if (request.quantity().compareTo(onHand.subtract(reserved)) > 0) throw new ConflictException("Issue quantity exceeds the available balance of this reel.");
+        UserAccount actor = accounts.findById(actorId).orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        WarehouseStockMovement movement = movements.save(new WarehouseStockMovement(item, reel, "ISSUE", request.quantity(),
+                location, null, "PRODUCTION_JOB_CARD", job.id(), key, null, null, reason, actor));
+        audit.record(actorId, "WAREHOUSE_MATERIAL_ISSUED_TO_PRODUCTION", "PRODUCTION_JOB_CARD", job.id(), reason, null,
+                Map.of("jobCardNumber", job.jobCardNumber(), "itemId", item.getId().toString(), "reelId", reel.getId().toString(),
+                        "reelLabel", reel.getReelLabel() == null ? "" : reel.getReelLabel(), "quantity", request.quantity().toPlainString(),
+                        "unit", item.getBaseUnit().getCode(), "locationId", location.getId().toString(), "movementId", movement.getId().toString()));
+        return movementView(movement);
+    }
+
+    @Transactional(readOnly = true)
+    public List<MovementView> listMaterialIssues(UUID jobCardId) {
+        productionJobs.findJobCard(jobCardId).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
+        return movements.findAllBySourceSystemAndSourceRecordIdOrderByOccurredAtDesc("PRODUCTION_JOB_CARD", jobCardId)
+                .stream().map(this::movementView).toList();
+    }
+
+    @Transactional
+    public MovementView reverseMaterialIssue(UUID movementId, String reason, UUID actorId) {
+        WarehouseStockMovement original = movements.findById(movementId).orElseThrow(() -> new NotFoundException("Warehouse material issue was not found."));
+        if (!"ISSUE".equals(original.getMovementType()) || !"PRODUCTION_JOB_CARD".equals(original.getSourceSystem())
+                || original.getReel() == null || original.getSourceLocation() == null) {
+            throw new ConflictException("Only an original reel issue to a Production Job Card can be reversed.");
+        }
+        String note = clean(reason);
+        if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
+        var existing = movements.findByReversalOf_Id(original.getId());
+        if (existing.isPresent()) return movementView(existing.get());
+        WarehouseStockReel reel = reels.findByIdForUpdate(original.getReel().getId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        UserAccount actor = accounts.findById(actorId).orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        String key = "warehouse-material-issue-reversal:" + original.getId();
+        var byKey = movements.findByIdempotencyKey(key);
+        if (byKey.isPresent()) return movementView(byKey.get());
+        WarehouseStockMovement reversal = movements.save(new WarehouseStockMovement(original.getItem(), reel, "REVERSAL",
+                original.getQuantity(), null, original.getSourceLocation(), "PRODUCTION_JOB_CARD", original.getSourceRecordId(),
+                key, null, original, note, actor));
+        audit.record(actorId, "WAREHOUSE_MATERIAL_ISSUE_REVERSED", "WAREHOUSE_STOCK_MOVEMENT", original.getId(), note,
+                Map.of("quantityIssued", original.getQuantity().toPlainString()),
+                Map.of("reversalMovementId", reversal.getId().toString(), "jobCardId", original.getSourceRecordId().toString()));
+        return movementView(reversal);
+    }
+
+    private ReelView reelView(WarehouseStockReel reel) {
+        return new ReelView(reel.getId(), reel.getInward().getId(), reel.getItem().getId(), reel.getItem().getCode(),
+                reel.getReelLabel(), reel.getInitialQuantity(), reel.getItem().getBaseUnit().getCode());
+    }
+
+    private MovementView movementView(WarehouseStockMovement movement) {
+        return new MovementView(movement.getId(), movement.getItem().getId(), movement.getItem().getCode(), movement.getMovementType(),
+                movement.getQuantity(), movement.getReel() == null ? null : movement.getReel().getId(),
+                movement.getSourceLocation() == null ? null : movement.getSourceLocation().getId(),
+                movement.getDestinationLocation() == null ? null : movement.getDestinationLocation().getId(),
+                movement.getSourceSystem(), movement.getSourceRecordId(), movement.getReason(), movement.getOccurredAt());
     }
 
     @Transactional(readOnly = true)
@@ -357,6 +504,11 @@ public class WarehouseService {
         if (value == null || value.isBlank()) return null;
         return value.trim();
     }
+
+    public record ReelInput(String reelLabel, BigDecimal quantity) {}
+    public record ReelView(UUID id, UUID inwardId, UUID itemId, String itemCode, String reelLabel, BigDecimal initialQuantity, String baseUnitCode) {}
+    public record ReelBalanceView(UUID reelId, String reelLabel, UUID itemId, String itemCode, String baseUnitCode, UUID locationId, String locationCode, BigDecimal onHand, BigDecimal reserved, BigDecimal available) {}
+    public record MaterialIssueRequest(UUID jobCardId, UUID reelId, UUID locationId, BigDecimal quantity, String idempotencyKey, String reason) {}
 
     public record TransferRequest(UUID itemId, UUID sourceLocationId, UUID destinationLocationId,
                                   UUID reelId, BigDecimal quantity, String idempotencyKey, String reason) {}
