@@ -93,3 +93,10 @@
 - Quality continues to own inspection history/dispositions; Warehouse continues to own finished-box identities and stock; Production alone owns Job Card status. No new schema, migration, permission or role grant was introduced.
 - Added unit-test source for no boxes, incomplete box registration, uninspected boxes, HELD, REJECTED and all-approved completion, Job Card state transitions, plus Warehouse rejection of post-completion finished-box receipts. Tests/builds/CI remain unrun under the current CI deferral. No migration or deployment occurred.
 - The Production Flutter POC now exposes a separate Complete Job Card action to managers for `IN_PROGRESS` jobs, confirms the all-boxes Quality rule before submitting, refreshes the Job Card after success and displays server conflict details when approval is incomplete. Added API-client test source for the completion request and Hindi labels.
+
+## Maintenance machine availability integration (2026-12-26)
+
+- Production stage recording now checks the Maintenance-owned breakdown status through `MaintenanceMachineAvailabilityLookup`; any breakdown not `CLOSED` blocks a stage against that machine.
+- Maintenance reporting and Production stage recording share a transaction-scoped advisory lock keyed by normalized machine reference, preventing a new breakdown report from racing a stage write.
+- A passing Maintenance machine test closes the breakdown; a failed test leaves it open. Production does not write Maintenance state.
+- Legacy stage submissions without a machine reference remain compatible and cannot be checked against Maintenance until a machine reference is supplied.
