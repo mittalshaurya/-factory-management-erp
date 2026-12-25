@@ -12,6 +12,7 @@ import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
 import 'warehouse_pages.dart';
 import 'dispatch_pages.dart';
+import 'production_pages.dart';
 import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
 import 'admin_audit_explorer_page.dart';
@@ -37,6 +38,8 @@ class HomePage extends StatelessWidget {
     final bool canReadDispatch = account.hasPermission('dispatch:read');
     final bool canWriteDispatch = account.hasPermission('dispatch:write');
     final bool canReadQuality = account.hasPermission('quality:read');
+    final bool canReadProduction = account.hasPermission('production:read');
+    final bool canManageProduction = account.hasPermission('production:job-cards:manage');
     final bool canAccessQuality = account.permissions.any((permission) => permission.startsWith('quality:'));
     final bool canWriteSales = account.hasPermission('sales:write');
     final bool canManageQr = account.hasPermission('qr:manage');
@@ -176,6 +179,20 @@ class HomePage extends StatelessWidget {
                 ),
               ],
 
+
+              if (canReadProduction) ...[
+                const SizedBox(height: 16),
+                Text(tr(context, 'Production Management'), style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 8),
+                _HomeAction(
+                  icon: Icons.precision_manufacturing_outlined,
+                  title: tr(context, 'Production Management'),
+                  subtitle: tr(context, 'Manage Job Cards and review Warehouse material issues before confirming readiness.'),
+                  onTap: () => _open(context, ProductionHomePage(
+                    api: auth.api, canManage: canManageProduction,
+                  )),
+                ),
+              ],
               if (canReadDispatch) ...[
                 const SizedBox(height: 16),
                 Text(tr(context, 'Dispatch Management'), style: Theme.of(context).textTheme.titleMedium),
