@@ -12,7 +12,7 @@ Status: implemented on feature/warehouse-production-material-issue; tests are ad
 2. Warehouse records one inward for the goods-receipt line.
 3. Warehouse registers physical reel labels and quantities against that inward. Reel quantities must sum exactly to the checked inward quantity; stored reel quantities are converted to the item's base unit.
 4. Quality records ACCEPT/HOLD/REJECT. For reel-tracked inwards, ACCEPT is allowed only when the accepted quantity equals the complete registered reel total. Warehouse posts one INWARD movement per accepted reel. Partial aggregate acceptance is rejected rather than arbitrarily assigning accepted weight to reels.
-5. Warehouse issues any available portion of an accepted reel to a valid, non-closed Production Job Card. Each movement is linked to the Job Card and has an idempotency key.
+5. Warehouse issues any available portion of an accepted reel to a valid, non-closed Production Job Card, using FIFO by default. A later reel requires a recorded Warehouse override reason. Each movement is linked to the Job Card and has an idempotency key.
 6. Warehouse can reverse the full original issue through a linked REVERSAL movement.
 
 ## API
