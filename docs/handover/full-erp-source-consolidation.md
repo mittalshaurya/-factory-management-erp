@@ -55,3 +55,12 @@
 - Original feature branches and draft PRs #18 and #19 remain unchanged/open. This branch does not merge them into `integration/full-erp`.
 - Do not treat this source candidate as verified or production-ready. Once CI capacity is available, run the consolidated PostgreSQL/Flyway backend suite, Flutter analysis/tests and Windows/Android builds before any merge or deployment.
 - Returned replacement QR boxes are excluded from the original Production Job Card's bundled-output count. Customer-return batches retain the original Job Card reference for traceability but are not counted as new Production output.
+
+## Latest source checkpoint — Sales Order cancellation hold (2026-12-26)
+
+- Latest candidate head: `95173ce6bcf7da7469511aac9f5b69851769cd99` on `integration/full-erp-source-consolidation`.
+- Candidate is 286 commits ahead and 0 behind `integration/full-erp`. V22–V25 are present on the candidate; no migration has been applied to a database.
+- Cancellation now matches both Sales-owned Dispatch Request shipment IDs and legacy Dispatch shipments by the full historical Sales Order number list. Legacy Production Job Cards are likewise matched against prior Sales Order number snapshots; this avoids leaving pre-linkage records outside the hold.
+- Warehouse creates hold reservations only for approved, stock-backed AVAILABLE finished boxes that do not already have an active Dispatch reservation. Pending/HELD/REJECTED boxes are held by identity but do not create phantom reserved quantity.
+- The latest head has no push-triggered workflow runs. No tests, builds or CI were started. PR #18 and PR #19 remain open/draft/unmerged. No merge or deployment occurred.
+- Source is not verified or production-ready. The next required approval gate is Admin final disposition/release mapping (including evidence, cost treatment and permitted outcomes); pre-production cancellation policy also remains undefined. Other existing gates remain BOM/material consumption, SKU mapping, transport master-data, delegate permissions/post-allocation quantity changes, CEO KPIs, scanned-box recall/return-to-stock and Maintenance QR/document storage.
