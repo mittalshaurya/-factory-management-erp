@@ -339,7 +339,7 @@ public class SalesOrderService {
                 snapshot);
         // Production owns Job Cards and flags each linked job for review. The
         // adapter participates in this transaction; Sales never edits Production rows.
-        productionChanges.markSalesOrderAmended(id, revision, reason, actorId);
+        productionChanges.markSalesOrderAmended(id, current.number(), number, revision, reason, actorId);
         return getOrder(id);
     }
 
