@@ -126,7 +126,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 6. Dispatch can become `READY_TO_LOAD` only when transport, Delivery Challan, active Warehouse allocation, quantity approval (if partial), and both Quality gates are satisfied.
 7. Loading records one QR scan per allocated box. A scan is accepted only when that box is actively reserved for the same Dispatch shipment. Duplicate scans are idempotent.
 8. Factory exit posts one immutable Warehouse `ISSUE` movement per box and changes the related reservation to `CONSUMED`. The Dispatch completion, movements, reservation updates, loading event and audit event share one database transaction.
-9. Cancellation before loading releases active reservations. In-progress cancellation requires Admin approval and is blocked once any box has been scanned; a Warehouse return workflow is not yet implemented.
+9. Cancellation before loading releases active reservations. In-progress cancellation requires Admin approval and remains blocked once any box has been scanned; the V23 customer-return workflow applies only after customer delivery and does not cover dispatch cancellation/recall.
 
 ### API and UI additions
 
@@ -149,7 +149,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 - Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
 - Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
 - Dispatch can record transporter update, delivery-reported or discrepancy-reported status after factory exit, with an evidence reference for delivery/discrepancy. Sales delivery closure is not yet connected.
-- Scanned-box cancellation/return is blocked pending a Warehouse return contract.
+- Scanned-box cancellation/recall remains blocked pending a separate Warehouse/Dispatch cancellation-return contract; do not treat a customer-delivery return under V23 as a substitute.
 
 ### Verification state
 
