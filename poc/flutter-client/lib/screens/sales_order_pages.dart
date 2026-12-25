@@ -652,6 +652,8 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
           itemBuilder: (_) => <PopupMenuEntry<String>>[
             PopupMenuItem(value: '', child: Text(tr(context, 'All statuses'))),
             PopupMenuItem(value: 'DRAFT', child: Text(tr(context, 'DRAFT'))),
+            PopupMenuItem(value: 'CLOSED', child: Text(tr(context, 'CLOSED'))),
+            PopupMenuItem(value: 'CANCELLED', child: Text(tr(context, 'CANCELLED'))),
           ],
           icon: const Icon(Icons.filter_list),
         ),
