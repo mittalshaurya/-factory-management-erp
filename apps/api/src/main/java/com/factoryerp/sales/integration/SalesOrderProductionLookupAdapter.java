@@ -78,6 +78,7 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                         rs.getObject("quantity_unit_id", UUID.class),
                         rs.getString("quantity_unit_code"),
                         rs.getObject("due_date", java.time.LocalDate.class),
-                        rs.getString("status")), salesOrderId).stream().findFirst();
+                        rs.getString("status"),
+                        rs.getInt("revision_number")), salesOrderId).stream().findFirst();
     }
 }
