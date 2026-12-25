@@ -577,9 +577,8 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                         Padding(padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Align(alignment: Alignment.centerLeft, child: TextButton.icon(
                             onPressed: () async {
-                              final initial = shipment?.actualLoadedQuantity != null
-                                && shipment!.actualLoadedQuantity != '0'
-                                ? shipment.actualLoadedQuantity : request.plannedShipmentQuantity;
+                              final initial = shipment == null || shipment.actualLoadedQuantity == '0'
+                                ? request.plannedShipmentQuantity : shipment.actualLoadedQuantity;
                               final saved = await _recordCustomerDelivery(order, request, initial);
                               if (saved != null && dialogContext.mounted) {
                                 setDialogState(() => deliveryByRequest[request.id] = saved);
