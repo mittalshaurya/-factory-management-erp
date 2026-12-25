@@ -737,19 +737,22 @@ import 'warehouse_models.dart';
       Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
-  Future<DispatchShipmentView> createDispatchShipment({
-    required String salesDispatchRequestReference, required String salesOrderReference,
-    String? customerReference, String? productReference,
-    required String orderQuantity, required String plannedShipmentQuantity, String? approvalReason,
+  Future<List<SalesDispatchRequestView>> listDispatchSalesRequests() async {
+    final Object? result = await _send('GET', '/api/dispatch/shipments/sales-requests');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Dispatch Sales Request queue response was invalid.');
+    }
+    return result.map((value) => SalesDispatchRequestView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<DispatchShipmentView> createDispatchShipmentFromSalesRequest({
+    required String salesDispatchRequestId,
+    String? approvalReason,
   }) async {
-    final Object? result = await _send('POST', '/api/dispatch/shipments',
+    final Object? result = await _send('POST',
+      '/api/dispatch/shipments/from-sales-request/' + Uri.encodeComponent(salesDispatchRequestId),
       body: <String, Object?>{
-        'salesDispatchRequestReference': salesDispatchRequestReference.trim(),
-        'salesOrderReference': salesOrderReference.trim(),
-        if (customerReference != null && customerReference.trim().isNotEmpty) 'customerReference': customerReference.trim(),
-        if (productReference != null && productReference.trim().isNotEmpty) 'productReference': productReference.trim(),
-        'orderQuantity': num.parse(orderQuantity),
-        'plannedShipmentQuantity': num.parse(plannedShipmentQuantity),
         if (approvalReason != null && approvalReason.trim().isNotEmpty) 'approvalReason': approvalReason.trim(),
       }, includeCsrf: true);
     return DispatchShipmentView.fromJson(_asObject(result));
@@ -1217,6 +1220,27 @@ import 'warehouse_models.dart';
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       }, includeCsrf: true);
     return SalesOrder.fromJson(_asObject(result));
+  }
+
+  Future<List<SalesDispatchRequestView>> listSalesDispatchRequests(String salesOrderId) async {
+    final Object? result = await _send('GET',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId) + '/dispatch-requests');
+    if (result is! List<dynamic>) {
+      throw const ApiException(null, 'The Sales Dispatch Request response was invalid.');
+    }
+    return result.map((value) => SalesDispatchRequestView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<SalesDispatchRequestView> createSalesDispatchRequest({
+    required String salesOrderId,
+    required String plannedShipmentQuantity,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId) + '/dispatch-requests',
+      body: <String, Object?>{'plannedShipmentQuantity': num.parse(plannedShipmentQuantity)},
+      includeCsrf: true);
+    return SalesDispatchRequestView.fromJson(_asObject(result));
   }
 
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
