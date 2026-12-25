@@ -329,6 +329,7 @@ class ItemMaster {
     required this.createdAt,
     required this.updatedAt,
     this.category,
+    this.itemType,
     this.specificationNotes,
   });
 
@@ -336,6 +337,7 @@ class ItemMaster {
   final String code;
   final String name;
   final String? category;
+  final String? itemType;
   final String baseUnitId;
   final String baseUnitCode;
   final String baseUnitName;
@@ -349,6 +351,7 @@ class ItemMaster {
     code: _requiredString(json, 'code'),
     name: _requiredString(json, 'name'),
     category: json['category'] as String?,
+    itemType: json['itemType'] as String?,
     baseUnitId: _requiredString(json, 'baseUnitId'),
     baseUnitCode: _requiredString(json, 'baseUnitCode'),
     baseUnitName: _requiredString(json, 'baseUnitName'),
