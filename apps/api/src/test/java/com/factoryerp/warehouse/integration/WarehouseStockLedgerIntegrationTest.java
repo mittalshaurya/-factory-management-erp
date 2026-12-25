@@ -361,6 +361,10 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"inspectionNotes\":\"All registered reels accepted\"}"))
                 .andExpect(status().isCreated());
 
+        mockMvc.perform(get("/api/warehouse/reels/available").session(admin).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].reelId").value(reelId));
+
         MvcResult jobResult = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"jobCardNumber\":\"JC-" + suffix + "\","
@@ -370,6 +374,10 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"plannedQuantity\":100,\"quantityUnit\":\"BOX\"}"))
                 .andExpect(status().isCreated()).andReturn();
         String jobCardId = responseId(jobResult.getResponse().getContentAsString());
+
+        mockMvc.perform(get("/api/warehouse/material-issues/job-cards").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].jobCardNumber").value("JC-" + suffix));
 
         String issueBody = "{\"jobCardId\":\"" + jobCardId + "\","
                 + "\"reelId\":\"" + reelId + "\",\"locationId\":\"" + locationId + "\","
