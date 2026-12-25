@@ -5,6 +5,7 @@ import com.factoryerp.integration.sales.SalesCustomerReturnLookup;
 import com.factoryerp.integration.warehouse.WarehouseCustomerReturnPort.CustomerReturnReceipt;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
