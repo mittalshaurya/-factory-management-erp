@@ -161,7 +161,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
                   OutlinedButton.icon(onPressed: () => _showMaterialIssues(job),
                     icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Warehouse material issues'))),
-                  if (widget.canManage && !job.materialReady) FilledButton.icon(
+                  if (widget.canManage && !job.materialReady && job.status == 'PLANNED') FilledButton.icon(
                     onPressed: () => _confirmMaterialReady(job),
                     icon: const Icon(Icons.check_circle_outline), label: Text(tr(context, 'Confirm material ready'))),
                 ])),
