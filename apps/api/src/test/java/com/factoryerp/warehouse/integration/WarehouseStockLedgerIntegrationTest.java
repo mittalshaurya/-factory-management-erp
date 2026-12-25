@@ -113,6 +113,97 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     @Test
+    void qualityAcceptancePostsOnlyTheAcceptedQuantityAndCannotBeRepeated() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "QAI" + suffix);
+        String itemId = createItem(admin, "QAI" + suffix, unitId);
+        String locationId = createLocation(admin, "QAL" + suffix);
+        ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "100");
+
+        MvcResult inwardResult = mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"goodsReceiptId\":\"" + receipt.receiptId() + "\","
+                                + "\"goodsReceiptLineId\":\"" + receipt.lineId() + "\","
+                                + "\"itemId\":\"" + itemId + "\","
+                                + "\"sourceQuantity\":100,\"sourceUnitId\":\"" + unitId + "\","
+                                + "\"checkedQuantity\":98,\"checkedUnitId\":\"" + unitId + "\","
+                                + "\"locationId\":\"" + locationId + "\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("AWAITING_QUALITY"))
+                .andReturn();
+        String inwardId = responseId(inwardResult.getResponse().getContentAsString());
+
+        MockHttpSession inspector = session("QUALITY_INSPECTOR");
+        String decision = "{\"warehouseInwardId\":\"" + inwardId + "\","
+                + "\"disposition\":\"ACCEPT\",\"acceptedQuantity\":75,"
+                + "\"inspectionNotes\":\"Accepted 75 units after inspection\"}";
+        mockMvc.perform(post("/api/quality/inward-inspections").session(inspector).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(decision))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.warehouseInwardId").value(inwardId))
+                .andExpect(jsonPath("$.disposition").value("ACCEPT"))
+                .andExpect(jsonPath("$.acceptedQuantity").value(75))
+                .andExpect(jsonPath("$.checkedUnitCode").value("QAI" + suffix));
+
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(75))
+                .andExpect(jsonPath("$.available").value(75));
+        mockMvc.perform(get("/api/warehouse/inwards").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == '" + inwardId + "')].status")
+                        .value(org.hamcrest.Matchers.contains("ACCEPTED")));
+
+        mockMvc.perform(post("/api/quality/inward-inspections").session(inspector).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(decision))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/warehouse/inwards").session(inspector).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void heldAndRejectedInwardsNeverCreateAvailableStock() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "QHR" + suffix);
+        String itemId = createItem(admin, "QHR" + suffix, unitId);
+        String locationId = createLocation(admin, "QHRL" + suffix);
+        MockHttpSession inspector = session("QUALITY_INSPECTOR");
+
+        for (String disposition : new String[]{"HOLD", "REJECT"}) {
+            String lineSuffix = suffix + disposition.substring(0, 1);
+            ReceiptRefs receipt = createGoodsReceipt(admin, lineSuffix, itemId, unitId, "10");
+            MvcResult inwardResult = mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"goodsReceiptId\":\"" + receipt.receiptId() + "\","
+                                    + "\"goodsReceiptLineId\":\"" + receipt.lineId() + "\","
+                                    + "\"itemId\":\"" + itemId + "\","
+                                    + "\"sourceQuantity\":10,\"sourceUnitId\":\"" + unitId + "\","
+                                    + "\"checkedQuantity\":10,\"checkedUnitId\":\"" + unitId + "\","
+                                    + "\"locationId\":\"" + locationId + "\"}"))
+                    .andExpect(status().isCreated()).andReturn();
+            String inwardId = responseId(inwardResult.getResponse().getContentAsString());
+
+            mockMvc.perform(post("/api/quality/inward-inspections").session(inspector).with(csrf())
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"warehouseInwardId\":\"" + inwardId + "\","
+                                    + "\"disposition\":\"" + disposition + "\","
+                                    + "\"acceptedQuantity\":0,\"inspectionNotes\":\"Disposition recorded\"}"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.disposition").value(disposition));
+        }
+
+        mockMvc.perform(get("/api/warehouse/stock").session(admin)
+                        .param("itemId", itemId).param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(0))
+                .andExpect(jsonPath("$.available").value(0));
+    }
+
+    @Test
     void approvedStocktakePostsAnAuditedAdjustmentAndChangesDerivedBalance() throws Exception {
         MockHttpSession admin = session("ADMIN");
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
