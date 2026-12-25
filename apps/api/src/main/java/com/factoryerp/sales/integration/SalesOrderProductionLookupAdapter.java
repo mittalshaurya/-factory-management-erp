@@ -25,7 +25,7 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                        'attributes', sv.attributes
                    )::text AS specification_snapshot,
                    so.order_quantity, so.quantity_unit_id, u.code AS quantity_unit_code,
-                   so.due_date, so.status
+                   so.due_date, so.status, so.revision_number
             FROM sales_orders so
             JOIN sales_customers c ON c.id = so.customer_id
             JOIN sales_box_specification_versions sv ON sv.id = so.box_specification_version_id
@@ -56,7 +56,8 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                         rs.getObject("quantity_unit_id", UUID.class),
                         rs.getString("quantity_unit_code"),
                         rs.getObject("due_date", java.time.LocalDate.class),
-                        rs.getString("status")));
+                        rs.getString("status"),
+                        rs.getInt("revision_number")));
     }
 
     @Override
