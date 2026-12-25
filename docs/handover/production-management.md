@@ -53,6 +53,8 @@
 
 ## 2026-12-25 — Sales Order → Production Job Card integration
 
+**Source checkpoint:** [267c959](https://github.com/mittalshaurya/-factory-management-erp/commit/267c95916e40fb3a7f83c3c34cf7a2e98ab7ce87)
+
 - Consolidated branch: `integration/full-erp`.
 - Added V19 `V19__production_sales_order_links.sql` with nullable scalar `sales_order_id` and `sales_box_specification_version_id` columns plus a paired-nullability check and Sales Order index.
 - No cross-module foreign keys were added. Existing Job Cards retain their prior `sales_order_reference`, `specification_version` and `specification_snapshot` values; their new IDs remain NULL. No guessed backfill was run.
