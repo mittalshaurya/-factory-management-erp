@@ -1335,16 +1335,17 @@ class QualityCustomerReturnInspection {
 
 
 class WarehouseCustomerReturnQueueItem {
-  const WarehouseCustomerReturnQueueItem({required this.id, required this.dispatchShipmentId,
+  const WarehouseCustomerReturnQueueItem({required this.id, required this.returnReference, required this.dispatchShipmentId,
     required this.requestedQuantity, required this.receivedBoxCount,
     required this.pendingQualityCount, required this.qualityApprovedCount,
     required this.qualityRejectedCount});
-  final String id, dispatchShipmentId, requestedQuantity;
+  final String id, returnReference, dispatchShipmentId, requestedQuantity;
   final int receivedBoxCount, pendingQualityCount, qualityApprovedCount, qualityRejectedCount;
 
   factory WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic> json) =>
       WarehouseCustomerReturnQueueItem(
         id: _requiredString(json, 'id'),
+        returnReference: _requiredString(json, 'returnReference'),
         dispatchShipmentId: _requiredString(json, 'dispatchShipmentId'),
         requestedQuantity: _dispatchDecimal(json['requestedQuantity']),
         receivedBoxCount: (json['receivedBoxCount'] as num).toInt(),
