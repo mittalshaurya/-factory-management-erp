@@ -37,7 +37,7 @@ public class ProductionService {
    throw new ConflictException("The Sales Order has no immutable Box Specification snapshot");
   String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order.id(),order.salesOrderNumber(),
-   order.boxSpecificationVersionId(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
+   order.boxSpecificationVersionId(),order.revisionNumber(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
   // One Sales Order may have multiple Job Cards. Each Job Card snapshots the
   // selected immutable specification version at creation; later Sales amendments
   // do not rewrite this Production record.
