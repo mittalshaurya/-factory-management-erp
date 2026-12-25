@@ -119,13 +119,19 @@ public class DispatchShipmentController {
                 actor.getAccountId(), actor.getRoleCode());
     }
 
-    @PostMapping
+    @GetMapping("/sales-requests")
+    @PreAuthorize("hasAuthority('dispatch:read')")
+    public List<com.factoryerp.integration.sales.SalesDispatchRequestPort.DispatchRequestSnapshot> salesRequests() {
+        return service.listSalesDispatchRequests();
+    }
+
+    @PostMapping("/from-sales-request/{requestId}")
     @PreAuthorize("hasAuthority('dispatch:write')")
-    public DispatchShipmentService.ShipmentView create(@Valid @RequestBody CreateShipment body,
+    public DispatchShipmentService.ShipmentView createFromSalesRequest(@PathVariable UUID requestId,
+            @Valid @RequestBody CreateFromSalesRequest body,
             @AuthenticationPrincipal ErpPrincipal actor) {
-        return service.create(new DispatchShipmentService.CreateShipment(body.salesDispatchRequestReference(),
-            body.salesOrderReference(),body.customerReference(),body.productReference(),body.orderQuantity(),
-            body.plannedShipmentQuantity(),body.approvalReason()),actor.getAccountId(),actor.getRoleCode());
+        return service.createFromSalesRequest(requestId, body.approvalReason(),
+                actor.getAccountId(), actor.getRoleCode());
     }
 
     public record PdiReference(@NotNull UUID reportId) {}
@@ -144,12 +150,5 @@ public class DispatchShipmentController {
     public record DeliveryChallan(@NotBlank @Size(max=120) String challanReference) {}
     public record CancelShipment(@Size(max=120) String salesCancellationReference,
             @Size(max=120) String warehouseReservationReleaseReference, @Size(max=500) String approvalReason) {}
-    public record CreateShipment(
-        @NotBlank @Size(max=120) String salesDispatchRequestReference,
-        @NotBlank @Size(max=120) String salesOrderReference,
-        @Size(max=120) String customerReference,
-        @Size(max=120) String productReference,
-        @NotNull @DecimalMin(value="0.001") BigDecimal orderQuantity,
-        @NotNull @DecimalMin(value="0.001") BigDecimal plannedShipmentQuantity,
-        @Size(max=500) String approvalReason) {}
+    public record CreateFromSalesRequest(@Size(max=500) String approvalReason) {}
 }
