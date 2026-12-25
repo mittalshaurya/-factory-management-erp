@@ -89,7 +89,27 @@ Implementation inputs that remain intentionally open:
 - Detailed Sales Order status transition matrix and Admin/delegate permission grants.
 - Exact linkage payload from Sales Dispatch request to the existing Dispatch shipment workflow.
 
-No Sales Order schema, version table, Box Specification master or Sales Dispatch Request table is created by this documentation update. The integrated implementation requires explicit approval before adding those database tables.
+## Sales Order and Box Specification schema foundation — implemented
+
+Shaurya approved creation of the Sales Order and reusable Box Specification tables on 2026-12-25. The additive PostgreSQL migration is `V18__sales_orders_and_box_specifications.sql` on `integration/full-erp`.
+
+Created records:
+- `sales_box_specifications`: reusable specification identity/code/name and active state.
+- `sales_box_specification_versions`: append-only versioned `attributes` JSONB snapshots. No dimension names, measurement units, tolerances or values are seeded or assumed.
+- `sales_orders`: order number, customer, Paras/Others group snapshot, selected Box Specification version, positive order quantity, selected unit, due date, notes, initial `DRAFT` state, actor/timestamps and optimistic-lock version.
+- `sales_order_versions`: append-only complete order snapshots, version number, change reason, actor and timestamp. Database triggers reject update/delete of historical version rows.
+- Four action-specific permissions were added for specification/order read/write. They are granted to ADMIN only until the Sales role/delegate matrix is approved.
+
+The current schema stores one selected Box Specification version per Sales Order, matching the approved order-to-specification snapshot workflow. Multiple Job Cards can still refer to the same Sales Order. Multi-specification order lines have not been assumed.
+
+Still deferred:
+- Sales Order and Box Specification REST endpoints, Flutter screens and version-creation service logic.
+- Sales Dispatch Request persistence and the Sales-to-Dispatch handoff contract.
+- Production's nullable authoritative Sales Order/specification foreign-key link; existing Job Card string references remain untouched in this migration.
+- Detailed status transitions, order numbering format, commercial rate/value fields, permitted specification overrides and role/delegate grants.
+- Real factory specification attributes, measurements, units and tolerances. These must come from the source form/master data; the JSONB attributes remain unseeded.
+
+No local/production database migration, tests, builds or deployment were run. The migration is committed but remains unverified until disposable PostgreSQL CI is available.
 
 ## Acceptance criteria
 
