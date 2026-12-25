@@ -45,7 +45,7 @@ public class SalesOrderCancellationService {
 
     @Transactional
     public CancellationView cancelAfterProductionStarted(UUID salesOrderId, String reason, UUID actorId) {
-        String cleanReason = required(reason, 1000, "Sales Order cancellation reason");
+        String cleanReason = required(reason, 500, "Sales Order cancellation reason");
         OrderRow order = jdbc.query("""
                 SELECT sales_order_number, status
                 FROM sales_orders
@@ -82,6 +82,14 @@ public class SalesOrderCancellationService {
                 FOR UPDATE
                 """, (rs, row) -> rs.getObject(1, UUID.class), salesOrderId);
 
+        List<String> salesOrderNumbers = jdbc.query("""
+                SELECT sales_order_number FROM sales_orders WHERE id = ?
+                UNION
+                SELECT snapshot ->> 'salesOrderNumber'
+                FROM sales_order_versions
+                WHERE sales_order_id = ? AND snapshot ? 'salesOrderNumber'
+                """, (rs, row) -> rs.getString(1), salesOrderId, salesOrderId);
+
         UUID cancellationId = UUID.randomUUID();
 
         // Dispatch preflights and locks shipments first. Factory-exited shipments
@@ -89,7 +97,7 @@ public class SalesOrderCancellationService {
         int dispatchCount = dispatch.placeCancellationHold(dispatchIds, cancellationId, cleanReason, actorId);
 
         ProductionSalesOrderCancellationPort.ProductionHoldSnapshot productionHold =
-                production.placeCancellationHold(salesOrderId, order.number(), cancellationId, cleanReason, actorId);
+                production.placeCancellationHold(salesOrderId, salesOrderNumbers, cancellationId, cleanReason, actorId);
         if (!productionHold.productionStarted()) {
             throw new ConflictException("Production has not started on this Sales Order; this endpoint is only for post-start cancellation.");
         }
