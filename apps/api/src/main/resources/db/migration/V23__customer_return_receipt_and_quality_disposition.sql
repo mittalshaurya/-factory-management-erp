@@ -129,6 +129,9 @@ BEGIN
         USING ERRCODE = '55000';
 END;
 $fn$;
+CREATE TRIGGER trg_sales_customer_returns_immutable
+    BEFORE UPDATE OR DELETE ON sales_customer_returns
+    FOR EACH ROW EXECUTE FUNCTION prevent_customer_return_mutation();
 CREATE TRIGGER trg_quality_customer_return_inspections_immutable
     BEFORE UPDATE OR DELETE ON quality_customer_return_inspections
     FOR EACH ROW EXECUTE FUNCTION prevent_customer_return_mutation();
