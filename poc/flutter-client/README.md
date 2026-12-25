@@ -154,7 +154,7 @@ The `feature/sales-delivery-confirmation` branch adds a Sales Orders dialog for 
 
 For partial deliveries and delivery discrepancies, the existing Admin-only Sales write permission exposes an Admin disposition dialog with disposition, quantity accounted for, reason and reviewed-evidence reference. The backend keeps each confirmation and resolution revision append-only and closes an order only after every active shipment has a customer outcome, discrepancies are dispositioned, and the full order quantity is accounted for.
 
-Failed/refused deliveries and reported returns keep the Sales Order open. Their redelivery and Warehouse/Quality return movement workflow is still pending; returned boxes must not be made saleable before Warehouse/Quality disposition. Flutter API and widget test source has been added but not run. No V22 migration was applied to a local or factory database.
+Failed/refused deliveries require an Admin disposition and can be followed by a new Sales Dispatch Request for the remaining quantity; the order stays open until the replacement shipment is customer-confirmed or the remaining quantity is explicitly accounted for. Reported returns still block closure and further dispatch until the Warehouse/Quality return movement and disposition workflow is integrated; returned boxes must not become saleable before those checks. Flutter API and widget test source has been added but not run. No V22 migration was applied to a local or factory database.
 
 
 ## Finished-box Quality and Maintenance client additions
