@@ -238,8 +238,8 @@ public class SalesOrderService {
                 SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
                        customer_reference, customer_name_snapshot, product_reference,
                        box_specification_version_id, quantity_unit_code, order_quantity,
-                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
-                       created_at, version
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference, cancellation_reference, cancellation_reason,
+                       cancelled_at, cancelled_by, created_at, version
                 FROM sales_dispatch_requests
                 WHERE sales_order_id = ?
                 ORDER BY created_at, id
@@ -251,6 +251,9 @@ public class SalesOrderService {
                 rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
                 rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
                 rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getString("cancellation_reference"), rs.getString("cancellation_reason"),
+                rs.getTimestamp("cancelled_at") == null ? null : rs.getTimestamp("cancelled_at").toInstant(),
+                rs.getObject("cancelled_by", UUID.class),
                 rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), salesOrderId);
     }
 
@@ -287,8 +290,8 @@ public class SalesOrderService {
                 SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
                        customer_reference, customer_name_snapshot, product_reference,
                        box_specification_version_id, quantity_unit_code, order_quantity,
-                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
-                       created_at, version
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference, cancellation_reference, cancellation_reason,
+                       cancelled_at, cancelled_by, created_at, version
                 FROM sales_dispatch_requests WHERE id = ?
                 """, (rs, row) -> new SalesDispatchRequestView(
                 rs.getObject("id", UUID.class), rs.getString("request_reference"),
@@ -298,6 +301,9 @@ public class SalesOrderService {
                 rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
                 rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
                 rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getString("cancellation_reference"), rs.getString("cancellation_reason"),
+                rs.getTimestamp("cancelled_at") == null ? null : rs.getTimestamp("cancelled_at").toInstant(),
+                rs.getObject("cancelled_by", UUID.class),
                 rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), requestId)
                 .stream().findFirst().orElseThrow();
     }
@@ -375,8 +381,8 @@ public class SalesOrderService {
                 SELECT id, request_reference, sales_order_id, sales_order_number_snapshot,
                        customer_reference, customer_name_snapshot, product_reference,
                        box_specification_version_id, quantity_unit_code, order_quantity,
-                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference,
-                       created_at, version
+                       planned_shipment_quantity, status, dispatch_shipment_id, dispatch_reference, cancellation_reference, cancellation_reason,
+                       cancelled_at, cancelled_by, created_at, version
                 FROM sales_dispatch_requests WHERE id = ?
                 """, (rs, row) -> new SalesDispatchRequestView(
                 rs.getObject("id", UUID.class), rs.getString("request_reference"),
@@ -386,6 +392,9 @@ public class SalesOrderService {
                 rs.getString("quantity_unit_code"), rs.getBigDecimal("order_quantity"),
                 rs.getBigDecimal("planned_shipment_quantity"), rs.getString("status"),
                 rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference"),
+                rs.getString("cancellation_reference"), rs.getString("cancellation_reason"),
+                rs.getTimestamp("cancelled_at") == null ? null : rs.getTimestamp("cancelled_at").toInstant(),
+                rs.getObject("cancelled_by", UUID.class),
                 rs.getTimestamp("created_at").toInstant(), rs.getLong("version")), requestId)
                 .stream().findFirst().orElseThrow();
     }
@@ -655,7 +664,8 @@ public class SalesOrderService {
             String salesOrderNumber, String customerReference, String customerName, String productReference,
             UUID boxSpecificationVersionId, String quantityUnitCode, BigDecimal orderQuantity,
             BigDecimal plannedShipmentQuantity, String status, UUID dispatchShipmentId,
-            String dispatchReference, Instant createdAt, long version) {}
+            String dispatchReference, String cancellationReference, String cancellationReason,
+            Instant cancelledAt, UUID cancelledBy, Instant createdAt, long version) {}
     private record SalesDispatchOrderCurrent(String salesOrderNumber, UUID customerId, String customerName,
             UUID boxSpecificationVersionId, String specificationCode, int specificationVersionNumber,
             BigDecimal orderQuantity, UUID quantityUnitId, String quantityUnitCode, String status) {}
