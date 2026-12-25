@@ -324,6 +324,93 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isConflict());
     }
 
+
+    @Test
+    void acceptedReelsCanBePartiallyIssuedToAJobCardAndReversed() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String unitId = createUnit(admin, "RMI" + suffix);
+        String itemId = createItem(admin, "RMI" + suffix, unitId);
+        String locationId = createLocation(admin, "RMIL" + suffix);
+        ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "100");
+
+        MvcResult inwardResult = mockMvc.perform(post("/api/warehouse/inwards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"goodsReceiptId\":\"" + receipt.receiptId() + "\","
+                                + "\"goodsReceiptLineId\":\"" + receipt.lineId() + "\","
+                                + "\"itemId\":\"" + itemId + "\","
+                                + "\"sourceQuantity\":100,\"sourceUnitId\":\"" + unitId + "\","
+                                + "\"checkedQuantity\":100,\"checkedUnitId\":\"" + unitId + "\","
+                                + "\"locationId\":\"" + locationId + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String inwardId = responseId(inwardResult.getResponse().getContentAsString());
+
+        MvcResult reelsResult = mockMvc.perform(post("/api/warehouse/inwards/" + inwardId + "/reels")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reels\":[{\"reelLabel\":\"REEL-A-" + suffix + "\",\"quantity\":60},"
+                                + "{\"reelLabel\":\"REEL-B-" + suffix + "\",\"quantity\":40}]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.length()").value(2)).andReturn();
+        String reelId = responseId(reelsResult.getResponse().getContentAsString());
+
+        MockHttpSession inspector = session("QUALITY_INSPECTOR");
+        mockMvc.perform(post("/api/quality/inward-inspections").session(inspector).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"warehouseInwardId\":\"" + inwardId + "\","
+                                + "\"disposition\":\"ACCEPT\",\"acceptedQuantity\":100,"
+                                + "\"inspectionNotes\":\"All registered reels accepted\"}"))
+                .andExpect(status().isCreated());
+
+        MvcResult jobResult = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jobCardNumber\":\"JC-" + suffix + "\","
+                                + "\"salesOrderReference\":\"SO-" + suffix + "\","
+                                + "\"specificationVersion\":\"v1\","
+                                + "\"specificationSnapshot\":\"Material issue integration test\","
+                                + "\"plannedQuantity\":100,\"quantityUnit\":\"BOX\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String jobCardId = responseId(jobResult.getResponse().getContentAsString());
+
+        String issueBody = "{\"jobCardId\":\"" + jobCardId + "\","
+                + "\"reelId\":\"" + reelId + "\",\"locationId\":\"" + locationId + "\","
+                + "\"quantity\":25,\"idempotencyKey\":\"material-issue-" + suffix + "\","
+                + "\"reason\":\"Issue reel portion to Job Card\"}";
+        MvcResult issueResult = mockMvc.perform(post("/api/warehouse/material-issues").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementType").value("ISSUE"))
+                .andExpect(jsonPath("$.sourceSystem").value("PRODUCTION_JOB_CARD"))
+                .andReturn();
+        String issueId = responseId(issueResult.getResponse().getContentAsString());
+
+        mockMvc.perform(post("/api/warehouse/material-issues").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(issueBody))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(issueId));
+
+        mockMvc.perform(get("/api/warehouse/reels/" + reelId + "/balance").session(admin)
+                        .param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(35))
+                .andExpect(jsonPath("$.available").value(35));
+
+        mockMvc.perform(get("/api/warehouse/material-issues").session(admin).param("jobCardId", jobCardId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(issueId));
+
+        mockMvc.perform(post("/api/warehouse/material-issues/" + issueId + "/reverse").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Return unused reel quantity\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.movementType").value("REVERSAL"));
+
+        mockMvc.perform(get("/api/warehouse/reels/" + reelId + "/balance").session(admin)
+                        .param("locationId", locationId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.onHand").value(60))
+                .andExpect(jsonPath("$.available").value(60));
+    }
+
     private ReceiptRefs createGoodsReceipt(MockHttpSession admin, String suffix,
                                                 String itemId, String unitId, String quantity) throws Exception {
         MvcResult supplier = mockMvc.perform(post("/api/purchases/suppliers").session(admin).with(csrf())
