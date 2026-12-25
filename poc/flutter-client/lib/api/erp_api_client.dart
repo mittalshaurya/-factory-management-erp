@@ -1577,10 +1577,12 @@ class ErpApiClient {
     required String movementId,
     required String reason,
   }) async {
-    final Object? result = await _send('POST',
+    final Map<String, dynamic> result = _asObject(await _send('POST',
       '/api/warehouse/maintenance-spare-parts/${Uri.encodeComponent(breakdownId)}/${Uri.encodeComponent(movementId)}/reverse',
-      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true);
-    return MaintenanceSparePartMovementView.fromJson(_asObject(result));
+      body: <String, Object?>{'reason': reason.trim()}, includeCsrf: true));
+    result['movementId'] ??= result['id'];
+    result['locationId'] ??= result['sourceLocationId'] ?? result['destinationLocationId'];
+    return MaintenanceSparePartMovementView.fromJson(result);
   }
 
   Future<void> logout() async {
