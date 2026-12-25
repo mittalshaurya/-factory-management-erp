@@ -222,7 +222,7 @@ public class WarehouseController {
     }
 
     public record ReviewInput(@NotBlank @Size(max = 500) String reason) {}
-    public record DispatchAllocationInput(@NotNull UUID dispatchShipmentId, @NotNull UUID itemId, @NotNull UUID locationId) {}
+    public record DispatchAllocationInput(@NotNull UUID dispatchShipmentId, @NotNull UUID batchId, @NotNull UUID itemId, @NotNull UUID locationId) {}
 
     public record ReelRowInput(@NotBlank @Size(max = 120) String reelLabel,
                                @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) BigDecimal quantity) {}
