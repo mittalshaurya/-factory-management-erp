@@ -33,7 +33,7 @@
 1. Confirm the corrected CI run executes the Flyway migration and Spring Boot integration suites with zero skips for the PostgreSQL-dependent tests.
 2. Confirm the authenticated API permission-denial and daily output integration tests pass; add further response-mapping tests if CI exposes gaps.
 3. Stage routing checks that a preceding stage exists but does not yet model quantity lineage across partial stage runs or audited bypass exceptions.
-4. Add Job Card completion only after Quality exposes a stable clearance/read contract. Production must not write Quality outcomes.
+4. Final Job Card completion now consumes the Quality-owned latest-per-box disposition read contract. Completion is blocked until every registered finished box linked to the Job Card has latest disposition APPROVED; no boxes, uninspected, HELD or REJECTED boxes block completion. Warehouse also rejects any new finished-box receipt after completion.
 5. Bundle count is fixed at 25 boxes per bundle, but bundled quantity is not yet reconciled against the preceding Pasting/Gluing output; this requires agreed production quantity semantics.
 6. Validate quantity units and machine/shift/employee references when owning modules are integrated. They are intentionally external references today.
 7. Production Flutter screens are present in the shared Flutter POC and now select Sales Orders directly. They remain POC source and have not been physically validated on Windows/Android; production packaging still depends on the shared client/hardware gates.
@@ -81,3 +81,15 @@
 - Production Flutter POC displays the pending revision and offers the review acknowledgement action.
 - Added PostgreSQL integration test source for multiple linked Job Cards, legacy-reference matching, snapshot preservation and review acknowledgement. Tests were not run.
 - No build, migration application, database change or deployment was run. Commits use `[skip ci]`; no passing CI status is claimed.
+
+
+## 2026-12-26 — Final Job Card completion requires Quality approval
+
+- User-approved workflow: Job Cards continue to be updated as Production stage runs are recorded. Stage history and `IN_PROGRESS` status remain visible during execution; final completion is a separate action.
+- Added `ProductionJobCardQualityLookup` as a read-only Quality → Production contract and `QualityProductionJobCardCompletionAdapter` as the Quality-owned implementation. It counts every individually identified finished box for the Job Card and reads the latest immutable Quality inspection by inspection timestamp (UUID tie-break).
+- `POST /api/production/job-cards/{id}/complete` uses the existing `production:job-cards:manage` permission. Production marks its own Job Card `COMPLETED` and audits the event only when every Production-bundled box has been registered by Warehouse and every registered box's latest Quality disposition is `APPROVED`.
+- No finished bundles, incomplete Warehouse registration against the total Production bundle count, uninspected boxes, latest `HELD`, latest `REJECTED`, or material not ready blocks final completion. The error reports expected versus registered box counts or the total/approved/pending/held/rejected Quality counts.
+- Production locks the Job Card row during stage recording, bundle recording and final completion. Bundles can be recorded only while the Job Card is `IN_PROGRESS`, and the domain rejects final completion from any state other than `IN_PROGRESS`. Warehouse uses the same Job Card lock while receiving finished boxes and now rejects receipts after `COMPLETED`, preventing bundles or boxes from being added after the final Quality gate.
+- Quality continues to own inspection history/dispositions; Warehouse continues to own finished-box identities and stock; Production alone owns Job Card status. No new schema, migration, permission or role grant was introduced.
+- Added unit-test source for no boxes, incomplete box registration, uninspected boxes, HELD, REJECTED and all-approved completion, Job Card state transitions, plus Warehouse rejection of post-completion finished-box receipts. Tests/builds/CI remain unrun under the current CI deferral. No migration or deployment occurred.
+- The Production Flutter POC now exposes a separate Complete Job Card action to managers for `IN_PROGRESS` jobs, confirms the all-boxes Quality rule before submitting, refreshes the Job Card after success and displays server conflict details when approval is incomplete. Added API-client test source for the completion request and Hindi labels.
