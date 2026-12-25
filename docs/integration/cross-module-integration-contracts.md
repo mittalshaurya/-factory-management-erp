@@ -222,3 +222,13 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - One Sales Order can have multiple Job Cards. Each Job Card snapshots the exact specification version selected at creation; later Sales amendments do not mutate existing Job Cards.
 - No aggregate planned-quantity cap or order release gate is enforced: no approved allocation/overproduction rule exists and the current Sales API exposes only DRAFT.
 - Flutter Production POC selects a Sales Order and derives the displayed specification/unit from that record. Tests are added but not run; no migration or deployment was performed.
+
+### Sales Order amendments → Production review
+
+- The approved rule is enforced: any Sales Order amendment after Job Card creation flags all affected Production Job Cards for review; the original production basis is not silently rewritten.
+- Sales calls `ProductionSalesOrderChangePort` in the same transaction as the versioned Sales amendment. Production's adapter locks the affected Job Cards, sets the pending revision/review-required flag and records one audit event per affected job.
+- Matching uses the authoritative `sales_order_id` when present. Legacy Job Cards with NULL scalar IDs are also matched by normalized exact `sales_order_reference` against the previous/current Sales Order number; no legacy ID or snapshot is backfilled.
+- V20 stores revision-at-creation, latest reviewed revision, pending revision, review-required state and review evidence.
+- Production's review acknowledgement requires a note, clears the pending flag, and records the reviewed revision/actor/time/note. It does not rewrite the original Job Card quantity or Box Specification snapshot.
+- Multiple amendments before acknowledgement move the pending revision forward while retaining each amendment/flag event in audit history.
+- Integration tests cover one-order-to-many-job flagging, legacy string-reference matching, snapshot preservation and acknowledgement. Tests/builds were not run.
