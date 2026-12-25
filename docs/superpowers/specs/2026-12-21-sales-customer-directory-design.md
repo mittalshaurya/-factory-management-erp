@@ -55,7 +55,7 @@ Permissions:
 
 ## Explicitly blocked / not in this increment
 
-Sales orders, quotations, order lines, box specifications, amendments/revisions, pricing, customer-specific terms, order-to-job-card links and dispatch assignment are not created here. The Miro order-flow reference describes a sales order number, box specification, quantity and due date, but it is a design reference rather than a fully approved form/schema. The customer/order fields and rules need a confirmed source form or user approval before an order schema is created.
+Sales Orders are the next integrated Sales increment, not part of the initial customer-directory implementation. The Comprehensive Decision Pack was approved as the working default on 2026-12-14. Its adopted order/workflow rules are recorded below; they supersede the earlier statement that all order rules were still open.
 
 Cross-module interfaces required to continue:
 1. Master Data must expose the item/product/specification references that Sales orders should select and snapshot.
@@ -64,6 +64,32 @@ Cross-module interfaces required to continue:
 4. Dispatch must expose the shipment/dispatch assignment contract when that module is ready.
 
 Do not block the standalone customer directory on those modules, but stop Sales order/integration work before inventing their fields or endpoints.
+
+## Sales Orders and cross-module workflow — adopted defaults (2026-12-14)
+
+The following are approved working defaults from the Factory ERP Comprehensive Decision Pack and must be used when implementing the integrated Sales Order increment:
+
+- Keep Paras and Others as separate Sales sections/screens backed by shared customer and order records plus an explicit category/group field.
+- One Sales Order may link to multiple Production Job Cards; each Job Card belongs to exactly one Sales Order.
+- Production creates/accepts a Job Card when it takes the order into planning. A Job Card remains unreleased until required materials are available.
+- Maintain reusable box-specification masters. Store the selected specification version/snapshot on each order and Job Card. Sales may enter permitted order-level values; changes after Production has relied on the specification require a versioned amendment and Production review.
+- Sales Order changes after Job Card creation are versioned amendments. Preserve the original order version and flag affected Production jobs; never silently rewrite the production basis.
+- Retain basic order rate/value fields where needed. Detailed costing, accounting, GST and Tally integration remain later-phase items.
+- Cancellation after production begins is a controlled status change. Retain and separately disposition WIP, finished boxes, reserved stock and related costs.
+- Support multiple Dispatch/shipment records against one Sales Order.
+- Sales creates a Dispatch request when shipment planning begins and assigns it to Dispatch. Dispatch receives existing order details and required quantity; it must not recreate or manually re-enter the Sales Order.
+- Warehouse owns finished-stock allocation. Partial-dispatch approval applies to a specific shipment and quantity with a reason; every later partial shipment requires fresh approval.
+- If Sales cancels before loading, Warehouse releases the reservation through a linked stock transaction. Admin approval is required only when a shipment or exception is already in progress.
+- Sales records customer delivery confirmation separately from transporter/factory-exit completion. The Sales Order closes only when the full quantity is accounted for, customer delivery is confirmed and discrepancies are resolved or explicitly dispositioned.
+
+Implementation inputs that remain intentionally open:
+- Exact source-form fields and measurement attributes for the reusable box-specification master; do not invent factory measurements, units or tolerances.
+- Exact permitted order-level specification overrides and which changes require Production review.
+- Exact commercial rate/value fields and calculation rules; do not add GST, discount, payment or costing rules.
+- Detailed Sales Order status transition matrix and Admin/delegate permission grants.
+- Exact linkage payload from Sales Dispatch request to the existing Dispatch shipment workflow.
+
+No Sales Order schema, version table, Box Specification master or Sales Dispatch Request table is created by this documentation update. The integrated implementation requires explicit approval before adding those database tables.
 
 ## Acceptance criteria
 
