@@ -770,7 +770,7 @@ public class SalesOrderService {
                     ORDER BY revision_number DESC
                     LIMIT 1
                 ) resolution ON TRUE
-                WHERE cr.sales_order_id = ? AND (? IS NULL OR cr.id = ?)
+                WHERE cr.sales_order_id = ? AND (CAST(? AS UUID) IS NULL OR cr.id = ?)
                 ORDER BY cr.reported_at DESC
                 """, (rs, row) -> {
                     SalesCustomerReturnResolutionView resolution = rs.getObject("resolution_id", UUID.class) == null
