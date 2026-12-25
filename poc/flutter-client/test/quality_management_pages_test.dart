@@ -14,13 +14,15 @@ class _MemoryStore implements SecureValueStore {
 }
 
 class _QualityApi extends ErpApiClient {
-  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[], this.instrumentRows = const <Map<String, dynamic>>[], this.pendingInwards = const <WarehouseInwardView>[]}) : super(secureStore: _MemoryStore());
+  _QualityApi({this.pdiReports = const <Map<String, dynamic>>[], this.kraftReports = const <Map<String, dynamic>>[], this.instrumentRows = const <Map<String, dynamic>>[], this.pendingInwards = const <WarehouseInwardView>[], this.pendingBoxes = const <WarehousePendingQualityBoxView>[]}) : super(secureStore: _MemoryStore());
 
   final List<Map<String, dynamic>> pdiReports;
   final List<Map<String, dynamic>> kraftReports;
   final List<Map<String, dynamic>> instrumentRows;
   final List<WarehouseInwardView> pendingInwards;
+  final List<WarehousePendingQualityBoxView> pendingBoxes;
   bool inspectionRecorded = false;
+  bool finishedBoxInspectionRecorded = false;
 
   @override
   Future<List<Map<String, dynamic>>> listQualityReports({
@@ -50,6 +52,24 @@ class _QualityApi extends ErpApiClient {
 
   @override
   Future<List<WarehouseInwardView>> listPendingQualityWarehouseInwards() async => pendingInwards;
+
+  @override
+  Future<List<WarehousePendingQualityBoxView>> listPendingQualityFinishedBoxes() async => pendingBoxes;
+
+  @override
+  Future<List<Map<String, dynamic>>> listQualityFinishedBoxInspectionsForBox(
+      String warehouseFinishedBoxId) async => <Map<String, dynamic>>[];
+
+  @override
+  Future<Map<String, dynamic>> recordQualityFinishedBoxInspection({
+    required String warehouseFinishedBoxId,
+    required String idempotencyKey,
+    required String disposition,
+    required String inspectionNotes,
+  }) async {
+    finishedBoxInspectionRecorded = true;
+    return <String, dynamic>{'id': 'finished-box-inspection-1'};
+  }
 
   @override
   Future<Map<String, dynamic>> recordQualityInwardInspection({
@@ -153,6 +173,56 @@ void main() {
     await tester.tap(find.text('Pending inward'));
     await tester.pumpAndSettle();
     expect(find.text('Inspect'), findsNothing);
+  });
+
+  testWidgets('Quality Inspector can inspect a finished box and record its disposition',
+      (tester) async {
+    final box = WarehousePendingQualityBoxView(
+      boxId: 'box-1',
+      boxCode: 'BOX-TEST-001',
+      status: 'PENDING_QUALITY',
+      batchId: 'batch-1',
+      batchReference: 'BATCH-001',
+      productionJobCardReference: 'JOB-001',
+      itemId: 'item-1',
+      itemCode: 'FG-001',
+      itemName: 'Finished carton',
+      baseUnitCode: 'BOX',
+      locationId: 'location-1',
+      locationCode: 'FG-01',
+    );
+    final api = _QualityApi(pendingBoxes: <WarehousePendingQualityBoxView>[box]);
+    addTearDown(api.close);
+
+    await tester.pumpWidget(MaterialApp(
+      home: QualityManagementPage(
+        api: api,
+        permissions: <String>{'quality:read', 'quality:finished-box:inspect'},
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Finished boxes'));
+    await tester.pumpAndSettle();
+    expect(find.text('BOX-TEST-001 · Finished carton (FG-001)'), findsOneWidget);
+    expect(find.text('Inspect'), findsOneWidget);
+
+    await tester.tap(find.text('Inspect'));
+    await tester.pumpAndSettle();
+    expect(find.text('Finished-box Quality inspection'), findsOneWidget);
+    expect(find.text('Approve'), findsOneWidget);
+    expect(find.text('Hold'), findsOneWidget);
+    expect(find.text('Reject'), findsOneWidget);
+
+    await tester.enterText(
+      find.byWidgetPredicate((widget) =>
+          widget is TextField && widget.decoration?.labelText == 'Inspection findings'),
+      'Visual inspection passed.',
+    );
+    await tester.tap(find.text('Save disposition'));
+    await tester.pumpAndSettle();
+
+    expect(api.finishedBoxInspectionRecorded, isTrue);
+    expect(find.text('Finished-box Quality inspection recorded.'), findsOneWidget);
   });
 
   testWidgets('instrument calibration history exposes a printable register', (tester) async {
