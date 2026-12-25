@@ -2,7 +2,8 @@
 
 **Status date:** 2026-12-25  
 **Module:** Sales Management — customer directory, Sales Orders and reusable Box Specifications  
-**Branch:** `integration/full-erp` (consolidated integration)  
+**Current source branch:** `integration/full-erp-source-consolidation`  
+**Base integration branch:** `integration/full-erp`  
 **Repository:** `mittalshaurya/-factory-management-erp`  
 **Specification:** `docs/superpowers/specs/2026-12-21-sales-customer-directory-design.md`  
 **Plan:** `docs/superpowers/plans/2026-12-21-sales-customer-directory.md`
@@ -169,7 +170,7 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 
 ## Sales customer delivery confirmation and order closure — 2026-12-25
 
-**Working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
+**Original working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
 **Current implementation checkpoint:** V22 migration and Sales/Dispatch delivery-confirmation API source are added; this branch is not merged into the integration branch.
 
 - Dispatch remains authoritative for factory exit, actual loaded quantity and transporter delivery updates. Sales reads a read-only Dispatch snapshot through `DispatchDeliveryLookup`; Sales does not query or update Dispatch tables directly.
