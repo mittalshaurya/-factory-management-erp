@@ -24,9 +24,13 @@ public class ProductionController {
  @PostMapping("/job-cards") @ResponseStatus(HttpStatus.CREATED)
  public JobCardView create(@Valid @RequestBody CreateJobCard request,Authentication auth){
   UUID id=actor(auth,"production:job-cards:manage");
-  return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderReference(),request.specificationVersion(),request.specificationSnapshot(),request.plannedQuantity(),request.quantityUnit(),id));
+  return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderId(),request.plannedQuantity(),id));
  }
  @GetMapping("/job-cards") public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
+ @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
+  actor(auth,"production:job-cards:manage");
+  return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
+ }
  @GetMapping("/job-cards/{id}/material-issues")
  public List<com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup.MaterialIssueSnapshot> materialIssues(@PathVariable UUID id,Authentication auth){
   actor(auth,"production:read");
@@ -64,14 +68,15 @@ public class ProductionController {
  @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
  @PostMapping("/job-cards/{id}/rework") @ResponseStatus(HttpStatus.CREATED) public ReworkView rework(@PathVariable UUID id,@Valid @RequestBody ReworkInput r,Authentication auth){ProductionReworkRecord x=service.recordRework(id,r.defectReference(),r.qualityHoldReference(),r.affectedQuantity(),r.unit(),r.passNumber(),r.qualityDispositionReference(),actor(auth,"production:rework:record"));return new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference());}
  @GetMapping("/job-cards/{id}/rework") public List<ReworkView> reworkHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.reworkHistory(id).stream().map(x->new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference())).toList();}
- public record CreateJobCard(@NotBlank @Size(max=40) String jobCardNumber,@NotBlank @Size(max=80) String salesOrderReference,@NotBlank @Size(max=80) String specificationVersion,@NotBlank String specificationSnapshot,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal plannedQuantity,@NotBlank @Size(max=20) String quantityUnit){}
+ public record CreateJobCard(@NotBlank @Size(max=40) String jobCardNumber,@NotNull UUID salesOrderId,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal plannedQuantity){}
+ public record SalesOrderOptionView(UUID id,String salesOrderNumber,String customerName,UUID boxSpecificationVersionId,String specificationCode,String specificationName,int specificationVersionNumber,BigDecimal orderQuantity,String quantityUnitCode,LocalDate dueDate,String status){}
  public record WipReceipt(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@Size(max=80) String palletReference,@NotBlank @Size(max=500) String reason){}
  public record WipIssue(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@NotBlank @Size(max=80) String destinationMachine,@NotBlank @Size(max=80) String shiftReference,@NotBlank @Size(max=500) String reason){}
  public record WipReversal(@NotBlank @Size(max=500) String reason){}
  public record StageInput(@NotNull ProductionStage stage,@NotNull LocalDate operationDate,@Size(max=80) String machineReference,@Size(max=80) String shiftReference,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal inputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal outputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal wastageQuantity,@NotBlank @Size(max=20) String unit){}
  public record BundleInput(@Min(1) @Max(85899345) int bundleCount){}
  public record ReworkInput(@NotBlank @Size(max=80) String defectReference,@Size(max=80) String qualityHoldReference,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal affectedQuantity,@NotBlank @Size(max=20) String unit,@Min(1) int passNumber,@Size(max=80) String qualityDispositionReference){}
- public record JobCardView(UUID id,String jobCardNumber,String salesOrderReference,String specificationVersion,BigDecimal plannedQuantity,String quantityUnit,boolean materialReady,String status){static JobCardView of(ProductionJobCard j){return new JobCardView(j.getId(),j.getJobCardNumber(),j.getSalesOrderReference(),j.getSpecificationVersion(),j.getPlannedQuantity(),j.getQuantityUnit(),j.isMaterialReady(),j.getStatus());}}
+ public record JobCardView(UUID id,String jobCardNumber,UUID salesOrderId,String salesOrderReference,UUID salesBoxSpecificationVersionId,String specificationVersion,BigDecimal plannedQuantity,String quantityUnit,boolean materialReady,String status){static JobCardView of(ProductionJobCard j){return new JobCardView(j.getId(),j.getJobCardNumber(),j.getSalesOrderId(),j.getSalesOrderReference(),j.getSalesBoxSpecificationVersionId(),j.getSpecificationVersion(),j.getPlannedQuantity(),j.getQuantityUnit(),j.isMaterialReady(),j.getStatus());}}
  public record StageView(UUID id,ProductionStage stage,LocalDate operationDate,BigDecimal outputQuantity,BigDecimal wastageQuantity,String unit){}
  public record DailyOutputRow(UUID stageRecordId,UUID jobCardId,ProductionStage stage,LocalDate operationDate,String machineReference,String shiftReference,UUID operatorAccountId,BigDecimal inputQuantity,BigDecimal outputQuantity,BigDecimal wastageQuantity,String unit){}
  public record DailyTotals(ProductionStage stage,String unit,BigDecimal input,BigDecimal output,BigDecimal wastage){}
