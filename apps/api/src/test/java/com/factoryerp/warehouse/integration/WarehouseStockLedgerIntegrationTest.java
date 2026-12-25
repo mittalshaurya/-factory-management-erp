@@ -419,6 +419,18 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.available").value(60));
     }
 
+    @Test
+    void maintenanceTechnicianCanReadSparePartAvailabilityWithoutWarehouseReadPermission() throws Exception {
+        MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
+
+        mockMvc.perform(get("/api/maintenance/breakdowns/spare-parts/available").session(technician))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/warehouse/inwards").session(technician))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/warehouse/inwards/pending-quality").session(technician))
+                .andExpect(status().isForbidden());
+    }
+
     private ReceiptRefs createGoodsReceipt(MockHttpSession admin, String suffix,
                                                 String itemId, String unitId, String quantity) throws Exception {
         MvcResult supplier = mockMvc.perform(post("/api/purchases/suppliers").session(admin).with(csrf())
