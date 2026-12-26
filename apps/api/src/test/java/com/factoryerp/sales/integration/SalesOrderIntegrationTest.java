@@ -367,7 +367,7 @@ class SalesOrderIntegrationTest {
     }
 
     @Test
-    void cancellationAfterProductionStartsHoldsJobAndWipWithoutReleasingStock() throws Exception {
+    void cancellationAfterProductionStartsPausesJobPendingProductionManagerDecision() throws Exception {
         MockHttpSession admin = session("ADMIN");
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
 
@@ -434,9 +434,9 @@ class SalesOrderIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.jobCardsHeld").value(1))
-                .andExpect(jsonPath("$.dispositionStatus").value("ON_HOLD_PENDING_ADMIN_DISPOSITION"));
+                .andExpect(jsonPath("$.dispositionStatus").value("PENDING_PRODUCTION_MANAGER_DECISION"));
 
-        assertEquals("CANCELLED", jdbc.queryForObject(
+        assertEquals("IN_PROGRESS", jdbc.queryForObject(
                 "SELECT status FROM production_job_cards WHERE id = ?", String.class, UUID.fromString(jobId)));
         assertNotNull(jdbc.queryForObject(
                 "SELECT cancellation_hold_id FROM production_job_cards WHERE id = ?", UUID.class, UUID.fromString(jobId)));
