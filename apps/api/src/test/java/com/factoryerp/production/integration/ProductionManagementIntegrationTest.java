@@ -205,6 +205,7 @@ class ProductionManagementIntegrationTest {
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-REPORT-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
+        issueBomMaterials(job.getId(), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         LocalDate operationDate = LocalDate.of(2026, 12, 20);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
@@ -226,6 +227,7 @@ class ProductionManagementIntegrationTest {
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
+        issueBomMaterials(job.getId(), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
 
         assertThrows(ConflictException.class, () -> production.recordBundles(job.getId(), 1, actorId));
@@ -242,6 +244,7 @@ class ProductionManagementIntegrationTest {
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
+        issueBomMaterials(job.getId(), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
