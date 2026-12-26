@@ -83,9 +83,56 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             Text('Factory ERP', style: TextStyle(fontWeight: FontWeight.w700)),
           ],
         ),
-        actions: const [
-          Padding(
-            padding: EdgeInsets.only(right: 20),
+        actions: [
+          TextButton.icon(
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: const Text('Sign in'),
+                content: const SizedBox(
+                  width: 420,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    _IntegrationStatusPanel(
+                      title: 'Sign-in integration pending verification',
+                      message: 'Authentication is not connected. Credentials will not be submitted or stored.',
+                      icon: Icons.lock_outline,
+                    ),
+                    SizedBox(height: 18),
+                    TextField(
+                      enabled: false,
+                      decoration: InputDecoration(
+                        labelText: 'Employee ID or username',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    SizedBox(height: 12),
+                    TextField(
+                      enabled: false,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'Password',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ]),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('Close'),
+                  ),
+                  FilledButton(
+                    onPressed: null,
+                    child: const Text('Continue'),
+                  ),
+                ],
+              ),
+            ),
+            icon: const Icon(Icons.login_outlined),
+            label: const Text('Sign in'),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(left: 8, right: 20),
             child: Center(child: _ConnectionBadge()),
           ),
         ],
