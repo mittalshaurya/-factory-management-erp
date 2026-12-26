@@ -259,9 +259,9 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
         title: Text(tr(dialogContext, 'Cancel Sales Order') + ' · ' + order.salesOrderNumber),
         content: SizedBox(width: 480, child: Form(key: form, child: Column(
           mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-            Text(tr(dialogContext, 'This action is only available after Production has started.')),
+            Text(tr(dialogContext, 'Sales cancellation is allowed before or after Production starts. If a Job Card exists, the Production Manager decides whether to stop it or continue as buffer stock.')),
             const SizedBox(height: 8),
-            Text(tr(dialogContext, 'Affected WIP, finished boxes and reserved stock will become non-allocatable holds. Nothing will be automatically released, scrapped or reassigned.')),
+            Text(tr(dialogContext, 'When a Job Card exists, its WIP and finished boxes are held until the Production Manager decides. If no Job Card exists, pre-exit Dispatch shipments are cancelled and their Warehouse reservations are released.')),
             const SizedBox(height: 8),
             Text(tr(dialogContext, 'The Production Manager must decide whether to stop production or continue as buffer stock. Until then, affected stock remains unavailable.')),
             const SizedBox(height: 12),
