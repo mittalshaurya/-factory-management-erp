@@ -8,12 +8,15 @@ ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO permissions(code, description)
 VALUES ('production:sales-order-cancellation:decide',
-        'Choose whether Production stops or continues as general buffer stock after Sales Order cancellation')
+        'Choose whether Production stops or continues as general buffer stock after Sales Order cancellation'),
+       ('production:wip:buffer-transfer',
+        'Transfer eligible buffer Corrugated WIP between Production Job Cards')
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO role_permissions(role_code, permission_code)
 VALUES ('PRODUCTION_MANAGER', 'production:read'),
-       ('PRODUCTION_MANAGER', 'production:sales-order-cancellation:decide')
+       ('PRODUCTION_MANAGER', 'production:sales-order-cancellation:decide'),
+       ('PRODUCTION_MANAGER', 'production:wip:buffer-transfer')
 ON CONFLICT DO NOTHING;
 
 ALTER TABLE production_job_cards
