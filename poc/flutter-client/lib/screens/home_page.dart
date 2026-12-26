@@ -44,6 +44,7 @@ class HomePage extends StatelessWidget {
     final bool canReadDispatch = account.hasPermission('dispatch:read');
     final bool canWriteDispatch = account.hasPermission('dispatch:write');
     final bool canReadQuality = account.hasPermission('quality:read');
+    final bool canApproveDispatch = account.hasPermission('dispatch:approve');
     final bool canReadProduction = account.hasPermission('production:read');
     final bool canAccessMaintenance = account.permissions.any((permission) => permission.startsWith('maintenance:'));
     final bool canManageProduction = account.hasPermission('production:job-cards:manage');
@@ -249,7 +250,7 @@ class HomePage extends StatelessWidget {
                   title: tr(context, 'Dispatch Management'),
                   subtitle: tr(context, 'Manage shipment readiness, Quality PDI, QR box loading and factory exit.'),
                   onTap: () => _open(context, DispatchHomePage(
-                    api: auth.api, canWrite: canWriteDispatch, canReadQuality: canReadQuality,
+                    api: auth.api, canWrite: canWriteDispatch, canReadQuality: canReadQuality, canApprove: canApproveDispatch,
                   )),
                 ),
               ],
