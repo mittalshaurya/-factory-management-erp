@@ -19,7 +19,7 @@
 
 - Machine QR registration, Android camera/Windows USB QR lookup, permanent QR printing and preventive schedules/inspection history are implemented in source. Binary photo/document upload remains unimplemented pending a safe storage/backup/off-site synchronisation decision.
 - A spare-part requirement list per machine/breakdown remains open; the current selector is category-filtered but does not infer a BOM or required quantity.
-- Any preventive-maintenance schedule, machine criticality, downtime KPI or notification thresholds require approved factory rules.
+- Machine criticality, downtime KPI definitions and notification thresholds remain open. Preventive schedules use Admin-entered interval days and next-due dates; inspection PASS advances the next due date using the factory calendar (Asia/Kolkata), while an unresolved FAIL blocks Production.
 
 ## Verification boundary
 
