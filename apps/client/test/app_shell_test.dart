@@ -121,6 +121,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Order lines'), findsOneWidget);
     expect(find.text('Add material line'), findsOneWidget);
+    await tester.ensureVisible(find.text('Add material line'));
     await tester.tap(find.text('Add material line'));
     await tester.pumpAndSettle();
     expect(find.text('Material / item'), findsNWidgets(2));
