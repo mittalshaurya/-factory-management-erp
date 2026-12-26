@@ -805,6 +805,20 @@ import 'warehouse_models.dart';
     return DispatchShipmentView.fromJson(_asObject(result));
   }
 
+  Future<DispatchShipmentView> approveDispatchAllocatedQuantityChange({
+    required String shipmentId,
+    required String revisedQuantity,
+    required String reason,
+  }) async {
+    final Object? result = await _send('PUT',
+      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/allocated-quantity',
+      body: <String, Object?>{
+        'revisedQuantity': revisedQuantity.trim(),
+        'reason': reason.trim(),
+      }, includeCsrf: true);
+    return DispatchShipmentView.fromJson(_asObject(result));
+  }
+
   Future<DispatchShipmentView> assignDispatchTransport({
     required String shipmentId, required String transporterReference,
     required Map<String, String> transporterSnapshot, required String vehicleReference,
