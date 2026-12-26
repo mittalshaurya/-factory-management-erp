@@ -9,7 +9,7 @@ import java.util.UUID;
 public interface SalesDispatchRequestPort {
     List<DispatchRequestSnapshot> listAssignedRequests();
     Optional<DispatchRequestSnapshot> findRequest(UUID requestId);
-    Optional<DispatchRequestSnapshot> lockRequestByReferenceForQuantityChange(String requestReference);
+    Optional<DispatchRequestSnapshot> lockRequestByReferenceForDispatchMutation(String requestReference);
     void recordDispatchQuantityAmended(UUID requestId, UUID dispatchShipmentId,
             BigDecimal previousQuantity, BigDecimal revisedQuantity, String reason, UUID actorId);
     void recordDispatchCreated(UUID requestId, UUID dispatchShipmentId, String dispatchReference, UUID actorId);
