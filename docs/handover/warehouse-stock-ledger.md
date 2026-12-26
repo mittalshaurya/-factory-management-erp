@@ -89,3 +89,10 @@ Flutter API contract tests were added for stock balance parsing, CSRF-protected 
 - Finished-box batch and QR views expose cancellation hold status. Quality cannot approve/release a cancellation-held box.
 - No stock movement is edited, reversed, scrapped or reassigned. Admin disposition and hold release are not implemented pending approval of the operational mapping.
 - Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
+
+## 2026-12-26 — Resolve Sales cancellation holds into buffer availability (V26)
+
+- On a Production Manager decision, Warehouse clears the cancellation reference from affected finished-box QR identities.
+- Active reservations carrying the cancellation reference are marked RELEASED with a resolution timestamp. Existing movement records are not changed.
+- Quality status remains authoritative: pending, held or rejected boxes do not become allocatable merely because the Sales cancellation hold is cleared.
+- Raw material already issued to Production is not automatically returned; actual consumption/unused quantity reconciliation is still required.
