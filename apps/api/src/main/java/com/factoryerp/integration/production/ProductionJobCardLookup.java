@@ -9,6 +9,8 @@ public interface ProductionJobCardLookup {
     Optional<JobCardReference> findJobCardForUpdate(UUID jobCardId);
     Optional<JobCardReference> findJobCardByNumber(String jobCardNumber);
     java.util.List<JobCardReference> findIssueableJobCards();
+    Optional<MaterialRequirement> findMaterialRequirement(UUID jobCardId, UUID rawMaterialItemId);
 
     record JobCardReference(UUID id, String jobCardNumber, String status, UUID cancellationHoldId) {}
+    record MaterialRequirement(UUID rawMaterialItemId, java.math.BigDecimal plannedQuantity, String unitCode) {}
 }
