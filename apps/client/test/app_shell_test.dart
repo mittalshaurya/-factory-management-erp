@@ -76,4 +76,23 @@ void main() {
     expect(find.text('Goods Receipts'), findsOneWidget);
     expect(find.text('No purchase records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Warehouse Workbench'), findsOneWidget);
+    expect(find.text('Stock Overview'), findsOneWidget);
+    expect(find.text('Stock Movements'), findsOneWidget);
+    expect(find.text('Reservations'), findsOneWidget);
+    expect(find.text('Finished Box Allocation'), findsOneWidget);
+    expect(find.text('No warehouse records are being displayed.'), findsOneWidget);
+  });
 }
