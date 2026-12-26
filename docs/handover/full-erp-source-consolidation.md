@@ -28,3 +28,11 @@
 - Production consumption records snapshot the originating reel's procurement unit rate converted to item base unit and computes material cost for consumed plus wastage quantity. Unused returned quantity is excluded.
 - Cost is explicitly a management estimate before tax/freight/landed cost and excludes labour/overhead/accounting postings. No rate is inferred where none was entered; currency codes remain explicit.
 - Source-only V35; no tests/builds/CI, migration application, merge or deployment.
+
+
+## V36 — Sales Order commercial terms (2026-12-26)
+
+- Added append-only commercial terms revisions for Sales Orders: per-order-unit rate, currency, quantity/unit snapshot and pre-tax order value. Each revision references the Sales Order revision it priced.
+- Sales Manager/Admin can add terms only while an order is open. Existing orders may remain unpriced; changes append history rather than rewriting prior terms.
+- This is a pre-tax commercial value record, not invoicing, tax, payment or accounting. Explicit currencies are preserved and never combined. The new table is registered for factory-to-Gurgaon replication.
+- Source-only V36; no tests/builds/CI, migration application, merge or deployment.

@@ -22,3 +22,9 @@
 - Purchase Order lines may capture an optional unit rate and three-letter currency code (INR by default). Existing PO lines remain valid with no rate.
 - Production consumption snapshots the original reel's Purchase Order unit rate converted to the item's base unit, and calculates material cost for consumed plus wastage quantities. Unused returned material is excluded.
 - This is an operational material-cost estimate only. It excludes taxes, freight/landed costs, labour, overhead and accounting postings; missing procurement rates produce a null cost, never a guessed value. Currency totals must not be combined across currencies.
+
+
+### Sales commercial terms — V36
+- Added append-only Sales Order commercial terms with per-order-unit rate, explicit three-letter currency, quantity/unit snapshot and pre-tax order value. Each terms revision also records the Sales Order revision it priced.
+- Terms can be added only while the Sales Order is open (not CLOSED/CANCELLED); changes append a new terms revision and preserve history. Existing Sales Orders remain valid without a price.
+- This is commercial quotation/value data only; it is not an invoice, tax calculation, receivable, payment or accounting ledger. Currency totals are never combined across currencies.
