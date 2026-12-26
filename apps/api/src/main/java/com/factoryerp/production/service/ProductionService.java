@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 @Service
 public class ProductionService {
+ private static final String CORRUGATED_WIP_UNIT = "SHEETS";
  private final ProductionJobCardRepository jobs;
  private final CorrugatedWipBalanceRepository balances;
  private final CorrugatedWipMovementRepository movements;
@@ -34,7 +35,7 @@ public class ProductionService {
   return salesOrders.listOrders();
  }
  @Transactional public ProductionJobCard createJobCard(String number,UUID salesOrderId,BigDecimal planned,UUID actor){
-  var order=salesOrders.findOrder(salesOrderId)
+  var order=salesOrders.findOrderForUpdate(salesOrderId)
    .orElseThrow(()->new NotFoundException("Sales Order not found"));
   if("CANCELLED".equalsIgnoreCase(order.status())||"CLOSED".equalsIgnoreCase(order.status()))
    throw new ConflictException("A cancelled or closed Sales Order cannot receive a new Production Job Card.");
@@ -44,6 +45,16 @@ public class ProductionService {
    throw new ConflictException("The Sales Order has no immutable Box Specification snapshot");
   if(!"BOX".equalsIgnoreCase(order.quantityUnitCode()))
    throw new ConflictException("Production quantity must use BOX because the mapped Finished Good item and BOM are defined per finished box.");
+  if(planned==null||planned.signum()<=0)
+   throw new IllegalArgumentException("Planned finished-box quantity must be positive.");
+  if(planned.compareTo(order.orderQuantity())>0)
+   throw new ConflictException("A Production Job Card cannot exceed the Sales Order's remaining unplanned quantity.");
+  BigDecimal alreadyPlanned=jobs.findAllBySalesOrderId(salesOrderId).stream()
+   .filter(existing->!"CANCELLED".equals(existing.getStatus()))
+   .map(ProductionJobCard::getPlannedQuantity).reduce(BigDecimal.ZERO,BigDecimal::add);
+  if(alreadyPlanned.add(planned).compareTo(order.orderQuantity())>0)
+   throw new ConflictException("Production Job Cards would exceed the Sales Order quantity. Remaining unplanned quantity: "
+    +order.orderQuantity().subtract(alreadyPlanned).max(BigDecimal.ZERO).toPlainString()+" BOX.");
   if(order.finishedGoodItemId()==null)
    throw new ConflictException("The Box Specification must be mapped to a controlled Finished Good item before a Production Job Card can be created.");
   materialPlans.validateFinishedGood(order.finishedGoodItemId());
@@ -52,7 +63,7 @@ public class ProductionService {
   materialPlans.validateBillOfMaterials(order.specificationSnapshot());
   String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order.id(),order.salesOrderNumber(),
-   order.boxSpecificationVersionId(),order.revisionNumber(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
+   order.boxSpecificationVersionId(),order.revisionNumber(),specificationVersion,order.specificationSnapshot(),planned,CORRUGATED_WIP_UNIT));
   // One Sales Order may have multiple Job Cards. Each Job Card snapshots the
   // selected immutable specification version at creation; later Sales amendments
   // do not rewrite this Production record.
@@ -62,7 +73,7 @@ public class ProductionService {
     "salesOrderReference",order.salesOrderNumber(),
     "salesBoxSpecificationVersionId",order.boxSpecificationVersionId().toString(),
     "finishedGoodItemId",order.finishedGoodItemId().toString(),
-    "plannedQuantity",planned,"quantityUnit",order.quantityUnitCode(),"status",job.getStatus()));
+    "plannedFinishedBoxQuantity",planned,"finishedBoxUnit","BOX","corrugatedWipUnit",CORRUGATED_WIP_UNIT,"status",job.getStatus()));
   return job;
  }
 
