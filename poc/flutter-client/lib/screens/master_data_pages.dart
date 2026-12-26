@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
@@ -16,7 +19,7 @@ class MasterDataHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Master Data')),
@@ -26,6 +29,7 @@ class MasterDataHomePage extends StatelessWidget {
             Tab(text: tr(context, 'Units')),
             Tab(text: tr(context, 'Items')),
             Tab(text: tr(context, 'Locations')),
+            Tab(text: tr(context, 'Machines')),
           ],
         ),
       ),
@@ -34,6 +38,7 @@ class MasterDataHomePage extends StatelessWidget {
           _UnitsTab(api: api, canWrite: canWrite),
           _ItemsTab(api: api, canWrite: canWrite),
           _LocationsTab(api: api, canWrite: canWrite),
+          _MachinesTab(api: api, canWrite: canWrite),
         ],
       ),
     ),
@@ -672,6 +677,186 @@ class _LocationsTabState extends State<_LocationsTab> {
       ],
     ),
   );
+}
+
+class _MachinesTab extends StatefulWidget {
+  const _MachinesTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+
+  @override
+  State<_MachinesTab> createState() => _MachinesTabState();
+}
+
+class _MachinesTabState extends State<_MachinesTab> {
+  List<MachineView> _machines = <MachineView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await widget.api.listMachines();
+      if (mounted) setState(() => _machines = result);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _edit([MachineView? existing]) async {
+    final formKey = GlobalKey<FormState>();
+    final code = TextEditingController(text: existing?.machineCode ?? '');
+    final name = TextEditingController(text: existing?.name ?? '');
+    final type = TextEditingController(text: existing?.machineType ?? 'PRODUCTION');
+    final manufacturer = TextEditingController(text: existing?.manufacturer ?? '');
+    final model = TextEditingController(text: existing?.modelNumber ?? '');
+    final serial = TextEditingController(text: existing?.serialNumber ?? '');
+    final specifications = TextEditingController(text: existing?.specificationNotes ?? '');
+    final installation = TextEditingController(
+      text: existing?.installationDate == null ? '' : _dateText(existing!.installationDate!));
+    final location = TextEditingController(text: existing?.locationDescription ?? '');
+    bool active = existing?.active ?? true;
+
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, existing == null ? 'Register machine' : 'Edit machine master')),
+        content: SizedBox(width: 520, child: Form(key: formKey, child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            TextFormField(controller: code, enabled: existing == null,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Machine code')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a machine code.') : null),
+            TextFormField(controller: name,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Machine name')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Required') : null),
+            TextFormField(controller: type,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Machine type')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Required') : null),
+            TextFormField(controller: manufacturer, decoration: InputDecoration(labelText: tr(dialogContext, 'Manufacturer'))),
+            TextFormField(controller: model, decoration: InputDecoration(labelText: tr(dialogContext, 'Model number'))),
+            TextFormField(controller: serial, decoration: InputDecoration(labelText: tr(dialogContext, 'Serial number'))),
+            TextFormField(controller: specifications, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Specifications'))),
+            TextFormField(controller: installation,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Installation date (YYYY-MM-DD)')),
+              validator: (value) => value == null || value.trim().isEmpty || DateTime.tryParse(value.trim()) != null
+                ? null : tr(dialogContext, 'Use YYYY-MM-DD for the installation date.')),
+            TextFormField(controller: location, decoration: InputDecoration(labelText: tr(dialogContext, 'Machine location'))),
+            if (existing != null) SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr(dialogContext, 'Active')),
+              value: active,
+              onChanged: (value) => setDialogState(() => active = value),
+            ),
+            if (existing != null) Text(tr(dialogContext, 'Machine code and permanent QR cannot be changed.')),
+          ]),
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!formKey.currentState!.validate()) return;
+            try {
+              final date = installation.text.trim().isEmpty ? null : DateTime.parse(installation.text.trim());
+              if (existing == null) {
+                await widget.api.createMachine(machineCode: code.text, name: name.text,
+                  machineType: type.text, manufacturer: manufacturer.text, modelNumber: model.text,
+                  serialNumber: serial.text, specificationNotes: specifications.text,
+                  installationDate: date, locationDescription: location.text);
+              } else {
+                await widget.api.updateMachine(id: existing.id, name: name.text, machineType: type.text,
+                  active: active, manufacturer: manufacturer.text, modelNumber: model.text,
+                  serialNumber: serial.text, specificationNotes: specifications.text,
+                  installationDate: date, locationDescription: location.text);
+              }
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(dialogContext, existing == null ? 'Register' : 'Save changes'))),
+        ],
+      )));
+    code.dispose(); name.dispose(); type.dispose(); manufacturer.dispose(); model.dispose();
+    serial.dispose(); specifications.dispose(); installation.dispose(); location.dispose();
+    if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _printQr(MachineView machine) async {
+    final document = pw.Document();
+    document.addPage(pw.Page(
+      pageFormat: PdfPageFormat.a6,
+      build: (context) => pw.Center(child: pw.Column(
+        mainAxisAlignment: pw.MainAxisAlignment.center,
+        children: <pw.Widget>[
+          pw.Text(machine.name, style: pw.TextStyle(fontSize: 16)),
+          pw.SizedBox(height: 8),
+          pw.BarcodeWidget(barcode: pw.Barcode.qrCode(), data: machine.qrPayload, width: 150, height: 150),
+          pw.SizedBox(height: 8),
+          pw.Text(machine.machineCode, style: pw.TextStyle(fontSize: 13)),
+        ],
+      )),
+    ));
+    await Printing.layoutPdf(
+      name: 'machine-${machine.machineCode}-qr.pdf',
+      onLayout: (_) async => document.save(),
+    );
+  }
+
+  String _dateText(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) => Column(children: <Widget>[
+    if (widget.canWrite) Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Align(alignment: Alignment.centerRight,
+        child: FilledButton.icon(onPressed: () => _edit(), icon: const Icon(Icons.add),
+          label: Text(tr(context, 'Register machine')))),
+    ),
+    Expanded(child: _loading ? const Center(child: CircularProgressIndicator())
+      : _error != null ? _MasterError(message: _error!, onRetry: _load)
+      : RefreshIndicator(onRefresh: _load, child: _machines.isEmpty
+        ? _MasterEmpty(message: tr(context, 'No machines have been registered yet.'))
+        : ListView.separated(
+            padding: const EdgeInsets.all(16),
+            itemCount: _machines.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            itemBuilder: (context, index) {
+              final machine = _machines[index];
+              return Card(child: Padding(padding: const EdgeInsets.all(12), child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Container(color: Colors.white, padding: const EdgeInsets.all(6),
+                    child: QrImageView(data: machine.qrPayload, size: 104)),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                    Text(machine.name, style: Theme.of(context).textTheme.titleMedium),
+                    Text('${machine.machineCode} · ${machine.machineType}'),
+                    if (machine.manufacturer != null || machine.modelNumber != null)
+                      Text('${machine.manufacturer ?? ''} ${machine.modelNumber ?? ''}'.trim()),
+                    if (machine.serialNumber != null) Text('${tr(context, 'Serial number')}: ${machine.serialNumber}'),
+                    Text(tr(context, machine.active ? 'Active' : 'Inactive')),
+                    const SizedBox(height: 8),
+                    Wrap(spacing: 8, children: <Widget>[
+                      OutlinedButton.icon(onPressed: () => _printQr(machine),
+                        icon: const Icon(Icons.print_outlined), label: Text(tr(context, 'Print QR'))),
+                      if (widget.canWrite) OutlinedButton.icon(onPressed: () => _edit(machine),
+                        icon: const Icon(Icons.edit_outlined), label: Text(tr(context, 'Edit'))),
+                    ]),
+                  ])),
+                ],
+              )));
+            },
+          ))),
+  ]);
 }
 
 class _MasterEmpty extends StatelessWidget {
