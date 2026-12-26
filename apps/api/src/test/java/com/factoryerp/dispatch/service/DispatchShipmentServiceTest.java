@@ -40,9 +40,15 @@ class DispatchShipmentServiceTest {
                 "Customer", "Product", new BigDecimal("100"), new BigDecimal("50"), actor);
         shipment.recordWarehouseAllocation("old-allocation", new BigDecimal("50"), actor);
 
+        when(shipments.findById(shipmentId)).thenReturn(Optional.of(shipment));
         when(shipments.findByIdForUpdate(shipmentId)).thenReturn(Optional.of(shipment));
         when(shipments.save(any(DispatchShipment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(accounts.getReferenceById(actorId)).thenReturn(actor);
+        UUID requestId = UUID.randomUUID(), salesOrderId = UUID.randomUUID();
+        when(sales.lockRequestByReferenceForQuantityChange("SDR-01")).thenReturn(Optional.of(
+                new SalesDispatchRequestPort.DispatchRequestSnapshot(requestId, "SDR-01", salesOrderId,
+                        "SO-01", "Customer", "Customer", "Product", null, new BigDecimal("100"),
+                        new BigDecimal("50"), "BOX", "DISPATCH_CREATED", shipmentId, "DSP-TEST-01")));
         when(warehouse.getAllocation(shipmentId, "old-allocation")).thenReturn(
                 new WarehouseDispatchAllocationPort.AllocationSnapshot("old-allocation", shipmentId,
                         batchId, itemId, locationId, new BigDecimal("50"), "ACTIVE"));
@@ -66,6 +72,8 @@ class DispatchShipmentServiceTest {
         assertEquals("DSP-TEST-01", shipment.getQuantityApproval().get("scopeReference"));
         verify(warehouse).releaseAllocation(shipmentId, "old-allocation", actorId);
         verify(warehouse).allocate(shipmentId, batchId, itemId, locationId, actorId);
+        verify(sales).recordDispatchQuantityAmended(any(), eq(shipmentId), eq(new BigDecimal("50")),
+                eq(new BigDecimal("40")), eq("Customer revised shipment quantity"), eq(actorId));
         verify(audit).record(eq(actorId), eq("DISPATCH_POST_ALLOCATION_QUANTITY_APPROVED"),
                 eq("DISPATCH_SHIPMENT"), eq(shipmentId), eq("Customer revised shipment quantity"), anyMap(), anyMap());
     }
@@ -94,8 +102,14 @@ class DispatchShipmentServiceTest {
         DispatchShipment shipment = new DispatchShipment("DSP-TEST-02", "SDR-02", "SO-02",
                 "Customer", "Product", new BigDecimal("100"), new BigDecimal("50"), actor);
         shipment.recordWarehouseAllocation("old-allocation", new BigDecimal("50"), actor);
+        when(shipments.findById(shipmentId)).thenReturn(Optional.of(shipment));
         when(shipments.findByIdForUpdate(shipmentId)).thenReturn(Optional.of(shipment));
         when(accounts.getReferenceById(actorId)).thenReturn(actor);
+        SalesDispatchRequestPort sales = mock(SalesDispatchRequestPort.class);
+        when(sales.lockRequestByReferenceForQuantityChange("SDR-02")).thenReturn(Optional.of(
+                new SalesDispatchRequestPort.DispatchRequestSnapshot(UUID.randomUUID(), "SDR-02", UUID.randomUUID(),
+                        "SO-02", "Customer", "Customer", "Product", null, new BigDecimal("100"),
+                        new BigDecimal("50"), "BOX", "DISPATCH_CREATED", shipmentId, "DSP-TEST-02")));
         when(warehouse.getAllocation(shipmentId, "old-allocation")).thenReturn(
                 new WarehouseDispatchAllocationPort.AllocationSnapshot("old-allocation", shipmentId,
                         batchId, itemId, locationId, new BigDecimal("50"), "ACTIVE"));
@@ -105,7 +119,7 @@ class DispatchShipmentServiceTest {
         DispatchShipmentService service = new DispatchShipmentService(
                 shipments, accounts, mock(AuditService.class), warehouse,
                 mock(QualityPdiDispatchLookup.class), mock(JdbcTemplate.class),
-                mock(SalesDispatchRequestPort.class));
+                sales);
 
         assertThrows(ConflictException.class, () -> service.approveAllocatedQuantityChange(
                 shipmentId, new BigDecimal("40"), "reason", actorId, "ADMIN"));
