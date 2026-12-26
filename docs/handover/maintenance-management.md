@@ -15,13 +15,12 @@
 
 ## Remaining decision-dependent work
 - Machine QR registration, Android camera/Windows USB QR lookup, permanent QR printing and preventive schedules/inspection history are implemented in source.
-- **Machine photo/document attachments:** approved direction is factory-server local file storage, with encrypted files and encrypted asynchronous backup/synchronisation to Gurgaon. V29 is planned as metadata-only: each attachment belongs to a machine and may optionally link to a breakdown belonging to that same machine. Binary content stays outside PostgreSQL. Upload/download API, encryption implementation and replication worker remain subsequent work.
+- **Machine photo/document attachments:** approved direction is factory-server local file storage, with encrypted files and encrypted asynchronous backup/synchronisation to Gurgaon. V29 now adds metadata-only schema and migration-test source: each attachment belongs to a machine and may optionally link to a breakdown belonging to that same machine. Binary content stays outside PostgreSQL. Upload/download API, encryption implementation and replication worker remain subsequent work.
 - Replication cadence, retention, RPO/RTO, key custody/rotation and disaster-recovery procedures remain open operational decisions.
 - Machine criticality, downtime KPI definitions and notification thresholds remain open.
 
 ## Verification boundary
-- Backend and Flutter test source exists, but tests/builds/CI have not been run under the current CI-credit deferral.
-- V28 is source-only and unapplied. V29 is design/plan only at this checkpoint; no V29 migration has been applied. No production deployment occurred.
+- V28 and V29 are source-only and unapplied to any database. Migration test source has been updated, but tests/builds/CI have not been run under the current CI-credit deferral. No production deployment occurred.
 - Consolidated source branch: integration/full-erp-source-consolidation.
 
 ## Master Data machine registry and preventive maintenance — 2026-12-26

@@ -43,6 +43,6 @@ Identity/roles; customers; Sales Orders; specifications; suppliers; Purchase Ord
 The Miro draft's 15-table proposal is not an approved schema. Design the actual relational model from the workflows and test cases before creating production migrations.
 
 ## Machine attachment delivery boundary
-- Approved first increment: additive V29 metadata schema only; file bytes remain outside PostgreSQL.
-- V29 is not applied to any database. Upload/download endpoints, encryption/file I/O implementation and Gurgaon replication worker are not yet delivered.
+- Approved first increment: additive V29 metadata schema and migration-test source; file bytes remain outside PostgreSQL.
+- V29 is committed in source but is not applied to any database. Upload/download endpoints, encryption/file I/O implementation and Gurgaon replication worker are not yet delivered.
 - Replication cadence, retention, RPO/RTO and key custody/rotation are open decisions requiring approval before production enablement.
