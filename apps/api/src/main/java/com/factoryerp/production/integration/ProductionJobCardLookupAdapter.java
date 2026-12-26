@@ -31,7 +31,7 @@ public class ProductionJobCardLookupAdapter implements ProductionJobCardLookup {
     @Transactional
     public Optional<JobCardReference> findJobCardForUpdate(UUID jobCardId) {
         return jobs.findByIdForUpdate(jobCardId).map(job ->
-                new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus(), job.getCancellationHoldId()));
+                new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus(), job.getCancellationHoldId(), job.isMaterialReady(), job.isSalesOrderReviewRequired()));
     }
 
     @Override
