@@ -1266,17 +1266,54 @@ class _InspectionReportsPage extends StatefulWidget {
 }
 
 class _InspectionReportsPageState extends State<_InspectionReportsPage> {
+  void _newDraft() {
+    const fields = ['Job card reference', 'Inspection type', 'Inspection date', 'Inspector', 'Report summary', 'Evidence reference', 'Notes'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New inspection report draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Report draft only', message: 'This form captures report context only. No inspection checklist, tolerance or quality decision is prefilled.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(
+          controller: controllers[field],
+          readOnly: field.toLowerCase().contains('date'),
+          maxLines: field.toLowerCase().contains('summary') || field.toLowerCase().contains('notes') ? 3 : 1,
+          onTap: field.toLowerCase().contains('date') ? () async {
+            final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+            if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+          } : null,
+          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null),
+        )),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review inspection report'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No inspection record or quality disposition has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Inspection reports not connected', message: 'Report metadata and evidence will appear after Quality APIs are connected. No checklist or numerical tolerance is assumed in this screen.', icon: Icons.cloud_off_outlined),
     const SizedBox(height: 20),
-    Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    Row(children: [Expanded(child: Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'))]),
     const SizedBox(height: 5),
     const Text('Inspection report register, context and linked findings.'),
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
       Row(children: [
-        const Expanded(child: TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true))),
+        Expanded(child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true))),
         const SizedBox(width: 10),
         const SizedBox(width: 10),
         const SizedBox(width: 210, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))),
