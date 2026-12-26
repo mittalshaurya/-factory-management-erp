@@ -199,6 +199,72 @@ const _hindiUi = <String, String>{
   'Loaded quantity': 'लोड की गई मात्रा',
   'Received by': 'प्राप्तकर्ता',
   'Recorded date': 'रिकॉर्ड तारीख',
+  'Select date': 'तारीख चुनें',
+  'Search employee': 'कर्मचारी खोजें',
+  'Search job card or report reference': 'जॉब कार्ड या रिपोर्ट संदर्भ खोजें',
+  'Search item or source reference': 'आइटम या स्रोत संदर्भ खोजें',
+  'Search ${widget.title}': '${widget.title} खोजें',
+  'Attendance status': 'उपस्थिति स्थिति',
+  'All statuses': 'सभी स्थितियाँ',
+  'Present': 'उपस्थित',
+  'Absent': 'अनुपस्थित',
+  'Inspection type': 'निरीक्षण प्रकार',
+  'Awaiting integration': 'एकीकरण की प्रतीक्षा',
+  'Employee name': 'कर्मचारी का नाम',
+  'Employee reference': 'कर्मचारी संदर्भ',
+  'Contact person': 'संपर्क व्यक्ति',
+  'Order reference': 'ऑर्डर संदर्भ',
+  'Product specification': 'उत्पाद विनिर्देश',
+  'Order quantity': 'ऑर्डर मात्रा',
+  'Required delivery date': 'आवश्यक डिलीवरी तारीख',
+  'Requested dispatch date': 'अनुरोधित डिस्पैच तारीख',
+  'Received item': 'प्राप्त आइटम',
+  'Received quantity': 'प्राप्त मात्रा',
+  'Movement reference': 'आवागमन संदर्भ',
+  'Movement type': 'आवागमन प्रकार',
+  'Source reference': 'स्रोत संदर्भ',
+  'Source location': 'स्रोत स्थान',
+  'Destination location': 'गंतव्य स्थान',
+  'Demand reference': 'मांग संदर्भ',
+  'Finished item': 'तैयार आइटम',
+  'Job card reference': 'जॉब कार्ड संदर्भ',
+  'Planned quantity': 'नियोजित मात्रा',
+  'Production stage': 'उत्पादन चरण',
+  'Assigned line / machine': 'आवंटित लाइन / मशीन',
+  'Output quantity': 'उत्पादन मात्रा',
+  'WIP quantity': 'प्रगतिरत मात्रा',
+  'Rework quantity': 'पुनःकार्य मात्रा',
+  'Rework reason': 'पुनःकार्य कारण',
+  'Inspection report reference': 'निरीक्षण रिपोर्ट संदर्भ',
+  'Finding description': 'निष्कर्ष विवरण',
+  'Severity / priority': 'गंभीरता / प्राथमिकता',
+  'Disposition decision': 'निस्तारण निर्णय',
+  'Decision notes': 'निर्णय टिप्पणी',
+  'Machine / asset': 'मशीन / संपत्ति',
+  'Reported date': 'रिपोर्ट की तारीख',
+  'Breakdown description': 'खराबी का विवरण',
+  'Reported by': 'रिपोर्ट करने वाला',
+  'Repair activity': 'मरम्मत गतिविधि',
+  'Test performed': 'किया गया परीक्षण',
+  'Outcome': 'परिणाम',
+  'Shipment reference': 'शिपमेंट संदर्भ',
+  'Transport status': 'परिवहन स्थिति',
+  'Delivery date': 'डिलीवरी तारीख',
+  'Challan reference': 'चालान संदर्भ',
+  'Employee ID': 'कर्मचारी आईडी',
+  'Username': 'उपयोगकर्ता नाम',
+  'Account status': 'खाता स्थिति',
+  'Designation': 'पदनाम',
+  'Document type': 'दस्तावेज़ प्रकार',
+  'Expiry date': 'समाप्ति तारीख',
+  'Issue date': 'जारी करने की तारीख',
+  'Inspector': 'निरीक्षक',
+  'Report summary': 'रिपोर्ट सारांश',
+  'Evidence reference': 'साक्ष्य संदर्भ',
+  'Vehicle / transport reference': 'वाहन / परिवहन संदर्भ',
+  'Loaded quantity': 'लोड की गई मात्रा',
+  'Transporter details': 'ट्रांसपोर्टर विवरण',
+  'Notes': 'टिप्पणियाँ',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
@@ -1522,7 +1588,7 @@ class _LoadingFieldPlaceholder extends StatelessWidget {
   const _LoadingFieldPlaceholder({required this.label});
   final String label;
   @override
-  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true)).copyWith(labelText: label), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
+  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label)), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
 }
 class _DispatchWorkspace extends StatefulWidget {
   const _DispatchWorkspace();
@@ -1633,9 +1699,9 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
       LayoutBuilder(builder: (context, constraints) {
         final search = TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true)));
-        const inspectionType = SizedBox(width: 210, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))));
+        final inspectionType = SizedBox(width: 210, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))));
         return constraints.maxWidth < 560
-            ? Column(children: [search, const SizedBox(height: 10), const SizedBox(width: double.infinity, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))))])
+            ? Column(children: [search, const SizedBox(height: 10), SizedBox(width: double.infinity, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))))])
             : Row(children: [Expanded(child: search), const SizedBox(width: 10), inspectionType]);
       }),
       const SizedBox(height: 14),
