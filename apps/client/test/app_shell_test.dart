@@ -61,6 +61,8 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders to display'), findsOneWidget);
+    expect(find.text('Order fulfilment hand-offs'), findsOneWidget);
+    expect(find.text('Warehouse allocation'), findsOneWidget);
     expect(find.text('Page details'), findsOneWidget);
     await tester.tap(find.text('New draft'));
     await tester.pumpAndSettle();
