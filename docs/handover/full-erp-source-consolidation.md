@@ -115,6 +115,6 @@
 - New breakdowns may link machine_id; legacy text-only references remain supported and are not backfilled. Registered inactive machines cannot be bypassed using a legacy text reference.
 - Admin-only maintenance:schedule:manage controls schedule setup. Maintenance users with maintenance:work record immutable PASS/FAIL inspections. PASS advances due date; unresolved FAIL and inactive machine states block Production stage runs and WIP issues.
 - Production can list active machines and submit machineId for stage runs/WIP issues; the controller resolves the immutable code before invoking existing Production service logic.
-- Master Data and Maintenance UIs display/print permanent QR labels, scan on Android and accept USB keyboard-wedge QR input on Windows. Machine history displays Warehouse-sourced spare-part usage.
+- Master Data and Maintenance UIs display/print permanent QR labels, scan on Android and accept USB keyboard-wedge QR input on Windows. Machine history displays Warehouse-sourced spare-part usage. The consolidated Admin/CEO dashboard now shows active machines, active/due/overdue preventive schedules, unresolved failed inspections and recent inspection outcomes through a Maintenance-owned read-only port.
 - Binary photo/document upload is not yet implemented because no storage subsystem exists; choose DB binary storage versus local file storage with backup/off-site sync in mind.
 - Tests have been added/updated but not run. V28 has not been applied. No merge, deployment or PR creation occurred.
