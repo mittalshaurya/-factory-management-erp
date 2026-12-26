@@ -36,6 +36,15 @@ public class ProductionMaterialPlanService {
     }
 
     @Transactional(readOnly = true)
+    public void validateFinishedGood(UUID finishedGoodItemId) {
+        var item = masterData.findActiveItem(finishedGoodItemId)
+                .orElseThrow(() -> new NotFoundException("The mapped Finished Good item is missing or inactive."));
+        if (!"FINISHED_GOOD".equals(item.itemType()) || !"BOX".equalsIgnoreCase(item.baseUnitCode())) {
+            throw new ConflictException("The mapped Finished Good item must remain active, classified as Finished Good, and use BOX as its base unit.");
+        }
+    }
+
+    @Transactional(readOnly = true)
     public MaterialPlanView getPlan(UUID jobCardId) {
         ProductionJobCard job = jobs.findById(jobCardId)
                 .orElseThrow(() -> new NotFoundException("Production Job Card not found."));
