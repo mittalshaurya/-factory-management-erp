@@ -1800,7 +1800,7 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Shipment and loading data not connected', message: 'Loading records and challan details will be available after Dispatch APIs are connected. This screen does not allocate stock.', icon: Icons.cloud_off_outlined),
     const SizedBox(height: 20),
-    Row(children: [Expanded(child: Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New loading draft'))]),
+    Row(children: [Expanded(child: Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), if (WorkspaceAccessScope.of(context).canCreateDraftFor('Loading & Challan')) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New loading draft'))]),
     const SizedBox(height: 5),
     const Text('Record physical loading and the corresponding shipment challan.'),
     const SizedBox(height: 16),
@@ -1949,7 +1949,9 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
     const SizedBox(height: 20),
     LayoutBuilder(builder: (context, constraints) {
       final heading = Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700));
-      final action = FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'));
+      final action = WorkspaceAccessScope.of(context).canCreateDraftFor('Inspection Reports')
+          ? FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'))
+          : const SizedBox.shrink();
       return constraints.maxWidth < 560
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 10), action])
           : Row(children: [Expanded(child: heading), action]);
