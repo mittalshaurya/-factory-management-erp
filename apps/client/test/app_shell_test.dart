@@ -57,7 +57,7 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders to display'), findsOneWidget);
-    await tester.tap(find.text('New'));
+    await tester.tap(find.text('New draft'));
     await tester.pumpAndSettle();
     expect(find.text('New customer order draft'), findsOneWidget);
     expect(find.text('Customer'), findsOneWidget);
@@ -67,6 +67,20 @@ void main() {
     expect(find.text('Save to ERP'), findsNothing);
     expect(find.text('Close draft'), findsOneWidget);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
+  });
+
+  testWidgets('overview shortcuts open their corresponding pages', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stage Board').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No production records to display'), findsOneWidget);
   });
 
   testWidgets('purchases workspace separates purchase orders and goods receipts', (tester) async {
