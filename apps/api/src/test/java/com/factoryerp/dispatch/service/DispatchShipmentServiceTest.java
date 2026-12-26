@@ -45,7 +45,7 @@ class DispatchShipmentServiceTest {
         when(shipments.save(any(DispatchShipment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(accounts.getReferenceById(actorId)).thenReturn(actor);
         UUID requestId = UUID.randomUUID(), salesOrderId = UUID.randomUUID();
-        when(sales.lockRequestByReferenceForQuantityChange("SDR-01")).thenReturn(Optional.of(
+        when(sales.lockRequestByReferenceForDispatchMutation("SDR-01")).thenReturn(Optional.of(
                 new SalesDispatchRequestPort.DispatchRequestSnapshot(requestId, "SDR-01", salesOrderId,
                         "SO-01", "Customer", "Customer", "Product", null, new BigDecimal("100"),
                         new BigDecimal("50"), "BOX", "DISPATCH_CREATED", shipmentId, "DSP-TEST-01")));
