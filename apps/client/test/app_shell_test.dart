@@ -89,7 +89,7 @@ void main() {
 
     await tester.tap(find.text('Warehouse').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inward & Issue').first);
+    await tester.tap(find.text('Transfers').first);
     await tester.pumpAndSettle();
     expect(find.text('New draft'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -113,7 +113,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warehouse').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Inward & Issue').first);
+    await tester.tap(find.text('Transfers').first);
     await tester.pumpAndSettle();
 
     expect(find.text('New draft'), findsOneWidget);
