@@ -5,6 +5,7 @@ import com.factoryerp.common.ConflictException;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.masterdata.domain.Machine;
 import com.factoryerp.masterdata.repository.MachineRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,10 +20,12 @@ import java.util.UUID;
 public class MachineRegistryService {
     private final MachineRepository machines;
     private final AuditService audit;
+    private final JdbcTemplate jdbc;
 
-    public MachineRegistryService(MachineRepository machines, AuditService audit) {
+    public MachineRegistryService(MachineRepository machines, AuditService audit, JdbcTemplate jdbc) {
         this.machines = machines;
         this.audit = audit;
+        this.jdbc = jdbc;
     }
 
     @Transactional(readOnly = true)
@@ -33,6 +36,7 @@ public class MachineRegistryService {
     @Transactional
     public MachineView createMachine(MachineRequest input, UUID actorId) {
         String code = normalizeCode(input.machineCode());
+        lockMachineReference(code);
         if (machines.findByMachineCodeIgnoreCase(code).isPresent()) {
             throw new ConflictException("A machine with this code already exists.");
         }
@@ -55,6 +59,7 @@ public class MachineRegistryService {
     public MachineView updateMachine(UUID id, MachineUpdateRequest input, UUID actorId) {
         Machine machine = machines.findByIdForUpdate(id)
                 .orElseThrow(() -> new NotFoundException("Machine not found."));
+        lockMachineReference(machine.getMachineCode());
         Map<String, Object> before = snapshot(machine);
         machine.update(requiredText(input.name(), 180, "Machine name"),
                 requiredText(input.machineType(), 60, "Machine type"),
@@ -69,6 +74,11 @@ public class MachineRegistryService {
                 machine.isActive() ? "Machine master updated" : "Machine master deactivated",
                 before, snapshot(machine));
         return view(machine);
+    }
+
+    private void lockMachineReference(String machineCode) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
+                rs -> { rs.next(); return null; }, machineCode);
     }
 
     private String normalizeCode(String value) {
