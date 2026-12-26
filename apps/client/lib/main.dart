@@ -544,7 +544,7 @@ class _DepartmentRecordPage extends StatefulWidget {
 
 class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
   String _query = '';
-  String _status = 'All';
+  String _status = '';
   bool _guide = false;
 
   void _newDraft() {
@@ -662,15 +662,11 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       Row(children: [
         Expanded(child: TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true))),
         const SizedBox(width: 10),
-        SizedBox(width: 150, child: DropdownButtonFormField<String>(
-          value: _status, decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder(), isDense: true),
-          items: const ['All','Open','In progress','Completed','On hold'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-          onChanged: (v) => setState(() => _status = v ?? 'All'),
-        )),
+        SizedBox(width: 180, child: TextField(onChanged: (value) => setState(() => _status = value), decoration: const InputDecoration(labelText: 'Status filter', hintText: 'Enter status', border: OutlineInputBorder(), isDense: true))),
       ]),
       const SizedBox(height: 12),
       Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [
-        OutlinedButton.icon(onPressed: () => setState(() { _query = ''; _status = 'All'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
+        OutlinedButton.icon(onPressed: () => setState(() { _query = ''; _status = ''; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
         OutlinedButton.icon(onPressed: () => setState(() => _guide = !_guide), icon: const Icon(Icons.info_outline), label: Text(_guide ? 'Hide page guide' : 'Page guide')),
       ])),
       if (_guide) ...[
