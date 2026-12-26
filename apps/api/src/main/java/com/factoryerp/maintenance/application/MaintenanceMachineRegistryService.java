@@ -129,6 +129,10 @@ public class MaintenanceMachineRegistryService {
         }
 
         Instant performedAt = Instant.now();
+        var previousInspection = inspections.findTopByScheduleIdOrderByPerformedAtDescIdDesc(scheduleId);
+        if (previousInspection.isPresent() && !performedAt.isAfter(previousInspection.get().getPerformedAt())) {
+            performedAt = previousInspection.get().getPerformedAt().plusMillis(1);
+        }
         LocalDate dueDateSnapshot = schedule.getNextDueDate();
         MaintenancePreventiveInspection inspection = inspections.save(new MaintenancePreventiveInspection(
                 scheduleId, schedule.getMachineId(), dueDateSnapshot, actorId,
