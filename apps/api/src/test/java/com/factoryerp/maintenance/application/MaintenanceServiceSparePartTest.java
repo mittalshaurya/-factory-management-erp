@@ -87,7 +87,7 @@ class MaintenanceServiceSparePartTest {
         when(technician.getId()).thenReturn(UUID.randomUUID());
         when(actor.getEmployeeId()).thenReturn(UUID.randomUUID());
 
-        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc);
+        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc, machineRegistry);
 
         assertThrows(ConflictException.class, () -> service.recordSparePartUsage(
                 breakdownId, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE,
@@ -101,7 +101,7 @@ class MaintenanceServiceSparePartTest {
         when(breakdowns.findByIdForUpdate(breakdownId)).thenReturn(Optional.of(breakdown));
         when(breakdown.getStatus()).thenReturn(BreakdownStatus.CLOSED);
 
-        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc);
+        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc, machineRegistry);
 
         assertThrows(ConflictException.class, () -> service.recordSparePartUsage(
                 breakdownId, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.ONE,
