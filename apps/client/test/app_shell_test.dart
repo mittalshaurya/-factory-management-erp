@@ -291,6 +291,42 @@ void main() {
     expect(find.text('Material / item'), findsNWidgets(2));
   });
 
+  testWidgets('warehouse inward and issue drafts have distinct review previews', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inward & Issue').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('New draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('New material inward draft'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Item / material'), 'Kraft paper');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '120');
+    await tester.tap(find.text('Review draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Review inward draft'), findsOneWidget);
+    expect(find.text('GRN-LOCAL-1'), findsOneWidget);
+    expect(find.text('Not submitted'), findsOneWidget);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Issue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('New material issue draft'), findsOneWidget);
+    expect(find.text('Issue destination / department'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
     await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
