@@ -727,17 +727,19 @@ class _WorkspacePageState extends State<_WorkspacePage> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
-            child: DropdownButton<Locale>(
-              value: widget.locale,
-              underline: const SizedBox.shrink(),
-              tooltip: _translateUi('Language', widget.locale),
-              items: const [
-                DropdownMenuItem(value: Locale('en'), child: Text('English')),
-                DropdownMenuItem(value: Locale('hi'), child: Text('हिन्दी')),
-              ],
-              onChanged: (locale) {
-                if (locale != null) widget.onLocaleChanged(locale);
-              },
+            child: Tooltip(
+              message: _translateUi('Language', widget.locale),
+              child: DropdownButton<Locale>(
+                value: widget.locale,
+                underline: const SizedBox.shrink(),
+                items: const [
+                  DropdownMenuItem(value: Locale('en'), child: Text('English')),
+                  DropdownMenuItem(value: Locale('hi'), child: Text('हिन्दी')),
+                ],
+                onChanged: (locale) {
+                  if (locale != null) widget.onLocaleChanged(locale);
+                },
+              ),
             ),
           ),
           if (widget.accountSummary == null)
