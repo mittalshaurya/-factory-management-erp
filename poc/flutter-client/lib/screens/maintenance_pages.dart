@@ -691,7 +691,7 @@ class _MaintenanceMachineRecordPageState extends State<MaintenanceMachineRecordP
               Row(children: <Widget>[
                 Expanded(child: Text(tr(context, 'Preventive maintenance schedules'),
                   style: Theme.of(context).textTheme.titleLarge)),
-                if (_canManageSchedules) IconButton(onPressed: () => _editSchedule(),
+                if (_canManageSchedules && machine.active) IconButton(onPressed: () => _editSchedule(),
                   tooltip: tr(context, 'Add schedule'), icon: const Icon(Icons.add_circle_outline)),
               ]),
               if (_record.schedules.isEmpty)
@@ -706,7 +706,7 @@ class _MaintenanceMachineRecordPageState extends State<MaintenanceMachineRecordP
                   Text('${tr(context, 'Every')} ${schedule.intervalDays} ${tr(context, 'days')} · ${tr(context, 'Next due')}: ${_dateText(schedule.nextDueDate)}'),
                   if (schedule.instructions != null) Text(schedule.instructions!),
                   Wrap(spacing: 8, children: <Widget>[
-                    if (_canInspect && schedule.active)
+                    if (_canInspect && machine.active && schedule.active)
                       OutlinedButton(onPressed: () => _recordInspection(schedule),
                         child: Text(tr(context, 'Record inspection'))),
                     if (_canManageSchedules)
