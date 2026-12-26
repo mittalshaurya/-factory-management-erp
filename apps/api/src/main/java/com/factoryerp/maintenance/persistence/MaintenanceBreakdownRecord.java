@@ -20,6 +20,9 @@ public class MaintenanceBreakdownRecord {
     @Column(name = "machine_reference", nullable = false, length = 120)
     private String machineReference;
 
+    @Column(name = "machine_id")
+    private UUID machineId;
+
     @Column(name = "problem_description", nullable = false, length = 2000)
     private String problemDescription;
 
@@ -63,8 +66,14 @@ public class MaintenanceBreakdownRecord {
 
     public MaintenanceBreakdownRecord(String machineReference, String problemDescription,
                                       UserAccount reportedBy, Instant reportedAt) {
+        this(machineReference, null, problemDescription, reportedBy, reportedAt);
+    }
+
+    public MaintenanceBreakdownRecord(String machineReference, UUID machineId, String problemDescription,
+                                      UserAccount reportedBy, Instant reportedAt) {
         this.id = UUID.randomUUID();
         this.machineReference = requireText(machineReference, "machineReference");
+        this.machineId = machineId;
         this.problemDescription = requireText(problemDescription, "problemDescription");
         this.reportedBy = reportedBy;
         this.reportedAt = reportedAt;
@@ -120,6 +129,7 @@ public class MaintenanceBreakdownRecord {
 
     public UUID getId() { return id; }
     public String getMachineReference() { return machineReference; }
+    public UUID getMachineId() { return machineId; }
     public String getProblemDescription() { return problemDescription; }
     public UserAccount getReportedBy() { return reportedBy; }
     public Employee getAssignedTechnician() { return assignedTechnician; }
