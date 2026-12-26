@@ -10,10 +10,11 @@ import '../api/warehouse_models.dart';
 import '../app_localization.dart';
 
 class DispatchHomePage extends StatefulWidget {
-  const DispatchHomePage({required this.api, required this.canWrite, required this.canReadQuality, super.key});
+  const DispatchHomePage({required this.api, required this.canWrite, required this.canReadQuality, this.canApprove = false, super.key});
   final ErpApiClient api;
   final bool canWrite;
   final bool canReadQuality;
+  final bool canApprove;
 
   @override
   State<DispatchHomePage> createState() => _DispatchHomePageState();
@@ -130,6 +131,62 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
       )),
     );
     approval.dispose();
+    if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _changeAllocatedQuantity(DispatchShipmentView shipment) async {
+    final quantity = TextEditingController(text: shipment.plannedShipmentQuantity);
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Approve allocated shipment quantity change')),
+        content: SizedBox(width: 480, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text(tr(dialogContext, 'Current allocation') + ': '
+              + shipment.warehouseAllocatedQuantity + ' ' + tr(dialogContext, 'boxes')),
+            const SizedBox(height: 12),
+            TextFormField(controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: false),
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Revised shipment quantity (whole boxes)')),
+              validator: (value) {
+                final amount = num.tryParse(value ?? '');
+                final order = num.tryParse(shipment.orderQuantity) ?? 0;
+                return amount == null || amount <= 0 || amount % 1 != 0 || amount > order
+                  ? tr(dialogContext, 'Enter a positive whole-box quantity no greater than the Sales Order.') : null;
+              }),
+            const SizedBox(height: 12),
+            TextFormField(controller: reason, minLines: 2, maxLines: 3,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Admin approval reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'An Admin approval reason is required.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.approveDispatchAllocatedQuantityChange(
+                shipmentId: shipment.id, revisedQuantity: quantity.text, reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Approve and reallocate'))),
+        ],
+      )),
+    );
+    quantity.dispose(); reason.dispose();
     if (saved == true && mounted) await _load();
   }
 
@@ -475,6 +532,11 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
                   if (widget.canWrite && shipment.status == 'ASSIGNED') OutlinedButton(
                     onPressed: () => _assignTransport(shipment), child: Text(tr(context, 'Assign transport'))),
+                  if (widget.canApprove && shipment.status == 'ASSIGNED'
+                      && shipment.warehouseAllocationReference != null)
+                    OutlinedButton(
+                      onPressed: () => _changeAllocatedQuantity(shipment),
+                      child: Text(tr(context, 'Approve quantity change'))),
                   if (widget.canWrite && shipment.status == 'ASSIGNED') OutlinedButton(
                     onPressed: () => _recordChallan(shipment), child: Text(tr(context, 'Delivery Challan'))),
                   if (widget.canWrite && widget.canReadQuality && shipment.status == 'ASSIGNED') OutlinedButton(
