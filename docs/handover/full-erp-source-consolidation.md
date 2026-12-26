@@ -16,13 +16,13 @@
 
 ## Sales Order cancellation hold — V25
 
-- POST /api/sales/orders/{id}/cancel is available to the existing Sales Order write authority and requires a reason. It applies only after at least one linked Job Card has started (stage/WIP activity or IN_PROGRESS/COMPLETED).
+- POST /api/sales/orders/{id}/cancel is available to the existing Sales Order write authority and requires a reason. It applies whether or not Production has started. Sales cancellation immediately blocks further Production activity pending the Production Manager's explicit stop-or-continue-as-buffer-stock decision.
 - The Sales-owned sales_order_cancellations row is immutable and snapshots affected Job Cards, WIP, finished boxes, reservations and Dispatch shipments. Each module stores only a scalar cancellation reference and audits its own hold.
-- Production cancels non-completed linked Job Cards and holds their WIP balances. Completed Job Cards retain their historical COMPLETED status but receive the hold reference.
+- Production does not automatically cancel any linked Job Card. All linked jobs and WIP are temporarily held while the Production Manager chooses STOP_AND_TRANSFER_TO_BUFFER or CONTINUE_AS_BUFFER_STOCK. The chosen disposition must preserve the original Sales Order link for traceability while ensuring all resulting goods are general buffer stock, not allocated to the cancelled order.
 - Warehouse holds all finished-box QR identities linked to the affected Job Cards and active Dispatch reservations. Finished boxes without an existing active Dispatch reservation receive a hold reservation so aggregate available stock is reduced without fabricating or mutating a stock movement.
 - Dispatch retains each shipment's existing state/loading evidence and blocks all further shipment writes while the cancellation reference is present. Factory-exited shipments are a hard stop and must be resolved through the customer delivery/return workflow first.
 - The Sales Order and its active Dispatch Requests become CANCELLED. Open customer returns, closed/already-cancelled orders, no linked Job Cards and pre-start production block this command.
-- No Admin disposition/release endpoint has been added yet. Holds cannot be cleared through normal module operations; the exact disposition codes, cost treatment and authorised release workflow are still approval gates. No database migration was applied and no deployment occurred.
+- The Production Manager's decision endpoint and the corresponding safe release/transfer operations are still being implemented. Until that is complete, cancellation holds remain in place and no held stock is automatically released, scrapped or reassigned. No database migration was applied and no deployment occurred.
 ## Ownership preserved
 
 - Sales owns customers, Sales Orders, Box Specification versions, Dispatch Requests, customer delivery evidence, discrepancy/return reporting and commercial return resolution.
