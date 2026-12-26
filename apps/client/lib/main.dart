@@ -656,55 +656,58 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               },
             ),
           ),
-          TextButton.icon(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (dialogContext) => AlertDialog(
-                title: const Text('Sign in'),
-                content: SizedBox(
-                  width: 420,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    _IntegrationStatusPanel(
-                      title: 'Sign-in integration pending verification',
-                      message: 'Authentication is not connected. Credentials will not be submitted or stored.',
-                      icon: Icons.lock_outline,
-                    ),
-                    SizedBox(height: 18),
-                    TextField(
-                      enabled: false,
-                      decoration: _localizedDecoration(context, InputDecoration(
-                        labelText: 'Employee ID or username',
-                        helperText: 'Available after authentication is connected.',
-                        border: OutlineInputBorder(),
-                      )),
-                    ),
-                    SizedBox(height: 12),
-                    TextField(
-                      enabled: false,
-                      obscureText: true,
-                      decoration: _localizedDecoration(context, InputDecoration(
-                        labelText: 'Password',
-                        helperText: 'Credentials cannot be entered in this preview.',
-                        border: OutlineInputBorder(),
-                      )),
-                    ),
-                  ]),
+          if (widget.accountSummary == null)
+            TextButton.icon(
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: const Text('Sign in'),
+                  content: SizedBox(
+                    width: 420,
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      _IntegrationStatusPanel(
+                        title: 'Sign-in integration pending verification',
+                        message: 'Authentication is not connected. Credentials will not be submitted or stored.',
+                        icon: Icons.lock_outline,
+                      ),
+                      SizedBox(height: 18),
+                      TextField(
+                        enabled: false,
+                        decoration: _localizedDecoration(context, InputDecoration(
+                          labelText: 'Employee ID or username',
+                          helperText: 'Available after authentication is connected.',
+                          border: OutlineInputBorder(),
+                        )),
+                      ),
+                      SizedBox(height: 12),
+                      TextField(
+                        enabled: false,
+                        obscureText: true,
+                        decoration: _localizedDecoration(context, InputDecoration(
+                          labelText: 'Password',
+                          helperText: 'Credentials cannot be entered in this preview.',
+                          border: OutlineInputBorder(),
+                        )),
+                      ),
+                    ]),
+                  ),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close')),
+                    FilledButton(onPressed: null, child: const Text('Continue')),
+                  ],
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: const Text('Close'),
-                  ),
-                  FilledButton(
-                    onPressed: null,
-                    child: const Text('Continue'),
-                  ),
-                ],
+              ),
+              icon: const Icon(Icons.login_outlined),
+              label: const Text('Sign in'),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Chip(
+                avatar: const Icon(Icons.verified_user_outlined, size: 17),
+                label: Text(widget.accountSummary!.username),
               ),
             ),
-            icon: const Icon(Icons.login_outlined),
-            label: const Text('Sign in'),
-          ),
           const Padding(
             padding: EdgeInsets.only(left: 8, right: 20),
             child: Center(child: _ConnectionBadge()),
@@ -732,7 +735,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             child: SafeArea(
               top: false,
               child: _selected == 0
-                  ? _Overview(visibleModules: workspaceModules, onOpen: (index) => setState(() => _selected = index))
+                  ? _Overview(visibleModules: workspaceModules, accountSummary: widget.accountSummary, onOpen: (index) => setState(() => _selected = index))
                   : _selected == 4
                       ? const _ProductionWorkspace()
                       : _selected == 1
@@ -825,8 +828,9 @@ class _ConnectionBadge extends StatelessWidget {
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.visibleModules, required this.onOpen});
+  const _Overview({required this.visibleModules, required this.accountSummary, required this.onOpen});
   final List<MapEntry<int, _Module>> visibleModules;
+  final ErpAccountSummary? accountSummary;
   final ValueChanged<int> onOpen;
 
   @override
@@ -846,7 +850,7 @@ class _Overview extends StatelessWidget {
         Text('Choose a department workspace to continue.',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
         const SizedBox(height: 24),
-        const _BackendNotice(),
+        _BackendNotice(accountSummary: accountSummary),
         const SizedBox(height: 22),
         Text('MY OPERATIONS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
@@ -902,10 +906,16 @@ class _Overview extends StatelessWidget {
 }
 
 class _BackendNotice extends StatelessWidget {
-  const _BackendNotice();
+  const _BackendNotice({required this.accountSummary});
+
+  final ErpAccountSummary? accountSummary;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) {
+    final message = accountSummary == null
+        ? 'This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.'
+        : 'Account ${accountSummary!.username} is authenticated as ${accountSummary!.role}. Workspaces and draft controls are filtered using permissions returned by /api/auth/me. The API remains the security authority for every request.';
+    return Card(
     child: Padding(
       padding: const EdgeInsets.all(18),
       child: Row(
@@ -920,7 +930,7 @@ class _BackendNotice extends StatelessWidget {
               const Text('Backend connection not verified',
                 style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
-              Text('This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.',
+              Text(message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
             ]),
           ),
@@ -928,6 +938,7 @@ class _BackendNotice extends StatelessWidget {
       ),
     ),
   );
+  }
 }
 
 class _ModuleCard extends StatelessWidget {
