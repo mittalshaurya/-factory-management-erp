@@ -248,10 +248,10 @@ public class ProductionService {
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
   if(machine!=null&&!machine.isBlank()){
-   var blockingBreakdown=maintenanceMachines.findBlockingBreakdown(machine);
-   if(blockingBreakdown.isPresent()){
-    var breakdown=blockingBreakdown.get();
-    throw new ConflictException("Machine '"+machine.trim()+"' has an open Maintenance breakdown ("+breakdown.status()+"); Production cannot record a stage until Maintenance records a passing machine test.");
+   var blockingCondition=maintenanceMachines.findBlockingCondition(machine);
+   if(blockingCondition.isPresent()){
+    var condition=blockingCondition.get();
+    throw new ConflictException("Machine '"+machine.trim()+"' is unavailable: "+condition.description()+" Production cannot record this stage until Maintenance resolves the condition.");
    }
   }
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
