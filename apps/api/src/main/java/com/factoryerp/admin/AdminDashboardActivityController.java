@@ -34,7 +34,7 @@ public class AdminDashboardActivityController {
     }
 
     @GetMapping("/activity")
-    @PreAuthorize("hasAuthority('audit:read')")
+    @PreAuthorize("hasAuthority('admin:dashboard:activity:read')")
     @Transactional(readOnly = true)
     public ActivityFeed activity(@RequestParam(defaultValue = "20") Integer limit) {
         int effectiveLimit = Math.min(MAX_LIMIT, Math.max(1, limit == null ? DEFAULT_LIMIT : limit));
