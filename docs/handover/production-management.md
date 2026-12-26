@@ -121,3 +121,12 @@
 
 - Dedicated `PRODUCTION_MANAGER` role and `production:sales-order-cancellation:decide` permission are added; no account is automatically assigned. Admin must assign the authorised Production Manager account.
 - Job Card API now exposes `bufferStock` and `cancellationHoldId`. The Production POC presents the two disposition choices only to accounts with the dedicated permission.
+
+## 2026-12-26 — BOM planning, material issue control and buffer WIP reuse
+
+- Production Job Card creation now requires an active mapped Finished Good item (base unit BOX) and a non-empty BOM in the selected immutable Box Specification version.
+- `GET /api/production/job-cards/{id}/material-plan` calculates planned Raw Material quantities from BOM quantity-per-finished-box × planned Job Card box quantity. It compares planned quantities with net Warehouse issues after linked reversals and revalidates active Raw Material classification/base unit.
+- Warehouse rejects issue of any Raw Material not in the Job Card BOM and rejects issue quantities above the remaining BOM requirement. Production cannot confirm Material Ready until each BOM line is fully issued and no line is over-issued.
+- Net issued quantity is not represented as actual consumption. Actual per-item consumption and unused-material reconciliation are not implemented yet.
+- Added explicit buffer Corrugated WIP transfer between Job Cards. Only a source Job Card designated as buffer stock can transfer; destination must be open, source/destination units must match, and both cancellation holds must be clear. The transfer creates paired immutable ADJUSTMENT movements with a shared transfer reference. Printing/Slotting can use transferred WIP without requiring a new Corrugation stage on the destination Job Card.
+- Transfer endpoint: `POST /api/production/job-cards/{sourceId}/buffer-wip-transfers`, protected by `production:wip:buffer-transfer`, granted to the dedicated Production Manager role in V26.
