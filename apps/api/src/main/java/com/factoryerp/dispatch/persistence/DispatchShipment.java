@@ -118,8 +118,9 @@ public class DispatchShipment {
         if (nextReference == null || nextReference.isBlank() || nextReference.equals(previousReference)) {
             throw new IllegalArgumentException("A new Warehouse allocation reference is required");
         }
-        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0) {
-            throw new IllegalArgumentException("Warehouse allocated quantity must be positive");
+        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0
+                || allocatedQuantity.compareTo(plannedShipmentQuantity) != 0) {
+            throw new IllegalArgumentException("Replacement Warehouse allocation must exactly match the revised planned shipment quantity");
         }
         this.warehouseAllocationReference = nextReference;
         this.warehouseAllocatedQuantity = allocatedQuantity;
