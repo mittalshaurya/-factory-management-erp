@@ -234,7 +234,7 @@ class MachineRegistryIntegrationTest {
         org.junit.jupiter.api.Assertions.assertTrue(machineAvailability.findBlockingCondition(code).isEmpty());
         org.junit.jupiter.api.Assertions.assertTrue(machineAvailability.findBlockingCondition("UNREGISTERED-" + code).isEmpty());
 
-        mockMvc.perform(post("/api/maintenance/breakdowns").session(technician).with(csrf())
+        mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"machineId\":\"" + machineId + "\",\"problemDescription\":\"Drive motor overheating\"}"))
                 .andExpect(status().isOk());
