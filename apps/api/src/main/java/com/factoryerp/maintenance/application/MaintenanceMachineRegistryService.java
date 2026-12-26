@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -145,7 +145,7 @@ public class MaintenanceMachineRegistryService {
                 scheduleId, schedule.getMachineId(), dueDateSnapshot, actorId,
                 performedAt, request.result(), notes));
         if (request.result() == PreventiveInspectionResult.PASS) {
-            schedule.advanceAfterPassingInspection(performedAt.atZone(ZoneOffset.UTC).toLocalDate(), actorId);
+            schedule.advanceAfterPassingInspection(performedAt.atZone(ZoneId.of("Asia/Kolkata")).toLocalDate(), actorId);
         }
         audit.record(actorId, "MAINTENANCE_PREVENTIVE_INSPECTION_RECORDED",
                 "MAINTENANCE_PREVENTIVE_INSPECTION", inspection.getId(),
