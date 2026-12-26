@@ -1130,7 +1130,6 @@ class _InspectionReportsPage extends StatefulWidget {
 }
 
 class _InspectionReportsPageState extends State<_InspectionReportsPage> {
-  String _inspectionType = 'All types';
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Inspection reports not connected', message: 'Report metadata and evidence will appear after Quality APIs are connected. No checklist or numerical tolerance is assumed in this screen.', icon: Icons.cloud_off_outlined),
@@ -1143,7 +1142,8 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
       Row(children: [
         const Expanded(child: TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true))),
         const SizedBox(width: 10),
-        SizedBox(width: 170, child: DropdownButtonFormField<String>(value: _inspectionType, decoration: const InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true), items: const ['All types', 'Type not selected'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _inspectionType = v ?? 'All types'))),
+        const SizedBox(width: 10),
+        const SizedBox(width: 210, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))),
       ]),
       const SizedBox(height: 14),
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
