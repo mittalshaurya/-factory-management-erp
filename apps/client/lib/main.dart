@@ -119,7 +119,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                               ? const _PurchasesWorkspace()
                               : _selected == 3
                                   ? const _WarehouseWorkspace()
-                                  : _ModulePlaceholder(module: selected),
+                                  : _selected == 5
+                                      ? const _QualityWorkspace()
+                                      : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -291,6 +293,77 @@ class _ModuleCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _QualityWorkspace extends StatefulWidget {
+  const _QualityWorkspace();
+
+  @override
+  State<_QualityWorkspace> createState() => _QualityWorkspaceState();
+}
+
+class _QualityWorkspaceState extends State<_QualityWorkspace> {
+  int _section = 0;
+
+  static const _sections = <String>['Inspection Reports', 'Findings & Dispositions'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('QUALITY', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Quality Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Inspection records, findings and quality dispositions.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'Quality reports and inspection data are not loaded. No inspection outcome or disposition can be recorded.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Inspection Reports'), icon: Icon(Icons.fact_check_outlined)),
+            ButtonSegment(value: 1, label: Text('Findings & Dispositions'), icon: Icon(Icons.rule_outlined)),
+          ],
+          selected: {_section},
+          onSelectionChanged: (value) => setState(() => _section = value.first),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700)),
+                const SizedBox(height: 18),
+                const Center(child: Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF8D9A92))),
+                const SizedBox(height: 12),
+                const Center(child: Text('No quality records are being displayed.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(height: 6),
+                const Center(child: Text('Approved inspection forms and verified API contracts are required before records can appear.',
+                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Existing inspection forms remain distinct. No universal checklist, numerical tolerance or inspection standard is invented in this frontend.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
 }
 
 class _WarehouseWorkspace extends StatefulWidget {
