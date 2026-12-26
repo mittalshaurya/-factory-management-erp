@@ -486,6 +486,25 @@ class _DepartmentOverview extends StatelessWidget {
   ]);
 }
 
+class _ProcessFlowPanel extends StatelessWidget {
+  const _ProcessFlowPanel({required this.title, required this.steps, required this.note});
+  final String title;
+  final List<String> steps;
+  final String note;
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 12),
+    Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+      for (var i = 0; i < steps.length; i++) ...[
+        Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF293630), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF46564C))), child: Text((i + 1).toString() + '. ' + steps[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+        if (i < steps.length - 1) const Icon(Icons.arrow_forward, size: 14, color: Color(0xFF89968E)),
+      ],
+    ]),
+    const SizedBox(height: 10),
+    Text(note, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+  ])));
+}
 class _DepartmentRecordPage extends StatefulWidget {
   const _DepartmentRecordPage({required this.title, required this.description, required this.emptyTitle, required this.emptyMessage, required this.icon, required this.columns});
   final String title, description, emptyTitle, emptyMessage;
@@ -558,6 +577,18 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _IntegrationStatusPanel(title: 'Backend connection pending', message: 'The screen and draft interface are available. Live records and server-side actions will be connected later.', icon: Icons.cloud_off_outlined),
+    if (widget.title == 'Customer Orders') ...[
+      const SizedBox(height: 14),
+      const _ProcessFlowPanel(title: 'Order fulfilment hand-offs', steps: ['Sales order', 'Production', 'Quality', 'Finished goods', 'Dispatch request', 'Delivery confirmation'], note: 'Each department updates its own records; this screen does not perform downstream hand-offs.'),
+    ],
+    if (widget.title == 'Dispatch Requests' || widget.title == 'Shipment Queue') ...[
+      const SizedBox(height: 14),
+      const _ProcessFlowPanel(title: 'Dispatch execution sequence', steps: ['Sales request', 'Warehouse allocation', 'Quality PDI', 'Loading & challan', 'Transport', 'Delivery confirmation'], note: 'Warehouse owns stock allocation. Dispatch records shipment execution after the required hand-offs.'),
+    ],
+    if (widget.title == 'Finished Box Allocation') ...[
+      const SizedBox(height: 14),
+      const _ProcessFlowPanel(title: 'Allocation ownership', steps: ['Sales dispatch request', 'Warehouse stock check', 'Finished box allocation', 'Dispatch hand-off'], note: 'Allocation is a Warehouse action and remains separate from Dispatch shipment execution.'),
+    ],
     const SizedBox(height: 22),
     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
