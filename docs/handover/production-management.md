@@ -110,3 +110,11 @@
 - Warehouse material issue now takes the Production Job Card row lock and checks the cancellation reference, preventing a material issue racing with Sales cancellation. Stage, bundle, material-ready and rework paths retain their existing Job Card state guards.
 - WIP quantity and historical movements are preserved; no reversal or stock adjustment is fabricated. Admin disposition/release rules remain open, so no hold-clear action exists.
 - Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
+
+## 2026-12-26 — Sales Order cancellation requires Production Manager decision
+
+- Sales cancellation no longer automatically changes a linked Job Card to CANCELLED.
+- All linked Job Cards and WIP are paused while the Production Manager decides either to stop the job and transfer eligible existing WIP/finished goods into general buffer stock, or continue production as general buffer stock.
+- The same rule applies before and after Production starts. A cancelled Sales Order is never an active allocation target for the Job Card's output.
+- Current source change keeps the Job Card's prior status and stores the cancellation reference; stage, bundle, rework, material-ready and completion writes are blocked while the decision is pending.
+- The manager decision endpoint and Warehouse/Dispatch release/transfer operations are not yet implemented. Holds remain safely in place until those operations can be completed atomically. Do not clear holds manually or treat this intermediate state as finished.
