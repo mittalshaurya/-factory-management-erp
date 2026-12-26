@@ -808,6 +808,8 @@ class DispatchShipmentView {
     orderQuantity: _dispatchDecimal(json['orderQuantity']),
     plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
     status: _requiredString(json, 'status'),
+    cancellationHoldId: json['cancellationHoldId'] as String?,
+    bufferStock: json['bufferStock'] == true,
     warehouseAllocatedQuantity: _dispatchDecimal(json['warehouseAllocatedQuantity']),
     actualLoadedQuantity: _dispatchDecimal(json['actualLoadedQuantity']),
     finalBoxQualityResult: json['finalBoxQualityResult'] as String? ?? 'NOT_RECORDED',
@@ -869,14 +871,14 @@ class ProductionJobCardView {
     this.salesBoxSpecificationVersionId, this.salesOrderRevisionAtCreation = 0,
     this.salesOrderReviewedRevision = 0, this.salesOrderRevisionPending,
     this.salesOrderReviewRequired = false, this.salesOrderReviewedAt,
-    this.salesOrderReviewedBy, this.salesOrderReviewNote,
+    this.salesOrderReviewedBy, this.salesOrderReviewNote, this.cancellationHoldId, this.bufferStock = false,
   });
   final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
-  final String? salesOrderId, salesBoxSpecificationVersionId, salesOrderReviewedBy, salesOrderReviewNote;
+  final String? salesOrderId, salesBoxSpecificationVersionId, salesOrderReviewedBy, salesOrderReviewNote, cancellationHoldId;
   final int salesOrderRevisionAtCreation, salesOrderReviewedRevision;
   final int? salesOrderRevisionPending;
   final DateTime? salesOrderReviewedAt;
-  final bool materialReady, salesOrderReviewRequired;
+  final bool materialReady, salesOrderReviewRequired, bufferStock;
 
   factory ProductionJobCardView.fromJson(Map<String, dynamic> json) => ProductionJobCardView(
     id: _requiredString(json, 'id'),
