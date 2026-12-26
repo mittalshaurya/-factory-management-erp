@@ -19,6 +19,9 @@
 - Initial Sales Workbench UI separating Customer Orders from Dispatch Requests and explicitly preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Initial Purchases Workbench UI separating Purchase Orders from Goods Receipts while preserving Warehouse ownership of stock balances and movements.
 - Initial Warehouse Workbench UI for Stock Overview, Stock Movements, Reservations and Finished Box Allocation, with all data and write actions withheld pending backend verification.
+- Initial Quality Workbench UI separating Inspection Reports from Findings & Dispositions; it does not invent universal checklists or numerical tolerances.
+- Initial Maintenance Workbench UI for Breakdowns, Repairs & Parts and Operational Tests.
+- Initial Dispatch Workbench UI for Shipments, Loading & Challan and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
 - Explicit “Backend connection not verified” status and module placeholder state.
 - Minimal Flutter-only dependency manifest; no production API, persistence, scanner or printing package has been selected or added yet.
@@ -35,5 +38,5 @@
 
 1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. Production, Sales, Purchases and Warehouse Workbenches are the first module screen slices; all are presentation-only.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. Production, Sales, Purchases, Warehouse, Quality, Maintenance and Dispatch Workbenches are implemented as initial presentation-only screen slices.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
