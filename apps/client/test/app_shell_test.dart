@@ -326,7 +326,46 @@ void main() {
     expect(find.text('Sign-in integration pending verification'), findsOneWidget);
     expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
-    expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled).length, greaterThanOrEqualTo(2));
+    expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled), isEmpty);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+  });
+
+  testWidgets('repairs and parts draft previews the correct line label without crashing on a narrow screen', (tester) async {
+    await tester.view.setPhysicalSize(const Size(390, 844));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Modules'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maintenance').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Repairs & Parts').last);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('New draft'));
+    await tester.tap(find.text('New draft'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Parts used'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Part / material'), 'Drive belt');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '2');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Unit'), 'pcs');
+    await tester.ensureVisible(find.text('Add part'));
+    await tester.tap(find.text('Add part'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.ensureVisible(find.text('Review draft'));
+    await tester.tap(find.text('Review draft'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Drive belt'), findsOneWidget);
+    expect(find.textContaining('2 pcs'), findsOneWidget);
+    expect(find.text('Not submitted'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
