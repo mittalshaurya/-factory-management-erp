@@ -36,7 +36,8 @@ void main() {
       'salesOrderReviewRequired': true,
       'specificationVersion': 'BX-01-v4',
       'plannedQuantity': 600,
-      'quantityUnit': 'BOX',
+      'plannedQuantityUnit': 'BOX',
+      'quantityUnit': 'SHEETS',
       'materialReady': false,
       'status': 'PLANNED',
     });
@@ -54,7 +55,8 @@ void main() {
       'salesOrderReference': 'SO-OLD',
       'specificationVersion': '1',
       'plannedQuantity': 100,
-      'quantityUnit': 'BOX',
+      'plannedQuantityUnit': 'BOX',
+      'quantityUnit': 'SHEETS',
       'materialReady': false,
       'status': 'PLANNED',
     });
