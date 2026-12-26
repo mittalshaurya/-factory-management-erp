@@ -49,7 +49,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final summary = _summary;
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr(context, 'Admin summary')),
+        title: Text(tr(context, 'Factory management dashboard')),
         actions: <Widget>[const LanguageMenuButton(), 
           IconButton(tooltip: tr(context, 'Refresh summary'), onPressed: _loading ? null : _load, icon: const Icon(Icons.refresh)),
         ],
