@@ -97,6 +97,7 @@ public class MaintenanceMachineRegistryService {
                 optionalText(request.instructions(), 20000),
                 intervalDays(request.intervalDays()), requiredDate(request.nextDueDate()),
                 request.active() == null || request.active(), actorId);
+        schedules.saveAndFlush(schedule);
         audit.record(actorId, "MAINTENANCE_PREVENTIVE_SCHEDULE_UPDATED",
                 "MAINTENANCE_PREVENTIVE_SCHEDULE", scheduleId, "Preventive maintenance schedule updated",
                 before, scheduleSnapshot(schedule));
