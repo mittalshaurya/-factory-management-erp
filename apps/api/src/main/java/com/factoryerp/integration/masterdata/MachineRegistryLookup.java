@@ -9,6 +9,7 @@ import java.util.UUID;
 /** Read-only Master Data contract consumed by Maintenance and other modules. */
 public interface MachineRegistryLookup {
     Optional<MachineSnapshot> findById(UUID machineId);
+    Optional<MachineSnapshot> findByMachineCode(String machineCode);
     Optional<MachineSnapshot> findByQrPayload(String qrPayload);
     List<MachineSnapshot> listActive();
 
