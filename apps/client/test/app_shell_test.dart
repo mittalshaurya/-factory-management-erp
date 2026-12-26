@@ -15,7 +15,7 @@ void main() {
     expect(find.text('Recent activity'), findsOneWidget);
   });
 
-  testWidgets('department navigation opens a module placeholder without claiming backend success', (tester) async {
+  testWidgets('department navigation opens a department overview without claiming backend success', (tester) async {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
 
@@ -23,7 +23,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Production'), findsWidgets);
-    expect(find.text('Backend connection pending'), findsOneWidget);
+    expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
 
   testWidgets('production workspace shows approved stage navigation and an honest empty state', (tester) async {
