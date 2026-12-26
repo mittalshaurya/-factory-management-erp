@@ -51,10 +51,10 @@ class ProductionMachineAvailabilityTest {
         when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
         when(job.isMaterialReady()).thenReturn(true);
         when(job.getQuantityUnit()).thenReturn("BOX");
-        when(maintenance.findBlockingBreakdown(machine)).thenReturn(Optional.of(
-                new MaintenanceMachineAvailabilityLookup.BlockingBreakdownSnapshot(
-                        UUID.randomUUID(), "corrugator-01", "IN_PROGRESS",
-                        Instant.parse("2026-12-25T08:00:00Z"))));
+        when(maintenance.findBlockingCondition(machine)).thenReturn(Optional.of(
+                new MaintenanceMachineAvailabilityLookup.BlockingMachineConditionSnapshot(
+                        UUID.randomUUID(), "corrugator-01", "OPEN_BREAKDOWN", "IN_PROGRESS",
+                        "Open Maintenance breakdown: IN_PROGRESS", Instant.parse("2026-12-25T08:00:00Z"))));
 
         ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
                 reworks, audit, warehouse, sales, quality, maintenance, materialPlans);
