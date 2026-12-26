@@ -210,3 +210,10 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - The Sales Orders POC now warns that affected WIP, finished boxes and reserved stock become non-allocatable and are not automatically released, scrapped or reassigned. English/Hindi copy and API/widget test source were added.
 - Admin disposition/release mapping and related-cost treatment remain open. The current implementation intentionally has no hold-clear operation, so held stock cannot re-enter normal allocation until that workflow is approved and implemented.
 - V25 and all new source/tests are on `integration/full-erp-source-consolidation`. No tests/builds/CI were run, no migration was applied to a database, and no deployment occurred.
+
+## 2026-12-26 — Production Manager disposition after Sales Order cancellation
+
+- Sales can cancel an order regardless of whether Production has started, subject to the existing closed-order and unresolved-return safeguards.
+- Sales cancellation does not automatically cancel the Production Job Card. The order is cancelled and linked Production/stock/Dispatch records are temporarily held.
+- The Production Manager must choose either to stop production and transfer eligible WIP/finished goods to general buffer stock, or continue production as general buffer stock. Output must not remain allocated to the cancelled Sales Order.
+- The decision and safe hold-release/transfer workflow is not yet complete in source. Until it is, operational holds remain active and no stock is automatically released or reassigned.
