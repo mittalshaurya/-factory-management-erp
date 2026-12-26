@@ -126,7 +126,7 @@
 - [x] Document module ownership, V28 migration, QR permanence, permission gates, schedule/inspection semantics and legacy compatibility.
 - [x] Record binary photo/document storage as an open design gate; do not represent metadata as uploaded content.
 - [x] Re-read the canonical Notion page before the write and verify the exact updated checkpoint afterwards.
-- [ ] Verify the source branch head and confirm no tests, migrations, merges or deployments were performed.
+- [x] Verify the source branch head and confirm no tests, migrations, merges or deployments were performed.
 
 ## Completion boundary
 
