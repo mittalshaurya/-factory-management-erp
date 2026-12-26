@@ -25,7 +25,7 @@ CREATE INDEX ix_master_machines_active_name ON master_machines (active, lower(na
 
 -- Existing text references remain intact. Legacy rows are deliberately not backfilled.
 ALTER TABLE maintenance_breakdowns
-    ADD COLUMN machine_id UUID REFERENCES master_machines(id) ON DELETE RESTRICT;
+    ADD COLUMN machine_id UUID CONSTRAINT fk_maintenance_breakdowns_machine REFERENCES master_machines(id) ON DELETE RESTRICT;
 CREATE INDEX ix_maintenance_breakdowns_machine_time
     ON maintenance_breakdowns (machine_id, reported_at DESC);
 
@@ -35,7 +35,7 @@ CREATE TABLE maintenance_preventive_schedules (
     machine_id UUID NOT NULL REFERENCES master_machines(id) ON DELETE RESTRICT,
     title VARCHAR(180) NOT NULL,
     instructions TEXT,
-    interval_days INTEGER NOT NULL CHECK (interval_days BETWEEN 1 AND 3650),
+    interval_days INTEGER NOT NULL,
     next_due_date DATE NOT NULL,
     active BOOLEAN NOT NULL DEFAULT TRUE,
     created_by_account_id UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
@@ -43,6 +43,7 @@ CREATE TABLE maintenance_preventive_schedules (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT ck_machine_schedule_interval CHECK (interval_days BETWEEN 1 AND 3650),
     CONSTRAINT uq_maintenance_schedule_machine_pair UNIQUE (id, machine_id)
 );
 CREATE INDEX ix_maintenance_schedules_machine_due
@@ -55,7 +56,7 @@ CREATE TABLE maintenance_preventive_inspections (
     due_date_snapshot DATE NOT NULL,
     performed_by_account_id UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
     performed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    result VARCHAR(8) NOT NULL CHECK (result IN ('PASS', 'FAIL')),
+    result VARCHAR(8) NOT NULL,
     notes TEXT,
     CONSTRAINT fk_maintenance_inspection_schedule_machine
         FOREIGN KEY (schedule_id, machine_id)
