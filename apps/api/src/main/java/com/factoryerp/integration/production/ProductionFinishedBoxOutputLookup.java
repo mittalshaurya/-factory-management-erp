@@ -7,5 +7,6 @@ public interface ProductionFinishedBoxOutputLookup {
     Optional<FinishedBoxOutputSnapshot> findByJobCardNumberForUpdate(String jobCardNumber);
 
     record FinishedBoxOutputSnapshot(
-            java.util.UUID jobCardId, String jobCardNumber, String status, long bundledBoxCount) {}
+            java.util.UUID jobCardId, String jobCardNumber, String status, long bundledBoxCount,
+            java.util.UUID finishedGoodItemId) {}
 }
