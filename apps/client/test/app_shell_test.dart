@@ -113,6 +113,13 @@ void main() {
     await tester.tap(find.text('Purchase Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No purchasing records to display'), findsOneWidget);
+    await tester.tap(find.text('New draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order lines'), findsOneWidget);
+    expect(find.text('Add material line'), findsOneWidget);
+    await tester.tap(find.text('Add material line'));
+    await tester.pumpAndSettle();
+    expect(find.text('Material / item'), findsNWidgets(2));
   });
 
   testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
