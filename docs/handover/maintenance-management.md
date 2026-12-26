@@ -26,3 +26,13 @@
 - Backend and Flutter test source exists, but tests/builds/CI have not been run for the source-consolidation branch under the current CI-credit deferral.
 - No database migration was added or applied. No production deployment occurred.
 - Consolidated source branch: `integration/full-erp-source-consolidation`.
+
+## Master Data machine registry and preventive maintenance — 2026-12-26
+
+- Maintenance consumes the Master Data-owned MachineRegistryLookup port. Machine QR resolution requires an authenticated account with maintenance:read; the opaque permanent QR payload is not an access token.
+- Existing maintenance_breakdowns.machine_reference is retained. V28 adds nullable machine_id; new reports can select a registered active machine, while legacy text-only reports remain valid. No historical free-text rows are auto-matched or backfilled.
+- Machine QR history includes linked breakdowns and legacy breakdowns whose text reference exactly matches the immutable machine code. Spare-part usage remains sourced from Warehouse movements.
+- Admin alone receives maintenance:schedule:manage to create/update preventive schedules. A schedule has an interval in days and a next due date. Maintenance personnel with existing maintenance:work can record immutable PASS/FAIL inspections.
+- PASS advances next_due_date by the configured interval from the inspection date. FAIL leaves the schedule due and blocks Production for that machine until a later PASS is recorded for the same schedule. A schedule with a latest FAIL cannot be deactivated; disabling a different schedule does not clear a failed inspection.
+- Deactivated machines cannot receive new breakdown reports, inspections, Production stage runs or WIP issues. Their QR and history remain readable. Legacy unregistered machine references keep their existing behaviour.
+- V28 is source-only and unapplied. Tests/builds/CI remain deferred by the user's credit instruction. Binary photo/document upload remains an explicit storage decision because no file-storage subsystem exists.
