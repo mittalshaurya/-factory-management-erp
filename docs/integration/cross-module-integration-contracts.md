@@ -43,3 +43,5 @@
 
 ### Sales Order numbering default — V37
 - Sales Order number is now optional on create. When omitted, the API generates SO-YYYY-NNNNNN using a database sequence; explicit manually supplied order numbers remain supported and retain the existing uniqueness check.
+
+- Transporter, vehicle and driver master records now also support audited updates as well as create/list/soft-deactivate. Existing shipment snapshots remain unchanged when master details are updated.

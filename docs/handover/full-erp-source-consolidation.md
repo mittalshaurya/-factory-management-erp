@@ -56,3 +56,5 @@
 
 - Added a database sequence and default generated Sales Order format SO-YYYY-NNNNNN when the caller does not supply a number. Explicit factory-provided numbers remain supported; uniqueness conflicts remain rejected.
 - Source-only V37; no tests/builds/CI, migration application, merge or deployment.
+
+- Transporter, vehicle and driver master records support audited updates as well as creation/listing/soft-deactivation. Historical shipment snapshots are not rewritten by later master changes.
