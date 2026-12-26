@@ -72,6 +72,27 @@ public class AdminDashboardController {
                 WHERE confirmed_at >= CURRENT_DATE - INTERVAL '30 days'
                 GROUP BY outcome ORDER BY outcome
                 """));
+        result.put("salesDispatchRequestStatuses", counts("""
+                SELECT status AS label, COUNT(*) AS value
+                FROM sales_dispatch_requests GROUP BY status ORDER BY status
+                """));
+        result.put("purchaseSummary", Map.of(
+                "purchaseOrders", scalar("SELECT COUNT(*) FROM purchase_orders"),
+                "goodsReceiptsLast30Days", scalar("SELECT COUNT(*) FROM goods_receipts WHERE receipt_date >= CURRENT_DATE - INTERVAL '30 days'"),
+                "overduePurchaseOrdersWithOutstandingLines", scalar("""
+                        SELECT COUNT(DISTINCT po.id)
+                        FROM purchase_orders po
+                        JOIN purchase_order_lines pol ON pol.purchase_order_id = po.id
+                        LEFT JOIN (
+                            SELECT grl.purchase_order_line_id, SUM(grl.received_quantity) AS received_quantity
+                            FROM goods_receipt_lines grl
+                            JOIN goods_receipts gr ON gr.id = grl.goods_receipt_id
+                            GROUP BY grl.purchase_order_line_id
+                        ) received ON received.purchase_order_line_id = pol.id
+                        WHERE po.expected_delivery_date < CURRENT_DATE
+                          AND pol.ordered_quantity > COALESCE(received.received_quantity, 0)
+                        """)));
+
         result.put("overdueOpenSalesOrders", scalar("""
                 SELECT COUNT(*) FROM sales_orders
                 WHERE status NOT IN ('CANCELLED','CLOSED')
@@ -82,6 +103,18 @@ public class AdminDashboardController {
                 SELECT status AS label, COUNT(*) AS value
                 FROM production_job_cards GROUP BY status ORDER BY status
                 """));
+        result.put("productionBufferJobCards", scalar("""
+                SELECT COUNT(*) FROM production_job_cards WHERE buffer_stock = TRUE
+                """));
+        result.put("productionWipByUnit", jdbc.queryForList("""
+                SELECT quantity_unit AS unit_code,
+                       COUNT(*) AS job_cards_with_wip,
+                       COALESCE(SUM(available_quantity), 0) AS available_quantity
+                FROM production_corrugated_wip
+                WHERE available_quantity > 0
+                GROUP BY quantity_unit ORDER BY quantity_unit
+                """));
+
         result.put("productionStageLast30Days", jdbc.queryForList("""
                 SELECT stage AS label,
                        COUNT(*) AS records,
