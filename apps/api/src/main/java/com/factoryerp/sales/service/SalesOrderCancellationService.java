@@ -165,6 +165,47 @@ public class SalesOrderCancellationService {
                 "PENDING_PRODUCTION_MANAGER_DECISION");
     }
 
+    @Transactional
+    public ProductionDecisionView decideProductionOutcome(UUID cancellationId, String decision,
+            String decisionNote, UUID actorId) {
+        String cleanNote = required(decisionNote, 500, "Production Manager decision note");
+        if (!"STOP_AND_TRANSFER_TO_BUFFER".equals(decision)
+                && !"CONTINUE_AS_BUFFER_STOCK".equals(decision)) {
+            throw new IllegalArgumentException("Choose STOP_AND_TRANSFER_TO_BUFFER or CONTINUE_AS_BUFFER_STOCK.");
+        }
+        String orderNumber = jdbc.query("""
+                SELECT sales_order_number_snapshot
+                FROM sales_order_cancellations
+                WHERE id = ?
+                FOR UPDATE
+                """, (rs, row) -> rs.getString(1), cancellationId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Order cancellation record not found."));
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*) FROM sales_order_cancellation_production_decisions
+                WHERE cancellation_id = ?
+                """, Long.class, cancellationId) > 0) {
+            throw new ConflictException("The Production Manager has already decided this cancellation.");
+        }
+
+        // Preserve the cancellation lock order: Dispatch, Production, Warehouse.
+        dispatch.resolveCancellation(cancellationId, cleanNote, actorId);
+        production.resolveCancellation(cancellationId, decision, cleanNote, actorId);
+        warehouse.resolveCancellation(cancellationId, cleanNote, actorId);
+
+        UUID decisionId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO sales_order_cancellation_production_decisions
+                    (id, cancellation_id, decision, decision_note, decided_by)
+                VALUES (?, ?, ?, ?, ?)
+                """, decisionId, cancellationId, decision, cleanNote, actorId);
+        audit.record(actorId, "PRODUCTION_MANAGER_SALES_CANCELLATION_DECIDED",
+                "SALES_ORDER_CANCELLATION", cancellationId, cleanNote, null,
+                Map.of("salesOrderNumber", orderNumber, "decision", decision,
+                        "decisionId", decisionId.toString()));
+        return new ProductionDecisionView(decisionId, cancellationId, orderNumber, decision,
+                cleanNote, actorId, "BUFFER_STOCK_AVAILABLE_SUBJECT_TO_QUALITY");
+    }
+
     private static String required(String value, int max, String label) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(label + " is required.");
         String clean = value.trim();
@@ -177,4 +218,6 @@ public class SalesOrderCancellationService {
             String orderStatus, int jobCardsHeld, BigDecimal availableWipHeld,
             int finishedBoxesHeld, int reservationsHeld, int dispatchShipmentsHeld,
             String dispositionStatus) {}
+    public record ProductionDecisionView(UUID decisionId, UUID cancellationId, String salesOrderNumber,
+            String decision, String decisionNote, UUID decidedBy, String stockDisposition) {}
 }
