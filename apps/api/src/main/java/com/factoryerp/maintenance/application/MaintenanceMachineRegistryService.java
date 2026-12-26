@@ -93,6 +93,13 @@ public class MaintenanceMachineRegistryService {
         MaintenancePreventiveSchedule schedule = schedules.findByIdForUpdate(scheduleId)
                 .orElseThrow(() -> new NotFoundException("Preventive maintenance schedule not found."));
         Map<String, Object> before = scheduleSnapshot(schedule);
+        if (Boolean.FALSE.equals(request.active())) {
+            var latestInspection = inspections.findTopByScheduleIdOrderByPerformedAtDescIdDesc(scheduleId);
+            if (latestInspection.isPresent()
+                    && latestInspection.get().getResult() == PreventiveInspectionResult.FAIL) {
+                throw new ConflictException("A schedule with an unresolved failed inspection cannot be deactivated. Record a passing inspection first.");
+            }
+        }
         schedule.update(requiredText(request.title(), 180, "Schedule title"),
                 optionalText(request.instructions(), 20000),
                 intervalDays(request.intervalDays()), requiredDate(request.nextDueDate()),
