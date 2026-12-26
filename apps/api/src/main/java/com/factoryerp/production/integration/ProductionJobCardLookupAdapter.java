@@ -39,7 +39,7 @@ public class ProductionJobCardLookupAdapter implements ProductionJobCardLookup {
     public Optional<JobCardReference> findJobCardByNumber(String jobCardNumber) {
         if (jobCardNumber == null || jobCardNumber.isBlank()) return Optional.empty();
         return jobs.findByJobCardNumber(jobCardNumber.trim()).map(job ->
-                new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus(), job.getCancellationHoldId()));
+                new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus(), job.getCancellationHoldId(), job.isMaterialReady(), job.isSalesOrderReviewRequired()));
     }
 
     @Override
