@@ -19,6 +19,25 @@ void main() {
     expect(() => ErpAccountSummary.fromJson({'username': 'incomplete'}), throwsFormatException);
   });
 
+  test('draft controls require the exact department write or work permission', () {
+    final productionAccount = ErpAccountSummary.fromJson({
+      'accountId': 'account-4',
+      'employeeId': null,
+      'username': 'production.operator',
+      'role': 'PRODUCTION_OPERATOR',
+      'permissions': ['production:job-cards:manage', 'production:stage:record'],
+      'passwordChangeRequired': false,
+    });
+    final policy = WorkspaceAccessPolicy.authenticated(productionAccount);
+
+    expect(policy.canViewPage('Job Cards'), isTrue);
+    expect(policy.canCreateDraftFor('Job Cards'), isTrue);
+    expect(policy.canCreateDraftFor('Stage Board'), isTrue);
+    expect(policy.canCreateDraftFor('WIP & Output'), isFalse);
+    expect(policy.canCreateDraftFor('Rework'), isFalse);
+    expect(policy.canCreateDraftFor('Sales Orders'), isFalse);
+  });
+
   testWidgets('mandatory password change locks department workspaces', (tester) async {
     final account = ErpAccountSummary.fromJson({
       'accountId': 'account-3',
