@@ -341,3 +341,11 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - New permission maintenance:schedule:manage is granted only to ADMIN. Existing maintenance:read/maintenance:work and master permissions remain unchanged.
 - Admin/CEO operations dashboard receives Maintenance-owned aggregates through `MaintenanceOperationsDashboardLookup`: active machines, active/due/overdue schedules, unresolved failed inspections and inspection outcomes over the last 30 days. It does not expose Maintenance records or duplicate their ownership.
 - V28 is additive, leaves machine_id nullable, and performs no guessed backfill. It is not applied to any database. Binary photo/document storage remains open pending a safe backup/synchronisation choice.
+
+
+### Production material consumption, wastage and unused return — V31
+- Production records one immutable reconciliation per original active Warehouse material ISSUE: actual consumed quantity, production wastage and unused balance. All three quantities must exactly equal the issued quantity.
+- Production cannot reconcile an issue that belongs to another Job Card, has already been reversed, or has already been reconciled. Duplicate identical submissions return the original reconciliation; conflicting changes are rejected.
+- The unused balance is returned to the same original reel and source location by a Warehouse-owned immutable INWARD movement, with its own idempotency key and audit event. Production cannot edit stock balances or post Warehouse movements directly.
+- Job Card final completion is blocked until every active Warehouse material ISSUE has an immutable consumption/wastage/unused-return reconciliation. Fully reversed issues are excluded.
+- V31 adds production_material_consumptions, an append-only table, a dedicated production:material:consume permission for ADMIN and PRODUCTION_MANAGER, and registers the new table for factory-to-Gurgaon replication. V31 is source-only until a separately authorised database migration.

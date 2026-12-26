@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 @RestController @RequestMapping("/api/production")
 public class ProductionController {
- private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations; private final ProductionMaterialPlanService materialPlans; private final MachineRegistryLookup machineRegistry;
- public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations,ProductionMaterialPlanService materialPlans,MachineRegistryLookup machineRegistry){this.service=service;this.jobs=jobs;this.cancellations=cancellations;this.materialPlans=materialPlans;this.machineRegistry=machineRegistry;}
+ private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations; private final ProductionMaterialPlanService materialPlans; private final MachineRegistryLookup machineRegistry; private final com.factoryerp.production.service.ProductionMaterialConsumptionService materialConsumptions;
+ public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations,ProductionMaterialPlanService materialPlans,MachineRegistryLookup machineRegistry,com.factoryerp.production.service.ProductionMaterialConsumptionService materialConsumptions){this.service=service;this.jobs=jobs;this.cancellations=cancellations;this.materialPlans=materialPlans;this.machineRegistry=machineRegistry;this.materialConsumptions=materialConsumptions;}
  private UUID actor(Authentication auth,String permission){
   if(auth==null||auth.getPrincipal()==null||!(auth.getPrincipal() instanceof ErpPrincipal p))throw new org.springframework.security.access.AccessDeniedException("Authenticated ERP account required");
   if(p.getAuthorities().stream().noneMatch(a->a.getAuthority().equals(permission)))throw new org.springframework.security.access.AccessDeniedException("Missing permission: "+permission);
@@ -43,7 +43,7 @@ public class ProductionController {
   actor(auth,"production:read");
   return machineRegistry.listActive();
  }
- @PostMapping("/job-cards/{id}/complete") public JobCardView complete(@PathVariable UUID id,Authentication auth){return JobCardView.of(service.completeJobCard(id,actor(auth,"production:job-cards:manage")));}
+ @PostMapping("/job-cards/{id}/complete") public JobCardView complete(@PathVariable UUID id,Authentication auth){actor(auth,"production:job-cards:manage");materialConsumptions.assertAllIssuesReconciled(id);return JobCardView.of(service.completeJobCard(id,actor(auth,"production:job-cards:manage")));}
  @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
   actor(auth,"production:job-cards:manage");
   return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
@@ -58,6 +58,14 @@ public class ProductionController {
   actor(auth,"production:read");
   return materialPlans.getPlan(id);
  }
+ @PostMapping("/job-cards/{id}/material-consumptions") @ResponseStatus(HttpStatus.CREATED)
+ public com.factoryerp.production.service.ProductionMaterialConsumptionService.ConsumptionView recordMaterialConsumption(
+         @PathVariable UUID id,@Valid @RequestBody MaterialConsumptionInput request,Authentication auth){
+  return materialConsumptions.record(id,request.issueMovementId(),request.consumedQuantity(),request.wastageQuantity(),request.reason(),actor(auth,"production:material:consume"));
+ }
+ @GetMapping("/job-cards/{id}/material-consumptions")
+ public List<com.factoryerp.production.service.ProductionMaterialConsumptionService.ConsumptionView> materialConsumptions(
+         @PathVariable UUID id,Authentication auth){actor(auth,"production:read");return materialConsumptions.list(id);}
  @GetMapping("/job-cards/{id}/material-issues")
  public List<com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup.MaterialIssueSnapshot> materialIssues(@PathVariable UUID id,Authentication auth){
   actor(auth,"production:read");
@@ -121,6 +129,7 @@ public class ProductionController {
  @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
  @PostMapping("/job-cards/{id}/rework") @ResponseStatus(HttpStatus.CREATED) public ReworkView rework(@PathVariable UUID id,@Valid @RequestBody ReworkInput r,Authentication auth){ProductionReworkRecord x=service.recordRework(id,r.defectReference(),r.qualityHoldReference(),r.affectedQuantity(),r.unit(),r.passNumber(),r.qualityDispositionReference(),actor(auth,"production:rework:record"));return new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference());}
  @GetMapping("/job-cards/{id}/rework") public List<ReworkView> reworkHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.reworkHistory(id).stream().map(x->new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference())).toList();}
+ public record MaterialConsumptionInput(@NotNull UUID issueMovementId,@NotNull @DecimalMin("0.0") @Digits(integer=14,fraction=6) BigDecimal consumedQuantity,@NotNull @DecimalMin("0.0") @Digits(integer=14,fraction=6) BigDecimal wastageQuantity,@NotBlank @Size(max=500) String reason){}
  public record BufferWipTransferInput(@NotNull UUID destinationJobCardId,@NotNull @DecimalMin("0.000001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@NotBlank @Size(max=500) String reason){}
  public record BufferWipTransferView(UUID transferId,UUID sourceJobCardId,UUID destinationJobCardId,BigDecimal quantity,String unit){}
  public record ProductionCancellationDecision(@NotBlank @Pattern(regexp="STOP_AND_TRANSFER_TO_BUFFER|CONTINUE_AS_BUFFER_STOCK") String decision,@NotBlank @Size(max=500) String decisionNote){}

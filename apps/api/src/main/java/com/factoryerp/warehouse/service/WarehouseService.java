@@ -467,6 +467,44 @@ public class WarehouseService {
                 .toList();
     }
 
+    @Transactional
+    public MovementView returnUnusedMaterialFromProduction(UUID issueMovementId, UUID consumptionId,
+            BigDecimal quantity, String reason, UUID actorId) {
+        if (quantity == null || quantity.signum() <= 0) throw new IllegalArgumentException("Unused material return quantity must be positive.");
+        String note = clean(reason);
+        if (note == null) throw new IllegalArgumentException("A return reason is required.");
+        String key = "production-material-return:" + consumptionId;
+        var existing = movements.findByIdempotencyKey(key);
+        if (existing.isPresent()) {
+            WarehouseStockMovement prior = existing.get();
+            if (!"INWARD".equals(prior.getMovementType()) || !"PRODUCTION_MATERIAL_CONSUMPTION".equals(prior.getSourceSystem())
+                    || !consumptionId.equals(prior.getSourceRecordId()) || prior.getQuantity().compareTo(quantity) != 0
+                    || !note.equals(prior.getReason()))
+                throw new ConflictException("The material-consumption return idempotency key was used for different details.");
+            return movementView(prior);
+        }
+        WarehouseStockMovement issue = movements.findById(issueMovementId)
+                .orElseThrow(() -> new NotFoundException("Original Warehouse material issue was not found."));
+        if (!"ISSUE".equals(issue.getMovementType()) || !"PRODUCTION_JOB_CARD".equals(issue.getSourceSystem())
+                || issue.getReel() == null || issue.getSourceLocation() == null
+                || movements.findByReversalOf_Id(issueMovementId).isPresent())
+            throw new ConflictException("Unused material can only be returned against an active original Production reel issue.");
+        if (quantity.compareTo(issue.getQuantity()) > 0) throw new ConflictException("Return quantity exceeds the original issued quantity.");
+        Item item = items.findByIdForUpdate(issue.getItem().getId()).orElseThrow(() -> new NotFoundException("Warehouse item was not found."));
+        WarehouseStockReel reel = reels.findByIdForUpdate(issue.getReel().getId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
+        UserAccount actor = accounts.findById(actorId).orElseThrow(() -> new NotFoundException("Acting account was not found."));
+        WarehouseStockMovement returned = movements.save(new WarehouseStockMovement(item, reel, "INWARD", quantity,
+                null, issue.getSourceLocation(), "PRODUCTION_MATERIAL_CONSUMPTION", consumptionId,
+                key, null, null, note, actor));
+        audit.record(actorId, "WAREHOUSE_UNUSED_PRODUCTION_MATERIAL_RETURNED", "PRODUCTION_JOB_CARD",
+                issue.getSourceRecordId(), note, Map.of("issuedMovementId", issueMovementId.toString()),
+                Map.of("consumptionId", consumptionId.toString(), "returnMovementId", returned.getId().toString(),
+                        "itemId", item.getId().toString(), "reelId", reel.getId().toString(),
+                        "quantity", quantity.toPlainString(), "unit", item.getBaseUnit().getCode(),
+                        "locationId", issue.getSourceLocation().getId().toString()));
+        return movementView(returned);
+    }
+
     @Transactional(readOnly = true)
     public List<MovementView> listMaterialIssues(UUID jobCardId) {
         productionJobs.findJobCard(jobCardId).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
@@ -521,7 +559,7 @@ public class WarehouseService {
                 movement.getQuantity(), movement.getReel() == null ? null : movement.getReel().getId(),
                 movement.getSourceLocation() == null ? null : movement.getSourceLocation().getId(),
                 movement.getDestinationLocation() == null ? null : movement.getDestinationLocation().getId(),
-                movement.getSourceSystem(), movement.getSourceRecordId(), movement.getReason(), movement.getOccurredAt());
+                movement.getSourceSystem(), movement.getSourceRecordId(), movement.getReversalOf() == null ? null : movement.getReversalOf().getId(), movement.getReason(), movement.getOccurredAt());
     }
 
     @Transactional(readOnly = true)
@@ -764,7 +802,7 @@ public class WarehouseService {
     public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
                                BigDecimal quantity, UUID reelId, UUID sourceLocationId,
                                UUID destinationLocationId, String sourceSystem,
-                               UUID sourceRecordId, String reason, java.time.Instant occurredAt) {}
+                               UUID sourceRecordId, UUID reversalOfMovementId, String reason, java.time.Instant occurredAt) {}
 
     public record StocktakeLineRequest(UUID itemId, UUID locationId, UUID reelId, BigDecimal physicalQuantity) {}
     public record StocktakeLineView(UUID id, UUID itemId, String itemCode, String baseUnitCode,

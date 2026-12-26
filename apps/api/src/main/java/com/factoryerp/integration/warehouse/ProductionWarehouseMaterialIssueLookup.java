@@ -8,6 +8,8 @@ import java.util.UUID;
 /** Read-only view of Warehouse reel issues and reversals linked to a Production Job Card. */
 public interface ProductionWarehouseMaterialIssueLookup {
     List<MaterialIssueSnapshot> listMaterialIssues(UUID jobCardId);
+    ReturnMovementSnapshot returnUnusedMaterial(UUID issueMovementId, UUID consumptionId, BigDecimal quantity, String reason, UUID actorId);
+    record ReturnMovementSnapshot(UUID movementId, BigDecimal quantity) {}
 
     record MaterialIssueSnapshot(
             UUID movementId,
@@ -20,6 +22,7 @@ public interface ProductionWarehouseMaterialIssueLookup {
             UUID destinationLocationId,
             String sourceSystem,
             UUID sourceRecordId,
+            UUID reversalOfMovementId,
             String reason,
             Instant occurredAt) {}
 }

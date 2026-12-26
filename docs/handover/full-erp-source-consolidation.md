@@ -118,3 +118,12 @@
 - Master Data and Maintenance UIs display/print permanent QR labels, scan on Android and accept USB keyboard-wedge QR input on Windows. Machine history displays Warehouse-sourced spare-part usage. The consolidated Admin/CEO dashboard now shows active machines, active/due/overdue preventive schedules, unresolved failed inspections and recent inspection outcomes through a Maintenance-owned read-only port.
 - Binary photo/document upload is not yet implemented because no storage subsystem exists; choose DB binary storage versus local file storage with backup/off-site sync in mind.
 - Tests have been added/updated but not run. V28 has not been applied. No merge, deployment or PR creation occurred.
+
+
+## V31 — Production material consumption and unused-stock reconciliation (2026-12-26)
+
+- Added an immutable Production reconciliation for each active Warehouse material issue, separating consumed quantity, wastage quantity and unused quantity. The three quantities must reconcile exactly to the original issue.
+- Warehouse alone posts unused quantity back to the same original reel/location as an immutable INWARD movement. Return movements use a stable idempotency key and produce a Warehouse audit event; Production stores the linked Warehouse movement ID.
+- Job Card completion now checks that every active material issue is reconciled. Reversed issues are excluded; cancellation holds, Sales amendment review and non-IN_PROGRESS states block new reconciliation.
+- Added a dedicated permission for ADMIN and PRODUCTION_MANAGER, API record/list endpoints, an append-only V31 table and replication registration for Gurgaon.
+- No migration applied; tests/builds/CI remain deferred; no merge or deployment occurred.
