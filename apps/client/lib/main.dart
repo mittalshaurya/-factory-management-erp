@@ -332,6 +332,23 @@ const _hindiUi = <String, String>{
   'QUALITY_MANAGER': 'गुणवत्ता प्रबंधक',
   'MAINTENANCE_TECHNICIAN': 'रखरखाव तकनीशियन',
   'DISPATCH_APPROVER': 'डिस्पैच अनुमोदक',
+  'Inward & issue': 'आवक और जारी',
+  'New material inward draft': 'नई सामग्री आवक ड्राफ्ट',
+  'New material issue draft': 'नई सामग्री जारी ड्राफ्ट',
+  'Review inward draft': 'आवक ड्राफ्ट की समीक्षा करें',
+  'Review issue draft': 'जारी ड्राफ्ट की समीक्षा करें',
+  'No stock movement has been recorded.': 'कोई स्टॉक आवागमन दर्ज नहीं किया गया है।',
+  'Material inward entry': 'सामग्री आवक प्रविष्टि',
+  'Material issue entry': 'सामग्री जारी प्रविष्टि',
+  'Inward record': 'आवक रिकॉर्ड',
+  'Issue record': 'जारी रिकॉर्ड',
+  'Receipt details and source references will be shown here.': 'प्राप्ति विवरण और स्रोत संदर्भ यहाँ दिखेंगे।',
+  'Issue purpose and authorised reference will be shown here.': 'जारी करने का उद्देश्य और अधिकृत संदर्भ यहाँ दिखेंगे।',
+  'Receipt reference': 'प्राप्ति संदर्भ',
+  'Issue reference': 'जारी संदर्भ',
+  'Warehouse location': 'गोदाम स्थान',
+  'Source / supplier reference': 'स्रोत / आपूर्तिकर्ता संदर्भ',
+  'Issue destination / department': 'जारी करने का गंतव्य / विभाग',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
