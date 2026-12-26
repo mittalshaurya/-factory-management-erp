@@ -4,7 +4,7 @@
 
 - Maintenance owns breakdown reports, technician assignment, repair progress, machine-test results and breakdown closure.
 - Warehouse remains the sole owner of spare-part stock, reel balances, immutable issues and reversals.
-- Production owns Job Cards and stage execution. It consumes Maintenance machine availability through a read-only lookup; it does not create or close Maintenance breakdowns.
+- Production owns Job Cards and stage execution. It consumes Maintenance machine availability through a read-only lookup; it does not create or close Maintenance breakdowns. Maintenance resolves registered machine identity through the Master Data-owned `MachineRegistryLookup` port and does not query Master Data tables directly.
 
 ## Implemented integration
 
