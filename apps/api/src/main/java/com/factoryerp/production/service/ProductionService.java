@@ -35,6 +35,8 @@ public class ProductionService {
  @Transactional public ProductionJobCard createJobCard(String number,UUID salesOrderId,BigDecimal planned,UUID actor){
   var order=salesOrders.findOrder(salesOrderId)
    .orElseThrow(()->new NotFoundException("Sales Order not found"));
+  if("CANCELLED".equalsIgnoreCase(order.status())||"CLOSED".equalsIgnoreCase(order.status()))
+   throw new ConflictException("A cancelled or closed Sales Order cannot receive a new Production Job Card.");
   if(order.quantityUnitCode()==null||order.quantityUnitCode().isBlank()||order.quantityUnitCode().length()>20)
    throw new ConflictException("The Sales Order unit code is not supported by Production");
   if(order.specificationSnapshot()==null||order.specificationSnapshot().isBlank())
@@ -85,6 +87,7 @@ public class ProductionService {
  @Transactional public void acknowledgeSalesOrderAmendment(UUID jobId,String note,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId)
    .orElseThrow(()->new NotFoundException("Job Card not found"));
+  rejectCancellationHold(job);
   if(!job.isSalesOrderReviewRequired())throw new ConflictException("No Sales Order amendment is awaiting review");
   int pending=job.getSalesOrderRevisionPending();
   boolean wasRequired=job.isSalesOrderReviewRequired();
