@@ -661,11 +661,12 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
     ]),
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
-      Row(children: [
-        Expanded(child: TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true))),
-        const SizedBox(width: 10),
-        SizedBox(width: 180, child: TextField(onChanged: (value) => setState(() => _status = value), decoration: const InputDecoration(labelText: 'Status filter', hintText: 'Enter status', border: OutlineInputBorder(), isDense: true))),
-      ]),
+      LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true));
+        final status = TextField(onChanged: (value) => setState(() => _status = value), decoration: const InputDecoration(labelText: 'Status filter', hintText: 'Enter status', border: OutlineInputBorder(), isDense: true));
+        if (constraints.maxWidth < 520) return Column(children: [search, const SizedBox(height: 10), status]);
+        return Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
+      }),
       const SizedBox(height: 12),
       Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [
         OutlinedButton.icon(onPressed: () => setState(() { _query = ''; _status = ''; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
