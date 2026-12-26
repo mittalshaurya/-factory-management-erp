@@ -32,6 +32,7 @@ public class ErpRecordAttachmentService {
         Map.entry("WAREHOUSE:INWARD","warehouse_inwards"), Map.entry("WAREHOUSE:STOCKTAKE","warehouse_stocktakes"), Map.entry("WAREHOUSE:REEL","warehouse_stock_reels"),
         Map.entry("MAINTENANCE:BREAKDOWN","maintenance_breakdowns"), Map.entry("MAINTENANCE:MACHINE","master_machines"),
         Map.entry("DISPATCH:SHIPMENT","dispatch_shipments"), Map.entry("DISPATCH:TRANSPORTER","dispatch_transporters"), Map.entry("DISPATCH:VEHICLE","dispatch_vehicles"),
+        Map.entry("PRODUCTION:JOB_CARD","production_job_cards"), Map.entry("PRODUCTION:STAGE_RECORD","production_stage_records"), Map.entry("PRODUCTION:REWORK_RECORD","production_rework_records"),
         Map.entry("SALES:SALES_ORDER","sales_orders"), Map.entry("SALES:DISPATCH_REQUEST","sales_dispatch_requests"), Map.entry("SALES:CUSTOMER_RETURN","sales_customer_returns")
     );
     private final JdbcTemplate jdbc; private final AuditService audit; private final AttachmentEncryptionService encryption;
@@ -169,7 +170,7 @@ public class ErpRecordAttachmentService {
     private static String safeFilename(String name){String v=name==null?"attachment":name.replace('\\','/');int slash=v.lastIndexOf('/');if(slash>=0)v=v.substring(slash+1);v=v.replaceAll("[\\p{Cntrl}]","_").trim();if(v.isBlank())v="attachment";return v.length()>255?v.substring(v.length()-255):v;}
     private static void verifyOwnerOnlyDirectory(Path p)throws IOException{try{Set<PosixFilePermission>s=Files.getPosixFilePermissions(p,LinkOption.NOFOLLOW_LINKS);if(!s.contains(PosixFilePermission.OWNER_READ)||!s.contains(PosixFilePermission.OWNER_WRITE)||!s.contains(PosixFilePermission.OWNER_EXECUTE)||s.stream().anyMatch(x->x.name().startsWith("GROUP_")||x.name().startsWith("OTHERS_")))throw new IllegalStateException("Attachment directory permissions are unsafe.");}catch(UnsupportedOperationException ignored){}}
     private static void verifyOwnerOnlyFile(Path p)throws IOException{try{Set<PosixFilePermission>s=Files.getPosixFilePermissions(p,LinkOption.NOFOLLOW_LINKS);if(!s.contains(PosixFilePermission.OWNER_READ)||!s.contains(PosixFilePermission.OWNER_WRITE)||s.stream().anyMatch(x->x.name().startsWith("GROUP_")||x.name().startsWith("OTHERS_")))throw new IllegalStateException("Attachment file permissions are unsafe.");}catch(UnsupportedOperationException ignored){}}
-    public enum Module{PURCHASES,QUALITY,WAREHOUSE,MAINTENANCE,DISPATCH,SALES}
+    public enum Module{PURCHASES,QUALITY,WAREHOUSE,MAINTENANCE,DISPATCH,SALES,PRODUCTION}
     private record AttachmentMetadata(UUID id,String moduleCode,String recordType,UUID recordId,String storageObjectKey,String originalFilename,String detectedMediaType,long sizeBytes,String sha256Checksum,String encryptionKeyVersion,UUID uploadedBy,Instant uploadedAt,Instant archivedAt,UUID archivedBy){}
     public record AttachmentView(UUID id,String module,String recordType,UUID recordId,String originalFilename,String detectedMediaType,long sizeBytes,String sha256Checksum,String encryptionKeyVersion,UUID uploadedBy,Instant uploadedAt,Instant archivedAt,UUID archivedBy){}
     public record DownloadedAttachment(AttachmentView metadata,byte[] content){}

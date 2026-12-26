@@ -87,3 +87,5 @@
 - Source-only V40; no tests/builds/CI, migration application, merge or deployment.
 
 - Shared attachment coverage includes Sales Orders, Sales Dispatch Requests and customer-return records under Sales order permissions.
+
+- Shared attachment owner types now include Production Job Cards, stage records and rework records under Production permissions.

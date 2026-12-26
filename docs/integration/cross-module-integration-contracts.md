@@ -68,3 +68,5 @@
 - No employee account is assigned automatically. Admin assigns each role to an existing authorised account through the audited role workflow.
 
 - Shared attachment coverage also includes Sales Orders, Sales Dispatch Requests and customer-return records under the Sales module's existing order read/write permissions.
+
+- Shared attachments also support Production Job Cards, stage records and rework records, using Production read/record permissions.
