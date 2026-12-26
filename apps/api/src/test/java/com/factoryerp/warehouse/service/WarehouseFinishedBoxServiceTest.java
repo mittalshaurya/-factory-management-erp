@@ -59,7 +59,7 @@ class WarehouseFinishedBoxServiceTest {
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
         when(productionOutputs.findByJobCardNumberForUpdate("JOB-2026-001")).thenReturn(Optional.of(
                 new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
-                        UUID.randomUUID(), "JOB-2026-001", "IN_PROGRESS", 25L)));
+                        UUID.randomUUID(), "JOB-2026-001", "IN_PROGRESS", 25L, itemId)));
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
 
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
@@ -87,9 +87,10 @@ class WarehouseFinishedBoxServiceTest {
     @Test
     void rejectsFinishedBoxReceiptThatExceedsRecordedProductionBundles() {
         String jobCardNumber = "JOB-2026-003";
+        UUID itemId = UUID.randomUUID();
         when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
                 new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
-                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L)));
+                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L, itemId)));
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(24L);
 
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
@@ -97,7 +98,7 @@ class WarehouseFinishedBoxServiceTest {
 
         assertThrows(ConflictException.class, () -> service.receiveBatch(
                 new WarehouseFinishedBoxService.ReceiveBatchRequest(
-                        "BATCH-2026-003", jobCardNumber, UUID.randomUUID(), UUID.randomUUID(), 2),
+                        "BATCH-2026-003", jobCardNumber, itemId, UUID.randomUUID(), 2),
                 UUID.randomUUID()));
         verifyNoInteractions(items, locations, accounts, audit);
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -108,7 +109,7 @@ class WarehouseFinishedBoxServiceTest {
         String jobCardNumber = "JOB-2026-004";
         when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
                 new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
-                        UUID.randomUUID(), jobCardNumber, "COMPLETED", 25L)));
+                        UUID.randomUUID(), jobCardNumber, "COMPLETED", 25L, UUID.randomUUID())));
 
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
                 jdbc, items, locations, accounts, audit, productionOutputs);
@@ -139,7 +140,7 @@ class WarehouseFinishedBoxServiceTest {
         Item item = mock(Item.class);
         when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
                 new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
-                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L)));
+                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L, itemId)));
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
         when(items.findById(itemId)).thenReturn(Optional.of(item));
         when(item.isActive()).thenReturn(true);
