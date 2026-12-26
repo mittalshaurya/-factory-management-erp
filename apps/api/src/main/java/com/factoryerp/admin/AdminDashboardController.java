@@ -22,7 +22,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/dashboard")
-@PreAuthorize("hasAuthority('employee:read')")
 public class AdminDashboardController {
     private final EmployeeRepository employees;
     private final UserAccountRepository accounts;
@@ -38,6 +37,7 @@ public class AdminDashboardController {
     }
 
     @GetMapping("/summary")
+    @PreAuthorize("hasAuthority('admin:dashboard:summary:read')")
     public DashboardSummary summary() {
         LocalDate today = FactoryBusinessDate.today();
         Map<AttendanceStatus, Long> todayAttendance = new EnumMap<>(AttendanceStatus.class);
