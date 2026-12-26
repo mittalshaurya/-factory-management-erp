@@ -794,6 +794,7 @@ const Map<String, String> _hindi = <String, String>{
   'Manage Others customer orders and revisions.': 'अन्य ग्राहकों के आदेश और संशोधन प्रबंधित करें।',
 
   'Enter a positive quantity.': 'सकारात्मक मात्रा दर्ज करें।',
+  'Enter a positive quantity with at most three decimal places.': 'अधिकतम तीन दशमलव स्थानों वाली सकारात्मक मात्रा दर्ज करें।',
 
   'Create a Sales Order before creating a Production Job Card.': 'Production Job Card बनाने से पहले Sales Order बनाएँ।',
   'Sales Order': 'बिक्री आदेश',
