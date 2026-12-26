@@ -662,6 +662,7 @@ const Map<String, String> _hindi = <String, String>{
   'Enter a Sales Order number.': 'बिक्री आदेश संख्या दर्ज करें।',
   'Box Specifications': 'बॉक्स विनिर्देश',
   'Factory management dashboard': 'फैक्टरी प्रबंधन डैशबोर्ड',
+  'Consolidated read-only factory overview for Admin and CEO.': 'Admin और CEO के लिए एकीकृत केवल-पठन फैक्टरी अवलोकन।',
   'Factory operations overview': 'फैक्टरी संचालन सारांश',
   'Sales and customer delivery': 'बिक्री और ग्राहक डिलीवरी',
   'Production and wastage': 'उत्पादन और बर्बादी',
