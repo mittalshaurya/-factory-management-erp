@@ -436,6 +436,11 @@ class ProductionManagementIntegrationTest {
         String originalSnapshot = first.getSpecificationSnapshot();
         UUID originalSpecificationVersion = first.getSalesBoxSpecificationVersionId();
 
+        UUID kilogramUnitId = jdbc.queryForObject("SELECT id FROM units_of_measure WHERE code = 'KG'", UUID.class);
+        assertThrows(ConflictException.class, () -> salesOrders.amendOrder(order.id(),
+                new SalesOrderService.AmendOrderCommand(null, null, null, null,
+                        null, kilogramUnitId, null, null,
+                        "Attempt to change mapped order away from BOX", order.version()), actorId));
         assertThrows(ConflictException.class, () -> salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         new BigDecimal("119"), null, null, null,
