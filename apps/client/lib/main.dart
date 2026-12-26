@@ -271,6 +271,34 @@ class _Overview extends StatelessWidget {
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
         const SizedBox(height: 24),
         const _BackendNotice(),
+        const SizedBox(height: 22),
+        Text('MY OPERATIONS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 12),
+        LayoutBuilder(builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 1050 ? 3 : constraints.maxWidth >= 650 ? 2 : 1;
+          final items = const [
+            ('Assigned work', 'Tasks assigned to the signed-in employee.', Icons.assignment_ind_outlined),
+            ('Pending actions', 'Actions awaiting the employee or department.', Icons.pending_actions_outlined),
+            ('Recent activity', 'Recent records and updates the employee can access.', Icons.history_outlined),
+          ];
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns, mainAxisExtent: 132, crossAxisSpacing: 12, mainAxisSpacing: 12,
+            ),
+            itemBuilder: (context, index) => Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(items[index].$3, color: const Color(0xFFB7C8B2)),
+              const Spacer(),
+              Text(items[index].$1, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 3),
+              Text('Available after sign-in and permission checks.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+            ]))),
+          );
+        }),
         const SizedBox(height: 26),
         Text('WORKSPACES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
