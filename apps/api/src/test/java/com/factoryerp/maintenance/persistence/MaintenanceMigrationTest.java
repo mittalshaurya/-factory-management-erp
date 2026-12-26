@@ -95,7 +95,7 @@ class MaintenanceMigrationTest {
 
         var second = flyway.migrate();
         assertEquals(0, second.migrationsExecuted, "A second migration run must be a no-op.");
-        assertEquals(12, flyway.info().applied().length);
+        assertEquals("28", flyway.info().current().getVersion().getVersion());
         assertEquals(0, flyway.info().pending().length);
     }
 
