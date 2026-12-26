@@ -72,6 +72,12 @@ class MaintenanceMachineAttachmentServiceTest {
         Path encryptedObject = storage.resolve(saved.getStorageObjectKey() + ".enc");
         assertTrue(Files.isRegularFile(encryptedObject));
         assertFalse(java.util.Arrays.equals(jpeg, Files.readAllBytes(encryptedObject)));
+        try {
+            assertEquals(Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+                    Files.getPosixFilePermissions(encryptedObject));
+        } catch (UnsupportedOperationException ignored) {
+            // Non-POSIX deployments must apply equivalent native ACLs.
+        }
 
         when(repository.findByIdAndMachineIdAndArchivedAtIsNull(uploaded.id(), machineId))
                 .thenReturn(Optional.of(saved));
@@ -133,6 +139,39 @@ class MaintenanceMachineAttachmentServiceTest {
         try (var entries = Files.list(storage)) {
             assertEquals(0, entries.count());
         }
+    }
+
+
+    @Test
+    void removesNewEncryptedObjectWhenDatabaseTransactionRollsBack() throws Exception {
+        setPrivateDirectory(storage);
+        UUID machineId = UUID.randomUUID();
+        MachineRegistryLookup machines = mock(MachineRegistryLookup.class);
+        when(machines.findById(machineId)).thenReturn(Optional.of(machine(machineId)));
+        AtomicReference<MaintenanceMachineAttachment> persisted = new AtomicReference<>();
+        MaintenanceMachineAttachmentRepository repository = mock(MaintenanceMachineAttachmentRepository.class);
+        when(repository.saveAndFlush(any(MaintenanceMachineAttachment.class))).thenAnswer(invocation -> {
+            MaintenanceMachineAttachment attachment = invocation.getArgument(0);
+            persisted.set(attachment);
+            return attachment;
+        });
+        MaintenanceMachineAttachmentService service = new MaintenanceMachineAttachmentService(
+                machines, mock(MaintenanceBreakdownRepository.class), repository,
+                new AttachmentContentTypeDetector(),
+                new AttachmentEncryptionService(version -> new SecretKeySpec(KEY_BYTES.clone(), "AES")),
+                mock(AuditService.class), storage.toString(), "v1", 1024);
+        MockMultipartFile file = new MockMultipartFile("file", "machine.png", "image/png",
+                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1});
+        TransactionSynchronizationManager.initSynchronization();
+
+        var uploaded = service.upload(machineId, null, file, UUID.randomUUID());
+        Path encryptedObject = storage.resolve(persisted.get().getStorageObjectKey() + ".enc");
+        assertTrue(Files.exists(encryptedObject));
+        for (var synchronization : TransactionSynchronizationManager.getSynchronizations()) {
+            synchronization.afterCompletion(org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK);
+        }
+
+        assertFalse(Files.exists(encryptedObject));
     }
 
     private static MachineRegistryLookup.MachineSnapshot machine(UUID id) {
