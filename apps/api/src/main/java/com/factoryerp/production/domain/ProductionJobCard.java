@@ -14,7 +14,8 @@ public class ProductionJobCard {
  @Column(name="sales_order_review_required",nullable=false) private boolean salesOrderReviewRequired;
  @Column(name="sales_order_reviewed_at") private Instant salesOrderReviewedAt;
  @Column(name="sales_order_reviewed_by") private UUID salesOrderReviewedBy;
- @Column(name="sales_order_review_note",length=500) private String salesOrderReviewNote;\n @Column(name="cancellation_hold_id") private UUID cancellationHoldId;
+ @Column(name="sales_order_review_note",length=500) private String salesOrderReviewNote;
+ @Column(name="cancellation_hold_id") private UUID cancellationHoldId;
  @Column(name="buffer_stock",nullable=false) private boolean bufferStock;
  @Column(name="sales_order_reference",nullable=false,length=80) private String salesOrderReference;
  @Column(name="specification_version",nullable=false,length=80) private String specificationVersion;
