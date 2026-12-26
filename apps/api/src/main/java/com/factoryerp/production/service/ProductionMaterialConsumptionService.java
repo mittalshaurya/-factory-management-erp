@@ -31,7 +31,7 @@ public class ProductionMaterialConsumptionService {
   if(!prior.isEmpty()){ConsumptionView old=prior.get(0);if(old.consumedQuantity().compareTo(consumed)==0&&old.wastageQuantity().compareTo(wastage)==0&&old.reason().equals(note))return old;throw new ConflictException("This Warehouse issue already has an immutable consumption reconciliation.");}
   BigDecimal returned=issued.subtract(consumed).subtract(wastage);
   CostBasis cost=jdbc.query("SELECT (pol.unit_rate / conv.factor_to_base) AS unit_cost_base, pol.currency_code FROM warehouse_stock_movements wm JOIN warehouse_stock_reels reel ON reel.id=wm.reel_id JOIN warehouse_inwards inward ON inward.id=reel.inward_id JOIN goods_receipt_lines grl ON grl.id=inward.goods_receipt_line_id JOIN purchase_order_lines pol ON pol.id=grl.purchase_order_line_id JOIN item_unit_conversions conv ON conv.item_id=pol.item_id AND conv.unit_id=pol.unit_id WHERE wm.id=? AND pol.unit_rate IS NOT NULL",(rs,row)->new CostBasis(rs.getBigDecimal("unit_cost_base"),rs.getString("currency_code")),issueMovementId).stream().findFirst().orElse(null);
-  BigDecimal unitCost=cost==null?null:cost.unitCostBase(); String currency=cost==null?null:cost.currencyCode();
+  BigDecimal unitCost=cost==null?null:cost.unitCostBase().setScale(6,java.math.RoundingMode.HALF_UP); String currency=cost==null?null:cost.currencyCode();
   BigDecimal materialCost=unitCost==null?null:unitCost.multiply(consumed.add(wastage)).setScale(6,java.math.RoundingMode.HALF_UP);
   UUID consumptionId=UUID.randomUUID();UUID returnId=null;
   if(returned.signum()>0)returnId=warehouse.returnUnusedMaterial(issueMovementId,consumptionId,returned,note,actorId).movementId();

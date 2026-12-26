@@ -28,6 +28,16 @@ public class DispatchTransportMasterService {
     @Transactional(readOnly=true)
     public List<TransporterView> listTransporters(){return jdbc.query("SELECT id,transporter_code,legal_name,contact_name,phone,email,active FROM dispatch_transporters ORDER BY legal_name,transporter_code",(rs,n)->new TransporterView(rs.getObject("id",UUID.class),rs.getString("transporter_code"),rs.getString("legal_name"),rs.getString("contact_name"),rs.getString("phone"),rs.getString("email"),rs.getBoolean("active")));}
     @Transactional
+    public TransporterView updateTransporter(UUID id,String name,String contactName,String phone,String email,UUID actor){
+        String cleanName=required(name,"Transporter name",160);
+        int changed=jdbc.update("UPDATE dispatch_transporters SET legal_name=?,contact_name=?,phone=?,email=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=TRUE",
+                cleanName,clean(contactName,120),clean(phone,40),clean(email,160),actor,id);
+        if(changed==0)throw new NotFoundException("Active transporter was not found.");
+        audit.record(actor,"DISPATCH_TRANSPORTER_UPDATED","DISPATCH_TRANSPORTER",id,null,null,Map.of("name",cleanName));
+        return transporter(id);
+    }
+
+    @Transactional
     public VehicleView createVehicle(String registration,String type,Integer capacity,UUID transporterId,UUID actor){
         String reg=required(registration,"Vehicle registration",40).toUpperCase(java.util.Locale.ROOT);
         String vehicleType=required(type,"Vehicle type",80);
@@ -46,6 +56,19 @@ public class DispatchTransportMasterService {
                 : jdbc.query(sql,(rs,n)->new VehicleView(rs.getObject("id",UUID.class),rs.getString("registration_number"),rs.getString("vehicle_type"),rs.getObject("capacity_boxes",Integer.class),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")),transporterId);
     }
     @Transactional
+    public VehicleView updateVehicle(UUID id,String registration,String type,Integer capacity,UUID transporterId,UUID actor){
+        String reg=required(registration,"Vehicle registration",40).toUpperCase(java.util.Locale.ROOT);
+        String vehicleType=required(type,"Vehicle type",80);
+        if(capacity!=null&&capacity<1)throw new IllegalArgumentException("Vehicle box capacity must be positive.");
+        if(transporterId!=null)requireActive("dispatch_transporters",transporterId,"Active transporter was not found.");
+        int changed=jdbc.update("UPDATE dispatch_vehicles SET registration_number=?,vehicle_type=?,capacity_boxes=?,transporter_id=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=TRUE",
+                reg,vehicleType,capacity,transporterId,actor,id);
+        if(changed==0)throw new NotFoundException("Active vehicle was not found.");
+        audit.record(actor,"DISPATCH_VEHICLE_UPDATED","DISPATCH_VEHICLE",id,null,null,Map.of("registrationNumber",reg,"vehicleType",vehicleType));
+        return vehicle(id);
+    }
+
+    @Transactional
     public DriverView createDriver(String name,String phone,UUID transporterId,UUID actor){
         String fullName=required(name,"Driver name",160);
         if(transporterId!=null)requireActive("dispatch_transporters",transporterId,"Active transporter was not found.");
@@ -54,6 +77,17 @@ public class DispatchTransportMasterService {
         audit.record(actor,"DISPATCH_DRIVER_CREATED","DISPATCH_DRIVER",id,null,Map.of(),Map.of("name",fullName));
         return driver(id);
     }
+    @Transactional
+    public DriverView updateDriver(UUID id,String name,String phone,UUID transporterId,UUID actor){
+        String fullName=required(name,"Driver name",160);
+        if(transporterId!=null)requireActive("dispatch_transporters",transporterId,"Active transporter was not found.");
+        int changed=jdbc.update("UPDATE dispatch_drivers SET full_name=?,phone=?,transporter_id=?,updated_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND active=TRUE",
+                fullName,clean(phone,40),transporterId,actor,id);
+        if(changed==0)throw new NotFoundException("Active driver was not found.");
+        audit.record(actor,"DISPATCH_DRIVER_UPDATED","DISPATCH_DRIVER",id,null,null,Map.of("name",fullName));
+        return driver(id);
+    }
+
     @Transactional(readOnly=true)
     public List<DriverView> listDrivers(UUID transporterId){
         String sql = "SELECT id,full_name,phone,transporter_id,active FROM dispatch_drivers "

@@ -19,16 +19,22 @@ public class DispatchTransportController {
 
     @GetMapping("/api/dispatch/transporters") @PreAuthorize("hasAuthority('dispatch:read')")
     public List<DispatchTransportMasterService.TransporterView> transporters(){return master.listTransporters();}
+    @PutMapping("/api/dispatch/transporters/{id}") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
+    public DispatchTransportMasterService.TransporterView updateTransporter(@PathVariable UUID id,@Valid @RequestBody TransporterInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.updateTransporter(id,r.name(),r.contactName(),r.phone(),r.email(),actor.getAccountId());}
     @PostMapping("/api/dispatch/transporters") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
     public DispatchTransportMasterService.TransporterView createTransporter(@Valid @RequestBody TransporterInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.createTransporter(r.name(),r.contactName(),r.phone(),r.email(),actor.getAccountId());}
 
     @GetMapping("/api/dispatch/vehicles") @PreAuthorize("hasAuthority('dispatch:read')")
     public List<DispatchTransportMasterService.VehicleView> vehicles(@RequestParam(required=false) UUID transporterId){return master.listVehicles(transporterId);}
+    @PutMapping("/api/dispatch/vehicles/{id}") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
+    public DispatchTransportMasterService.VehicleView updateVehicle(@PathVariable UUID id,@Valid @RequestBody VehicleInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.updateVehicle(id,r.registrationNumber(),r.vehicleType(),r.capacityBoxes(),r.transporterId(),actor.getAccountId());}
     @PostMapping("/api/dispatch/vehicles") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
     public DispatchTransportMasterService.VehicleView createVehicle(@Valid @RequestBody VehicleInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.createVehicle(r.registrationNumber(),r.vehicleType(),r.capacityBoxes(),r.transporterId(),actor.getAccountId());}
 
     @GetMapping("/api/dispatch/drivers") @PreAuthorize("hasAuthority('dispatch:read')")
     public List<DispatchTransportMasterService.DriverView> drivers(@RequestParam(required=false) UUID transporterId){return master.listDrivers(transporterId);}
+    @PutMapping("/api/dispatch/drivers/{id}") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
+    public DispatchTransportMasterService.DriverView updateDriver(@PathVariable UUID id,@Valid @RequestBody DriverInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.updateDriver(id,r.name(),r.phone(),r.transporterId(),actor.getAccountId());}
     @PostMapping("/api/dispatch/drivers") @PreAuthorize("hasAuthority('dispatch:transport:manage')")
     public DispatchTransportMasterService.DriverView createDriver(@Valid @RequestBody DriverInput r,@AuthenticationPrincipal ErpPrincipal actor){return master.createDriver(r.name(),r.phone(),r.transporterId(),actor.getAccountId());}
 
