@@ -1151,7 +1151,7 @@ class _LoadingChallanPage extends StatelessWidget {
       const SizedBox(height: 10),
       const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 5),
-      const Center(child: Text('Manifest lines will be populated from the verified shipment allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+      const Center(child: Text('Manifest lines will be populated from the verified shipment allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
       const SizedBox(height: 18),
     ]))),
   ]);
