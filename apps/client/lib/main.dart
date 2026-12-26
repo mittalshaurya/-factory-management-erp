@@ -276,8 +276,15 @@ InputDecoration _localizedDecoration(BuildContext context, InputDecoration decor
   );
 }
 
-String _translateUi(String value, Locale locale) =>
-    locale.languageCode == 'hi' ? (_hindiUi[value] ?? value) : value;
+String _translateUi(String value, Locale locale) {
+  if (locale.languageCode != 'hi') return value;
+  final direct = _hindiUi[value];
+  if (direct != null) return direct;
+  if (value.startsWith('Search ')) {
+    return 'खोजें ${_translateUi(value.substring(7), locale)}';
+  }
+  return value;
+}
 
 // Subclassing Flutter's Text keeps find.text semantics and existing styling
 // while translating every plain-text widget consistently.
@@ -292,7 +299,7 @@ class Text extends material.Text {
 
   @override
   Widget build(BuildContext context) => material.Text(
-    _translateUi(data, Localizations.localeOf(context)),
+    _translateUi(data!, Localizations.localeOf(context)),
     style: style,
     textAlign: textAlign,
     maxLines: maxLines,
