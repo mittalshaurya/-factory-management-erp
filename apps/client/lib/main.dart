@@ -99,16 +99,20 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                     ),
                     SizedBox(height: 18),
                     TextField(
+                      enabled: false,
                       decoration: InputDecoration(
                         labelText: 'Employee ID or username',
+                        helperText: 'Available after authentication is connected.',
                         border: OutlineInputBorder(),
                       ),
                     ),
                     SizedBox(height: 12),
                     TextField(
+                      enabled: false,
                       obscureText: true,
                       decoration: InputDecoration(
                         labelText: 'Password',
+                        helperText: 'Credentials cannot be entered in this preview.',
                         border: OutlineInputBorder(),
                       ),
                     ),
@@ -587,18 +591,54 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
             Align(alignment: Alignment.centerLeft, child: Text(lineSectionTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             const SizedBox(height: 8),
             for (var lineIndex = 0; lineIndex < purchaseLines.length; lineIndex++)
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex][lineItemLabel], decoration: InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true))),
-                const SizedBox(width: 8),
-                Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Quantity'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
-                const SizedBox(width: 8),
-                Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Unit'], decoration: const InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true))),
-                IconButton(tooltip: 'Remove line', onPressed: purchaseLines.length == 1 ? null : () {
-                  final removed = purchaseLines.removeAt(lineIndex);
-                  for (final c in removed.values) { c.dispose(); }
-                  refreshDialog(() {});
-                }, icon: const Icon(Icons.remove_circle_outline)),
-              ])),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: LayoutBuilder(builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 460;
+                  final itemField = TextFormField(
+                    controller: purchaseLines[lineIndex][lineItemLabel],
+                    decoration: InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true),
+                  );
+                  final quantityField = TextFormField(
+                    controller: purchaseLines[lineIndex]['Quantity'],
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true),
+                  );
+                  final unitField = TextFormField(
+                    controller: purchaseLines[lineIndex]['Unit'],
+                    decoration: const InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true),
+                  );
+                  final removeButton = IconButton(
+                    tooltip: 'Remove line',
+                    onPressed: purchaseLines.length == 1 ? null : () {
+                      final removed = purchaseLines.removeAt(lineIndex);
+                      for (final c in removed.values) { c.dispose(); }
+                      refreshDialog(() {});
+                    },
+                    icon: const Icon(Icons.remove_circle_outline),
+                  );
+                  if (compact) {
+                    return Column(children: [
+                      itemField,
+                      const SizedBox(height: 8),
+                      Row(children: [
+                        Expanded(child: quantityField),
+                        const SizedBox(width: 8),
+                        Expanded(child: unitField),
+                        removeButton,
+                      ]),
+                    ]);
+                  }
+                  return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Expanded(flex: 3, child: itemField),
+                    const SizedBox(width: 8),
+                    Expanded(child: quantityField),
+                    const SizedBox(width: 8),
+                    Expanded(child: unitField),
+                    removeButton,
+                  ]);
+                }),
+              ),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () {
               purchaseLines.add({lineItemLabel: TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
               refreshDialog(() {});
@@ -620,7 +660,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
               const SizedBox(height: 14),
               if (hasRepeatableLines) ...[
                 Text(lineSectionTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
-                for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i][lineItemLabel]!.isEmpty ? '—' : lineValues[i]['Material / item']!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
+                for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i][lineItemLabel]!.isEmpty ? '—' : lineValues[i][lineItemLabel]!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
               ],
                             for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
