@@ -45,6 +45,37 @@ public class ProductionMaterialPlanService {
     }
 
     @Transactional(readOnly = true)
+    public void validateBillOfMaterials(String specificationSnapshot) {
+        List<BomLine> lines = jdbc.query("""
+                SELECT line ->> 'rawMaterialItemId' AS item_id,
+                       COALESCE(line ->> 'itemCode', '') AS item_code,
+                       COALESCE(line ->> 'itemName', '') AS item_name,
+                       (line ->> 'quantityPerFinishedBox')::numeric AS quantity_per_box,
+                       line ->> 'unitCode' AS unit_code
+                FROM jsonb_array_elements(
+                    COALESCE(?::jsonb #> '{attributes,billOfMaterials}', '[]'::jsonb)
+                ) AS line
+                """, (rs, row) -> new BomLine(
+                UUID.fromString(rs.getString("item_id")),
+                rs.getString("item_code"), rs.getString("item_name"),
+                rs.getBigDecimal("quantity_per_box"), rs.getString("unit_code")), specificationSnapshot);
+        if (lines.isEmpty()) throw new ConflictException("The selected Box Specification has no BOM lines.");
+        java.util.Set<UUID> unique = new java.util.HashSet<>();
+        for (BomLine line : lines) {
+            if (!unique.add(line.itemId()) || line.quantityPerBox() == null
+                    || line.quantityPerBox().signum() <= 0 || line.unitCode() == null || line.unitCode().isBlank()) {
+                throw new ConflictException("The selected Box Specification contains an invalid or duplicate BOM line.");
+            }
+            var item = masterData.findActiveItem(line.itemId())
+                    .orElseThrow(() -> new ConflictException("A BOM Raw Material is missing or inactive in Master Data."));
+            if (!"RAW_MATERIAL".equals(item.itemType())
+                    || !item.baseUnitCode().equalsIgnoreCase(line.unitCode())) {
+                throw new ConflictException("A BOM line no longer matches its active Raw Material classification/base unit.");
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
     public MaterialPlanView getPlan(UUID jobCardId) {
         ProductionJobCard job = jobs.findById(jobCardId)
                 .orElseThrow(() -> new NotFoundException("Production Job Card not found."));
