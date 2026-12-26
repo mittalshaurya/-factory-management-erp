@@ -21,4 +21,24 @@ void main() {
     expect(find.text('Production'), findsWidgets);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
+
+  testWidgets('production workspace shows approved stage navigation and an honest empty state', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Production Workbench'), findsOneWidget);
+    expect(find.text('Corrugation'), findsOneWidget);
+    expect(find.text('Printing & Slotting'), findsOneWidget);
+    expect(find.text('Pasting & Gluing'), findsOneWidget);
+    expect(find.text('Rework'), findsOneWidget);
+    expect(find.text('Job card data is unavailable until backend integration is verified.'), findsOneWidget);
+    expect(find.text('No production records are being displayed.'), findsOneWidget);
+  });
 }
