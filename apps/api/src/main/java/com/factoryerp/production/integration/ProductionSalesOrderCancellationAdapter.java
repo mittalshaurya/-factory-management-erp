@@ -69,10 +69,12 @@ public class ProductionSalesOrderCancellationAdapter implements ProductionSalesO
                     """, (rs, row) -> rs.getBigDecimal(1), job.id())
                     .stream().findFirst().orElse(BigDecimal.ZERO);
             totalWip = totalWip.add(wip);
+            // Do not cancel or continue the Job Card automatically. Pause its
+            // operational writes until the Production Manager chooses the
+            // stop-or-buffer-stock disposition.
             jdbc.update("""
                     UPDATE production_job_cards
-                    SET status = CASE WHEN status = 'COMPLETED' THEN status ELSE 'CANCELLED' END,
-                        cancellation_hold_id = ?, version = version + 1
+                    SET cancellation_hold_id = ?, version = version + 1
                     WHERE id = ?
                     """, cancellationId, job.id());
             jdbc.update("""
@@ -84,14 +86,11 @@ public class ProductionSalesOrderCancellationAdapter implements ProductionSalesO
                     "PRODUCTION_JOB_CARD", job.id(), reason,
                     Map.of("status", job.status(), "availableWip", wip.toPlainString()),
                     Map.of("cancellationHoldId", cancellationId.toString(),
-                            "status", "COMPLETED".equals(job.status()) ? "COMPLETED" : "CANCELLED",
+                            "status", job.status(),
                             "availableWipHeld", wip.toPlainString()));
             snapshots.add(new JobCardSnapshot(job.id(), job.number(), job.status(), wip));
         }
-        if (!started) {
-            throw new ConflictException("No linked Job Card has started Production. The approved cancellation hold applies only after Production starts.");
-        }
-        return new ProductionHoldSnapshot(List.copyOf(snapshots), true, totalWip);
+        return new ProductionHoldSnapshot(List.copyOf(snapshots), started, totalWip);
     }
 
     private record JobRow(UUID id, String number, String status) {}
