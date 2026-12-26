@@ -34,7 +34,8 @@ All clients use the backend API. The database is not directly reachable from emp
 - Individual accounts, least-privilege role/department permissions and explicit delegated actions.
 - Admin edits/overrides require audit events and reason; MFA for Admin/CEO remote access.
 - Backend enforces authorisation for every API operation and file attachment. Storage directories are not static web content; the file service must use opaque server-generated object keys and reject path traversal.
-- Encryption keys are supplied through secure deployment configuration/secret management; never commit keys or store them in Notion or database metadata.
+- Attachment encryption foundation uses AES-256-GCM with a fresh 96-bit nonce per object and authenticated machine/object/key-version context. Versioned 32-byte keys are read from a factory-local protected key directory; the application does not generate or rotate keys. POSIX deployments reject group/other access on the key directory/files. Non-POSIX deployments must apply equivalent OS ACL protection.
+- Key files are provisioned outside the application and must never be committed or stored in PostgreSQL or Notion. Production recovery, off-site escrow/backup, rotation cadence and disaster-recovery procedures remain open and must be defined and tested before production use.
 - Secure password hashing, input validation, rate limiting, TLS, backup encryption and monitored updates.
 
 ## Main data domains (not an approved schema)
@@ -44,5 +45,7 @@ The Miro draft's 15-table proposal is not an approved schema. Design the actual 
 
 ## Machine attachment delivery boundary
 - Approved first increment: additive V29 metadata schema and migration-test source; file bytes remain outside PostgreSQL.
-- V29 is committed in source but is not applied to any database. Upload/download endpoints, encryption/file I/O implementation and Gurgaon replication worker are not yet delivered.
-- Replication cadence, retention, RPO/RTO and key custody/rotation are open decisions requiring approval before production enablement.
+- Added source foundation: a versioned local-file key provider and AES-256-GCM encrypt/decrypt primitive with authenticated machine/object context, plus unit-test source. This is not an upload/download service.
+- Upload/download endpoints, authenticated file I/O, content-type detection/allow-list, size enforcement, metadata persistence orchestration and Gurgaon replication worker are not yet delivered.
+- V29 is committed in source but is not applied to any database. Tests/builds/CI remain deferred; no deployment occurred.
+- Replication cadence, retention, RPO/RTO and key recovery/rotation remain operational decisions requiring approval before production enablement.
