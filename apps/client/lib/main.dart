@@ -501,25 +501,42 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
   void _newDraft() {
     final fields = _pageFields[widget.title] ?? const ['Reference', 'Description', 'Date', 'Notes'];
     final controllers = {for (final field in fields) field: TextEditingController()};
-    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, refreshDialog) => AlertDialog(
       title: Text('New ${widget.title == 'Customer Orders' ? 'customer order' : widget.title.toLowerCase()} draft'),
-      content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This page works as a frontend draft. No data is sent to or saved in the ERP yet.', icon: Icons.edit_note_outlined),
-        const SizedBox(height: 16),
-        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(
-          controller: controllers[field],
-          maxLines: field.toLowerCase().contains('note') || field.toLowerCase().contains('description') ? 3 : 1,
-          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder()),
-        )),
-      ]))),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'Complete the fields and review the draft. It remains on this device session and is not sent to the ERP.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 16),
+          for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
+            controller: controllers[field],
+            maxLines: field.toLowerCase().contains('note') || field.toLowerCase().contains('description') || field.toLowerCase().contains('address') ? 3 : 1,
+            decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), alignLabelWithHint: true),
+          )),
+        ]),
+      ))),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
-        FilledButton(onPressed: () {
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton.icon(onPressed: () {
+          if (!formKey.currentState!.validate()) return;
           Navigator.pop(dialogContext);
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft closed; no ERP record was created.')));
-        }, child: const Text('Close draft')),
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review draft'),
+            content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'This is a preview only. No ERP record has been created.', icon: Icons.visibility_outlined),
+              const SizedBox(height: 14),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
+                const SizedBox(height: 3),
+                Text(controllers[field]!.text.trim().isEmpty ? '—' : controllers[field]!.text.trim()),
+              ])),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, icon: const Icon(Icons.preview_outlined), label: const Text('Review draft')),
       ],
-    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+    ))).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
   }
 
   @override
