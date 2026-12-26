@@ -94,3 +94,16 @@
 - CEO dashboard: added read-only consolidated aggregates across Sales, Purchase, Production, Warehouse, Quality, Maintenance and Dispatch, with stock totals grouped by base unit.
 - Latest additions do not change the selected database engine or deploy/apply migrations. Tests, builds and CI have not been run per current instruction.
 - Remaining development gates requiring new schema or additional business approval: actual per-material consumption and unused issued material disposition; Master Data machine registry/permanent machine QR plus machine specifications/documents/schedules; exact delegate personnel and permitted approval scopes; Sales Order amendment handling when an already-created Job Card's specification/quantity changes; finance data model/pricing/costing rules. Transporter/vehicle/driver entries currently appear on the dashboard as shipment-linked snapshots, not a reusable master registry.
+
+
+## Current source branch checkpoint — 2026-12-26
+
+- Branch head: `87ab70bfb17d328600c69680e53574fe1262a57d`; 542 commits ahead and 0 behind `integration/full-erp`. No push-triggered workflow runs are present. No tests/builds/CI have been run.
+- Added Admin-approved post-allocation Dispatch quantity change while ASSIGNED and before final box PDI, Delivery Challan, READY_TO_LOAD, loading or factory exit. Dispatch locks Sales Order/Dispatch Request/Shipment in ownership order, updates the Sales-owned Dispatch Request quantity, releases the full previous Warehouse reservation set, and reallocates the revised whole-box quantity from the same batch/item/location in one transaction. A failed reallocation rolls back all three modules.
+- Direct Dispatch cancellation now obtains the Sales Order/Dispatch Request lock before the Dispatch shipment and Warehouse locks, and updates the Sales-owned request through its port. This keeps cancellation and quantity-change lock ordering consistent with Sales ownership.
+- Buffer Corrugated WIP transfer is restricted to Job Cards using the same immutable Box Specification version and exact SHEETS unit; quantity precision is capped at the WIP ledger's three decimal places.
+- Production finished output remains planned in BOX while Corrugated WIP/stage/transfer quantities remain in SHEETS. BOM plan separately shows planned raw materials, net Warehouse issue and remaining-to-issue.
+- The proposed CEO role has only dedicated dashboard summary, metadata-only activity and operations permissions; it intentionally does not grant Employee or full Audit module access. This role scope remains pending explicit approval. No account is assigned.
+- PR #18 (Sales delivery/returns) and PR #19 (Master Data item classification) remain separate open draft PRs; neither is merged. The source consolidation branch has not been opened as a PR.
+- No V25–V27 migration has been applied to any database. No merge or deployment occurred.
+- Remaining approval/schema gates: actual raw-material consumption and unused-material disposition; Master Data machine registry/permanent QR/documents/preventive schedules; named delegated approvers and scopes; whether existing Job Cards may adopt amended Sales specification/quantity or must retain their immutable snapshot; canonical Transport Master registry; and approved finance/pricing/costing model.
