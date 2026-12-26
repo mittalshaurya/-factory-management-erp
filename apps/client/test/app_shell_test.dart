@@ -237,6 +237,24 @@ void main() {
     expect(find.text('No records to display'), findsOneWidget);
   });
 
+  testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
+    await tester.view.setPhysicalSize(const Size(390, 844));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Modules'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Stock Overview'), findsOneWidget);
+    expect(find.text('Stock Ledger'), findsOneWidget);
+    await tester.tap(find.text('Stock Ledger').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Stock movement ledger'), findsOneWidget);
+  });
+
   testWidgets('sign-in entry explains that authentication is unavailable and does not submit credentials', (tester) async {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
