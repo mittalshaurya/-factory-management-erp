@@ -71,6 +71,13 @@ class DepartmentOption {
   );
 }
 
+class AccountRoleOption {
+  const AccountRoleOption({required this.code, required this.name});
+  final String code, name;
+  factory AccountRoleOption.fromJson(Map<String, dynamic> json) => AccountRoleOption(
+    code: _requiredString(json, 'code'), name: _requiredString(json, 'name'));
+}
+
 class AccountView {
   const AccountView({required this.id, required this.employeeId, required this.username, required this.roleCode, required this.enabled, required this.passwordChangeRequired, this.employeeCode, this.lastLoginAt});
   final String id;
