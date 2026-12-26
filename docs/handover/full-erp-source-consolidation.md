@@ -78,3 +78,10 @@
 - Upload/list/download/archive enforce each owning module's existing permissions. Admin-only key rotation uses copy-on-write and retains prior encrypted objects. Owner record types are allow-listed and validated.
 - Metadata is registered for factory-to-Gurgaon replication; outbound sync copies encrypted objects before metadata events. Existing machine-specific attachment endpoints remain intact.
 - Source-only V39; no tests/builds/CI, migration application, merge or deployment.
+
+
+## V40 — Department manager roles (2026-12-26)
+
+- Added PURCHASE_MANAGER (Purchases read/write), WAREHOUSE_MANAGER (Warehouse read/write) and QUALITY_MANAGER (Quality read/report/special-attention review).
+- Quality instrument management remains Admin-only. No account is automatically assigned; Admin uses audited role assignment.
+- Source-only V40; no tests/builds/CI, migration application, merge or deployment.

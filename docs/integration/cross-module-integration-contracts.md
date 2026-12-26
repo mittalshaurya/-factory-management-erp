@@ -61,3 +61,8 @@
 - Binary files remain outside PostgreSQL, encrypted with the existing versioned AES-256-GCM key provider; metadata, checksum, owner module/type/record, uploader and archive history are stored in PostgreSQL. Files are size-limited and owner-only storage permissions are checked where POSIX is available.
 - Upload/list/download/archive permissions are checked against the owning module's existing permissions. Key rotation is Admin-only and retains the previous encrypted object. Record IDs are scalar references and are validated against a fixed owner-table allow-list.
 - V39 registers attachment metadata for factory-to-Gurgaon replication; the outbound worker transfers encrypted objects before their metadata events. Existing machine-specific attachment APIs remain supported.
+
+
+### Department manager roles — V40
+- Added PURCHASE_MANAGER, WAREHOUSE_MANAGER and QUALITY_MANAGER with their own module read/write/review permissions. Quality Manager can review special-attention cases but does not receive instrument-management permissions.
+- No employee account is assigned automatically. Admin assigns each role to an existing authorised account through the audited role workflow.
