@@ -1002,7 +1002,7 @@ class _EmployeeDocumentsPage extends StatelessWidget {
         const SizedBox(height: 10),
         const Center(child: Text('No employee documents loaded', style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+        const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
       ])));
       return stacked ? Column(children: [qrCard, docCard]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 260, child: qrCard), const SizedBox(width: 14), Expanded(child: docCard)]);
     }),
