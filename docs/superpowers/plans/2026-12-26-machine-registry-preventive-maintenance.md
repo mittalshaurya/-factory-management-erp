@@ -85,7 +85,7 @@
 - A PASS advances next_due_date by interval_days using the factory calendar date (Asia/Kolkata). FAIL leaves it due and blocks Production until a later PASS for the same schedule.
 
 - [x] Add integration/service coverage for registered-machine linkage, legacy text-only reporting, inactive-machine rejection, Admin-only schedule access, technician inspection recording, immutable inspection history, and PASS/FAIL due-date behaviour.
-- [x] Add Production availability integration coverage for inactive registered machines, unresolved failed inspection, same-schedule PASS resolution, and unregistered legacy references. Open-breakdown behaviour remains covered by the existing Maintenance/Production integration contract and is not newly exercised by this test.
+- [x] Add Production availability integration coverage for inactive registered machines, unresolved failed inspection, same-schedule PASS resolution, open breakdowns and unregistered legacy references.
 - [x] Implement machine directory and QR resolution with authenticated Maintenance read permission.
 - [x] Link new breakdowns to machine_id while preserving machine_reference snapshots and all existing legacy rows.
 - [x] Implement schedule creation/update and immutable inspection records with audit events.
