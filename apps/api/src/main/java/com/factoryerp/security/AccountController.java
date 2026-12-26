@@ -12,6 +12,8 @@ public class AccountController {
  private final AccountService service;
  public AccountController(AccountService service){this.service=service;}
  @GetMapping public List<AccountService.AccountView> list(){return service.list();}
+ @GetMapping("/roles") public List<AccountService.RoleView> roles(){return service.listAssignableRoles();}
+ @PatchMapping("/{id}/role") public AccountService.AccountView role(@PathVariable UUID id,@Valid @RequestBody RoleChange body,@AuthenticationPrincipal ErpPrincipal actor){return service.changeRole(id,body.roleCode(),actor.getAccountId());}
  @PostMapping public AccountService.AccountView create(@Valid @RequestBody CreateAccount body,@AuthenticationPrincipal ErpPrincipal actor){
   return service.create(body.employeeId(),body.username(),body.roleCode(),body.initialPassword(),actor.getAccountId());
  }
@@ -23,6 +25,7 @@ public class AccountController {
  }
  public record CreateAccount(@NotNull UUID employeeId,@NotBlank @Size(max=80) String username,@NotBlank String roleCode,
   @NotBlank @Size(min=14,max=200) String initialPassword){}
+ public record RoleChange(@NotBlank @Size(max=40) String roleCode){}
  public record Enabled(@NotNull Boolean enabled){}
  public record ResetPassword(@NotBlank @Size(min=14,max=200) String newPassword){}
 }
