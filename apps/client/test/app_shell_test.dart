@@ -13,6 +13,8 @@ void main() {
     expect(find.text('Assigned work'), findsOneWidget);
     expect(find.text('Pending actions'), findsOneWidget);
     expect(find.text('Recent activity'), findsOneWidget);
+    expect(find.textContaining('All departments are visible for preview only'), findsOneWidget);
+    expect(find.textContaining('This preview does not grant access.'), findsOneWidget);
   });
 
   testWidgets('department navigation opens a department overview without claiming backend success', (tester) async {
