@@ -691,6 +691,14 @@ class _WorkspacePageState extends State<_WorkspacePage> {
   }
 
   @override
+  void didUpdateWidget(covariant _WorkspacePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_visibleModules.any((entry) => entry.key == _selected)) {
+      _selected = 0;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 850;
     final visibleModules = _visibleModules;
@@ -1090,6 +1098,9 @@ class _DepartmentLayout extends StatelessWidget {
     final currentPage = visiblePages.any((entry) => entry.key == selectedPage)
         ? selectedPage
         : visiblePages.first.key;
+    final selectedPageAllowed = selectedPage >= 0 &&
+        selectedPage < pages.length &&
+        policy.canViewPage(pages[selectedPage].label);
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1144,12 +1155,28 @@ class _DepartmentLayout extends StatelessWidget {
                 ),
               ),
             if (!compact) const SizedBox(width: 18),
-            Expanded(child: SingleChildScrollView(child: child)),
+            Expanded(child: SingleChildScrollView(child: selectedPageAllowed ? child : const _AccessRestrictedPanel())),
           ]),
         ),
       ]),
     );
   }
+}
+
+class _AccessRestrictedPanel extends StatelessWidget {
+  const _AccessRestrictedPanel();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    child: Padding(
+      padding: EdgeInsets.all(28),
+      child: _IntegrationStatusPanel(
+        title: 'Access not available',
+        message: 'This page is hidden because the authenticated account does not have the required permission. Ask an administrator to review the account access.',
+        icon: Icons.lock_outline,
+      ),
+    ),
+  );
 }
 
 class _DepartmentOverview extends StatelessWidget {
