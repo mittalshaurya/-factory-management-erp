@@ -99,6 +99,29 @@ class AdminDashboardActivityIntegrationTest {
     }
 
     @Test
+    void ceoCanReadOnlyTheThreeDashboardSurfacesWithoutEmployeeOrAuditModuleAccess() throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        Role ceoRole = roles.findByCode("CEO").orElseThrow();
+        UserAccount ceo = new UserAccount(null, ceoRole, "dashboard-ceo-" + suffix,
+                passwordEncoder.encode(TEST_PASSWORD));
+        ceo.changePassword(passwordEncoder.encode(TEST_PASSWORD));
+        ceo = accounts.saveAndFlush(ceo);
+        MockHttpSession ceoSession = login(ceo.getUsername(), TEST_PASSWORD);
+
+        mockMvc.perform(get("/api/admin/dashboard/summary").session(ceoSession))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/dashboard/activity").session(ceoSession))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/dashboard/operations").session(ceoSession))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/employees").session(ceoSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/audit/events").session(ceoSession))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void activityFeedDefaultsToTwentyAndCapsRequestedLimitAtFifty() throws Exception {
         Fixture fixture = fixture();
         for (int i = 0; i < 55; i++) {
