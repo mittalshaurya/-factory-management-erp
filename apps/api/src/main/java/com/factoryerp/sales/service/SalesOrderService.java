@@ -128,6 +128,10 @@ public class SalesOrderService {
         String cleanCode = required(code, 64, "Specification code");
         String cleanName = required(name, 180, "Specification name");
         Map<String, Object> cleanAttributes = attributes == null ? Map.of() : new LinkedHashMap<>(attributes);
+        if (cleanAttributes.containsKey("finishedGoodItemId") || cleanAttributes.containsKey("finishedGoodItemCode")
+                || cleanAttributes.containsKey("billOfMaterials")) {
+            throw new ConflictException("Finished Good mapping and BOM must be saved through the controlled Production Mapping action.");
+        }
         String cleanReason = reason == null || reason.isBlank()
                 ? "Initial specification creation" : required(reason, 500, "Change reason");
         UUID id = UUID.randomUUID();
@@ -168,6 +172,27 @@ public class SalesOrderService {
         if (!master.active()) throw new ConflictException("An inactive Box Specification cannot receive a new version.");
         if (master.version() != expectedVersion) {
             throw new ConflictException("This Box Specification changed in another session. Refresh and retry.");
+        }
+        Map<String, Object> latestAttributes = jdbc.query("""
+                SELECT attributes::text
+                FROM sales_box_specification_versions
+                WHERE specification_id = ?
+                ORDER BY version_number DESC
+                LIMIT 1
+                FOR UPDATE
+                """, (rs, row) -> readMap(rs.getString(1)), id).stream().findFirst().orElse(Map.of());
+        for (String controlledKey : List.of("finishedGoodItemId", "finishedGoodItemCode", "billOfMaterials")) {
+            Object existingValue = latestAttributes.get(controlledKey);
+            if (existingValue != null) {
+                Object suppliedValue = cleanAttributes.get(controlledKey);
+                if (suppliedValue != null && !writeJson(Map.of("value", suppliedValue))
+                        .equals(writeJson(Map.of("value", existingValue)))) {
+                    throw new ConflictException("Finished Good mapping and BOM can only be changed through the controlled Production Mapping action.");
+                }
+                cleanAttributes.put(controlledKey, existingValue);
+            } else if (cleanAttributes.containsKey(controlledKey)) {
+                throw new ConflictException("Finished Good mapping and BOM must be saved through the controlled Production Mapping action.");
+            }
         }
         int nextVersion = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(version_number), 0) + 1
