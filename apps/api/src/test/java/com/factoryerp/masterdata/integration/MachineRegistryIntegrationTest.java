@@ -180,7 +180,7 @@ class MachineRegistryIntegrationTest {
         mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(technician))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inspections", org.hamcrest.Matchers.hasSize(2)))
-                .andExpect(jsonPath("$.inspections[0].result").value("PASS"))
+                .andExpect(jsonPath("$.inspections[*].result").value(org.hamcrest.Matchers.hasItems("PASS", "FAIL")))
                 .andExpect(jsonPath("$.schedules[0].nextDueDate").value(org.hamcrest.Matchers.not("2026-12-26")));
     }
 
