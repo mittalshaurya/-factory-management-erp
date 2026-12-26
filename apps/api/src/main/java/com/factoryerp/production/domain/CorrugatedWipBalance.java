@@ -6,7 +6,8 @@ import java.util.UUID;
 public class CorrugatedWipBalance {
  @Id @Column(name="job_card_id") private UUID jobCardId;
  @Column(name="available_quantity",nullable=false,precision=14,scale=3) private BigDecimal availableQuantity=BigDecimal.ZERO;
- @Column(name="quantity_unit",nullable=false,length=20) private String quantityUnit;\n @Column(name="cancellation_hold_id") private UUID cancellationHoldId;
+ @Column(name="quantity_unit",nullable=false,length=20) private String quantityUnit;
+ @Column(name="cancellation_hold_id") private UUID cancellationHoldId;
  @Column(name="buffer_stock",nullable=false) private boolean bufferStock;
  @Version private long version;
  protected CorrugatedWipBalance(){}
