@@ -523,6 +523,10 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
     final fields = _pageFields[widget.title] ?? const ['Reference', 'Description', 'Date', 'Notes'];
     final controllers = {for (final field in fields) field: TextEditingController()};
     final formKey = GlobalKey<FormState>();
+    final purchaseLines = <Map<String, TextEditingController>>[];
+    if (widget.title == 'Purchase Orders') {
+      purchaseLines.add({'Material / item': TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
+    }
     showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, refreshDialog) => AlertDialog(
       title: Text('New ${widget.title == 'Customer Orders' ? 'customer order' : widget.title.toLowerCase()} draft'),
       content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
@@ -548,6 +552,28 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
             } : null,
             decoration: InputDecoration(labelText: field, hintText: field.toLowerCase().contains('date') ? 'Select date' : null, suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined, size: 18) : null, border: const OutlineInputBorder(), alignLabelWithHint: true),
           )),
+          if (widget.title == 'Purchase Orders') ...[
+            const SizedBox(height: 8),
+            Align(alignment: Alignment.centerLeft, child: Text('Order lines', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            const SizedBox(height: 8),
+            for (var lineIndex = 0; lineIndex < purchaseLines.length; lineIndex++)
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex]['Material / item'], decoration: const InputDecoration(labelText: 'Material / item', border: OutlineInputBorder(), isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Quantity'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
+                const SizedBox(width: 8),
+                Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Unit'], decoration: const InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true))),
+                IconButton(tooltip: 'Remove line', onPressed: purchaseLines.length == 1 ? null : () {
+                  final removed = purchaseLines.removeAt(lineIndex);
+                  for (final c in removed.values) { c.dispose(); }
+                  refreshDialog(() {});
+                }, icon: const Icon(Icons.remove_circle_outline)),
+              ])),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () {
+              purchaseLines.add({'Material / item': TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
+              refreshDialog(() {});
+            }, icon: const Icon(Icons.add), label: const Text('Add material line'))),
+          ],
         ]),
       ))),
       actions: [
@@ -555,13 +581,18 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         FilledButton.icon(onPressed: () {
           if (!formKey.currentState!.validate()) return;
           final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          final lineValues = [for (final line in purchaseLines) {for (final entry in line.entries) entry.key: entry.value.text.trim()}];
           Navigator.pop(dialogContext);
           showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
             title: const Text('Review draft'),
             content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               const _IntegrationStatusPanel(title: 'Not submitted', message: 'This is a preview only. No ERP record has been created.', icon: Icons.visibility_outlined),
               const SizedBox(height: 14),
-              for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (widget.title == 'Purchase Orders') ...[
+                const Text('Order lines', style: TextStyle(fontWeight: FontWeight.w700)),
+                for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i]['Material / item']!.isEmpty ? '—' : lineValues[i]['Material / item']!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
+              ],
+                            for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
                 const SizedBox(height: 3),
                 Text(values[field]!.isEmpty ? '—' : values[field]!),
@@ -671,7 +702,7 @@ const _pageFields = <String, List<String>>{
  'Customer Orders':['Customer','Order reference','Product specification','Order quantity','Unit','Order date','Required delivery date','Notes'],
  'Dispatch Requests':['Sales order reference','Customer','Requested dispatch date','Delivery destination','Requested quantity','Notes'],
  'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
- 'Purchase Orders':['Supplier','Purchase order reference','Order date','Expected delivery date','Material / item','Quantity','Unit','Notes'],
+ 'Purchase Orders':['Supplier','Purchase order reference','Order date','Expected delivery date','Notes'],
  'Goods Receipts':['Purchase order reference','Supplier','Receipt date','Received item','Received quantity','Unit','Remarks'],
  'Stock Overview':['Item / material','Location','Unit'],
  'Stock Ledger':['Movement reference','Movement type','Item','Quantity','Location','Source reference','Remarks'],
