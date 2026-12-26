@@ -102,7 +102,7 @@ public class DispatchShipmentService {
         if (reason.trim().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters.");
         DispatchShipment initial = shipments.findById(shipmentId)
                 .orElseThrow(() -> new NotFoundException("Dispatch shipment not found."));
-        var salesRequest = salesRequests.lockRequestByReferenceForQuantityChange(
+        var salesRequest = salesRequests.lockRequestByReferenceForDispatchMutation(
                 initial.getSalesDispatchRequestReference())
                 .orElseThrow(() -> new ConflictException("Post-allocation quantity changes require a linked Sales Dispatch Request."));
         if (!"DISPATCH_CREATED".equals(salesRequest.status())
@@ -378,7 +378,15 @@ public class DispatchShipmentService {
 
     @Transactional
     public ShipmentView cancel(UUID shipmentId, CancelShipment command, UUID actorId, String actorRole) {
+        DispatchShipment initial = shipments.findById(shipmentId)
+                .orElseThrow(() -> new NotFoundException("Dispatch shipment not found."));
+        var salesRequest = salesRequests.lockRequestByReferenceForDispatchMutation(
+                initial.getSalesDispatchRequestReference()).orElse(null);
         DispatchShipment shipment = lockShipment(shipmentId);
+        if (salesRequest != null && "DISPATCH_CREATED".equals(salesRequest.status())
+                && !shipmentId.equals(salesRequest.dispatchShipmentId())) {
+            throw new ConflictException("Sales Dispatch Request is linked to a different shipment.");
+        }
         DispatchShipment.Status current = shipment.getStatus();
         Map<String,Object> approval = null;
         if (current == DispatchShipment.Status.ASSIGNED || current == DispatchShipment.Status.READY_TO_LOAD) {
@@ -419,19 +427,9 @@ public class DispatchShipmentService {
                         "warehouseReservationReleaseReference", release.releaseReference(),
                         "releasedBoxCount", release.releasedBoxCount(),
                         "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
-        // New Sales-owned requests use their UUID as the immutable Dispatch reference.
-        // Legacy shipment references remain supported without attempting a false link.
-        UUID salesRequestId = null;
-        try {
-            salesRequestId = UUID.fromString(shipment.getSalesDispatchRequestReference());
-        } catch (IllegalArgumentException ignored) {
-            // Historical free-text request references are not authoritative UUID links.
-        }
-        if (salesRequestId != null
-                && salesRequests.findRequest(salesRequestId)
-                .filter(request -> "DISPATCH_CREATED".equals(request.status())).isPresent()) {
+        if (salesRequest != null && "DISPATCH_CREATED".equals(salesRequest.status())) {
             requireText(command.salesCancellationReference(), "Sales cancellation reference");
-            salesRequests.recordDispatchCancelled(salesRequestId, command.salesCancellationReference(),
+            salesRequests.recordDispatchCancelled(salesRequest.id(), command.salesCancellationReference(),
                     command.approvalReason() == null ? "Cancellation recorded by Dispatch" : command.approvalReason(),
                     actorId);
         }
