@@ -117,4 +117,7 @@
 - All linked Job Cards and WIP are paused while the Production Manager decides either to stop the job and transfer eligible existing WIP/finished goods into general buffer stock, or continue production as general buffer stock.
 - The same rule applies before and after Production starts. A cancelled Sales Order is never an active allocation target for the Job Card's output.
 - Current source change keeps the Job Card's prior status and stores the cancellation reference; stage, bundle, rework, material-ready and completion writes are blocked while the decision is pending.
-- The manager decision endpoint and Warehouse/Dispatch release/transfer operations are not yet implemented. Holds remain safely in place until those operations can be completed atomically. Do not clear holds manually or treat this intermediate state as finished.
+- V26 adds the manager decision endpoint. STOP cancels non-completed Job Cards; CONTINUE preserves their prior status. Both mark Job Cards/WIP as buffer stock and clear the temporary Production hold. Warehouse/Dispatch resolution is coordinated in the same transaction. Raw-material issue reconciliation and cross-Job-Card buffer-WIP reuse remain incomplete.
+
+- Dedicated `PRODUCTION_MANAGER` role and `production:sales-order-cancellation:decide` permission are added; no account is automatically assigned. Admin must assign the authorised Production Manager account.
+- Job Card API now exposes `bufferStock` and `cancellationHoldId`. The Production POC presents the two disposition choices only to accounts with the dedicated permission.
