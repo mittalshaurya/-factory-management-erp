@@ -11,6 +11,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -44,15 +45,17 @@ public class ErpRecordAttachmentController {
     }
 
     @GetMapping("/{attachmentId}/content") @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<byte[]> download(@PathVariable UUID attachmentId,Authentication auth){
+    public ResponseEntity<StreamingResponseBody> download(@PathVariable UUID attachmentId,Authentication auth){
         requireRead(auth,service.moduleForAttachment(attachmentId));
         var downloaded=service.download(attachmentId);
+        byte[] plaintext=downloaded.content();
+        StreamingResponseBody stream=output->{try{output.write(plaintext);}finally{java.util.Arrays.fill(plaintext,(byte)0);}};
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(downloaded.metadata().detectedMediaType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment()
                         .filename(downloaded.metadata().originalFilename(),StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options","nosniff")
                 .header(HttpHeaders.CACHE_CONTROL,"no-store, max-age=0")
-                .header(HttpHeaders.PRAGMA,"no-cache").body(downloaded.content());
+                .header(HttpHeaders.PRAGMA,"no-cache").body(stream);
     }
 
     @PostMapping("/{attachmentId}/archive") @PreAuthorize("isAuthenticated()")
