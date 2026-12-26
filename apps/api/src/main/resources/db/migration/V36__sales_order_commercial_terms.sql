@@ -7,7 +7,7 @@ CREATE TABLE sales_order_commercial_terms (
  quantity_unit_code VARCHAR(20) NOT NULL,
  unit_rate NUMERIC(20,6) NOT NULL CHECK(unit_rate>=0),
  currency_code CHAR(3) NOT NULL CHECK(currency_code ~ '^[A-Z]{3}$'),
- order_value NUMERIC(24,6) NOT NULL CHECK(order_value>=0),
+ order_value NUMERIC(38,6) NOT NULL CHECK(order_value>=0),
  change_reason VARCHAR(500) NOT NULL,
  recorded_by UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
  recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,

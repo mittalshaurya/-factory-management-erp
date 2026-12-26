@@ -44,3 +44,9 @@
 - Stale commercial terms after a Sales Order amendment are excluded until a new terms revision is recorded. Cancelled orders are excluded; currency totals are not combined.
 - Profitability remains unavailable because current estimates exclude tax, freight, landed costs, labour, overhead and other accounting items. No margin or accounting claim is made.
 - Source-only dashboard change; tests/builds/CI not run.
+
+
+## Cost/value numeric precision hardening (2026-12-26)
+
+- Widened V35 base-unit cost and material-cost numeric precision to accommodate item conversion factors and high-volume quantity multiplication without avoidable overflow.
+- Widened V36 order value precision for large order quantities and unit rates. No existing data is changed; migrations remain unapplied.

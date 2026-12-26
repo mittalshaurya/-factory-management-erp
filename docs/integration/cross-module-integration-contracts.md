@@ -34,3 +34,8 @@
 - The read-only operations dashboard now reports latest current-revision Sales Order pre-tax values by currency, unpriced open-order count, Production material-cost estimates by currency and unpriced consumption count.
 - Sales terms are included only when their Sales Order revision still matches the current order revision. Cancelled orders are excluded. Currency totals remain separate.
 - Profitability remains unavailable: purchase estimates exclude tax/freight/landed cost and Production material cost excludes labour, overhead and wider operating costs. No accounting or margin claim is made.
+
+
+### Cost/value precision hardening
+- V35 stores base-unit procurement cost at six decimal places with sufficient precision for approved item conversions; material-cost values use a wider numeric precision to avoid overflow when multiplying high-volume quantities by converted unit costs.
+- V36 Sales Order pre-tax order values use wider numeric precision for large order quantities and unit rates.
