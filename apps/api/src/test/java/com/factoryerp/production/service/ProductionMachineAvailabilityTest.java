@@ -41,6 +41,7 @@ class ProductionMachineAvailabilityTest {
         ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
         SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
         MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        ProductionMaterialPlanService materialPlans = mock(ProductionMaterialPlanService.class);
         ProductionJobCardQualityLookup quality = mock(ProductionJobCardQualityLookup.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         UUID jobId = UUID.randomUUID();
@@ -56,7 +57,7 @@ class ProductionMachineAvailabilityTest {
                         Instant.parse("2026-12-25T08:00:00Z"))));
 
         ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
-                reworks, audit, warehouse, sales, quality, maintenance);
+                reworks, audit, warehouse, sales, quality, maintenance, materialPlans);
 
         assertThrows(ConflictException.class, () -> service.recordStage(jobId, ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 25), machine, "DAY", BigDecimal.TEN,
@@ -91,7 +92,7 @@ class ProductionMachineAvailabilityTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
-                reworks, audit, warehouse, sales, maintenance);
+                reworks, audit, warehouse, sales, mock(ProductionJobCardQualityLookup.class), maintenance, materialPlans);
 
         ProductionStageRecord result = service.recordStage(jobId, ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 25), machine, "DAY", BigDecimal.TEN,
