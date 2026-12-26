@@ -688,6 +688,12 @@ import 'warehouse_models.dart';
       Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<ProductionMaterialPlanView> getProductionMaterialPlan(String jobCardId) async {
+    final Object? result = await _send('GET',
+      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-plan');
+    return ProductionMaterialPlanView.fromJson(_asObject(result));
+  }
+
   Future<List<ProductionMaterialIssueView>> listProductionMaterialIssues(String jobCardId) async {
     final Object? result = await _send('GET',
       '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-issues');
