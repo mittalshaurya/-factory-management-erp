@@ -69,7 +69,7 @@ public class MachineRegistryService {
                 optionalText(input.specificationNotes(), 20000),
                 input.installationDate(),
                 optionalText(input.locationDescription(), 200),
-                input.active() == null || input.active(), actorId);
+                input.active() == null ? machine.isActive() : input.active(), actorId);
         machines.saveAndFlush(machine);
         audit.record(actorId, "MASTER_MACHINE_UPDATED", "MASTER_MACHINE", id,
                 machine.isActive() ? "Machine master updated" : "Machine master deactivated",
