@@ -33,19 +33,19 @@ public class ErpRecordAttachmentController {
     public ResponseEntity<ErpRecordAttachmentService.AttachmentView> upload(@PathVariable String module,@PathVariable String recordType,
             @PathVariable UUID recordId,@RequestPart("file") MultipartFile file,Authentication auth,
             @AuthenticationPrincipal ErpPrincipal actor){
-        require(auth,WRITE,module);
+        requireWrite(auth,module);
         return ResponseEntity.status(HttpStatus.CREATED).body(service.upload(module,recordType,recordId,file,actor.getAccountId()));
     }
 
     @GetMapping("/{module}/{recordType}/{recordId}") @PreAuthorize("isAuthenticated()")
     public List<ErpRecordAttachmentService.AttachmentView> list(@PathVariable String module,@PathVariable String recordType,
             @PathVariable UUID recordId,Authentication auth){
-        require(auth,READ,module);return service.list(module,recordType,recordId);
+        requireRead(auth,module);return service.list(module,recordType,recordId);
     }
 
     @GetMapping("/{attachmentId}/content") @PreAuthorize("isAuthenticated()")
     public ResponseEntity<byte[]> download(@PathVariable UUID attachmentId,Authentication auth){
-        require(auth,READ,service.moduleForAttachment(attachmentId));
+        requireRead(auth,service.moduleForAttachment(attachmentId));
         var downloaded=service.download(attachmentId);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(downloaded.metadata().detectedMediaType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment()
@@ -58,7 +58,7 @@ public class ErpRecordAttachmentController {
     @PostMapping("/{attachmentId}/archive") @PreAuthorize("isAuthenticated()")
     public ErpRecordAttachmentService.AttachmentView archive(@PathVariable UUID attachmentId,Authentication auth,
             @AuthenticationPrincipal ErpPrincipal actor){
-        require(auth,WRITE,service.moduleForAttachment(attachmentId));return service.archive(attachmentId,actor.getAccountId());
+        requireWrite(auth,service.moduleForAttachment(attachmentId));return service.archive(attachmentId,actor.getAccountId());
     }
 
     @PostMapping("/{attachmentId}/rotate-key") @PreAuthorize("hasAuthority('attachments:key:rotate')")
@@ -67,12 +67,14 @@ public class ErpRecordAttachmentController {
         return service.rotateKey(attachmentId,targetVersion,actor.getAccountId());
     }
 
-    private static void require(Authentication auth,Map<String,String> required,String module){
+    private static void requireRead(Authentication auth,String module){
+        Map<String,String> required=READ;
         String permission=required.get(module==null?"":module.toUpperCase(java.util.Locale.ROOT));
         if(permission==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permission::equals))
             throw new AccessDeniedException("The current account does not have permission to access attachments for this module.");
     }
-    private static void require(Authentication auth,Map<String,Set<String>> required,String module){
+    private static void requireWrite(Authentication auth,String module){
+        Map<String,Set<String>> required=WRITE;
         Set<String> permissions=required.get(module==null?"":module.toUpperCase(java.util.Locale.ROOT));
         if(permissions==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permissions::contains))
             throw new AccessDeniedException("The current account does not have permission to modify attachments for this module.");
