@@ -112,4 +112,40 @@ void main() {
     expect(find.text('Findings & Dispositions'), findsOneWidget);
     expect(find.text('No quality records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('maintenance workspace presents breakdown, repair and test sections', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Maintenance').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Maintenance Workbench'), findsOneWidget);
+    expect(find.text('Breakdowns'), findsOneWidget);
+    expect(find.text('Repairs & Parts'), findsOneWidget);
+    expect(find.text('Operational Tests'), findsOneWidget);
+    expect(find.text('No maintenance records are being displayed.'), findsOneWidget);
+  });
+
+  testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dispatch').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Dispatch Workbench'), findsOneWidget);
+    expect(find.text('Shipments'), findsOneWidget);
+    expect(find.text('Loading & Challan'), findsOneWidget);
+    expect(find.text('Delivery Confirmation'), findsOneWidget);
+    expect(find.text('No dispatch records are being displayed.'), findsOneWidget);
+  });
 }
