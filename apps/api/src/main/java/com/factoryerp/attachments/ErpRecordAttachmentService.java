@@ -32,7 +32,7 @@ public class ErpRecordAttachmentService {
         Map.entry("WAREHOUSE:INWARD","warehouse_inwards"), Map.entry("WAREHOUSE:STOCKTAKE","warehouse_stocktakes"), Map.entry("WAREHOUSE:REEL","warehouse_stock_reels"),
         Map.entry("MAINTENANCE:BREAKDOWN","maintenance_breakdowns"), Map.entry("MAINTENANCE:MACHINE","master_machines"),
         Map.entry("DISPATCH:SHIPMENT","dispatch_shipments"), Map.entry("DISPATCH:TRANSPORTER","dispatch_transporters"), Map.entry("DISPATCH:VEHICLE","dispatch_vehicles"),
-        Map.entry("PRODUCTION:JOB_CARD","production_job_cards"), Map.entry("PRODUCTION:STAGE_RECORD","production_stage_records"), Map.entry("PRODUCTION:REWORK_RECORD","production_rework_records"),
+        Map.entry("PRODUCTION:JOB_CARD","production_job_cards"), Map.entry("PRODUCTION:STAGE_RECORD","production_stage_records"), Map.entry("PRODUCTION:REWORK_RECORD","production_rework_records"), Map.entry("PRODUCTION:BUNDLE","production_bundles"),
         Map.entry("SALES:SALES_ORDER","sales_orders"), Map.entry("SALES:DISPATCH_REQUEST","sales_dispatch_requests"), Map.entry("SALES:CUSTOMER_RETURN","sales_customer_returns")
     );
     private final JdbcTemplate jdbc; private final AuditService audit; private final AttachmentEncryptionService encryption;
