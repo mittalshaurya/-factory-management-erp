@@ -511,8 +511,13 @@ class WorkspaceAccessPolicy {
     if (isPreviewOnly) return true;
     final required = _permissionPrefixForPage(pageTitle);
     if (required == null) return false;
+    final writePrefix = required == 'employee:read'
+        ? 'employee:'
+        : required == 'attendance:read'
+            ? 'attendance:'
+            : required;
     return account!.permissions.any((permission) =>
-        permission.startsWith(required) &&
+        permission.startsWith(writePrefix) &&
         (permission.endsWith(':write') ||
             permission == 'maintenance:work' ||
             permission == 'quality:report' ||
@@ -803,11 +808,11 @@ class _WorkspacePageState extends State<_WorkspacePage> {
 }
 
 class _ConnectionBadge extends StatelessWidget {
-  const _ConnectionBadge();
+  _ConnectionBadge(authenticated: widget.accountSummary != null);
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'No live backend health check has been run by this client yet.',
+    message: authenticated ? 'An authenticated account summary was loaded from the ERP API.' : 'No live backend health check has been run by this client yet.',
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -820,7 +825,7 @@ class _ConnectionBadge extends StatelessWidget {
         children: [
           Icon(Icons.info_outline, size: 16, color: Color(0xFFE2C68C)),
           SizedBox(width: 8),
-          Text('Backend connection not verified', style: TextStyle(fontSize: 12)),
+          Text(authenticated ? 'Authenticated session' : 'Backend connection not verified', style: TextStyle(fontSize: 12)),
         ],
       ),
     ),
@@ -927,8 +932,8 @@ class _BackendNotice extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Connection status', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 5),
-              const Text('Backend connection not verified',
-                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              Text(accountSummary == null ? 'Backend connection not verified' : 'Account permissions loaded',
+                style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
               Text(message,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
