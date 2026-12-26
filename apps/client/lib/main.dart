@@ -780,6 +780,83 @@ class _InsightsWorkspaceState extends State<_InsightsWorkspace> {
   );
 }
 
+class _AttendancePage extends StatefulWidget {
+  const _AttendancePage();
+  @override
+  State<_AttendancePage> createState() => _AttendancePageState();
+}
+
+class _AttendancePageState extends State<_AttendancePage> {
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  String _status = 'All statuses';
+  @override
+  Widget build(BuildContext context) {
+    final monthLabel = MaterialLocalizations.of(context).formatMonthYear(_month);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Attendance data not connected', message: 'The attendance workspace is ready. Employee punches, corrections and summaries will load after API integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Attendance register', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(monthLabel, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        ])),
+        OutlinedButton.icon(onPressed: () async {
+          final picked = await showDatePicker(context: context, initialDate: _month, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDatePickerMode: DatePickerMode.year);
+          if (picked != null) setState(() => _month = DateTime(picked.year, picked.month));
+        }, icon: const Icon(Icons.calendar_month_outlined), label: const Text('Choose month')),
+      ]),
+      const SizedBox(height: 16),
+      LayoutBuilder(builder: (context, constraints) {
+        final count = constraints.maxWidth > 900 ? 4 : constraints.maxWidth > 560 ? 2 : 1;
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: count == 1 ? 4.0 : 2.2, children: const [
+          _AttendanceMetric(label: 'Present', value: '—'),
+          _AttendanceMetric(label: 'Absent', value: '—'),
+          _AttendanceMetric(label: 'Leave / other', value: '—'),
+          _AttendanceMetric(label: 'Awaiting sync', value: '—'),
+        ]);
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+        Row(children: [
+          Expanded(child: TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search employee', border: const OutlineInputBorder(), isDense: true))),
+          const SizedBox(width: 10),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent', 'Leave', 'Other'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'))),
+        ]),
+        const SizedBox(height: 14),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Check-in'), _AttendanceColumnLabel('Check-out'), _AttendanceColumnLabel('Recorded by'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 24),
+        const Icon(Icons.calendar_today_outlined, size: 34, color: Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        const Text('No attendance records loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 5),
+        const Text('Records for the selected month will appear after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+        const SizedBox(height: 20),
+      ]))),
+    ]);
+  }
+}
+
+class _AttendanceMetric extends StatelessWidget {
+  const _AttendanceMetric({required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+    Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    const SizedBox(height: 5),
+    Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+  ])));
+}
+
+class _AttendanceColumnLabel extends StatelessWidget {
+  const _AttendanceColumnLabel(this.label);
+  final String label;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
+}
 class _EmployeeWorkspace extends StatefulWidget {
   const _EmployeeWorkspace();
   @override
@@ -809,6 +886,7 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
             _OverviewLink('Attendance', 'Review daily attendance and attendance history.', Icons.calendar_month_outlined, 3),
             _OverviewLink('QR & Documents', 'Review employee QR and printable document capabilities.', Icons.qr_code_2_outlined, 4),
           ], onOpen: (value) => setState(() => _page = value))
+      : _page == 3 ? const _AttendancePage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No records to display',
           emptyMessage: 'Verified employee-management API integration is required before records appear.',
