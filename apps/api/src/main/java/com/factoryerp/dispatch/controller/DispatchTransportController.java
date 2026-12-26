@@ -42,6 +42,11 @@ public class DispatchTransportController {
     @PutMapping("/api/dispatch/shipments/{shipmentId}/transport-master") @PreAuthorize("hasAuthority('dispatch:write')")
     public DispatchShipmentService.ShipmentView assignMasterTransport(@PathVariable UUID shipmentId,@Valid @RequestBody TransportAssignmentInput r,@AuthenticationPrincipal ErpPrincipal actor){
         var assignment=master.assignment(r.transporterId(),r.vehicleId(),r.driverId());
+        var shipment=shipments.get(shipmentId);
+        String capacity=assignment.vehicleSnapshot().get("capacityBoxes");
+        if(capacity!=null&&!capacity.isBlank()
+                && shipment.plannedShipmentQuantity().compareTo(new java.math.BigDecimal(capacity))>0)
+            throw new com.factoryerp.common.ConflictException("Planned shipment quantity exceeds the selected vehicle's recorded box capacity.");
         return shipments.assignTransport(shipmentId,new DispatchShipmentService.AssignTransport(
                 assignment.transporterReference(),assignment.transporterSnapshot(),assignment.vehicleReference(),
                 assignment.vehicleSnapshot(),assignment.driverReference(),assignment.driverSnapshot()),actor.getAccountId());
