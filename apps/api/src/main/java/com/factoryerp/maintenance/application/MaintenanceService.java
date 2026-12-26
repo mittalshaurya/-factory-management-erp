@@ -4,6 +4,7 @@ import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.integration.warehouse.WarehouseMaintenanceSparePartPort;
+import com.factoryerp.integration.masterdata.MachineRegistryLookup;
 import com.factoryerp.employee.domain.Employee;
 import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.employee.domain.EmploymentStatus;
@@ -31,29 +32,45 @@ public class MaintenanceService {
     private final AuditService audit;
     private final WarehouseMaintenanceSparePartPort warehouseSpareParts;
     private final JdbcTemplate jdbc;
+    private final MachineRegistryLookup machineRegistry;
 
     public MaintenanceService(MaintenanceBreakdownRepository breakdowns, EmployeeRepository employees,
                               UserAccountRepository accounts, AuditService audit,
-                              WarehouseMaintenanceSparePartPort warehouseSpareParts, JdbcTemplate jdbc) {
+                              WarehouseMaintenanceSparePartPort warehouseSpareParts, JdbcTemplate jdbc,
+                              MachineRegistryLookup machineRegistry) {
         this.breakdowns = breakdowns;
         this.employees = employees;
         this.accounts = accounts;
         this.audit = audit;
         this.warehouseSpareParts = warehouseSpareParts;
         this.jdbc = jdbc;
+        this.machineRegistry = machineRegistry;
     }
 
     @Transactional
     public BreakdownView report(String machineReference, String description, ErpPrincipal actor) {
+        return report(null, machineReference, description, actor);
+    }
+
+    @Transactional
+    public BreakdownView report(UUID machineId, String machineReference, String description, ErpPrincipal actor) {
+        if (machineId != null) {
+            var machine = machineRegistry.findById(machineId)
+                    .orElseThrow(() -> new NotFoundException("Machine not found."));
+            if (!machine.active()) {
+                throw new ConflictException("A breakdown cannot be reported against an inactive machine.");
+            }
+            machineReference = machine.machineCode();
+        }
         if (machineReference == null || machineReference.isBlank()) {
-            throw new IllegalArgumentException("Machine reference is required.");
+            throw new IllegalArgumentException("Select a registered machine or provide a machine reference.");
         }
         String normalizedMachineReference = machineReference.trim();
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, normalizedMachineReference);
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
         Instant now = Instant.now();
-        var record = new MaintenanceBreakdownRecord(machineReference, description, account, now);
+        var record = new MaintenanceBreakdownRecord(machineReference, machineId, description, account, now);
         record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.REPORTED.name(),
                 account, description, now));
         breakdowns.save(record);
@@ -184,14 +201,14 @@ public class MaintenanceService {
     private BreakdownView view(MaintenanceBreakdownRecord record) {
         var events = record.getEvents().stream().map(event -> new BreakdownEventView(
                 event.getEventType(), event.getActor().getId(), event.getNote(), event.getOccurredAt())).toList();
-        return new BreakdownView(record.getId(), record.getMachineReference(), record.getProblemDescription(),
+        return new BreakdownView(record.getId(), record.getMachineReference(), record.getMachineId(), record.getProblemDescription(),
                 record.getReportedBy().getId(),
                 record.getAssignedTechnician() == null ? null : record.getAssignedTechnician().getId(),
                 record.getStatus(), record.getReportedAt(), record.getRepairStartedAt(),
                 record.getClosedAt(), events);
     }
 
-    public record BreakdownView(UUID id, String machineReference, String problemDescription,
+    public record BreakdownView(UUID id, String machineReference, UUID machineId, String problemDescription,
                                 UUID reportedByAccountId, UUID assignedTechnicianEmployeeId,
                                 BreakdownStatus status, Instant reportedAt, Instant repairStartedAt,
                                 Instant closedAt, List<BreakdownEventView> events) {}
