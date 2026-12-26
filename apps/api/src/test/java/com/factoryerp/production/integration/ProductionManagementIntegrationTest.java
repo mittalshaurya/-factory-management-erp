@@ -436,6 +436,11 @@ class ProductionManagementIntegrationTest {
         String originalSnapshot = first.getSpecificationSnapshot();
         UUID originalSpecificationVersion = first.getSalesBoxSpecificationVersionId();
 
+        assertThrows(ConflictException.class, () -> salesOrders.amendOrder(order.id(),
+                new SalesOrderService.AmendOrderCommand(null, null, null, null,
+                        new BigDecimal("119"), null, null, null,
+                        "Attempt to reduce below planned production", order.version()), actorId));
+
         SalesOrderService.SalesOrderView amended = salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         new BigDecimal("120"), null, null, null,
