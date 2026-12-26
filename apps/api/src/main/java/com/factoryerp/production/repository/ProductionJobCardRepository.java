@@ -18,4 +18,5 @@ public interface ProductionJobCardRepository extends JpaRepository<ProductionJob
  Optional<ProductionJobCard> findByJobCardNumberForUpdate(@Param("jobCardNumber") String jobCardNumber);
  List<ProductionJobCard> findAllByStatusInOrderByCreatedAtDesc(List<String> statuses);
  List<ProductionJobCard> findAllBySalesOrderId(UUID salesOrderId);
+ List<ProductionJobCard> findAllBySalesOrderReferenceIgnoreCaseAndSalesOrderIdIsNull(String salesOrderReference);
 }
