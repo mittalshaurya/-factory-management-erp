@@ -153,6 +153,23 @@ class NearRealtimeSyncMigrationTest {
                 }
             }
 
+                java.sql.Savepoint schemaMismatchSavepoint = connection.setSavepoint();
+                UUID mismatchEventId = UUID.randomUUID();
+                UUID mismatchRowId = UUID.randomUUID();
+                try (PreparedStatement mismatch = connection.prepareStatement("""
+                        SELECT erp_sync_apply_event(?, ?, 'public', 'departments', 'I',
+                                                    ?::jsonb, ?::jsonb)
+                        """)) {
+                    mismatch.setObject(1, mismatchEventId);
+                    mismatch.setObject(2, sourceNodeId);
+                    mismatch.setString(3, "{\"id\":\"" + mismatchRowId + "\"}");
+                    mismatch.setString(4, "{\"id\":\"" + mismatchRowId
+                            + "\",\"code\":\"SYNC-MISMATCH\",\"name\":\"Mismatch\",\"unexpected_column\":true}");
+                    SQLException mismatchFailure = assertThrows(SQLException.class, mismatch::executeQuery);
+                    assertTrue(mismatchFailure.getMessage().contains("columns absent from the destination schema"));
+                }
+                connection.rollback(schemaMismatchSavepoint);
+
                 String sanitized = scalarString(connection, """
                         SELECT erp_sync_sanitize_row(
                             '{"access_token":"omit","password":"omit","profile":{"api_key":"omit","password_hash":"nested-hash","label":"keep"},"password_hash":"hashed"}'::jsonb

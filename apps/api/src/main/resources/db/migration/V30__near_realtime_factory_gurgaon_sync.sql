@@ -314,10 +314,12 @@ DECLARE
     v_inserted_event UUID;
 BEGIN
     IF p_event_id IS NULL OR p_source_node_id IS NULL
-       OR p_schema_name <> 'public'
-       OR p_operation NOT IN ('I', 'U', 'D')
-       OR jsonb_typeof(p_primary_key) <> 'object'
-       OR p_primary_key = '{}'::jsonb THEN
+       OR p_schema_name IS DISTINCT FROM 'public'
+       OR p_operation IS NULL OR p_operation NOT IN ('I', 'U', 'D')
+       OR jsonb_typeof(p_primary_key) IS DISTINCT FROM 'object'
+       OR p_primary_key = '{}'::jsonb
+       OR (p_operation IN ('I', 'U') AND jsonb_typeof(p_row_data) IS DISTINCT FROM 'object')
+       OR (p_operation = 'D' AND p_row_data IS NOT NULL) THEN
         RAISE EXCEPTION 'Invalid ERP replication event envelope';
     END IF;
 
@@ -346,6 +348,20 @@ BEGIN
             OR (p_row_data -> pk.column_name) IS DISTINCT FROM (p_primary_key -> pk.column_name)
     ) THEN
         RAISE EXCEPTION 'ERP replication row payload and primary key do not match';
+    END IF;
+
+    IF p_operation IN ('I', 'U') AND EXISTS (
+        SELECT 1
+          FROM jsonb_object_keys(p_row_data) AS payload(column_name)
+         WHERE NOT EXISTS (
+             SELECT 1
+               FROM information_schema.columns destination_column
+              WHERE destination_column.table_schema = p_schema_name
+                AND destination_column.table_name = p_table_name
+                AND destination_column.column_name = payload.column_name
+         )
+    ) THEN
+        RAISE EXCEPTION 'ERP replication payload contains columns absent from the destination schema';
     END IF;
 
     INSERT INTO erp_sync_inbox(event_id, source_node_id)
