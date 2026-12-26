@@ -16,6 +16,7 @@ import com.factoryerp.production.repository.ProductionStageRecordRepository;
 import com.factoryerp.production.service.ProductionService;
 import com.factoryerp.sales.domain.CustomerCategory;
 import com.factoryerp.sales.service.SalesOrderService;
+import com.factoryerp.warehouse.service.WarehouseService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
@@ -92,8 +93,11 @@ class ProductionManagementIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private SalesOrderService salesOrders;
+    @Autowired private WarehouseService warehouse;
 
     private final List<UUID> fixtureUnitIds = new ArrayList<>();
+    private final List<UUID> fixtureItemIds = new ArrayList<>();
+    private final List<UUID> fixtureLocationIds = new ArrayList<>();
 
 
     @AfterEach
@@ -110,6 +114,15 @@ class ProductionManagementIntegrationTest {
         // tables together so test cleanup does not weaken those immutability rules.
         jdbc.execute("TRUNCATE TABLE sales_dispatch_requests, sales_order_versions, sales_orders, "
                 + "sales_box_specification_versions, sales_box_specifications, sales_customers");
+        for (UUID itemId : fixtureItemIds) {
+            jdbc.update("DELETE FROM warehouse_stock_movements WHERE item_id = ?", itemId);
+            jdbc.update("DELETE FROM warehouse_stock_reels WHERE item_id = ?", itemId);
+            jdbc.update("DELETE FROM warehouse_inwards WHERE item_id = ?", itemId);
+            jdbc.update("DELETE FROM items WHERE id = ?", itemId);
+        }
+        fixtureItemIds.clear();
+        fixtureLocationIds.forEach(id -> jdbc.update("DELETE FROM storage_locations WHERE id = ?", id));
+        fixtureLocationIds.clear();
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureUnitIds.clear();
         accounts.deleteAllInBatch();
@@ -125,6 +138,7 @@ class ProductionManagementIntegrationTest {
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard(jobNumber, order.id(), new BigDecimal("100"), actorId);
         assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
+        issueBomMaterials(job.getId(), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         assertThrows(ConflictException.class, () -> production.receiveCorrugatedWip(job.getId(),
                 new BigDecimal("100"), "SHEETS", "PALLET-TEST", "Too early", actorId));
@@ -255,18 +269,39 @@ class ProductionManagementIntegrationTest {
         assertEquals(new BigDecimal("80.000"), production.currentWip(job.getId()));
     }
 
+    private UUID ensureUnit(String code, String name) {
+        return jdbc.query("SELECT id FROM units_of_measure WHERE code = ?", (rs, row) -> rs.getObject(1, UUID.class), code)
+                .stream().findFirst().orElseGet(() -> {
+                    UUID id = UUID.randomUUID();
+                    jdbc.update("""
+                            INSERT INTO units_of_measure (id, code, name, decimal_places, active)
+                            VALUES (?, ?, ?, 6, TRUE)
+                            """, id, code, name);
+                    fixtureUnitIds.add(id);
+                    return id;
+                });
+    }
+
     private SalesOrderService.SalesOrderView createSalesOrderFixture(UUID actorId) {
         String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
-        UUID unitId = UUID.randomUUID();
+        UUID boxUnitId = ensureUnit("BOX", "Box");
+        UUID rawUnitId = ensureUnit("KG", "Kilogram");
         UUID customerId = UUID.randomUUID();
         UUID specificationId = UUID.randomUUID();
         UUID specificationVersionId = UUID.randomUUID();
-        fixtureUnitIds.add(unitId);
+        UUID finishedGoodItemId = UUID.randomUUID();
+        UUID rawMaterialItemId = UUID.randomUUID();
+        fixtureItemIds.add(finishedGoodItemId);
+        fixtureItemIds.add(rawMaterialItemId);
 
         jdbc.update("""
-                INSERT INTO units_of_measure (id, code, name, decimal_places, active)
-                VALUES (?, ?, 'Test unit', 0, TRUE)
-                """, unitId, "U" + token);
+                INSERT INTO items (id, item_code, name, category, base_unit_id, active, item_type)
+                VALUES (?, ?, 'Test finished box', 'Packaging', ?, TRUE, 'FINISHED_GOOD')
+                """, finishedGoodItemId, "FG-" + token, boxUnitId);
+        jdbc.update("""
+                INSERT INTO items (id, item_code, name, category, base_unit_id, active, item_type)
+                VALUES (?, ?, 'Test kraft paper', 'Paper', ?, TRUE, 'RAW_MATERIAL')
+                """, rawMaterialItemId, "RM-" + token, rawUnitId);
         jdbc.update("""
                 INSERT INTO sales_customers (id, name, category, active)
                 VALUES (?, ?, 'PARAS', TRUE)
@@ -276,18 +311,74 @@ class ProductionManagementIntegrationTest {
                     (id, specification_code, name, active, created_by, updated_by)
                 VALUES (?, ?, 'Test specification', TRUE, ?, ?)
                 """, specificationId, "SPEC-" + token, actorId, actorId);
+        String attributes = "{\"size\":\"test\","
+                + "\"finishedGoodItemId\":\"" + finishedGoodItemId + "\","
+                + "\"finishedGoodItemCode\":\"FG-" + token + "\","
+                + "\"billOfMaterials\":[{\"rawMaterialItemId\":\"" + rawMaterialItemId + "\","
+                + "\"itemCode\":\"RM-" + token + "\",\"itemName\":\"Test kraft paper\","
+                + "\"quantityPerFinishedBox\":1,\"unitCode\":\"KG\"}]}";
         jdbc.update("""
                 INSERT INTO sales_box_specification_versions
                     (id, specification_id, version_number, attributes, change_reason, created_by)
-                VALUES (?, ?, 1, '{"size":"test"}'::jsonb, 'Integration fixture', ?)
-                """, specificationVersionId, specificationId, actorId);
+                VALUES (?, ?, 1, ?::jsonb, 'Integration fixture', ?)
+                """, specificationVersionId, specificationId, attributes, actorId);
 
-        SalesOrderService.SalesOrderView order = salesOrders.createOrder(
-                new SalesOrderService.CreateOrderCommand(
-                        "SO-" + token, customerId, CustomerCategory.PARAS, specificationVersionId,
-                        new BigDecimal("100"), unitId, LocalDate.of(2027, 1, 10), null),
-                actorId);
-        return order;
+        return salesOrders.createOrder(new SalesOrderService.CreateOrderCommand(
+                "SO-" + token, customerId, CustomerCategory.PARAS, specificationVersionId,
+                new BigDecimal("100"), boxUnitId, LocalDate.of(2027, 1, 10), null), actorId);
+    }
+
+    private void issueBomMaterials(UUID jobCardId, UUID actorId) {
+        List<Map<String, Object>> requirements = jdbc.queryForList("""
+                SELECT (line ->> 'rawMaterialItemId')::uuid AS item_id,
+                       ((line ->> 'quantityPerFinishedBox')::numeric * jc.planned_quantity) AS required_quantity,
+                       line ->> 'unitCode' AS unit_code
+                FROM production_job_cards jc
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    COALESCE(jc.specification_snapshot::jsonb #> '{attributes,billOfMaterials}', '[]'::jsonb)
+                ) AS line
+                WHERE jc.id = ?
+                """, jobCardId);
+        if (requirements.isEmpty()) throw new IllegalStateException("Integration fixture Job Card has no BOM.");
+        for (Map<String, Object> requirement : requirements) {
+            UUID itemId = (UUID) requirement.get("item_id");
+            BigDecimal quantity = (BigDecimal) requirement.get("required_quantity");
+            String unitCode = (String) requirement.get("unit_code");
+            UUID unitId = jdbc.queryForObject("SELECT id FROM units_of_measure WHERE code = ?",
+                    UUID.class, unitCode);
+            UUID locationId = UUID.randomUUID();
+            UUID inwardId = UUID.randomUUID();
+            UUID receiptLineId = UUID.randomUUID();
+            UUID reelId = UUID.randomUUID();
+            fixtureLocationIds.add(locationId);
+            String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            jdbc.update("""
+                    INSERT INTO storage_locations (id, code, name, location_type, active)
+                    VALUES (?, ?, 'Production integration stock', 'RAW_MATERIAL', TRUE)
+                    """, locationId, "IT-" + suffix);
+            jdbc.update("""
+                    INSERT INTO warehouse_inwards
+                        (id, goods_receipt_id, goods_receipt_line_id, item_id,
+                         source_quantity, source_unit_id, checked_quantity, checked_unit_id,
+                         location_id, status, recorded_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACCEPTED', ?)
+                    """, inwardId, UUID.randomUUID(), receiptLineId, itemId,
+                    quantity, unitId, quantity, unitId, locationId, actorId);
+            jdbc.update("""
+                    INSERT INTO warehouse_stock_reels (id, inward_id, item_id, reel_label, initial_quantity)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, reelId, inwardId, itemId, "IT-REEL-" + suffix, quantity);
+            jdbc.update("""
+                    INSERT INTO warehouse_stock_movements
+                        (id, item_id, reel_id, movement_type, quantity, destination_location_id,
+                         idempotency_key, reason, actor_account_id)
+                    VALUES (?, ?, ?, 'INWARD', ?, ?, ?, 'Integration test accepted inward', ?)
+                    """, UUID.randomUUID(), itemId, reelId, quantity, locationId,
+                    "it-inward-" + suffix, actorId);
+            warehouse.issueMaterialToJobCard(new WarehouseService.MaterialIssueRequest(
+                    jobCardId, reelId, locationId, quantity, "it-issue-" + suffix,
+                    "Integration fixture BOM issue", null), actorId);
+        }
     }
 
     @Test
