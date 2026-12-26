@@ -15,6 +15,8 @@ public interface MaintenanceBreakdownRepository extends JpaRepository<Maintenanc
     java.util.Optional<MaintenanceBreakdownRecord> findByIdForUpdate(@Param("id") UUID id);
 
     List<MaintenanceBreakdownRecord> findTop200ByOrderByReportedAtDesc();
+    List<MaintenanceBreakdownRecord> findTop100ByMachineIdOrderByReportedAtDesc(UUID machineId);
+    List<MaintenanceBreakdownRecord> findTop100ByMachineReferenceIgnoreCaseOrderByReportedAtDesc(String machineReference);
     List<MaintenanceBreakdownRecord> findTop200ByStatusOrderByReportedAtDesc(BreakdownStatus status);
     List<MaintenanceBreakdownRecord> findTop200ByMachineReferenceOrderByReportedAtDesc(String machineReference);
     List<MaintenanceBreakdownRecord> findTop200ByStatusAndMachineReferenceOrderByReportedAtDesc(BreakdownStatus status, String machineReference);
