@@ -1123,6 +1123,48 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
   );
 }
 
+class _InspectionReportsPage extends StatefulWidget {
+  const _InspectionReportsPage();
+  @override
+  State<_InspectionReportsPage> createState() => _InspectionReportsPageState();
+}
+
+class _InspectionReportsPageState extends State<_InspectionReportsPage> {
+  String _inspectionType = 'All types';
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Inspection reports not connected', message: 'Report metadata and evidence will appear after Quality APIs are connected. No checklist or numerical tolerance is assumed in this screen.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 20),
+    Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Inspection report register, context and linked findings.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+      Row(children: [
+        const Expanded(child: TextField(decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true))),
+        const SizedBox(width: 10),
+        SizedBox(width: 170, child: DropdownButtonFormField<String>(value: _inspectionType, decoration: const InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true), items: const ['All types', 'Type not selected'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _inspectionType = v ?? 'All types'))),
+      ]),
+      const SizedBox(height: 14),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Report reference'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Report status'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 22),
+      const Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF89968E)),
+      const SizedBox(height: 10),
+      const Text('No inspection reports loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Reports will appear when the Quality service is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 14),
+    Text('Report structure', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 8),
+    for (final part in const ['Inspection context and reference', 'Inspector and inspection date', 'Recorded observations and evidence', 'Linked findings and follow-up'])
+      Card(child: ListTile(leading: const Icon(Icons.segment_outlined), title: Text(part), subtitle: const Text('Report information will be shown here after API integration.'))),
+  ]);
+}
 class _QualityWorkspace extends StatefulWidget {
   const _QualityWorkspace();
   @override
@@ -1154,6 +1196,7 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
           ]
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _InspectionReportsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
           emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
