@@ -3,6 +3,7 @@ import com.factoryerp.production.domain.*;
 import com.factoryerp.production.repository.ProductionJobCardRepository;
 import com.factoryerp.production.service.ProductionService;
 import com.factoryerp.security.ErpPrincipal;
+import com.factoryerp.sales.service.SalesOrderCancellationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.http.HttpStatus;
@@ -14,12 +15,19 @@ import java.util.List;
 import java.util.UUID;
 @RestController @RequestMapping("/api/production")
 public class ProductionController {
- private final ProductionService service; private final ProductionJobCardRepository jobs;
- public ProductionController(ProductionService service,ProductionJobCardRepository jobs){this.service=service;this.jobs=jobs;}
+ private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations;
+ public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations){this.service=service;this.jobs=jobs;this.cancellations=cancellations;}
  private UUID actor(Authentication auth,String permission){
   if(auth==null||auth.getPrincipal()==null||!(auth.getPrincipal() instanceof ErpPrincipal p))throw new org.springframework.security.access.AccessDeniedException("Authenticated ERP account required");
   if(p.getAuthorities().stream().noneMatch(a->a.getAuthority().equals(permission)))throw new org.springframework.security.access.AccessDeniedException("Missing permission: "+permission);
   return p.getAccountId();
+ }
+ @PostMapping("/sales-order-cancellations/{cancellationId}/decision")
+ public SalesOrderCancellationService.ProductionDecisionView decideSalesOrderCancellation(
+         @PathVariable UUID cancellationId, @Valid @RequestBody ProductionCancellationDecision request,
+         Authentication auth) {
+  UUID manager=actor(auth,"production:sales-order-cancellation:decide");
+  return cancellations.decideProductionOutcome(cancellationId,request.decision(),request.decisionNote(),manager);
  }
  @PostMapping("/job-cards") @ResponseStatus(HttpStatus.CREATED)
  public JobCardView create(@Valid @RequestBody CreateJobCard request,Authentication auth){
@@ -73,6 +81,7 @@ public class ProductionController {
  @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
  @PostMapping("/job-cards/{id}/rework") @ResponseStatus(HttpStatus.CREATED) public ReworkView rework(@PathVariable UUID id,@Valid @RequestBody ReworkInput r,Authentication auth){ProductionReworkRecord x=service.recordRework(id,r.defectReference(),r.qualityHoldReference(),r.affectedQuantity(),r.unit(),r.passNumber(),r.qualityDispositionReference(),actor(auth,"production:rework:record"));return new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference());}
  @GetMapping("/job-cards/{id}/rework") public List<ReworkView> reworkHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.reworkHistory(id).stream().map(x->new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference())).toList();}
+ public record ProductionCancellationDecision(@NotBlank @Pattern(regexp="STOP_AND_TRANSFER_TO_BUFFER|CONTINUE_AS_BUFFER_STOCK") String decision,@NotBlank @Size(max=500) String decisionNote){}
  public record CreateJobCard(@NotBlank @Size(max=40) String jobCardNumber,@NotNull UUID salesOrderId,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal plannedQuantity){}
  public record SalesOrderReviewInput(@NotBlank @Size(max=500) String reviewNote){}
  public record SalesOrderOptionView(UUID id,String salesOrderNumber,String customerName,UUID boxSpecificationVersionId,String specificationCode,String specificationName,int specificationVersionNumber,BigDecimal orderQuantity,String quantityUnitCode,LocalDate dueDate,String status){}
