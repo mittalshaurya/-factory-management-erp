@@ -2,6 +2,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:factory_client/main.dart';
 
 void main() {
+  testWidgets('English and Hindi can be selected across the workspace shell', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Good day.'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<Locale>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('हिन्दी').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('नमस्कार।'), findsOneWidget);
+    expect(find.text('मेरे कार्य'), findsOneWidget);
+    expect(find.text('कार्यस्थल'), findsOneWidget);
+
+    await tester.tap(find.text('गोदाम').first);
+    await tester.pumpAndSettle();
+    expect(find.text('स्टॉक अवलोकन'), findsWidgets);
+    expect(find.text('स्टॉक लेजर'), findsWidgets);
+
+    await tester.tap(find.byType(DropdownButton<Locale>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('English').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Warehouse'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('production client starts without claiming backend connectivity', (tester) async {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
