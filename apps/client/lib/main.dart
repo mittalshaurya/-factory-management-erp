@@ -265,6 +265,74 @@ const _hindiUi = <String, String>{
   'Loaded quantity': 'लोड की गई मात्रा',
   'Transporter details': 'ट्रांसपोर्टर विवरण',
   'Notes': 'टिप्पणियाँ',
+  'Read only': 'केवल पढ़ने के लिए',
+  'Choose month': 'महीना चुनें',
+  'Records for the selected month will appear after API integration.': 'चयनित महीने के रिकॉर्ड API एकीकरण के बाद दिखाई देंगे।',
+  'QR & documents': 'QR और दस्तावेज़',
+  'Employee identity reference and document register.': 'कर्मचारी पहचान संदर्भ और दस्तावेज़ रजिस्टर।',
+  'QR unavailable': 'QR उपलब्ध नहीं',
+  'Select an employee after the employee register is connected.': 'कर्मचारी रजिस्टर जुड़ने के बाद कर्मचारी चुनें।',
+  'Document references, issue dates and expiry review.': 'दस्तावेज़ संदर्भ, जारी तारीखें और समाप्ति समीक्षा।',
+  'Document metadata will appear after secure API access is connected.': 'सुरक्षित API पहुँच जुड़ने के बाद दस्तावेज़ विवरण दिखाई देंगे।',
+  'Loading & challan': 'लोडिंग और चालान',
+  'Record physical loading and the corresponding shipment challan.': 'वास्तविक लोडिंग और संबंधित शिपमेंट चालान दर्ज करें।',
+  'Manifest lines will be populated from the verified shipment allocation.': 'मैनिफेस्ट पंक्तियाँ सत्यापित शिपमेंट आवंटन से आएँगी।',
+  'Inspection report register, context and linked findings.': 'निरीक्षण रिपोर्ट रजिस्टर, संदर्भ और जुड़े निष्कर्ष।',
+  'Reports will appear when the Quality service is connected.': 'गुणवत्ता सेवा जुड़ने पर रिपोर्ट दिखाई देंगी।',
+  'Report information will be shown here after API integration.': 'API एकीकरण के बाद रिपोर्ट की जानकारी यहाँ दिखाई जाएगी।',
+  'Chronological stock movements with source-document traceability.': 'स्रोत दस्तावेज़ के संदर्भ सहित क्रमवार स्टॉक आवागमन।',
+  'The ledger will show verified Warehouse movements once connected.': 'कनेक्शन के बाद लेजर सत्यापित गोदाम आवागमन दिखाएगा।',
+  'Inward & issue': 'आवक और जारी',
+  'Choose the movement type to view its dedicated entry layout.': 'संबंधित प्रविष्टि देखने के लिए आवागमन प्रकार चुनें।',
+  'Separate queues for each approved production stage.': 'प्रत्येक स्वीकृत उत्पादन चरण के लिए अलग कतारें।',
+  'Queue data appears after API integration.': 'API एकीकरण के बाद कतार डेटा दिखाई देगा।',
+  'Job cards will move through the approved stage sequence. Completion, quantity recording and hand-off actions will be enabled when server rules are connected.': 'जॉब कार्ड स्वीकृत चरण क्रम से आगे बढ़ेंगे। सर्वर नियम जुड़ने पर पूर्णता, मात्रा रिकॉर्डिंग और हस्तांतरण कार्रवाइयाँ सक्षम होंगी।',
+  'This workspace is a frontend shell. No transaction is submitted and no production record is created.': 'यह केवल फ्रंटएंड कार्यक्षेत्र है। कोई लेन-देन जमा नहीं होता और उत्पादन रिकॉर्ड नहीं बनता।',
+  'Breakdowns, repairs and machine readiness.': 'मशीन खराबियाँ, मरम्मत और मशीन की तैयारी।',
+  'Receipt date': 'प्राप्ति तारीख',
+  'Item': 'आइटम',
+  'Transfer reference': 'स्थानांतरण संदर्भ',
+  'Required date': 'आवश्यक तारीख',
+  'Dispatch request': 'डिस्पैच अनुरोध',
+  'Sales order': 'बिक्री ऑर्डर',
+  'Allocation remarks': 'आवंटन टिप्पणी',
+  'Production notes': 'उत्पादन टिप्पणी',
+  'Stage notes': 'चरण टिप्पणी',
+  'Stage': 'चरण',
+  'Reason': 'कारण',
+  'Disposition / follow-up': 'निस्तारण / अनुवर्ती कार्रवाई',
+  'Result summary': 'परिणाम सारांश',
+  'Observed date': 'देखने की तारीख',
+  'Finding reference': 'निष्कर्ष संदर्भ',
+  'Recorded by': 'दर्ज करने वाला',
+  'Decision date': 'निर्णय तारीख',
+  'Inspection reference': 'निरीक्षण संदर्भ',
+  'Reason for attention': 'विशेष ध्यान का कारण',
+  'Reviewer': 'समीक्षक',
+  'Review notes': 'समीक्षा टिप्पणी',
+  'Priority': 'प्राथमिकता',
+  'Test date': 'परीक्षण तारीख',
+  'Tested by': 'परीक्षण करने वाला',
+  'Allocated quantity': 'आवंटित मात्रा',
+  'Planned dispatch date': 'नियोजित डिस्पैच तारीख',
+  'Shipment notes': 'शिपमेंट टिप्पणी',
+  'Inspection outcome': 'निरीक्षण परिणाम',
+  'Loading date': 'लोडिंग तारीख',
+  'Update date': 'अपडेट तारीख',
+  'Confirmation notes': 'पुष्टि टिप्पणी',
+  'Contact details': 'संपर्क विवरण',
+  'Assigned role': 'आवंटित भूमिका',
+  'Attendance date': 'उपस्थिति तारीख',
+  'Check-in': 'आगमन',
+  'Check-out': 'प्रस्थान',
+  'Document reference': 'दस्तावेज़ संदर्भ',
+  'Reporting period': 'रिपोर्टिंग अवधि',
+  'Summary notes': 'सारांश टिप्पणी',
+  'Inventory Summary': 'इन्वेंटरी सारांश',
+  'Sales & Dispatch': 'बिक्री और डिस्पैच',
+  'Customer / order reference': 'ग्राहक / ऑर्डर संदर्भ',
+  'Dispatch status': 'डिस्पैच स्थिति',
+  'People & Attendance': 'कर्मचारी और उपस्थिति',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
@@ -282,6 +350,18 @@ String _translateUi(String value, Locale locale) {
   if (direct != null) return direct;
   if (value.startsWith('Search ')) {
     return 'खोजें ${_translateUi(value.substring(7), locale)}';
+  }
+  if (value.startsWith('New ')) {
+    return 'नया ${_translateUi(value.substring(4), locale)}';
+  }
+  if (value.startsWith('Line ')) {
+    return 'पंक्ति ${value.substring(5)}';
+  }
+  if (value.startsWith('This section is laid out for the ')) {
+    return 'यह अनुभाग संबंधित कार्यक्षेत्र की जानकारी के लिए है। लाइव रिकॉर्ड, इतिहास और अनुमत कार्रवाइयाँ API एकीकरण के बाद उपलब्ध होंगी।';
+  }
+  if (value.startsWith('Charts and breakdowns will appear')) {
+    return 'अधिकृत रिपोर्ट डेटा जुड़ने पर चार्ट और विवरण दिखाई देंगे।';
   }
   return value;
 }
