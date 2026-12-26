@@ -24,14 +24,14 @@ import java.util.HexFormat;
 public class ErpRecordAttachmentService {
     private static final Map<String,String> TABLES = Map.ofEntries(
         Map.entry("PURCHASES:PURCHASE_ORDER","purchase_orders"), Map.entry("PURCHASES:PURCHASE_ORDER_LINE","purchase_order_lines"),
-        Map.entry("PURCHASES:GOODS_RECEIPT","goods_receipts"), Map.entry("PURCHASES:GOODS_RECEIPT_LINE","goods_receipt_lines"),
+        Map.entry("PURCHASES:GOODS_RECEIPT","goods_receipts"), Map.entry("PURCHASES:GOODS_RECEIPT_LINE","goods_receipt_lines"), Map.entry("PURCHASES:SUPPLIER","suppliers"),
         Map.entry("QUALITY:QUALITY_REPORT","quality_reports"), Map.entry("QUALITY:QUALITY_OBSERVATION","quality_observations"),
         Map.entry("QUALITY:GLUE_INSPECTION_REPORT","glue_inspection_reports"), Map.entry("QUALITY:PDI_REPORT","quality_pdi_reports"),
-        Map.entry("QUALITY:INWARD_INSPECTION","quality_inward_inspections"), Map.entry("QUALITY:FINISHED_BOX_INSPECTION","quality_finished_box_inspections"),
+        Map.entry("QUALITY:INWARD_INSPECTION","quality_inward_inspections"), Map.entry("QUALITY:FINISHED_BOX_INSPECTION","quality_finished_box_inspections"), Map.entry("QUALITY:INCOMING_KRAFT_PAPER_REPORT","incoming_kraft_paper_reports"), Map.entry("QUALITY:INCOMING_KRAFT_PAPER_REEL","incoming_kraft_paper_reels"),
         Map.entry("QUALITY:SPECIAL_ATTENTION_CASE","quality_special_attention_cases"), Map.entry("QUALITY:SECONDARY_INSPECTION","quality_secondary_inspections"),
-        Map.entry("WAREHOUSE:INWARD","warehouse_inwards"), Map.entry("WAREHOUSE:STOCKTAKE","warehouse_stocktakes"),
+        Map.entry("WAREHOUSE:INWARD","warehouse_inwards"), Map.entry("WAREHOUSE:STOCKTAKE","warehouse_stocktakes"), Map.entry("WAREHOUSE:REEL","warehouse_stock_reels"),
         Map.entry("MAINTENANCE:BREAKDOWN","maintenance_breakdowns"), Map.entry("MAINTENANCE:MACHINE","master_machines"),
-        Map.entry("DISPATCH:SHIPMENT","dispatch_shipments")
+        Map.entry("DISPATCH:SHIPMENT","dispatch_shipments"), Map.entry("DISPATCH:TRANSPORTER","dispatch_transporters"), Map.entry("DISPATCH:VEHICLE","dispatch_vehicles")
     );
     private final JdbcTemplate jdbc; private final AuditService audit; private final AttachmentEncryptionService encryption;
     private final AttachmentContentTypeDetector detector; private final Path root; private final String activeKeyVersion; private final long maxBytes;
