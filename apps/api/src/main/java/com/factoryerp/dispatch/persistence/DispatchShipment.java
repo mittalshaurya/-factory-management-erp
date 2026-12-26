@@ -96,7 +96,10 @@ public class DispatchShipment {
     public void recordWarehouseAllocation(String allocationReference, BigDecimal allocatedQuantity, UserAccount actor) {
         if (status != Status.ASSIGNED) throw new IllegalStateException("Warehouse allocation can be recorded only while shipment is ASSIGNED");
         if (allocationReference == null || allocationReference.isBlank()) throw new IllegalArgumentException("Warehouse allocation reference is required");
-        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0) throw new IllegalArgumentException("Warehouse allocated quantity must be positive");
+        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0
+                || allocatedQuantity.compareTo(plannedShipmentQuantity) != 0) {
+            throw new IllegalArgumentException("Warehouse allocated quantity must exactly match the planned shipment quantity");
+        }
         if (warehouseAllocationReference != null && !warehouseAllocationReference.equals(allocationReference)) {
             throw new IllegalStateException("A different Warehouse allocation is already recorded for this shipment");
         }
