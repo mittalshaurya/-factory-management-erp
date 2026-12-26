@@ -117,7 +117,7 @@ class AdminDashboardActivityIntegrationTest {
 
         mockMvc.perform(get("/api/employees").session(ceoSession))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/admin/audit/events").session(ceoSession))
+        mockMvc.perform(get("/api/audit/SALES_ORDER/" + UUID.randomUUID()).session(ceoSession))
                 .andExpect(status().isForbidden());
     }
 
