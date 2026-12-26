@@ -75,3 +75,12 @@
 - Flutter Production POC exposes the two-choice decision to accounts with the dedicated permission. Sales POC explains the pending Production Manager decision.
 - Remaining material-flow gap: raw materials already issued to Production are not automatically returned, because actual consumption/unused quantities are not yet reconciled. Buffer WIP is marked and traceable but cross-Job-Card reuse needs a dedicated transfer workflow. No automatic material return is fabricated.
 - Verification: tests/builds/CI not run; V25/V26 not applied to a database; no deployment or merge.
+
+## Latest checkpoint — Production Manager decision and account assignment (2026-12-26)
+
+- Candidate head: `26f1b23cd698ae43d4004c9010fe1c420d8d21b6`; 340 commits ahead and 0 behind `integration/full-erp`.
+- V26 adds the Production Manager role with Production read access and the dedicated cancellation decision permission. Admin can assign an existing employee account to the role through a new audited role-change action; changing a role invalidates existing sessions.
+- Production POC exposes the stop-or-buffer decision. Decision is stored in a separate immutable Sales cancellation decision table. STOP cancels non-completed Job Cards; CONTINUE preserves their status. Both mark Production WIP/Job Cards as buffer stock.
+- Warehouse releases active cancellation reservations and clears temporary finished-box holds; Quality states still gate availability. Dispatch cancels held shipments and preserves their loading history.
+- Raw-material issue reconciliation and reuse of buffer WIP across Job Cards remain incomplete. No automatic raw-material return is posted.
+- No tests/builds/CI run; latest push-triggered workflow list empty. V25/V26 not applied to any database. No PR merged or deployment made.
