@@ -6,6 +6,10 @@ import com.factoryerp.employee.domain.AttendanceStatus;
 import com.factoryerp.employee.domain.EmploymentStatus;
 import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.security.UserAccountRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,12 +27,14 @@ public class AdminDashboardController {
     private final EmployeeRepository employees;
     private final UserAccountRepository accounts;
     private final AttendanceRecordRepository attendance;
+    private final JdbcTemplate jdbc;
 
     public AdminDashboardController(EmployeeRepository employees, UserAccountRepository accounts,
-                                    AttendanceRecordRepository attendance) {
+                                    AttendanceRecordRepository attendance, JdbcTemplate jdbc) {
         this.employees = employees;
         this.accounts = accounts;
         this.attendance = attendance;
+        this.jdbc = jdbc;
     }
 
     @GetMapping("/summary")
@@ -42,6 +48,138 @@ public class AdminDashboardController {
                 employees.countByEmploymentStatus(EmploymentStatus.ACTIVE),
                 employees.countByEmploymentStatus(EmploymentStatus.ARCHIVED),
                 accounts.countByEnabledTrue(), Map.copyOf(todayAttendance));
+    }
+
+
+    /**
+     * Consolidated read-only factory operations view. Values are aggregates from
+     * each owning module; this endpoint does not mutate module-owned records.
+     */
+    @GetMapping("/operations")
+    public Map<String, Object> operations() {
+        LocalDate today = FactoryBusinessDate.today();
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("asOfDate", today.toString());
+        result.put("salesOrderStatuses", counts("""
+                SELECT status AS label, COUNT(*) AS value
+                FROM sales_orders GROUP BY status ORDER BY status
+                """));
+        result.put("salesDeliveryOutcomes", counts("""
+                SELECT outcome AS label, COUNT(*) AS value
+                FROM sales_dispatch_delivery_confirmations
+                WHERE confirmed_at >= CURRENT_DATE - INTERVAL '30 days'
+                GROUP BY outcome ORDER BY outcome
+                """));
+        result.put("overdueOpenSalesOrders", scalar("""
+                SELECT COUNT(*) FROM sales_orders
+                WHERE status NOT IN ('CANCELLED','CLOSED')
+                  AND due_date < CURRENT_DATE
+                """));
+
+        result.put("productionJobCardStatuses", counts("""
+                SELECT status AS label, COUNT(*) AS value
+                FROM production_job_cards GROUP BY status ORDER BY status
+                """));
+        result.put("productionStageLast30Days", jdbc.queryForList("""
+                SELECT stage AS label,
+                       COUNT(*) AS records,
+                       COALESCE(SUM(output_quantity), 0) AS output,
+                       COALESCE(SUM(wastage_quantity), 0) AS wastage,
+                       unit
+                FROM production_stage_records
+                WHERE operation_date >= CURRENT_DATE - INTERVAL '30 days'
+                GROUP BY stage, unit ORDER BY stage, unit
+                """));
+
+        result.put("dispatchShipmentStatuses", counts("""
+                SELECT status AS label, COUNT(*) AS value
+                FROM dispatch_shipments GROUP BY status ORDER BY status
+                """));
+        result.put("dispatchDeliveryStatuses", counts("""
+                SELECT transporter_delivery_status AS label, COUNT(*) AS value
+                FROM dispatch_shipments GROUP BY transporter_delivery_status
+                ORDER BY transporter_delivery_status
+                """));
+        result.put("recentTransportAssignments", jdbc.queryForList("""
+                SELECT 'TRANSPORTER' AS record_type, transporter_reference AS reference,
+                       COALESCE(transporter_snapshot ->> 'name', transporter_reference) AS display_name,
+                       MAX(updated_at) AS last_used_at
+                FROM dispatch_shipments
+                WHERE transporter_reference IS NOT NULL AND btrim(transporter_reference) <> ''
+                GROUP BY transporter_reference, transporter_snapshot ->> 'name'
+                UNION ALL
+                SELECT 'VEHICLE', vehicle_reference,
+                       COALESCE(vehicle_snapshot ->> 'registrationNumber', vehicle_reference),
+                       MAX(updated_at)
+                FROM dispatch_shipments
+                WHERE vehicle_reference IS NOT NULL AND btrim(vehicle_reference) <> ''
+                GROUP BY vehicle_reference, vehicle_snapshot ->> 'registrationNumber'
+                UNION ALL
+                SELECT 'DRIVER', driver_reference,
+                       COALESCE(driver_snapshot ->> 'name', driver_reference),
+                       MAX(updated_at)
+                FROM dispatch_shipments
+                WHERE driver_reference IS NOT NULL AND btrim(driver_reference) <> ''
+                GROUP BY driver_reference, driver_snapshot ->> 'name'
+                ORDER BY last_used_at DESC
+                LIMIT 30
+                """));
+
+        result.put("warehouseOnHandByItemType", jdbc.queryForList("""
+                SELECT COALESCE(i.item_type, 'UNCLASSIFIED') AS label,
+                       COALESCE(SUM(
+                           CASE WHEN m.destination_location_id IS NOT NULL THEN m.quantity ELSE 0 END
+                         - CASE WHEN m.source_location_id IS NOT NULL THEN m.quantity ELSE 0 END
+                       ), 0) AS value
+                FROM items i
+                LEFT JOIN warehouse_stock_movements m ON m.item_id = i.id
+                WHERE i.active = TRUE
+                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED')
+                ORDER BY label
+                """));
+        result.put("warehouseActiveReservationsByItemType", jdbc.queryForList("""
+                SELECT COALESCE(i.item_type, 'UNCLASSIFIED') AS label,
+                       COALESCE(SUM(r.quantity), 0) AS value
+                FROM items i
+                LEFT JOIN warehouse_stock_reservations r
+                  ON r.item_id = i.id AND r.status = 'ACTIVE'
+                WHERE i.active = TRUE
+                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED')
+                ORDER BY label
+                """));
+
+        result.put("qualityLatestFinishedBoxDispositions", jdbc.queryForList("""
+                SELECT disposition AS label, COUNT(*) AS value
+                FROM (
+                    SELECT DISTINCT ON (warehouse_finished_box_id)
+                           warehouse_finished_box_id, disposition
+                    FROM quality_finished_box_inspections
+                    ORDER BY warehouse_finished_box_id, inspected_at DESC, id DESC
+                ) latest
+                GROUP BY disposition ORDER BY disposition
+                """));
+        result.put("maintenanceBreakdownStatuses", counts("""
+                SELECT status AS label, COUNT(*) AS value
+                FROM maintenance_breakdowns GROUP BY status ORDER BY status
+                """));
+        result.put("recentAuditEvents24h", scalar("""
+                SELECT COUNT(*) FROM audit_events
+                WHERE occurred_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
+                """));
+        result.put("financialSummary", Map.of(
+                "status", "NOT_AVAILABLE",
+                "reason", "Sales Orders do not yet store approved selling prices and material/labour costing is not reconciled. Revenue or profitability must not be estimated from quantities."));
+        return Map.copyOf(result);
+    }
+
+    private List<Map<String, Object>> counts(String sql) {
+        return jdbc.queryForList(sql);
+    }
+
+    private long scalar(String sql) {
+        Long value = jdbc.queryForObject(sql, Long.class);
+        return value == null ? 0L : value;
     }
 
     public record DashboardSummary(LocalDate asOfDate, YearMonth currentMonth,
