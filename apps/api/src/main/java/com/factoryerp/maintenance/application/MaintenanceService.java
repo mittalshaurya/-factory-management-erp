@@ -81,6 +81,11 @@ public class MaintenanceService {
                 throw new ConflictException("A breakdown cannot be reported against an inactive machine.");
             }
             normalizedMachineReference = currentMachine.machineCode();
+        } else {
+            var registeredByCode = machineRegistry.findByMachineCode(normalizedMachineReference);
+            if (registeredByCode.isPresent() && !registeredByCode.get().active()) {
+                throw new ConflictException("A breakdown cannot be reported against an inactive registered machine.");
+            }
         }
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
         Instant now = Instant.now();
