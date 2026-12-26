@@ -292,6 +292,38 @@ int _intValue(Object? value) {
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
+class MachineView {
+  const MachineView({
+    required this.id, required this.machineCode, required this.name, required this.machineType,
+    required this.active, required this.qrPayload, required this.createdAt, required this.updatedAt,
+    this.manufacturer, this.modelNumber, this.serialNumber, this.specificationNotes,
+    this.installationDate, this.locationDescription,
+  });
+
+  final String id, machineCode, name, machineType, qrPayload;
+  final bool active;
+  final String? manufacturer, modelNumber, serialNumber, specificationNotes, locationDescription;
+  final DateTime? installationDate;
+  final DateTime createdAt, updatedAt;
+
+  factory MachineView.fromJson(Map<String, dynamic> json) => MachineView(
+    id: _requiredString(json, 'id'),
+    machineCode: _requiredString(json, 'machineCode'),
+    name: _requiredString(json, 'name'),
+    machineType: _requiredString(json, 'machineType'),
+    manufacturer: json['manufacturer'] as String?,
+    modelNumber: json['modelNumber'] as String?,
+    serialNumber: json['serialNumber'] as String?,
+    specificationNotes: json['specificationNotes'] as String?,
+    installationDate: json['installationDate'] == null ? null : DateTime.parse(json['installationDate'].toString()),
+    locationDescription: json['locationDescription'] as String?,
+    active: json['active'] == true,
+    qrPayload: _requiredString(json, 'qrPayload'),
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
+  );
+}
+
 class UnitOfMeasure {
   const UnitOfMeasure({
     required this.id,
@@ -986,12 +1018,13 @@ String _productionDecimal(Object? value) => value == null ? '0' : value.toString
 
 class MaintenanceBreakdownView {
   const MaintenanceBreakdownView({
-    required this.id, required this.machineReference, required this.problemDescription,
+    required this.id, required this.machineReference, required this.problemDescription, this.machineId,
     required this.reportedByAccountId, required this.status, required this.reportedAt,
     this.assignedTechnicianEmployeeId, this.repairStartedAt, this.closedAt,
     this.events = const <Map<String, dynamic>>[],
   });
   final String id, machineReference, problemDescription, reportedByAccountId, status;
+  final String? machineId;
   final DateTime reportedAt;
   final String? assignedTechnicianEmployeeId;
   final DateTime? repairStartedAt, closedAt;
@@ -1000,6 +1033,7 @@ class MaintenanceBreakdownView {
   factory MaintenanceBreakdownView.fromJson(Map<String, dynamic> json) => MaintenanceBreakdownView(
     id: _requiredString(json, 'id'),
     machineReference: _requiredString(json, 'machineReference'),
+    machineId: json['machineId'] as String?,
     problemDescription: _requiredString(json, 'problemDescription'),
     reportedByAccountId: _requiredString(json, 'reportedByAccountId'),
     status: _requiredString(json, 'status'),
@@ -1010,6 +1044,104 @@ class MaintenanceBreakdownView {
     events: (json['events'] as List<dynamic>? ?? const <dynamic>[])
       .whereType<Map>().map((value) => Map<String, dynamic>.from(value)).toList(growable: false),
   );
+}
+
+class MaintenanceBreakdownHistoryView {
+  const MaintenanceBreakdownHistoryView({
+    required this.id, required this.machineReference, required this.problemDescription,
+    required this.status, required this.reportedAt, this.repairStartedAt, this.closedAt,
+    this.assignedTechnicianEmployeeId,
+  });
+  final String id, machineReference, problemDescription, status;
+  final DateTime reportedAt;
+  final DateTime? repairStartedAt, closedAt;
+  final String? assignedTechnicianEmployeeId;
+
+  factory MaintenanceBreakdownHistoryView.fromJson(Map<String, dynamic> json) =>
+      MaintenanceBreakdownHistoryView(
+        id: _requiredString(json, 'id'),
+        machineReference: _requiredString(json, 'machineReference'),
+        problemDescription: _requiredString(json, 'problemDescription'),
+        status: _requiredString(json, 'status'),
+        reportedAt: DateTime.parse(_requiredString(json, 'reportedAt')),
+        repairStartedAt: _dispatchDateTime(json['repairStartedAt']),
+        closedAt: _dispatchDateTime(json['closedAt']),
+        assignedTechnicianEmployeeId: json['assignedTechnicianEmployeeId'] as String?,
+      );
+}
+
+class MaintenancePreventiveScheduleView {
+  const MaintenancePreventiveScheduleView({
+    required this.id, required this.machineId, required this.title, required this.intervalDays,
+    required this.nextDueDate, required this.active, required this.createdAt, required this.updatedAt,
+    this.instructions,
+  });
+  final String id, machineId, title;
+  final String? instructions;
+  final int intervalDays;
+  final DateTime nextDueDate, createdAt, updatedAt;
+  final bool active;
+
+  factory MaintenancePreventiveScheduleView.fromJson(Map<String, dynamic> json) =>
+      MaintenancePreventiveScheduleView(
+        id: _requiredString(json, 'id'),
+        machineId: _requiredString(json, 'machineId'),
+        title: _requiredString(json, 'title'),
+        instructions: json['instructions'] as String?,
+        intervalDays: _intValue(json['intervalDays']),
+        nextDueDate: DateTime.parse(_requiredString(json, 'nextDueDate')),
+        active: json['active'] == true,
+        createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+        updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
+      );
+}
+
+class MaintenancePreventiveInspectionView {
+  const MaintenancePreventiveInspectionView({
+    required this.id, required this.scheduleId, required this.machineId,
+    required this.dueDateSnapshot, required this.performedByAccountId,
+    required this.performedAt, required this.result, this.notes,
+  });
+  final String id, scheduleId, machineId, performedByAccountId, result;
+  final DateTime dueDateSnapshot, performedAt;
+  final String? notes;
+
+  factory MaintenancePreventiveInspectionView.fromJson(Map<String, dynamic> json) =>
+      MaintenancePreventiveInspectionView(
+        id: _requiredString(json, 'id'),
+        scheduleId: _requiredString(json, 'scheduleId'),
+        machineId: _requiredString(json, 'machineId'),
+        dueDateSnapshot: DateTime.parse(_requiredString(json, 'dueDateSnapshot')),
+        performedByAccountId: _requiredString(json, 'performedByAccountId'),
+        performedAt: DateTime.parse(_requiredString(json, 'performedAt')),
+        result: _requiredString(json, 'result'),
+        notes: json['notes'] as String?,
+      );
+}
+
+class MaintenanceMachineRecordView {
+  const MaintenanceMachineRecordView({
+    required this.machine, required this.breakdownHistory,
+    required this.schedules, required this.inspections,
+  });
+  final MachineView machine;
+  final List<MaintenanceBreakdownHistoryView> breakdownHistory;
+  final List<MaintenancePreventiveScheduleView> schedules;
+  final List<MaintenancePreventiveInspectionView> inspections;
+
+  factory MaintenanceMachineRecordView.fromJson(Map<String, dynamic> json) =>
+      MaintenanceMachineRecordView(
+        machine: MachineView.fromJson(Map<String, dynamic>.from(json['machine'] as Map)),
+        breakdownHistory: (json['breakdownHistory'] as List<dynamic>? ?? const <dynamic>[])
+          .map((value) => MaintenanceBreakdownHistoryView.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+        schedules: (json['schedules'] as List<dynamic>? ?? const <dynamic>[])
+          .map((value) => MaintenancePreventiveScheduleView.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+        inspections: (json['inspections'] as List<dynamic>? ?? const <dynamic>[])
+          .map((value) => MaintenancePreventiveInspectionView.fromJson(Map<String, dynamic>.from(value as Map)))
+          .toList(growable: false),
+      );
 }
 
 class MaintenanceAvailableReelView {
