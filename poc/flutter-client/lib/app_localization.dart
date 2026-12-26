@@ -707,6 +707,7 @@ const Map<String, String> _hindi = <String, String>{
   'Classify active Finished Good and Raw Material items in Master Data first.': 'पहले Master Data में सक्रिय Finished Good और Raw Material आइटम वर्गीकृत करें।',
   'Finished Good item is selected automatically from the Job Card Box Specification mapping.': 'तैयार उत्पाद का आइटम Job Card के बॉक्स विनिर्देश मैपिंग से अपने-आप चुना जाता है।',
   'Planned finished boxes': 'नियोजित तैयार बॉक्स',
+  'Corrugated WIP unit': 'नालीदार शीट WIP इकाई',
   'Per finished box': 'प्रति तैयार बॉक्स',
   'Planned requirement': 'नियोजित आवश्यकता',
   'Net issued': 'कुल जारी मात्रा',
