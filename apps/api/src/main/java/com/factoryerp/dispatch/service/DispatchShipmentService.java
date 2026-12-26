@@ -609,7 +609,7 @@ public class DispatchShipmentService {
         if (value == null || value.signum() <= 0) throw new IllegalArgumentException(label + " must be greater than zero");
     }
 
-    public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason, List<String> returnedScannedBoxCodes) {}
+    public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason, List<String> returnedScannedBoxCodes) { public CancelShipment(String salesCancellationReference,String warehouseReservationReleaseReference,String approvalReason){this(salesCancellationReference,warehouseReservationReleaseReference,approvalReason,List.of());} }
     public record QualityOverride(String inspectionType, String reason) {}
     public record TransporterDeliveryUpdate(String status, String evidenceReference, String notes) {}
     public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,

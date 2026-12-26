@@ -802,7 +802,9 @@ public class WarehouseService {
     public record MovementView(UUID id, UUID itemId, String itemCode, String movementType,
                                BigDecimal quantity, UUID reelId, UUID sourceLocationId,
                                UUID destinationLocationId, String sourceSystem,
-                               UUID sourceRecordId, UUID reversalOfMovementId, String reason, java.time.Instant occurredAt) {}
+                               UUID sourceRecordId, UUID reversalOfMovementId, String reason, java.time.Instant occurredAt) {
+        public MovementView(UUID id,UUID itemId,String itemCode,String movementType,BigDecimal quantity,UUID reelId,UUID sourceLocationId,UUID destinationLocationId,String sourceSystem,UUID sourceRecordId,String reason,java.time.Instant occurredAt){this(id,itemId,itemCode,movementType,quantity,reelId,sourceLocationId,destinationLocationId,sourceSystem,sourceRecordId,null,reason,occurredAt);}
+    }
 
     public record StocktakeLineRequest(UUID itemId, UUID locationId, UUID reelId, BigDecimal physicalQuantity) {}
     public record StocktakeLineView(UUID id, UUID itemId, String itemCode, String baseUnitCode,

@@ -24,5 +24,7 @@ public interface ProductionWarehouseMaterialIssueLookup {
             UUID sourceRecordId,
             UUID reversalOfMovementId,
             String reason,
-            Instant occurredAt) {}
+            Instant occurredAt) {
+        public MaterialIssueSnapshot(UUID movementId,UUID itemId,String itemCode,String movementType,BigDecimal quantity,UUID reelId,UUID sourceLocationId,UUID destinationLocationId,String sourceSystem,UUID sourceRecordId,String reason,Instant occurredAt){this(movementId,itemId,itemCode,movementType,quantity,reelId,sourceLocationId,destinationLocationId,sourceSystem,sourceRecordId,null,reason,occurredAt);}
+    }
 }

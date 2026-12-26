@@ -126,6 +126,7 @@ public class PurchaseController {
             @NotNull @DecimalMin("0.000001") @Digits(integer = 14, fraction = 6) BigDecimal orderedQuantity,
             @DecimalMin("0.0") @Digits(integer = 14, fraction = 6) BigDecimal unitRate,
             @Pattern(regexp = "[A-Z]{3}") String currencyCode) {
+        public PurchaseOrderLineInput(PurchaseLineCategory category, UUID itemId, String description, UUID unitId, BigDecimal orderedQuantity) { this(category,itemId,description,unitId,orderedQuantity,null,"INR"); }
         PurchaseService.PurchaseOrderLineRequest toRequest() {
             return new PurchaseService.PurchaseOrderLineRequest(category, itemId, description, unitId, orderedQuantity, unitRate, currencyCode);
         }

@@ -163,6 +163,6 @@ public class DispatchShipmentController {
     public record DeliveryChallan(@NotBlank @Size(max=120) String challanReference) {}
     public record CancelShipment(@Size(max=120) String salesCancellationReference,
             @Size(max=120) String warehouseReservationReleaseReference, @Size(max=500) String approvalReason,
-            @Size(max=500) List<@NotBlank @Size(max=80) String> returnedScannedBoxCodes) {}
+            @Size(max=500) List<@NotBlank @Size(max=80) String> returnedScannedBoxCodes) { public CancelShipment(String salesCancellationReference,String warehouseReservationReleaseReference,String approvalReason){this(salesCancellationReference,warehouseReservationReleaseReference,approvalReason,List.of());} }
     public record CreateFromSalesRequest(@Size(max=500) String approvalReason) {}
 }

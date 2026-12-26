@@ -325,7 +325,9 @@ public class PurchaseService {
     public record PurchaseOrderLineView(UUID id, int lineNumber, PurchaseLineCategory category,
                                         UUID itemId, String itemCode, String itemName, String description,
                                         UUID unitId, String unitCode, String unitName, BigDecimal orderedQuantity,
-                                        BigDecimal unitRate, String currencyCode, BigDecimal receivedQuantity, BigDecimal outstandingQuantity, boolean overReceived) {}
+                                        BigDecimal unitRate, String currencyCode, BigDecimal receivedQuantity, BigDecimal outstandingQuantity, boolean overReceived) {
+        public PurchaseOrderLineView(UUID id,int lineNumber,PurchaseLineCategory category,UUID itemId,String itemCode,String itemName,String description,UUID unitId,String unitCode,String unitName,BigDecimal orderedQuantity,BigDecimal receivedQuantity,BigDecimal outstandingQuantity,boolean overReceived){this(id,lineNumber,category,itemId,itemCode,itemName,description,unitId,unitCode,unitName,orderedQuantity,null,"INR",receivedQuantity,outstandingQuantity,overReceived);}
+    }
     public record GoodsReceiptRequest(UUID purchaseOrderId, LocalDate receiptDate, String supplierDocumentNumber,
                                       String notes, List<GoodsReceiptLineRequest> lines) {}
     public record GoodsReceiptLineRequest(UUID purchaseOrderLineId, BigDecimal receivedQuantity) {}
