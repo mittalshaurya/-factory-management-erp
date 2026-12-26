@@ -146,6 +146,12 @@ void main() {
     expect(find.text('Stock movement ledger'), findsOneWidget);
     expect(find.text('No stock movements loaded'), findsOneWidget);
     expect(find.text('Ledger ownership'), findsOneWidget);
+    await tester.tap(find.text('Inward & Issue').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Material inward entry'), findsOneWidget);
+    await tester.tap(find.text('Issue'));
+    await tester.pumpAndSettle();
+    expect(find.text('Material issue entry'), findsOneWidget);
     await tester.tap(find.text('Stock Overview').first);
     await tester.pumpAndSettle();
     expect(find.text('No warehouse records to display'), findsOneWidget);
