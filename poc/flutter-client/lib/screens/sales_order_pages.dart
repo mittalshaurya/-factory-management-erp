@@ -191,6 +191,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
   Future<void> _amendOrder(SalesOrder order) async {
     final quantity = TextEditingController(text: order.quantity);
     final reason = TextEditingController();
+    String selectedSpecificationVersionId = order.boxSpecificationVersionId;
     DateTime dueDate = DateTime.parse(order.dueDate);
     final formKey = GlobalKey<FormState>();
     bool saving = false;
@@ -200,6 +201,26 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
         title: Text(tr(dialogContext, 'Amend Sales Order') + ' · ' + order.salesOrderNumber),
         content: SizedBox(width: 460, child: Form(key: formKey, child: Column(
           mainAxisSize: MainAxisSize.min, children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selectedSpecificationVersionId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: tr(dialogContext, 'Box Specification version'),
+                helperText: tr(dialogContext, 'Changing the specification creates a revision that Production must review.')),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: order.boxSpecificationVersionId,
+                  child: Text(tr(dialogContext, 'Current specification') + ' · ' + order.boxSpecificationVersionId.substring(0, 8))),
+                ..._specifications.where((spec) => spec.active && spec.latestVersionId != null
+                    && spec.latestVersionId != order.boxSpecificationVersionId)
+                  .map((spec) => DropdownMenuItem<String>(
+                    value: spec.latestVersionId!,
+                    child: Text(spec.specificationCode + ' · ' + spec.name + ' · v' + (spec.latestVersionNumber ?? 0).toString()))),
+              ],
+              onChanged: saving ? null : (value) {
+                if (value != null) setDialogState(() => selectedSpecificationVersionId = value);
+              },
+            ),
+            const SizedBox(height: 12),
             TextFormField(controller: quantity,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: tr(dialogContext, 'Order quantity')),
@@ -230,7 +251,9 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             setDialogState(() { saving = true; dialogError = null; });
             try {
               await widget.api.amendSalesOrder(orderId: order.id, version: order.version,
-                changeReason: reason.text, quantity: quantity.text, dueDate: _salesDate(dueDate));
+                changeReason: reason.text, quantity: quantity.text,
+                boxSpecificationVersionId: selectedSpecificationVersionId == order.boxSpecificationVersionId ? null : selectedSpecificationVersionId,
+                dueDate: _salesDate(dueDate));
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
             } on ApiException catch (error) {
               if (dialogContext.mounted) setDialogState(() => dialogError = error.message);
