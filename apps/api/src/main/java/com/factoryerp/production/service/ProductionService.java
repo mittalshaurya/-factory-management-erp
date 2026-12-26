@@ -49,6 +49,7 @@ public class ProductionService {
   materialPlans.validateFinishedGood(order.finishedGoodItemId());
   if(!order.billOfMaterialsConfigured())
    throw new ConflictException("The Box Specification must have a validated Bill of Materials before a Production Job Card can be created.");
+  materialPlans.validateBillOfMaterials(order.specificationSnapshot());
   String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order.id(),order.salesOrderNumber(),
    order.boxSpecificationVersionId(),order.revisionNumber(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
