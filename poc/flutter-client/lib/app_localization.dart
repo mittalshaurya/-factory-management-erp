@@ -714,6 +714,7 @@ const Map<String, String> _hindi = <String, String>{
   'boxes': 'बॉक्स',
   'Revised shipment quantity (whole boxes)': 'संशोधित शिपमेंट मात्रा (पूरे बॉक्स)',
   'Enter a positive whole-box quantity no greater than the Sales Order.': 'Sales Order से अधिक नहीं, सकारात्मक पूर्ण-बॉक्स मात्रा दर्ज करें।',
+  'Enter a quantity different from the current shipment plan.': 'वर्तमान शिपमेंट योजना से अलग मात्रा दर्ज करें।',
   'Admin approval reason': 'Admin स्वीकृति का कारण',
   'An Admin approval reason is required.': 'Admin स्वीकृति का कारण आवश्यक है।',
   'Approve and reallocate': 'स्वीकृत करें और पुनः आवंटित करें',
