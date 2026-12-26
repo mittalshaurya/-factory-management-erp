@@ -402,8 +402,9 @@ class ProductionManagementIntegrationTest {
         assertEquals(order.boxSpecificationVersionId(), second.getSalesBoxSpecificationVersionId());
         assertEquals(order.salesOrderNumber(), first.getSalesOrderReference());
         assertTrue(first.getSpecificationSnapshot().contains("SPEC-"));
-        assertEquals(jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?", String.class,
-                order.quantityUnitId()), first.getQuantityUnit());
+        assertEquals("BOX", jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?", String.class,
+                order.quantityUnitId()));
+        assertEquals("SHEETS", first.getQuantityUnit());
     }
 
 
