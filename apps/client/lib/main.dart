@@ -632,7 +632,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
           ));
         }, icon: const Icon(Icons.preview_outlined), label: const Text('Review draft')),
       ],
-    ))).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+    ))).whenComplete(() { for (final c in controllers.values) { c.dispose(); } for (final line in purchaseLines) { for (final c in line.values) { c.dispose(); } } });
   }
 
   @override
