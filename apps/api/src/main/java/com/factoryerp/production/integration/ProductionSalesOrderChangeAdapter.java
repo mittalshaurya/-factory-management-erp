@@ -40,6 +40,7 @@ public class ProductionSalesOrderChangeAdapter implements ProductionSalesOrderCh
                 WHERE (sales_order_id = ?
                    OR (sales_order_id IS NULL AND lower(trim(sales_order_reference)) IN (lower(trim(?)), lower(trim(?)))))
                   AND status <> 'CANCELLED'
+                  AND (sales_order_id IS NOT NULL OR upper(quantity_unit) = 'BOX')
                 """, BigDecimal.class, salesOrderId, previousOrderNumber, currentOrderNumber);
         if (plannedQuantity != null && plannedQuantity.compareTo(amendedOrderQuantity) > 0) {
             throw new ConflictException("Sales Order quantity cannot be reduced below the " + plannedQuantity.toPlainString()
