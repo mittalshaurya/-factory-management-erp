@@ -21,7 +21,7 @@
 - Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), WIP & Output and Rework.
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Purchases pages for Overview, Suppliers, Purchase Orders and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
-- Warehouse pages for Overview, Stock Overview, Stock Ledger, Inward & Issue, Transfers, Reservations and Finished Box Allocation.
+- Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, Inward & Issue, Transfers, Reservations and Finished Box Allocation.
 - Quality pages for Overview, Inspection Reports, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
 - Maintenance pages for Overview, Breakdowns, Repairs & Parts and Operational Tests.
 - Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, Loading & Challan, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
@@ -41,5 +41,5 @@
 
 1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls, draft review previews a dedicated production stage board, monthly attendance workspace and approved cross-department fulfilment hand-off panels. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls, draft review previews a dedicated production stage board, filterable stock ledger, monthly attendance workspace and approved cross-department fulfilment hand-off panels. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
