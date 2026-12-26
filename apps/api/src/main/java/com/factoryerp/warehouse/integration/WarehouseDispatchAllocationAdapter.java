@@ -80,6 +80,10 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
             if (!"RELEASED".equals(existing.status())) {
                 throw new ConflictException("A consumed or otherwise resolved Warehouse allocation cannot be replaced.");
             }
+            if (!batchId.equals(existing.batchId()) || !itemId.equals(existing.itemId())
+                    || !locationId.equals(existing.locationId())) {
+                throw new ConflictException("A replacement allocation must retain the original batch, item and location.");
+            }
         }
 
         BigDecimal quantity = shipment.plannedShipmentQuantity();
