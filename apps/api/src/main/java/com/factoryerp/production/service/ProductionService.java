@@ -85,6 +85,7 @@ public class ProductionService {
  @Transactional public UUID transferBufferWip(UUID sourceJobCardId,UUID destinationJobCardId,BigDecimal quantity,String unit,String reason,UUID actor){
   if(sourceJobCardId.equals(destinationJobCardId))throw new IllegalArgumentException("Buffer WIP must be transferred to a different Job Card");
   if(quantity==null||quantity.signum()<=0)throw new IllegalArgumentException("Transfer quantity must be positive");
+  if(quantity.stripTrailingZeros().scale()>3)throw new IllegalArgumentException("Transfer quantity cannot exceed three decimal places.");
   if(reason==null||reason.isBlank()||reason.trim().length()>500)throw new IllegalArgumentException("A transfer reason of 1 to 500 characters is required");
   java.util.List<UUID> lockOrder=java.util.stream.Stream.of(sourceJobCardId,destinationJobCardId).sorted().toList();
   java.util.Map<UUID,ProductionJobCard> lockedJobs=new java.util.LinkedHashMap<>();
