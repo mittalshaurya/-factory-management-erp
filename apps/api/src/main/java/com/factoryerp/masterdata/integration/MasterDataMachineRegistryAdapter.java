@@ -27,6 +27,13 @@ public class MasterDataMachineRegistryAdapter implements MachineRegistryLookup {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<MachineSnapshot> findByMachineCode(String machineCode) {
+        if (machineCode == null || machineCode.isBlank()) return Optional.empty();
+        return machines.findByMachineCodeIgnoreCase(machineCode.trim()).map(this::snapshot);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<MachineSnapshot> findByQrPayload(String qrPayload) {
         if (qrPayload == null || qrPayload.isBlank()) return Optional.empty();
         return machines.findByQrPayload(qrPayload.trim()).map(this::snapshot);
