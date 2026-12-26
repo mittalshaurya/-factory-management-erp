@@ -22,7 +22,7 @@
 - Warehouse holds all finished-box QR identities linked to the affected Job Cards and active Dispatch reservations. Finished boxes without an existing active Dispatch reservation receive a hold reservation so aggregate available stock is reduced without fabricating or mutating a stock movement.
 - Dispatch retains each shipment's existing state/loading evidence and blocks all further shipment writes while the cancellation reference is present. Factory-exited shipments are a hard stop and must be resolved through the customer delivery/return workflow first.
 - The Sales Order and its active Dispatch Requests become CANCELLED. Open customer returns, closed/already-cancelled orders, no linked Job Cards and pre-start production block this command.
-- The Production Manager's decision endpoint and the corresponding safe release/transfer operations are still being implemented. Until that is complete, cancellation holds remain in place and no held stock is automatically released, scrapped or reassigned. No database migration was applied and no deployment occurred.
+- V26 now adds the Production Manager decision endpoint and module-owned resolution operations. STOP_AND_TRANSFER_TO_BUFFER cancels non-completed Job Cards; CONTINUE_AS_BUFFER_STOCK preserves their prior status. Both mark Job Cards/WIP as buffer stock, clear Production/Warehouse holds, release active Warehouse reservations, and cancel held Dispatch shipments while preserving loading history. The Production Manager role/permission is created but no employee account is assigned to it by this migration. Raw-material issue reconciliation and operational reuse of buffer WIP across future Job Cards still need completion; no raw-material quantity is automatically returned. No database migration was applied and no deployment occurred.
 ## Ownership preserved
 
 - Sales owns customers, Sales Orders, Box Specification versions, Dispatch Requests, customer delivery evidence, discrepancy/return reporting and commercial return resolution.
@@ -64,3 +64,14 @@
 - Warehouse creates hold reservations only for approved, stock-backed AVAILABLE finished boxes that do not already have an active Dispatch reservation. Pending/HELD/REJECTED boxes are held by identity but do not create phantom reserved quantity.
 - The latest head has no push-triggered workflow runs. No tests, builds or CI were started. PR #18 and PR #19 remain open/draft/unmerged. No merge or deployment occurred.
 - Source is not verified or production-ready. The next required approval gate is Admin final disposition/release mapping (including evidence, cost treatment and permitted outcomes); pre-production cancellation policy also remains undefined. Other existing gates remain BOM/material consumption, SKU mapping, transport master-data, delegate permissions/post-allocation quantity changes, CEO KPIs, scanned-box recall/return-to-stock and Maintenance QR/document storage.
+
+## V26 — Production Manager stop-or-buffer decision
+
+- Added `PRODUCTION_MANAGER` role and the dedicated `production:sales-order-cancellation:decide` permission. The migration does not assign any account to the role; Admin must assign the correct existing employee account through the established account workflow.
+- Added immutable `sales_order_cancellation_production_decisions` evidence.
+- Production Manager can choose `STOP_AND_TRANSFER_TO_BUFFER` or `CONTINUE_AS_BUFFER_STOCK`. Both outcomes mark linked Job Cards and WIP balances as buffer stock and clear the temporary Production hold. STOP cancels non-completed Job Cards; CONTINUE preserves their prior status.
+- Warehouse clears cancellation holds from finished-box identities and releases active reservations, so eligible Quality-approved finished boxes return to general availability. Pending/held/rejected Quality boxes remain blocked by their Quality status.
+- Dispatch cancels the held shipments, clears their temporary cancellation hold and preserves existing loading/scan history. Factory-exited shipments remain a hard stop before Sales cancellation.
+- Flutter Production POC exposes the two-choice decision to accounts with the dedicated permission. Sales POC explains the pending Production Manager decision.
+- Remaining material-flow gap: raw materials already issued to Production are not automatically returned, because actual consumption/unused quantities are not yet reconciled. Buffer WIP is marked and traceable but cross-Job-Card reuse needs a dedicated transfer workflow. No automatic material return is fabricated.
+- Verification: tests/builds/CI not run; V25/V26 not applied to a database; no deployment or merge.
