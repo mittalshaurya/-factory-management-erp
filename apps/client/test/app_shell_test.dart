@@ -57,6 +57,15 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders to display'), findsOneWidget);
+    await tester.tap(find.text('New'));
+    await tester.pumpAndSettle();
+    expect(find.text('New customer order draft'), findsOneWidget);
+    expect(find.text('Customer'), findsOneWidget);
+    expect(find.text('Product specification'), findsOneWidget);
+    expect(find.text('Quantity'), findsOneWidget);
+    expect(find.text('Due date'), findsOneWidget);
+    expect(find.text('Save to ERP'), findsNothing);
+    expect(find.text('Review draft'), findsOneWidget);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
 
