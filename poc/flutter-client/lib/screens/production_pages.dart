@@ -5,11 +5,12 @@ import '../api/erp_models.dart';
 import '../app_localization.dart';
 
 class ProductionHomePage extends StatefulWidget {
-  const ProductionHomePage({required this.api, required this.canManage, required this.canReadQuality, this.canDecideCancellations = false, super.key});
+  const ProductionHomePage({required this.api, required this.canManage, required this.canReadQuality, this.canDecideCancellations = false, this.canTransferWip = false, super.key});
   final ErpApiClient api;
   final bool canManage;
   final bool canReadQuality;
   final bool canDecideCancellations;
+  final bool canTransferWip;
 
   @override
   State<ProductionHomePage> createState() => _ProductionHomePageState();
@@ -241,6 +242,76 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     }
   }
 
+  Future<void> _transferBufferWip(ProductionJobCardView source) async {
+    final destinations = _jobCards.where((job) => job.id != source.id
+      && job.quantityUnit == source.quantityUnit
+      && job.cancellationHoldId == null
+      && job.status != 'CANCELLED' && job.status != 'COMPLETED').toList(growable: false);
+    if (destinations.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'No open Job Card with a matching WIP unit is available as a transfer destination.'))));
+      return;
+    }
+    String destinationId = destinations.first.id;
+    final quantity = TextEditingController();
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Transfer buffer WIP') + ' · ' + source.jobCardNumber),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: destinationId, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Destination Job Card')),
+              items: destinations.map((job) => DropdownMenuItem<String>(
+                value: job.id, child: Text(job.jobCardNumber + ' · ' + job.salesOrderReference))).toList(growable: false),
+              onChanged: saving ? null : (value) { if (value != null) setDialogState(() => destinationId = value); },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(controller: quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Transfer quantity') + ' (' + source.quantityUnit + ')'),
+              validator: (value) {
+                final amount = num.tryParse(value ?? '');
+                return amount == null || amount <= 0 ? tr(dialogContext, 'Enter a positive quantity.') : null;
+              }),
+            const SizedBox(height: 12),
+            TextFormField(controller: reason, minLines: 2, maxLines: 3,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Transfer reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a transfer reason.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.transferProductionBufferWip(
+                sourceJobCardId: source.id, destinationJobCardId: destinationId,
+                quantity: quantity.text, unit: source.quantityUnit, reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Transfer WIP'))),
+        ],
+      )),
+    );
+    quantity.dispose(); reason.dispose();
+    if (saved == true && mounted) await _load();
+  }
+
   Future<void> _showMaterialPlan(ProductionJobCardView jobCard) async {
     try {
       final plan = await widget.api.getProductionMaterialPlan(jobCard.id);
@@ -464,6 +535,9 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                     icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Warehouse material issues'))),
                   OutlinedButton.icon(onPressed: () => _showMaterialPlan(job),
                     icon: const Icon(Icons.list_alt_outlined), label: Text(tr(context, 'Bill of Materials'))),
+                  if (widget.canTransferWip && job.bufferStock)
+                    OutlinedButton.icon(onPressed: () => _transferBufferWip(job),
+                      icon: const Icon(Icons.swap_horiz), label: Text(tr(context, 'Transfer buffer WIP'))),
                   if (widget.canReadQuality) OutlinedButton.icon(
                     onPressed: () => _showQualityReports(job),
                     icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Quality reports'))),
