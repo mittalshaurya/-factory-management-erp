@@ -137,6 +137,11 @@ const Map<String, String> _hindi = <String, String>{
   'Disabled': 'निष्क्रिय',
   'No employee': 'कोई कर्मचारी नहीं',
   'Reset password': 'पासवर्ड रीसेट करें',
+  'Change account role': 'खाते की भूमिका बदलें',
+  'Role': 'भूमिका',
+  'Save role': 'भूमिका सहेजें',
+  'Account role updated. The user must sign in again.': 'खाते की भूमिका अपडेट हुई। उपयोगकर्ता को दोबारा साइन इन करना होगा।',
+
   'Create login': 'लॉगिन बनाएँ',
   'Active employee': 'सक्रिय कर्मचारी',
   'Username': 'उपयोगकर्ता नाम',
