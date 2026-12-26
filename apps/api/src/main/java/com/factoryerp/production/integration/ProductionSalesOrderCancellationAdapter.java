@@ -46,10 +46,6 @@ public class ProductionSalesOrderCancellationAdapter implements ProductionSalesO
         parameters.addAll(salesOrderNumbers);
         List<JobRow> jobs = jdbc.query(sql, (rs, row) -> new JobRow(rs.getObject("id", UUID.class),
                 rs.getString("job_card_number"), rs.getString("status")), parameters.toArray());
-        if (jobs.isEmpty()) {
-            throw new ConflictException("This Sales Order has no linked Production Job Cards; post-production cancellation is not applicable.");
-        }
-
         boolean started = false;
         BigDecimal totalWip = BigDecimal.ZERO;
         List<JobCardSnapshot> snapshots = new ArrayList<>();
