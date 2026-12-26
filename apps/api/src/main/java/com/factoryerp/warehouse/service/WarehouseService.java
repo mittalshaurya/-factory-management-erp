@@ -208,6 +208,7 @@ public class WarehouseService {
     public MovementView issueMaterialToJobCard(MaterialIssueRequest request, UUID actorId) {
         var job = productionJobs.findJobCardForUpdate(request.jobCardId()).orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
         if ("COMPLETED".equals(job.status()) || "CANCELLED".equals(job.status()) || job.cancellationHoldId() != null) throw new ConflictException("Materials cannot be issued to a completed, cancelled or cancellation-held Job Card.");
+        if (job.salesOrderReviewRequired()) throw new ConflictException("Warehouse material issue is blocked until Production reviews the latest Sales Order amendment.");
         if (request.quantity() == null || request.quantity().signum() <= 0) throw new IllegalArgumentException("Issue quantity must be positive.");
         String key = clean(request.idempotencyKey());
         if (key == null || key.length() > 160) throw new IllegalArgumentException("An idempotency key of at most 160 characters is required.");
@@ -487,6 +488,9 @@ public class WarehouseService {
         }
         if (job.materialReady()) {
             throw new ConflictException("Material issue reversal is blocked after Production has confirmed material readiness. Use the controlled correction workflow.");
+        }
+        if (job.salesOrderReviewRequired()) {
+            throw new ConflictException("Material issue reversal is blocked while Production reviews a Sales Order amendment.");
         }
         String note = clean(reason);
         if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
