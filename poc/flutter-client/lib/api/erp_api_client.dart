@@ -1675,6 +1675,20 @@ class ErpApiClient {
     return EmployeeProfile.fromJson(_asObject(result));
   }
 
+  Future<List<AccountRoleOption>> listAssignableAccountRoles() async {
+    final Object? result = await _send('GET', '/api/accounts/roles');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The account role response was invalid.');
+    return result.map((value) => AccountRoleOption.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<AccountView> setAccountRole({required String accountId, required String roleCode}) async {
+    final Object? result = await _send('PATCH',
+      '/api/accounts/' + Uri.encodeComponent(accountId) + '/role',
+      body: <String, Object?>{'roleCode': roleCode}, includeCsrf: true);
+    return AccountView.fromJson(_asObject(result));
+  }
+
   Future<List<AccountView>> listAccounts() async {
     final Object? result = await _send('GET', '/api/accounts');
     if (result is! List<dynamic>) throw const ApiException(null, 'The account response was invalid.');
