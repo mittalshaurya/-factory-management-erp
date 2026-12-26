@@ -4,6 +4,9 @@ import com.factoryerp.production.repository.ProductionJobCardRepository;
 import com.factoryerp.production.service.ProductionService;
 import com.factoryerp.production.service.ProductionMaterialPlanService;
 import com.factoryerp.security.ErpPrincipal;
+import com.factoryerp.integration.masterdata.MachineRegistryLookup;
+import com.factoryerp.common.ConflictException;
+import com.factoryerp.common.NotFoundException;
 import com.factoryerp.sales.service.SalesOrderCancellationService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -16,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 @RestController @RequestMapping("/api/production")
 public class ProductionController {
- private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations; private final ProductionMaterialPlanService materialPlans;
- public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations,ProductionMaterialPlanService materialPlans){this.service=service;this.jobs=jobs;this.cancellations=cancellations;this.materialPlans=materialPlans;}
+ private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations; private final ProductionMaterialPlanService materialPlans; private final MachineRegistryLookup machineRegistry;
+ public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations,ProductionMaterialPlanService materialPlans,MachineRegistryLookup machineRegistry){this.service=service;this.jobs=jobs;this.cancellations=cancellations;this.materialPlans=materialPlans;this.machineRegistry=machineRegistry;}
  private UUID actor(Authentication auth,String permission){
   if(auth==null||auth.getPrincipal()==null||!(auth.getPrincipal() instanceof ErpPrincipal p))throw new org.springframework.security.access.AccessDeniedException("Authenticated ERP account required");
   if(p.getAuthorities().stream().noneMatch(a->a.getAuthority().equals(permission)))throw new org.springframework.security.access.AccessDeniedException("Missing permission: "+permission);
@@ -36,6 +39,10 @@ public class ProductionController {
   return JobCardView.of(service.createJobCard(request.jobCardNumber(),request.salesOrderId(),request.plannedQuantity(),id));
  }
  @GetMapping("/job-cards") public List<JobCardView> list(Authentication auth){actor(auth,"production:read");return jobs.findAll().stream().map(JobCardView::of).toList();}
+ @GetMapping("/machines") public List<MachineRegistryLookup.MachineSnapshot> machines(Authentication auth){
+  actor(auth,"production:read");
+  return machineRegistry.listActive();
+ }
  @PostMapping("/job-cards/{id}/complete") public JobCardView complete(@PathVariable UUID id,Authentication auth){return JobCardView.of(service.completeJobCard(id,actor(auth,"production:job-cards:manage")));}
  @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
   actor(auth,"production:job-cards:manage");
@@ -70,7 +77,18 @@ public class ProductionController {
  }
  @GetMapping("/job-cards/{id}/corrugated-wip") public WipView wip(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return new WipView(id,service.currentWip(id),service.wipHistory(id));}
  @PostMapping("/job-cards/{id}/stage-runs") @ResponseStatus(HttpStatus.CREATED) public StageView stage(@PathVariable UUID id,@Valid @RequestBody StageInput r,Authentication auth){
-  ProductionStageRecord x=service.recordStage(id,r.stage(),r.operationDate(),r.machineReference(),r.shiftReference(),r.inputQuantity(),r.outputQuantity(),r.wastageQuantity(),r.unit(),actor(auth,"production:stage:record"));
+  UUID actorId=actor(auth,"production:stage:record");
+  String machineReference=r.machineReference();
+  if(r.machineId()!=null){
+   var machine=machineRegistry.findById(r.machineId()).orElseThrow(()->new NotFoundException("Machine not found."));
+   if(!machine.active())throw new ConflictException("Production cannot record a stage against an inactive machine.");
+   if(machineReference!=null&&!machineReference.isBlank()&&!machine.machineCode().equalsIgnoreCase(machineReference.trim()))
+    throw new ConflictException("Machine ID and machine reference do not identify the same registered machine.");
+   machineReference=machine.machineCode();
+  }
+  if(machineReference==null||machineReference.isBlank())
+   throw new IllegalArgumentException("Select a registered machine or provide a legacy machine reference.");
+  ProductionStageRecord x=service.recordStage(id,r.stage(),r.operationDate(),machineReference,r.shiftReference(),r.inputQuantity(),r.outputQuantity(),r.wastageQuantity(),r.unit(),actorId);
   return new StageView(x.getId(),x.getStage(),x.getOperationDate(),x.getOutputQuantity(),x.getWastageQuantity(),x.getUnit());
  }
  @GetMapping("/reports/daily-output") public DailyOutputView dailyOutput(@RequestParam LocalDate date,Authentication auth){
@@ -101,7 +119,7 @@ public class ProductionController {
  public record WipReceipt(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@Size(max=80) String palletReference,@NotBlank @Size(max=500) String reason){}
  public record WipIssue(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@NotBlank @Size(max=80) String destinationMachine,@NotBlank @Size(max=80) String shiftReference,@NotBlank @Size(max=500) String reason){}
  public record WipReversal(@NotBlank @Size(max=500) String reason){}
- public record StageInput(@NotNull ProductionStage stage,@NotNull LocalDate operationDate,@Size(max=80) String machineReference,@Size(max=80) String shiftReference,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal inputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal outputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal wastageQuantity,@NotBlank @Size(max=20) String unit){}
+ public record StageInput(@NotNull ProductionStage stage,@NotNull LocalDate operationDate,@Size(max=80) String machineReference,UUID machineId,@Size(max=80) String shiftReference,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal inputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal outputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal wastageQuantity,@NotBlank @Size(max=20) String unit){}
  public record BundleInput(@Min(1) @Max(85899345) int bundleCount){}
  public record ReworkInput(@NotBlank @Size(max=80) String defectReference,@Size(max=80) String qualityHoldReference,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal affectedQuantity,@NotBlank @Size(max=20) String unit,@Min(1) int passNumber,@Size(max=80) String qualityDispositionReference){}
  public record JobCardView(UUID id,String jobCardNumber,UUID salesOrderId,String salesOrderReference,UUID salesBoxSpecificationVersionId,String specificationVersion,int salesOrderRevisionAtCreation,int salesOrderReviewedRevision,Integer salesOrderRevisionPending,boolean salesOrderReviewRequired,java.time.Instant salesOrderReviewedAt,UUID salesOrderReviewedBy,String salesOrderReviewNote,BigDecimal plannedQuantity,String plannedQuantityUnit,String quantityUnit,boolean materialReady,String status,boolean bufferStock,UUID cancellationHoldId){static JobCardView of(ProductionJobCard j){return new JobCardView(j.getId(),j.getJobCardNumber(),j.getSalesOrderId(),j.getSalesOrderReference(),j.getSalesBoxSpecificationVersionId(),j.getSpecificationVersion(),j.getSalesOrderRevisionAtCreation(),j.getSalesOrderReviewedRevision(),j.getSalesOrderRevisionPending(),j.isSalesOrderReviewRequired(),j.getSalesOrderReviewedAt(),j.getSalesOrderReviewedBy(),j.getSalesOrderReviewNote(),j.getPlannedQuantity(),j.getSalesOrderId()==null?j.getQuantityUnit():"BOX",j.getQuantityUnit(),j.isMaterialReady(),j.getStatus(),j.isBufferStock(),j.getCancellationHoldId());}}
