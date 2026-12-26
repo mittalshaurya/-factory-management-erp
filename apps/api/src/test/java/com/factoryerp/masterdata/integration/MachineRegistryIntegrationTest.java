@@ -140,6 +140,51 @@ class MachineRegistryIntegrationTest {
                 .andExpect(jsonPath("$.machine.active").value(false));
     }
 
+    @Test
+    void adminManagesPreventiveScheduleAndTechnicianRecordsInspection() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String code = "PM-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult createdMachine = mockMvc.perform(post("/api/masters/machines").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(machineJson(code, "Preventive test machine")))
+                .andExpect(status().isCreated()).andReturn();
+        String machineId = responseString(createdMachine, "id");
+        String qrPayload = responseString(createdMachine, "qrPayload");
+
+        MvcResult createdSchedule = mockMvc.perform(post("/api/maintenance/machines/" + machineId + "/schedules")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Hydraulic inspection\",\"instructions\":\"Check hoses\","
+                                + "\"intervalDays\":30,\"nextDueDate\":\"2026-12-26\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.intervalDays").value(30)).andReturn();
+        String scheduleId = responseString(createdSchedule, "id");
+
+        MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
+        mockMvc.perform(post("/api/maintenance/machines/" + machineId + "/schedules")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Unauthorized schedule\",\"intervalDays\":7,"
+                                + "\"nextDueDate\":\"2026-12-26\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/maintenance/schedules/" + scheduleId + "/inspections")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"FAIL\",\"notes\":\"Leak found\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result").value("FAIL"));
+
+        mockMvc.perform(post("/api/maintenance/schedules/" + scheduleId + "/inspections")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"PASS\",\"notes\":\"Leak repaired and retested\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.result").value("PASS"));
+
+        mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(technician))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inspections", org.hamcrest.Matchers.hasSize(2)))
+                .andExpect(jsonPath("$.inspections[0].result").value("PASS"))
+                .andExpect(jsonPath("$.schedules[0].nextDueDate").value(org.hamcrest.Matchers.not("2026-12-26")));
+    }
+
+
     private String machineJson(String code, String name) {
         return "{\"machineCode\":\"" + code + "\",\"name\":\"" + name
                 + "\",\"machineType\":\"PRODUCTION\",\"manufacturer\":\"Factory OEM\","
