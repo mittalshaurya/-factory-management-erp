@@ -49,7 +49,9 @@ public class ProductionService {
    throw new IllegalArgumentException("Planned finished-box quantity must be positive.");
   if(planned.compareTo(order.orderQuantity())>0)
    throw new ConflictException("A Production Job Card cannot exceed the Sales Order's remaining unplanned quantity.");
-  BigDecimal alreadyPlanned=jobs.findAllBySalesOrderId(salesOrderId).stream()
+  java.util.List<ProductionJobCard> existingJobs=new java.util.ArrayList<>(jobs.findAllBySalesOrderId(salesOrderId));
+  existingJobs.addAll(jobs.findAllBySalesOrderReferenceIgnoreCaseAndSalesOrderIdIsNull(order.salesOrderNumber()));
+  BigDecimal alreadyPlanned=existingJobs.stream()
    .filter(existing->!"CANCELLED".equals(existing.getStatus()))
    .map(ProductionJobCard::getPlannedQuantity).reduce(BigDecimal.ZERO,BigDecimal::add);
   if(alreadyPlanned.add(planned).compareTo(order.orderQuantity())>0)
