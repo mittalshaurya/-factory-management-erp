@@ -67,7 +67,7 @@ public class ProductionService {
   // One Sales Order may have multiple Job Cards. Each Job Card snapshots the
   // selected immutable specification version at creation; later Sales amendments
   // do not rewrite this Production record.
-  balances.save(new CorrugatedWipBalance(job.getId(),order.quantityUnitCode()));
+  balances.save(new CorrugatedWipBalance(job.getId(),CORRUGATED_WIP_UNIT));
   audit.record(actor,"CREATE","PRODUCTION_JOB_CARD",job.getId(),null,Map.of(),
    Map.of("jobCardNumber",number,"salesOrderId",order.id().toString(),
     "salesOrderReference",order.salesOrderNumber(),
