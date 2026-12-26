@@ -88,6 +88,7 @@ public class ProductionService {
   ProductionJobCard destination=lockedJobs.get(destinationJobCardId);
   if(!source.isBufferStock())throw new ConflictException("Only WIP designated as general buffer stock can be transferred to another Job Card.");
   if(source.getCancellationHoldId()!=null||destination.getCancellationHoldId()!=null)throw new ConflictException("Buffer WIP transfer is blocked while either Job Card has a cancellation hold.");
+  if(source.isSalesOrderReviewRequired()||destination.isSalesOrderReviewRequired())throw new ConflictException("Buffer WIP transfer is blocked while either Job Card awaits Production review of a Sales Order amendment.");
   if("COMPLETED".equals(destination.getStatus())||"CANCELLED".equals(destination.getStatus()))throw new ConflictException("Buffer WIP can only be transferred into an open Job Card.");
   if(!source.getQuantityUnit().equals(unit)||!destination.getQuantityUnit().equals(unit))throw new ConflictException("Source, destination and transfer units must match exactly.");
   java.util.Map<UUID,CorrugatedWipBalance> lockedBalances=new java.util.LinkedHashMap<>();
