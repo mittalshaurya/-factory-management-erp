@@ -325,7 +325,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ### Dispatch post-allocation quantity approval — 2026-12-26
 
-- An Admin may change an allocated shipment's planned whole-box quantity only while it is ASSIGNED and before READY_TO_LOAD/loading/factory exit.
+- An Admin may change an allocated shipment's planned whole-box quantity only while it is ASSIGNED and before final box PDI, Delivery Challan, READY_TO_LOAD/loading/factory exit.
 - The existing Warehouse reservation set is released in full, then Warehouse creates a replacement allocation from the same batch/item/location for the revised quantity. Dispatch cannot directly edit Warehouse reservations.
 - Approval evidence binds Admin account, reason, approved quantity and shipment reference; the operation is audited. The Sales-owned Dispatch Request planned quantity is updated in the same transaction. A failed reallocation rolls back the Dispatch quantity change, Sales request update and prior Warehouse reservation release.
 - The existing `dispatch:approve` permission is currently Admin-only. Delegated approval remains a proposal until named personnel and scopes are confirmed.
