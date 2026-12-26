@@ -28,20 +28,20 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, normalized);
 
-        record MachineState(UUID id, String machineCode, boolean active) {}
+        record MachineState(UUID id, String machineCode, boolean active, java.time.Instant updatedAt) {}
         MachineState machine = jdbc.query("""
-                SELECT id, machine_code, active
+                SELECT id, machine_code, active, updated_at
                 FROM master_machines
                 WHERE lower(btrim(machine_code)) = lower(btrim(?))
                 LIMIT 1
                 """, (rs, row) -> new MachineState(rs.getObject("id", UUID.class),
-                rs.getString("machine_code"), rs.getBoolean("active")), normalized)
+                rs.getString("machine_code"), rs.getBoolean("active"), rs.getTimestamp("updated_at").toInstant()), normalized)
                 .stream().findFirst().orElse(null);
 
         if (machine != null && !machine.active()) {
             return Optional.of(new BlockingMachineConditionSnapshot(machine.id(), machine.machineCode(),
                     "MACHINE_INACTIVE", "INACTIVE", "Machine is administratively inactive.",
-                    java.time.Instant.now()));
+                    machine.updatedAt()));
         }
 
         if (machine != null) {
