@@ -35,8 +35,9 @@ class ProductionJobCardLookupAdapterTest {
     @Test
     void blankJobCardNumberDoesNotQueryProduction() {
         ProductionJobCardRepository jobs = mock(ProductionJobCardRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
 
-        assertTrue(new ProductionJobCardLookupAdapter(jobs)
+        assertTrue(new ProductionJobCardLookupAdapter(jobs, jdbc)
                 .findJobCardByNumber("  ").isEmpty());
         verifyNoInteractions(jobs, jdbc);
     }
