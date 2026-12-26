@@ -1184,6 +1184,21 @@ import 'warehouse_models.dart';
     return BoxSpecification.fromJson(_asObject(result));
   }
 
+  Future<void> updateBoxSpecificationProductionMapping({
+    required String specificationId,
+    required String finishedGoodItemId,
+    required List<Map<String, Object?>> billOfMaterials,
+    required String changeReason,
+  }) async {
+    await _send('POST',
+      '/api/sales/box-specifications/' + Uri.encodeComponent(specificationId) + '/production-mapping',
+      body: <String, Object?>{
+        'finishedGoodItemId': finishedGoodItemId,
+        'billOfMaterials': billOfMaterials,
+        'changeReason': changeReason.trim(),
+      }, includeCsrf: true);
+  }
+
   Future<List<BoxSpecificationVersion>> listBoxSpecificationVersions(String specificationId) async {
     final Object? result = await _send('GET',
       '/api/sales/box-specifications/${Uri.encodeComponent(specificationId)}/versions');
