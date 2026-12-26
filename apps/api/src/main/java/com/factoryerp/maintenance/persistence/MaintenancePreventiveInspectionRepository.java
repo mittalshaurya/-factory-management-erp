@@ -9,4 +9,5 @@ public interface MaintenancePreventiveInspectionRepository
         extends JpaRepository<MaintenancePreventiveInspection, UUID> {
     List<MaintenancePreventiveInspection> findTop100ByMachineIdOrderByPerformedAtDescIdDesc(UUID machineId);
     List<MaintenancePreventiveInspection> findTop100ByScheduleIdOrderByPerformedAtDescIdDesc(UUID scheduleId);
+    java.util.Optional<MaintenancePreventiveInspection> findTopByScheduleIdOrderByPerformedAtDescIdDesc(UUID scheduleId);
 }
