@@ -203,7 +203,6 @@ class _WarehouseStockTab extends StatefulWidget {
 }
 
 class _WarehouseStockTabState extends State<_WarehouseStockTab> {
-  List<ItemMaster> _items = <ItemMaster>[];
   List<StorageLocation> _locations = <StorageLocation>[];
   String? _itemId;
   String? _locationId;
@@ -313,7 +312,7 @@ class _WarehouseStockTabState extends State<_WarehouseStockTab> {
     child: _loading ? const Center(child: CircularProgressIndicator()) : _error != null
       ? _WarehouseError(message: _error!, onRetry: _loadMasters)
       : _items.isEmpty || _locations.isEmpty
-        ? Center(child: Text(tr(context, 'Add active items and storage locations in Master Data first.')))
+        ? Center(child: Text(tr(context, 'Add an active storage location in Master Data first.')))
         : ListView(children: <Widget>[
             DropdownButtonFormField<String>(
               value: _itemId, decoration: InputDecoration(labelText: tr(context, 'Item')),
@@ -584,14 +583,12 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
     setState(() { _loading = true; _error = null; });
     try {
       final values = await Future.wait<Object>(<Future<Object>>[
-        widget.api.listItems(), widget.api.listLocations(),
-        widget.api.listWarehouseFinishedBoxBatches(),
+        widget.api.listLocations(), widget.api.listWarehouseFinishedBoxBatches(),
       ]);
       if (!mounted) return;
       setState(() {
-        _items = (values[0] as List<ItemMaster>).where((value) => value.active).toList();
-        _locations = (values[1] as List<StorageLocation>).where((value) => value.active).toList();
-        _batches = values[2] as List<WarehouseFinishedBoxBatchView>;
+        _locations = (values[0] as List<StorageLocation>).where((value) => value.active).toList();
+        _batches = values[1] as List<WarehouseFinishedBoxBatchView>;
         _batchDetails.clear();
       });
     } catch (error) {
@@ -602,7 +599,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
   }
 
   Future<void> _receiveBatch() async {
-    if (_items.isEmpty || _locations.isEmpty) {
+    if (_locations.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(tr(context, 'Add active items and storage locations in Master Data first.'))));
       return;
@@ -611,7 +608,6 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
     final batch = TextEditingController();
     final job = TextEditingController();
     final count = TextEditingController(text: '1');
-    String itemId = _items.first.id;
     String locationId = _locations.first.id;
     final saved = await showDialog<bool>(
       context: context,
@@ -623,11 +619,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
               validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a batch reference.') : null),
             TextFormField(controller: job, decoration: InputDecoration(labelText: tr(context, 'Production Job Card reference')),
               validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a Job Card reference.') : null),
-            DropdownButtonFormField<String>(
-              value: itemId, decoration: InputDecoration(labelText: tr(context, 'Finished-box item')),
-              items: _items.map((value) => DropdownMenuItem(value: value.id, child: Text('${value.code} · ${value.name}'))).toList(),
-              onChanged: (value) { if (value != null) setDialogState(() => itemId = value); },
-            ),
+            Text(tr(context, 'Finished Good item is selected automatically from the Job Card Box Specification mapping.')),
             DropdownButtonFormField<String>(
               value: locationId, decoration: InputDecoration(labelText: tr(context, 'Storage location')),
               items: _locations.map((value) => DropdownMenuItem(value: value.id, child: Text('${value.code} · ${value.name}'))).toList(),
@@ -649,7 +641,7 @@ class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
             try {
               await widget.api.receiveWarehouseFinishedBoxBatch(
                 batchReference: batch.text, productionJobCardReference: job.text,
-                itemId: itemId, locationId: locationId, boxCount: int.parse(count.text));
+                locationId: locationId, boxCount: int.parse(count.text));
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
             } catch (error) {
               ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
