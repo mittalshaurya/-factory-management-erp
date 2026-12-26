@@ -115,7 +115,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                       ? const _ProductionWorkspace()
                       : _selected == 1
                           ? const _SalesWorkspace()
-                          : _ModulePlaceholder(module: selected),
+                          : _selected == 2
+                              ? const _PurchasesWorkspace()
+                              : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -287,6 +289,82 @@ class _ModuleCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _PurchasesWorkspace extends StatefulWidget {
+  const _PurchasesWorkspace();
+
+  @override
+  State<_PurchasesWorkspace> createState() => _PurchasesWorkspaceState();
+}
+
+class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
+  int _section = 0;
+
+  static const _sections = <String>['Purchase Orders', 'Goods Receipts'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('PURCHASES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Purchases Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Supplier purchasing and goods-receipt records are managed in this workspace.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'Supplier and purchasing records are not loaded. No purchase order or goods receipt can be created from this frontend yet.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Purchase Orders'), icon: Icon(Icons.shopping_bag_outlined)),
+            ButtonSegment(value: 1, label: Text('Goods Receipts'), icon: Icon(Icons.move_to_inbox_outlined)),
+          ],
+          selected: {_section},
+          onSelectionChanged: (value) => setState(() => _section = value.first),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700)),
+                const SizedBox(height: 18),
+                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
+                const SizedBox(height: 12),
+                const Center(child: Text('No purchase records are being displayed.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(height: 6),
+                Center(child: Text(
+                  _section == 0
+                    ? 'Purchase orders will appear after verified API integration.'
+                    : 'Warehouse-recorded receipt information will appear after verified API integration.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFFAFBCB5)),
+                )),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Purchases owns supplier, purchase-order and receipt records. Warehouse remains the authoritative owner of stock balances and stock movements.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
 }
 
 class _SalesWorkspace extends StatefulWidget {
