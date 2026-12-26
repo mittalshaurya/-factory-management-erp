@@ -485,6 +485,9 @@ public class WarehouseService {
         if (job.cancellationHoldId() != null || "CANCELLED".equals(job.status()) || "COMPLETED".equals(job.status())) {
             throw new ConflictException("Material issues cannot be reversed while the Job Card is cancellation-held, cancelled or completed.");
         }
+        if (job.materialReady()) {
+            throw new ConflictException("Material issue reversal is blocked after Production has confirmed material readiness. Use the controlled correction workflow.");
+        }
         String note = clean(reason);
         if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
         var existing = movements.findByReversalOf_Id(original.getId());
