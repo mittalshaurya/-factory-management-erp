@@ -59,4 +59,21 @@ void main() {
     expect(find.text('No sales records are being displayed.'), findsOneWidget);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
+
+  testWidgets('purchases workspace separates purchase orders and goods receipts', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Purchases').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Purchases Workbench'), findsOneWidget);
+    expect(find.text('Purchase Orders'), findsOneWidget);
+    expect(find.text('Goods Receipts'), findsOneWidget);
+    expect(find.text('No purchase records are being displayed.'), findsOneWidget);
+  });
 }
