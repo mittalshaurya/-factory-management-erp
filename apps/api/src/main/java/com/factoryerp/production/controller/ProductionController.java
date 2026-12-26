@@ -41,6 +41,11 @@ public class ProductionController {
   actor(auth,"production:job-cards:manage");
   return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
  }
+ @PostMapping("/job-cards/{id}/buffer-wip-transfers") @ResponseStatus(HttpStatus.CREATED)
+ public BufferWipTransferView transferBufferWip(@PathVariable UUID id,@Valid @RequestBody BufferWipTransferInput request,Authentication auth){
+  UUID transferId=service.transferBufferWip(id,request.destinationJobCardId(),request.quantity(),request.unit(),request.reason(),actor(auth,"production:wip:issue"));
+  return new BufferWipTransferView(transferId,id,request.destinationJobCardId(),request.quantity(),request.unit());
+ }
  @GetMapping("/job-cards/{id}/material-plan")
  public ProductionMaterialPlanService.MaterialPlanView materialPlan(@PathVariable UUID id,Authentication auth){
   actor(auth,"production:read");
@@ -87,6 +92,8 @@ public class ProductionController {
  @GetMapping("/job-cards/{id}/bundles") public List<BundleView> bundleHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.bundleHistory(id).stream().map(b->new BundleView(b.getId(),b.getBundleCount(),b.getTotalBoxes())).toList();}
  @PostMapping("/job-cards/{id}/rework") @ResponseStatus(HttpStatus.CREATED) public ReworkView rework(@PathVariable UUID id,@Valid @RequestBody ReworkInput r,Authentication auth){ProductionReworkRecord x=service.recordRework(id,r.defectReference(),r.qualityHoldReference(),r.affectedQuantity(),r.unit(),r.passNumber(),r.qualityDispositionReference(),actor(auth,"production:rework:record"));return new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference());}
  @GetMapping("/job-cards/{id}/rework") public List<ReworkView> reworkHistory(@PathVariable UUID id,Authentication auth){actor(auth,"production:read");return service.reworkHistory(id).stream().map(x->new ReworkView(x.getId(),x.getJobCardId(),x.getDefectReference(),x.getAffectedQuantity(),x.getUnit(),x.getPassNumber(),x.getQualityDispositionReference())).toList();}
+ public record BufferWipTransferInput(@NotNull UUID destinationJobCardId,@NotNull @DecimalMin("0.000001") BigDecimal quantity,@NotBlank @Size(max=20) String unit,@NotBlank @Size(max=500) String reason){}
+ public record BufferWipTransferView(UUID transferId,UUID sourceJobCardId,UUID destinationJobCardId,BigDecimal quantity,String unit){}
  public record ProductionCancellationDecision(@NotBlank @Pattern(regexp="STOP_AND_TRANSFER_TO_BUFFER|CONTINUE_AS_BUFFER_STOCK") String decision,@NotBlank @Size(max=500) String decisionNote){}
  public record CreateJobCard(@NotBlank @Size(max=40) String jobCardNumber,@NotNull UUID salesOrderId,@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal plannedQuantity){}
  public record SalesOrderReviewInput(@NotBlank @Size(max=500) String reviewNote){}
