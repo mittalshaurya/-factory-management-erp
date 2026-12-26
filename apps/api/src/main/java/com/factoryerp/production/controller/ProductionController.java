@@ -69,7 +69,18 @@ public class ProductionController {
  }
  @PostMapping("/job-cards/{id}/material-ready") @ResponseStatus(HttpStatus.NO_CONTENT) public void ready(@PathVariable UUID id,Authentication auth){service.confirmMaterialReady(id,actor(auth,"production:job-cards:manage"));}
  @PostMapping("/job-cards/{id}/corrugated-wip/receive") @ResponseStatus(HttpStatus.NO_CONTENT) public void receive(@PathVariable UUID id,@Valid @RequestBody WipReceipt r,Authentication auth){service.receiveCorrugatedWip(id,r.quantity(),r.unit(),r.palletReference(),r.reason(),actor(auth,"production:wip:issue"));}
- @PostMapping("/job-cards/{id}/corrugated-wip/issue") @ResponseStatus(HttpStatus.NO_CONTENT) public void issue(@PathVariable UUID id,@Valid @RequestBody WipIssue r,Authentication auth){service.issueWip(id,r.quantity(),r.unit(),r.destinationMachine(),r.shiftReference(),r.reason(),actor(auth,"production:wip:issue"));}
+ @PostMapping("/job-cards/{id}/corrugated-wip/issue") @ResponseStatus(HttpStatus.NO_CONTENT) public void issue(@PathVariable UUID id,@Valid @RequestBody WipIssue r,Authentication auth){
+  String destinationMachine=r.destinationMachine();
+  if(r.destinationMachineId()!=null){
+   var machine=machineRegistry.findById(r.destinationMachineId()).orElseThrow(()->new NotFoundException("Machine not found."));
+   if(!machine.active())throw new ConflictException("WIP cannot be issued to an inactive machine.");
+   if(destinationMachine!=null&&!destinationMachine.isBlank()&&!machine.machineCode().equalsIgnoreCase(destinationMachine.trim()))
+    throw new ConflictException("Machine ID and destination machine reference do not match.");
+   destinationMachine=machine.machineCode();
+  }
+  if(destinationMachine==null||destinationMachine.isBlank())throw new IllegalArgumentException("Select a registered machine or provide a legacy destination machine reference.");
+  service.issueWip(id,r.quantity(),r.unit(),destinationMachine,r.shiftReference(),r.reason(),actor(auth,"production:wip:issue"));
+ }
  @PostMapping("/corrugated-wip/movements/{movementId}/reverse") @ResponseStatus(HttpStatus.CREATED)
  public WipMovementView reverseWip(@PathVariable UUID movementId,@Valid @RequestBody WipReversal request,Authentication auth){
   CorrugatedWipMovement x=service.reverseWipMovement(movementId,request.reason(),actor(auth,"production:wip:issue"));
@@ -117,7 +128,7 @@ public class ProductionController {
  public record SalesOrderReviewInput(@NotBlank @Size(max=500) String reviewNote){}
  public record SalesOrderOptionView(UUID id,String salesOrderNumber,String customerName,UUID boxSpecificationVersionId,String specificationCode,String specificationName,int specificationVersionNumber,BigDecimal orderQuantity,String quantityUnitCode,LocalDate dueDate,String status){}
  public record WipReceipt(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@Size(max=80) String palletReference,@NotBlank @Size(max=500) String reason){}
- public record WipIssue(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@NotBlank @Size(max=80) String destinationMachine,@NotBlank @Size(max=80) String shiftReference,@NotBlank @Size(max=500) String reason){}
+ public record WipIssue(@NotNull @DecimalMin("0.001") @Digits(integer=11,fraction=3) BigDecimal quantity,@NotBlank @Size(max=20) String unit,@Size(max=80) String destinationMachine,UUID destinationMachineId,@NotBlank @Size(max=80) String shiftReference,@NotBlank @Size(max=500) String reason){}
  public record WipReversal(@NotBlank @Size(max=500) String reason){}
  public record StageInput(@NotNull ProductionStage stage,@NotNull LocalDate operationDate,@Size(max=80) String machineReference,UUID machineId,@Size(max=80) String shiftReference,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal inputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal outputQuantity,@NotNull @DecimalMin("0.000") @Digits(integer=11,fraction=3) BigDecimal wastageQuantity,@NotBlank @Size(max=20) String unit){}
  public record BundleInput(@Min(1) @Max(85899345) int bundleCount){}
