@@ -802,6 +802,63 @@ const _pageGuides = <String, List<String>>{
  'People & Attendance':['Reporting period','Department summary','Attendance context'],
 };
 
+class _InsightsReportPage extends StatefulWidget {
+  const _InsightsReportPage({required this.title, required this.description, required this.icon});
+  final String title, description;
+  final IconData icon;
+  @override
+  State<_InsightsReportPage> createState() => _InsightsReportPageState();
+}
+
+class _InsightsReportPageState extends State<_InsightsReportPage> {
+  DateTimeRange? _range;
+  @override
+  Widget build(BuildContext context) {
+    final period = _range == null ? 'All available periods' : MaterialLocalizations.of(context).formatShortDate(_range!.start) + ' – ' + MaterialLocalizations.of(context).formatShortDate(_range!.end);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Management data not connected', message: 'Only summaries authorised for the signed-in role will be displayed. No figures are generated or assumed in this frontend.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+        ])),
+        OutlinedButton.icon(onPressed: () async {
+          final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
+          if (picked != null) setState(() => _range = picked);
+        }, icon: const Icon(Icons.date_range_outlined), label: Text(period)),
+      ]),
+      const SizedBox(height: 16),
+      LayoutBuilder(builder: (context, constraints) {
+        final count = constraints.maxWidth >= 900 ? 3 : constraints.maxWidth >= 560 ? 2 : 1;
+        return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: count == 1 ? 4.2 : 2.4, children: [
+          _AttendanceMetric(label: widget.title == 'Production Summary' ? 'Recorded output' : widget.title == 'Inventory Summary' ? 'Stock items' : widget.title == 'Sales & Dispatch' ? 'Orders' : 'Employees', value: '—'),
+          _AttendanceMetric(label: widget.title == 'Production Summary' ? 'Work in progress' : widget.title == 'Inventory Summary' ? 'Reserved stock' : widget.title == 'Sales & Dispatch' ? 'Dispatches' : 'Attendance records', value: '—'),
+          _AttendanceMetric(label: 'Last updated', value: '—'),
+        ]);
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Trend and breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 14),
+        Center(child: Column(children: [Icon(widget.icon, size: 36, color: const Color(0xFF89968E)), const SizedBox(height: 8), const Text('No report data loaded', style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), const Text('Charts and breakdowns will appear when authorised report data is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))])),
+        const SizedBox(height: 18),
+      ]))),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Report detail', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Measure'), _AttendanceColumnLabel('Department / category'), _AttendanceColumnLabel('Period'), _AttendanceColumnLabel('Value'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 16),
+        const Center(child: Text('No authorised report rows loaded', style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const SizedBox(height: 16),
+      ]))),
+    ]);
+  }
+}
 class _InsightsWorkspace extends StatefulWidget {
   const _InsightsWorkspace();
   @override
@@ -831,13 +888,11 @@ class _InsightsWorkspaceState extends State<_InsightsWorkspace> {
             _OverviewLink('Sales & Dispatch', 'Review authorised order and shipment summaries.', Icons.local_shipping_outlined, 3),
             _OverviewLink('People & Attendance', 'Review authorised workforce summaries.', Icons.groups_outlined, 4),
           ], onOpen: (value) => setState(() => _page = value))
-      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
-          emptyTitle: 'No summary data to display',
-          emptyMessage: 'Authorised summary data will appear after verified authentication, permissions and API integration.',
-          icon: _pages[_page].icon,
-          columns: const ['Summary', 'Reporting period', 'Last updated', 'Access scope']),
+      : _InsightsReportPage(title: _pages[_page].label, description: _pages[_page].description, icon: _pages[_page].icon),
   );
 }
+
+
 
 class _AttendancePage extends StatefulWidget {
   const _AttendancePage();
