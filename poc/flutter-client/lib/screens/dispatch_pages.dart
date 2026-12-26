@@ -154,8 +154,11 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
               validator: (value) {
                 final amount = num.tryParse(value ?? '');
                 final order = num.tryParse(shipment.orderQuantity) ?? 0;
-                return amount == null || amount <= 0 || amount % 1 != 0 || amount > order
-                  ? tr(dialogContext, 'Enter a positive whole-box quantity no greater than the Sales Order.') : null;
+                final current = num.tryParse(shipment.plannedShipmentQuantity) ?? 0;
+                if (amount == null || amount <= 0 || amount % 1 != 0 || amount > order) {
+                  return tr(dialogContext, 'Enter a positive whole-box quantity no greater than the Sales Order.');
+                }
+                return amount == current ? tr(dialogContext, 'Enter a quantity different from the current shipment plan.') : null;
               }),
             const SizedBox(height: 12),
             TextFormField(controller: reason, minLines: 2, maxLines: 3,
