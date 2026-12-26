@@ -93,5 +93,52 @@ public class ProductionSalesOrderCancellationAdapter implements ProductionSalesO
         return new ProductionHoldSnapshot(List.copyOf(snapshots), started, totalWip);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void resolveCancellation(UUID cancellationId, String decision, String reason, UUID actorId) {
+        if (!"STOP_AND_TRANSFER_TO_BUFFER".equals(decision)
+                && !"CONTINUE_AS_BUFFER_STOCK".equals(decision)) {
+            throw new ConflictException("Unsupported Production Manager cancellation decision.");
+        }
+        List<JobRow> jobs = jdbc.query("""
+                SELECT id, job_card_number, status
+                FROM production_job_cards
+                WHERE cancellation_hold_id = ?
+                ORDER BY created_at, id
+                FOR UPDATE
+                """, (rs, row) -> new JobRow(rs.getObject("id", UUID.class),
+                rs.getString("job_card_number"), rs.getString("status")), cancellationId);
+        if (jobs.isEmpty()) {
+            throw new ConflictException("No Production Job Cards are awaiting this cancellation decision.");
+        }
+
+        boolean stop = "STOP_AND_TRANSFER_TO_BUFFER".equals(decision);
+        for (JobRow job : jobs) {
+            String nextStatus = stop && !"COMPLETED".equals(job.status()) ? "CANCELLED" : job.status();
+            jdbc.update("""
+                    UPDATE production_job_cards
+                    SET status = ?, buffer_stock = TRUE, cancellation_hold_id = NULL,
+                        version = version + 1
+                    WHERE id = ?
+                    """, nextStatus, job.id());
+            audit.record(actorId, "PRODUCTION_CANCELLATION_DISPOSITION_APPLIED",
+                    "PRODUCTION_JOB_CARD", job.id(), reason,
+                    Map.of("status", job.status(), "bufferStock", false,
+                            "cancellationHoldId", cancellationId.toString()),
+                    Map.of("status", nextStatus, "bufferStock", true,
+                            "cancellationDisposition", decision));
+        }
+
+        int wipRows = jdbc.update("""
+                UPDATE production_corrugated_wip
+                SET buffer_stock = TRUE, cancellation_hold_id = NULL, version = version + 1
+                WHERE cancellation_hold_id = ?
+                """, cancellationId);
+        audit.record(actorId, "PRODUCTION_CANCELLATION_WIP_TRANSFERRED_TO_BUFFER",
+                "SALES_ORDER_CANCELLATION", cancellationId, reason, null,
+                Map.of("jobCards", jobs.size(), "wipBalances", wipRows,
+                        "decision", decision));
+    }
+
     private record JobRow(UUID id, String number, String status) {}
 }
