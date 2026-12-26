@@ -5,6 +5,7 @@ import com.factoryerp.common.ConflictException;
 import com.factoryerp.employee.domain.Employee;
 import com.factoryerp.employee.repository.EmployeeRepository;
 import com.factoryerp.integration.warehouse.WarehouseMaintenanceSparePartPort;
+import com.factoryerp.integration.masterdata.MachineRegistryLookup;
 import com.factoryerp.maintenance.domain.BreakdownStatus;
 import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRecord;
 import com.factoryerp.maintenance.persistence.MaintenanceBreakdownRepository;
@@ -34,6 +35,7 @@ class MaintenanceServiceSparePartTest {
     @Mock AuditService audit;
     @Mock WarehouseMaintenanceSparePartPort warehouse;
     @Mock JdbcTemplate jdbc;
+    @Mock MachineRegistryLookup machineRegistry;
     @Mock MaintenanceBreakdownRecord breakdown;
     @Mock Employee technician;
     @Mock ErpPrincipal actor;
@@ -59,7 +61,7 @@ class MaintenanceServiceSparePartTest {
         when(actor.getAccountId()).thenReturn(accountId);
         when(warehouse.issueSparePart(any())).thenReturn(movement);
 
-        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc);
+        var service = new MaintenanceService(breakdowns, employees, accounts, audit, warehouse, jdbc, machineRegistry);
         var result = service.recordSparePartUsage(breakdownId, reelId, locationId,
                 new BigDecimal("2.000"), "maint-spare-part-1", "Bearing replaced",
                 null, actor);
