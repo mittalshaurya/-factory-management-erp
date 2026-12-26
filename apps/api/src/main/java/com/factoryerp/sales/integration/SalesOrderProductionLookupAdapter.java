@@ -25,6 +25,9 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                        'attributes', sv.attributes
                    )::text AS specification_snapshot,
                    NULLIF(sv.attributes ->> 'finishedGoodItemId', '') AS finished_good_item_id,
+                   CASE WHEN jsonb_typeof(sv.attributes -> 'billOfMaterials') = 'array'
+                        THEN jsonb_array_length(sv.attributes -> 'billOfMaterials') > 0
+                        ELSE FALSE END AS bill_of_materials_configured,
                    so.order_quantity, so.quantity_unit_id, u.code AS quantity_unit_code,
                    so.due_date, so.status, so.revision_number
             FROM sales_orders so
@@ -66,6 +69,7 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                 rs.getInt("specification_version_number"),
                 rs.getString("specification_snapshot"),
                 parseUuid(rs.getString("finished_good_item_id")),
+                rs.getBoolean("bill_of_materials_configured"),
                 rs.getBigDecimal("order_quantity"),
                 rs.getObject("quantity_unit_id", UUID.class),
                 rs.getString("quantity_unit_code"),
