@@ -1,6 +1,7 @@
 package com.factoryerp.maintenance.integration;
 
 import com.factoryerp.integration.maintenance.MaintenanceMachineAvailabilityLookup;
+import com.factoryerp.integration.masterdata.MachineRegistryLookup;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -13,9 +14,11 @@ import java.util.UUID;
 @Service
 public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachineAvailabilityLookup {
     private final JdbcTemplate jdbc;
+    private final MachineRegistryLookup machineRegistry;
 
-    public MaintenanceMachineAvailabilityAdapter(JdbcTemplate jdbc) {
+    public MaintenanceMachineAvailabilityAdapter(JdbcTemplate jdbc, MachineRegistryLookup machineRegistry) {
         this.jdbc = jdbc;
+        this.machineRegistry = machineRegistry;
     }
 
     @Override
@@ -28,15 +31,7 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, normalized);
 
-        record MachineState(UUID id, String machineCode, boolean active, java.time.Instant updatedAt) {}
-        MachineState machine = jdbc.query("""
-                SELECT id, machine_code, active, updated_at
-                FROM master_machines
-                WHERE lower(btrim(machine_code)) = lower(btrim(?))
-                LIMIT 1
-                """, (rs, row) -> new MachineState(rs.getObject("id", UUID.class),
-                rs.getString("machine_code"), rs.getBoolean("active"), rs.getTimestamp("updated_at").toInstant()), normalized)
-                .stream().findFirst().orElse(null);
+        var machine = machineRegistry.findByMachineCode(normalized).orElse(null);
 
         if (machine != null && !machine.active()) {
             return Optional.of(new BlockingMachineConditionSnapshot(machine.id(), machine.machineCode(),
@@ -72,7 +67,8 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
         return jdbc.query("""
                 SELECT id, machine_reference, status, reported_at
                 FROM maintenance_breakdowns
-                WHERE lower(btrim(machine_reference)) = lower(btrim(?))
+                WHERE (lower(btrim(machine_reference)) = lower(btrim(?))
+                       OR (? IS NOT NULL AND machine_id = ?))
                   AND status <> 'CLOSED'
                 ORDER BY reported_at, id
                 LIMIT 1
@@ -82,7 +78,8 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
                 "OPEN_BREAKDOWN",
                 rs.getString("status"),
                 "Open Maintenance breakdown: " + rs.getString("status"),
-                rs.getTimestamp("reported_at").toInstant()), normalized)
+                rs.getTimestamp("reported_at").toInstant()), normalized,
+                machine == null ? null : machine.id(), machine == null ? null : machine.id())
                 .stream().findFirst();
     }
 }
