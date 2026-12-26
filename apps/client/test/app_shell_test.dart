@@ -225,6 +225,9 @@ void main() {
     expect(find.text('Shipment Queue'), findsOneWidget);
     expect(find.text('Loading & Challan'), findsOneWidget);
     expect(find.text('Delivery Confirmation'), findsOneWidget);
+    await tester.tap(find.text('Pre-dispatch Inspection').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Pre-dispatch Quality hand-off'), findsOneWidget);
     await tester.tap(find.text('Loading & Challan').first);
     await tester.pumpAndSettle();
     expect(find.text('Loading record'), findsOneWidget);
