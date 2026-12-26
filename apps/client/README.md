@@ -22,7 +22,7 @@
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Purchases pages for Overview, Suppliers, Purchase Orders with repeatable material lines, and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
 - Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts, Transfers, Reservations and Finished Box Allocation.
-- Quality pages for Overview, a dedicated Inspection Reports workspace, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
+- Quality pages for Overview, a dedicated Inspection Reports workspace with draft review, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
 - Maintenance pages for Overview, a dedicated Breakdown response workflow, Repairs & Parts with repeatable spare-part lines and Operational Tests.
 - Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace with local draft review, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
