@@ -408,6 +408,9 @@ class ProductionManagementIntegrationTest {
         assertEquals("BOX", jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id = ?", String.class,
                 order.quantityUnitId()));
         assertEquals("SHEETS", first.getQuantityUnit());
+        assertThrows(ConflictException.class, () -> production.createJobCard(
+                "P-LINK-OVER-" + UUID.randomUUID().toString().substring(0, 8),
+                order.id(), BigDecimal.ONE, actorId));
     }
 
 
