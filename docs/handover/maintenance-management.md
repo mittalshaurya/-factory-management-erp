@@ -13,7 +13,7 @@
 - The assigned technician can record actual spare-part usage only while the breakdown is `IN_PROGRESS`; Warehouse validates the accepted reel balance and posts the immutable issue. Warehouse-authorised users can reverse an original issue with a linked immutable `REVERSAL`.
 - Production stage recording with a machine reference calls `MaintenanceMachineAvailabilityLookup`. Any breakdown whose status is not `CLOSED` blocks the stage.
 - Maintenance breakdown reporting and Production machine availability share a PostgreSQL transaction-scoped advisory lock on the normalized machine reference. This serializes new breakdown reports against stage recording.
-- No separate Maintenance stock table, machine master, new migration, permission or role grant was introduced.
+- No Maintenance-owned machine master or stock ledger was introduced. V28 adds the Master Data-owned machine registry and Maintenance-owned preventive schedules/inspections; only the Admin-only `maintenance:schedule:manage` permission is new.
 
 ## Remaining decision-dependent work
 
