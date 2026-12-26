@@ -23,7 +23,7 @@
 - Purchases pages for Overview, Suppliers, Purchase Orders with repeatable material lines, and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
 - Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts, Transfers, Reservations and Finished Box Allocation.
 - Quality pages for Overview, a dedicated Inspection Reports workspace, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
-- Maintenance pages for Overview, Breakdowns, Repairs & Parts and Operational Tests.
+- Maintenance pages for Overview, a dedicated Breakdown response workflow, Repairs & Parts and Operational Tests.
 - Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
 - Employee pages for Overview, Employee Register, User Accounts, a dedicated monthly Attendance register and an Employee QR & Documents workspace.
