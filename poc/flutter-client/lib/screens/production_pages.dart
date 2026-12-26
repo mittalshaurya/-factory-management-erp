@@ -323,6 +323,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
           children: <Widget>[
             Text(tr(dialogContext, 'Planned finished boxes') + ': '
               + plan.plannedFinishedBoxQuantity + ' ' + plan.finishedBoxUnit),
+            Text(tr(dialogContext, 'Corrugated WIP unit') + ': ' + plan.corrugatedWipUnit),
             if (plan.bufferStock) Text(tr(dialogContext, 'Buffer stock production')),
             if (!plan.masterDataValid) Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
@@ -503,7 +504,8 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
               title: Text(job.jobCardNumber + ' · ' + tr(context, job.status)),
               subtitle: Text(tr(context, 'Sales order') + ': ' + job.salesOrderReference + ' · '
                 + tr(context, 'Specification') + ': ' + job.specificationVersion + ' · '
-                + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.quantityUnit
+                + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.plannedQuantityUnit
+                + '\\n' + tr(context, 'Corrugated WIP unit') + ': ' + job.quantityUnit
                 + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))
                 + (job.bufferStock ? ' · ' + tr(context, 'Buffer stock') : '')),
               children: <Widget>[
