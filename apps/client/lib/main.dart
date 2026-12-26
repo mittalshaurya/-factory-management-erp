@@ -726,7 +726,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
         children: [
           if (wide)
             NavigationRail(
-              selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1),
+              selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1).toInt(),
               onDestinationSelected: (value) => setState(() => _selected = visibleModules[value].key),
               labelType: NavigationRailLabelType.all,
               backgroundColor: const Color(0xFF171F1C),
