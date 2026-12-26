@@ -174,6 +174,64 @@ class MaintenanceMachineAttachmentServiceTest {
         assertFalse(Files.exists(encryptedObject));
     }
 
+
+    @Test
+    void rotatesKeyByCopyOnWriteAndRetainsPreviousEncryptedObject() throws Exception {
+        setPrivateDirectory(storage);
+        UUID machineId = UUID.randomUUID();
+        UUID uploaderId = UUID.randomUUID();
+        UUID actorId = UUID.randomUUID();
+        String oldObjectKey = UUID.randomUUID().toString();
+        byte[] plaintext = new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 7, 6, 5, 4};
+        byte[] oldKeyBytes = new byte[32];
+        byte[] newKeyBytes = new byte[32];
+        java.util.Arrays.fill(newKeyBytes, (byte) 3);
+        java.util.Map<String, SecretKey> keyVersions = java.util.Map.of(
+                "v1", new SecretKeySpec(oldKeyBytes, "AES"),
+                "v2", new SecretKeySpec(newKeyBytes, "AES"));
+        AttachmentEncryptionService encryption = new AttachmentEncryptionService(version -> {
+            SecretKey key = keyVersions.get(version);
+            if (key == null) throw new IllegalStateException("Unknown test key version.");
+            return key;
+        });
+        String checksum = java.util.HexFormat.of().formatHex(
+                java.security.MessageDigest.getInstance("SHA-256").digest(plaintext));
+        MaintenanceMachineAttachment attachment = new MaintenanceMachineAttachment(machineId, null,
+                oldObjectKey, "machine.jpg", "image/jpeg", plaintext.length, checksum, uploaderId, "v1");
+        UUID attachmentId = attachment.getId();
+        Path oldPath = storage.resolve(oldObjectKey + ".enc");
+        var oldEnvelope = encryption.encrypt(machineId, oldObjectKey, "v1", plaintext);
+        byte[] oldPayload = oldEnvelope.payload();
+        Files.write(oldPath, oldPayload);
+        java.util.Arrays.fill(oldPayload, (byte) 0);
+        oldEnvelope.destroy();
+        try {
+            Files.setPosixFilePermissions(oldPath, Set.of(PosixFilePermission.OWNER_READ,
+                    PosixFilePermission.OWNER_WRITE));
+        } catch (UnsupportedOperationException ignored) {}
+
+        MaintenanceMachineAttachmentRepository repository = mock(MaintenanceMachineAttachmentRepository.class);
+        when(repository.findByIdForUpdate(attachmentId)).thenReturn(Optional.of(attachment));
+        when(repository.findByIdAndMachineIdAndArchivedAtIsNull(attachmentId, machineId))
+                .thenReturn(Optional.of(attachment));
+        MaintenanceMachineAttachmentService service = new MaintenanceMachineAttachmentService(
+                mock(MachineRegistryLookup.class), mock(MaintenanceBreakdownRepository.class), repository,
+                new AttachmentContentTypeDetector(), encryption, mock(AuditService.class),
+                storage.toString(), "v1", 1024);
+        TransactionSynchronizationManager.initSynchronization();
+
+        var rotated = service.rotateEncryptionKey(attachmentId, "v2", actorId);
+
+        assertEquals("v2", rotated.encryptionKeyVersion());
+        assertNotEquals(oldObjectKey, rotated.storageObjectKey());
+        Path newPath = storage.resolve(rotated.storageObjectKey() + ".enc");
+        assertTrue(Files.exists(oldPath), "Old encrypted object remains available for backup-window recovery.");
+        assertTrue(Files.exists(newPath));
+        var downloaded = service.download(machineId, attachmentId);
+        assertArrayEquals(plaintext, downloaded.content());
+        downloaded.destroy();
+    }
+
     private static MachineRegistryLookup.MachineSnapshot machine(UUID id) {
         return new MachineRegistryLookup.MachineSnapshot(id, "M-TEST", "Test machine", "PRODUCTION",
                 null, null, null, null, null, "Test area", true, UUID.randomUUID().toString(),

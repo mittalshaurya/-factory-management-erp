@@ -154,6 +154,82 @@ public class MaintenanceMachineAttachmentService {
         return view(attachment);
     }
 
+    /**
+     * Re-encrypts one attachment using copy-on-write. The old encrypted object is
+     * deliberately retained for backup-window recovery; only the metadata pointer
+     * changes in the current database transaction.
+     */
+    @Transactional
+    public AttachmentView rotateEncryptionKey(UUID attachmentId, String targetKeyVersion, UUID actorId) {
+        if (actorId == null) throw new IllegalArgumentException("Authenticated key-rotation actor is required.");
+        if (targetKeyVersion == null || targetKeyVersion.isBlank()) {
+            throw new IllegalArgumentException("Target attachment key version is required.");
+        }
+        MaintenanceMachineAttachment attachment = attachments.findByIdForUpdate(attachmentId)
+                .orElseThrow(() -> new NotFoundException("Machine attachment not found."));
+        if (targetKeyVersion.equals(attachment.getEncryptionKeyVersion())) {
+            throw new IllegalArgumentException("Attachment already uses the requested key version.");
+        }
+
+        Path oldPath = objectPath(attachment.getStorageObjectKey());
+        byte[] oldCiphertext;
+        try {
+            if (Files.isSymbolicLink(oldPath) || !Files.isRegularFile(oldPath, LinkOption.NOFOLLOW_LINKS)
+                    || Files.size(oldPath) > maxBytes + 28) {
+                throw new IllegalStateException("Attachment storage object is unavailable or unsafe.");
+            }
+            oldCiphertext = Files.readAllBytes(oldPath);
+        } catch (IOException exception) {
+            throw new NotFoundException("Machine attachment file is unavailable.");
+        }
+
+        byte[] plaintext;
+        AttachmentEncryptionService.EncryptedAttachment oldEnvelope =
+                new AttachmentEncryptionService.EncryptedAttachment(
+                        attachment.getEncryptionKeyVersion(), oldCiphertext);
+        try {
+            plaintext = encryption.decrypt(attachment.getMachineId(), attachment.getStorageObjectKey(), oldEnvelope);
+        } finally {
+            oldEnvelope.destroy();
+            java.util.Arrays.fill(oldCiphertext, (byte) 0);
+        }
+        try {
+            if (plaintext.length != attachment.getSizeBytes()
+                    || !MessageDigest.isEqual(HexFormat.of().parseHex(attachment.getSha256Checksum()),
+                    MessageDigestHolder.sha256(plaintext))) {
+                throw new IllegalStateException("Attachment integrity check failed before key rotation.");
+            }
+
+            String oldObjectKey = attachment.getStorageObjectKey();
+            String oldVersion = attachment.getEncryptionKeyVersion();
+            String newObjectKey = UUID.randomUUID().toString();
+            Path newPath = objectPath(newObjectKey);
+            AttachmentEncryptionService.EncryptedAttachment newEnvelope =
+                    encryption.encrypt(attachment.getMachineId(), newObjectKey, targetKeyVersion, plaintext);
+            try {
+                writeEncryptedObject(newPath, newEnvelope.payload());
+            } finally {
+                newEnvelope.destroy();
+            }
+            registerRollbackCleanup(newPath);
+
+            attachment.rotateEncryptedObject(newObjectKey, targetKeyVersion);
+            Map<String, Object> before = new LinkedHashMap<>();
+            before.put("storageObjectKey", oldObjectKey);
+            before.put("encryptionKeyVersion", oldVersion);
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("storageObjectKey", newObjectKey);
+            after.put("encryptionKeyVersion", targetKeyVersion);
+            after.put("previousObjectRetained", true);
+            audit.record(actorId, "MAINTENANCE_MACHINE_ATTACHMENT_KEY_ROTATED",
+                    "MAINTENANCE_MACHINE_ATTACHMENT", attachment.getId(),
+                    "Attachment re-encrypted; prior encrypted object retained", before, after);
+            return view(attachment);
+        } finally {
+            java.util.Arrays.fill(plaintext, (byte) 0);
+        }
+    }
+
     @Transactional(readOnly = true)
     public List<AttachmentView> list(UUID machineId) {
         machines.findById(machineId).orElseThrow(() -> new NotFoundException("Machine not found."));

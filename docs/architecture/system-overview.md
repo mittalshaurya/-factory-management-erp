@@ -34,7 +34,7 @@ All clients use the backend API. The database is not directly reachable from emp
 - Admin edits/overrides require audit events and reason; MFA for Admin/CEO remote access.
 - Attachment upload and archive use existing maintenance:work permission; listing/downloading uses maintenance:read. Files are never statically served. Storage uses opaque server-generated UUID keys and rejects symlinks/path traversal at the object boundary.
 - Attachment encryption uses AES-256-GCM with a fresh 96-bit nonce per object and authenticated machine/object/key-version context. Versioned 32-byte keys are read from a factory-local protected key directory. A provisioning utility generates keys explicitly and refuses overwrites; the application does not generate or rotate keys during normal operation.
-- Key files are provisioned outside the application and must never be committed or stored in PostgreSQL or Notion. Production recovery, off-site escrow/backup, rotation cadence and disaster-recovery procedures remain open and must be defined and tested before production use.
+- Key files are provisioned outside the application and must never be committed or stored in PostgreSQL or Notion. A controlled internal copy-on-write method can re-encrypt one attachment to a new key version while retaining the previous encrypted object; it has no public endpoint, batch runner or schedule. Key retirement, production recovery, off-site escrow/backup, rotation cadence and disaster-recovery procedures remain open and must be defined and tested before production use.
 - Secure password hashing, input validation, rate limiting, TLS, backup encryption and monitored updates.
 
 ## Main data domains (not an approved schema)

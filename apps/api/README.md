@@ -44,7 +44,7 @@ The initial detected content allow-list is JPEG, PNG and PDF. Client MIME header
 
 ### Key provisioning
 
-`AttachmentKeyProvisioner` is an explicit one-time utility. It requires an existing owner-only key directory and a version identifier; it creates a fresh 32-byte key file with owner-only POSIX permissions, refuses to overwrite a version, and never prints key material. The server administrator must securely escrow and back up each key outside the factory server before production use. Loss of a key makes its dependent encrypted objects unrecoverable. The utility does not implement escrow, rotation scheduling or recovery.
+`AttachmentKeyProvisioner` is an explicit one-time utility. It requires an existing owner-only key directory and a version identifier; it creates a fresh 32-byte key file with owner-only POSIX permissions, refuses to overwrite a version, and never prints key material. The server administrator must securely escrow and back up each key outside the factory server before production use. Loss of a key makes its dependent encrypted objects unrecoverable. A service-level copy-on-write re-encryption method is also present for controlled internal use; it retains the prior encrypted object and is not exposed as an API or automatic batch/schedule. The utility does not implement escrow, rotation scheduling or recovery.
 
 ### Gurgaon encrypted object copy
 

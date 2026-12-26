@@ -57,6 +57,15 @@ public class MaintenanceMachineAttachment {
         this.encryptionKeyVersion = encryptionKeyVersion;
     }
 
+    public void rotateEncryptedObject(String newStorageObjectKey, String newKeyVersion) {
+        if (newStorageObjectKey == null || newStorageObjectKey.isBlank()
+                || newKeyVersion == null || newKeyVersion.isBlank()) {
+            throw new IllegalArgumentException("New encrypted object key and key version are required.");
+        }
+        this.storageObjectKey = newStorageObjectKey;
+        this.encryptionKeyVersion = newKeyVersion;
+    }
+
     public void archive(UUID actorId, Instant archivedAt) {
         if (actorId == null || archivedAt == null) throw new IllegalArgumentException("Archive actor and time are required.");
         if (this.archivedAt != null) throw new IllegalStateException("Attachment is already archived.");
