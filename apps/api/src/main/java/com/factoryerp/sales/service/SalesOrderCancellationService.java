@@ -44,7 +44,7 @@ public class SalesOrderCancellationService {
     }
 
     @Transactional
-    public CancellationView cancelAfterProductionStarted(UUID salesOrderId, String reason, UUID actorId) {
+    public CancellationView cancelSalesOrder(UUID salesOrderId, String reason, UUID actorId) {
         String cleanReason = required(reason, 500, "Sales Order cancellation reason");
         OrderRow order = jdbc.query("""
                 SELECT sales_order_number, status
@@ -99,10 +99,6 @@ public class SalesOrderCancellationService {
 
         ProductionSalesOrderCancellationPort.ProductionHoldSnapshot productionHold =
                 production.placeCancellationHold(salesOrderId, salesOrderNumbers, cancellationId, cleanReason, actorId);
-        if (!productionHold.productionStarted()) {
-            throw new ConflictException("Production has not started on this Sales Order; this endpoint is only for post-start cancellation.");
-        }
-
         List<String> jobNumbers = productionHold.jobCards().stream()
                 .map(ProductionSalesOrderCancellationPort.JobCardSnapshot::jobCardNumber).toList();
         WarehouseSalesOrderCancellationPort.WarehouseHoldSnapshot warehouseHold =
@@ -165,7 +161,7 @@ public class SalesOrderCancellationService {
         return new CancellationView(cancellationId, salesOrderId, order.number(), "CANCELLED",
                 productionHold.jobCards().size(), productionHold.totalAvailableWip(),
                 warehouseHold.finishedBoxesHeld(), warehouseHold.reservationsHeld(), dispatchCount,
-                "ON_HOLD_PENDING_ADMIN_DISPOSITION");
+                "PENDING_PRODUCTION_MANAGER_DECISION");
     }
 
     private static String required(String value, int max, String label) {
