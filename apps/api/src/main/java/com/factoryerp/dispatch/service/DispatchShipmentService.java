@@ -386,9 +386,9 @@ public class DispatchShipmentService {
         var salesRequest = salesRequests.lockRequestByReferenceForDispatchMutation(
                 initial.getSalesDispatchRequestReference()).orElse(null);
         DispatchShipment shipment = lockShipment(shipmentId);
-        if (salesRequest != null && "DISPATCH_CREATED".equals(salesRequest.status())
-                && !shipmentId.equals(salesRequest.dispatchShipmentId())) {
-            throw new ConflictException("Sales Dispatch Request is linked to a different shipment.");
+        if (salesRequest != null && (!"DISPATCH_CREATED".equals(salesRequest.status())
+                || !shipmentId.equals(salesRequest.dispatchShipmentId()))) {
+            throw new ConflictException("Sales Dispatch Request is not linked to this active Dispatch shipment.");
         }
         DispatchShipment.Status current = shipment.getStatus();
         Map<String,Object> approval = null;
