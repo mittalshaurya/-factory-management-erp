@@ -79,7 +79,7 @@ void main() {
     expect(find.text('Review draft'), findsOneWidget);
     expect(find.text('Example customer'), findsOneWidget);
     expect(find.text('Not submitted'), findsOneWidget);
-    expect(find.text('Backend integration pending verification'), findsOneWidget);
+    expect(find.text('Backend connection pending'), findsOneWidget);
   });
 
   testWidgets('overview shortcuts open their corresponding pages', (tester) async {
