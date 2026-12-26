@@ -9,7 +9,7 @@ CREATE TABLE production_material_consumptions (
  consumed_quantity NUMERIC(20,6) NOT NULL CHECK(consumed_quantity>=0),
  wastage_quantity NUMERIC(20,6) NOT NULL CHECK(wastage_quantity>=0),
  returned_quantity NUMERIC(20,6) NOT NULL CHECK(returned_quantity>=0),
- warehouse_return_movement_id UUID UNIQUE REFERENCES warehouse_stock_movements(id) ON DELETE RESTRICT,
+ warehouse_return_movement_id UUID UNIQUE,
  reason VARCHAR(500) NOT NULL,
  recorded_by UUID NOT NULL REFERENCES user_accounts(id) ON DELETE RESTRICT,
  recorded_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -24,3 +24,5 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_production_material_consumption_immutable BEFORE UPDATE OR DELETE ON production_material_consumptions FOR EACH ROW EXECUTE FUNCTION prevent_production_material_consumption_mutation();
 SELECT erp_sync_register_table('public.production_material_consumptions'::regclass);
 COMMENT ON TABLE production_material_consumptions IS 'Append-only reconciliation of each Warehouse Production material issue into consumed, wastage and returned quantities. Warehouse owns and posts the unused-material INWARD movement.';
+
+COMMENT ON COLUMN production_material_consumptions.warehouse_return_movement_id IS 'Scalar reference to the Warehouse-owned return movement; intentionally no cross-module FK so one-way replication may apply same-transaction events in either order.';

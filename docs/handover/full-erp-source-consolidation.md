@@ -67,3 +67,5 @@
 - Admin-approved customer-return redelivery may create a follow-up Dispatch Request from the reopened DRAFT order as a narrow exception.
 - V38 migrates existing DRAFT orders with linked Job Cards or active Dispatch Requests to CONFIRMED so in-flight work is preserved.
 - Source-only; no tests/builds/CI, migration application, merge or deployment.
+
+- The Production-to-Warehouse return movement ID is stored as a scalar reference rather than a cross-module FK, avoiding event-order coupling during one-way replication of same-transaction changes.

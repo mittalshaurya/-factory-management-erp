@@ -52,3 +52,5 @@
 - Production Job Card creation and new Dispatch Requests require CONFIRMED status. An amendment to a confirmed order returns it to DRAFT and requires reconfirmation; linked Production Job Cards retain their immutable basis and continue through the existing review workflow.
 - Admin-resolved customer-return redelivery may create its follow-up Dispatch Request while the reopened order is DRAFT; this is a narrowly scoped exception after the explicit return disposition.
 - V38 upgrades existing DRAFT orders that already have linked Job Cards or non-cancelled Dispatch Requests to CONFIRMED, preserving in-flight work. New unrelated draft orders are not auto-confirmed.
+
+- The link from a Production reconciliation to its Warehouse return movement is a scalar reference rather than a cross-module FK. This avoids replication-order coupling for two events committed in the same source transaction; Warehouse remains authoritative for the movement.
