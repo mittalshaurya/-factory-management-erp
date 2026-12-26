@@ -216,7 +216,7 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - Sales can cancel an order regardless of whether Production has started, subject to the existing closed-order and unresolved-return safeguards.
 - Sales cancellation does not automatically cancel the Production Job Card. The order is cancelled and linked Production/stock/Dispatch records are temporarily held.
 - The Production Manager must choose either to stop production and transfer eligible WIP/finished goods to general buffer stock, or continue production as general buffer stock. Output must not remain allocated to the cancelled Sales Order.
-- The decision and safe hold-release/transfer workflow is not yet complete in source. Until it is, operational holds remain active and no stock is automatically released or reassigned.
+- The decision endpoint and Warehouse/Dispatch resolution are implemented in V26. Raw-material consumption and unused-material reconciliation remain incomplete; no raw-material return is fabricated.
 
 ## 2026-12-26 — Controlled Finished Good mapping and BOM
 
