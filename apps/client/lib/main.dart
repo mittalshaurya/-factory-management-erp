@@ -359,10 +359,11 @@ class _WorkspacePageDefinition {
 }
 
 class _OverviewLink {
-  const _OverviewLink(this.title, this.description, this.icon);
+  const _OverviewLink(this.title, this.description, this.icon, this.pageIndex);
   final String title;
   final String description;
   final IconData icon;
+  final int pageIndex;
 }
 
 class _DepartmentLayout extends StatelessWidget {
@@ -450,10 +451,11 @@ class _DepartmentLayout extends StatelessWidget {
 }
 
 class _DepartmentOverview extends StatelessWidget {
-  const _DepartmentOverview({required this.title, required this.description, required this.items});
+  _DepartmentOverview({required this.title, required this.description, required this.items, required this.onOpen});
   final String title;
   final String description;
   final List<_OverviewLink> items;
+  final ValueChanged<int> onOpen;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -476,90 +478,178 @@ class _DepartmentOverview extends StatelessWidget {
           title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(item.description)),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+          onTap: () => onOpen(item.pageIndex),
         ),
       ),
   ]);
 }
 
-class _DepartmentRecordPage extends StatelessWidget {
-  const _DepartmentRecordPage({
-    required this.title,
-    required this.description,
-    required this.emptyTitle,
-    required this.emptyMessage,
-    required this.icon,
-    required this.columns,
-  });
-
-  final String title;
-  final String description;
-  final String emptyTitle;
-  final String emptyMessage;
+class _DepartmentRecordPage extends StatefulWidget {
+  const _DepartmentRecordPage({required this.title, required this.description, required this.emptyTitle, required this.emptyMessage, required this.icon, required this.columns});
+  final String title, description, emptyTitle, emptyMessage;
   final IconData icon;
   final List<String> columns;
+  @override
+  State<_DepartmentRecordPage> createState() => _DepartmentRecordPageState();
+}
+
+class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
+  String _query = '';
+  String _status = 'All';
+  bool _guide = false;
+
+  void _newDraft() {
+    final fields = _pageFields[widget.title] ?? const ['Reference', 'Description', 'Date', 'Notes'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('New ${widget.title} draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This page works as a frontend draft. No data is sent to or saved in the ERP yet.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 16),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: TextField(
+          controller: controllers[field],
+          maxLines: field.toLowerCase().contains('note') || field.toLowerCase().contains('description') ? 3 : 1,
+          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder()),
+        )),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () {
+          Navigator.pop(dialogContext);
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Draft closed; no ERP record was created.')));
+        }, child: const Text('Close draft')),
+      ],
+    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+  }
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    _IntegrationStatusPanel(
-      title: 'Backend integration pending verification',
-      message: 'This register is currently unavailable. No records are fabricated and no changes can be submitted.',
-      icon: Icons.cloud_off_outlined,
-    ),
-    const SizedBox(height: 24),
+    _IntegrationStatusPanel(title: 'Backend connection pending', message: 'The screen and draft interface are available. Live records and server-side actions will be connected later.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 22),
     Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        Text(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+        Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
       ])),
-      const SizedBox(width: 12),
-      FilledButton.icon(
-        onPressed: null,
-        icon: const Icon(Icons.add),
-        label: const Text('New'),
-      ),
+      FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft')),
     ]),
-    const SizedBox(height: 18),
-    Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(children: [
-          TextField(
-            enabled: false,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: 'Search $title',
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              isDense: true,
-            ),
-          ),
-          const SizedBox(height: 14),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(children: [
-              for (final column in columns)
-                Container(
-                  width: 142,
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-                  child: Text(column, style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700)),
-                ),
-            ]),
-          ),
-          const Divider(color: Color(0xFF35423D)),
-          const SizedBox(height: 24),
-          Icon(icon, size: 38, color: const Color(0xFF89968E)),
-          const SizedBox(height: 12),
-          Text(emptyTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          Text(emptyMessage, textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
-          const SizedBox(height: 24),
-        ]),
-      ),
-    ),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+      Row(children: [
+        Expanded(child: TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true))),
+        const SizedBox(width: 10),
+        SizedBox(width: 150, child: DropdownButtonFormField<String>(
+          value: _status, decoration: const InputDecoration(labelText: 'Status', border: OutlineInputBorder(), isDense: true),
+          items: const ['All','Open','In progress','Completed','On hold'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (v) => setState(() => _status = v ?? 'All'),
+        )),
+      ]),
+      const SizedBox(height: 12),
+      Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [
+        OutlinedButton.icon(onPressed: () => setState(() { _query = ''; _status = 'All'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
+        OutlinedButton.icon(onPressed: () => setState(() => _guide = !_guide), icon: const Icon(Icons.info_outline), label: Text(_guide ? 'Hide page guide' : 'Page guide')),
+      ])),
+      if (_guide) ...[
+        const SizedBox(height: 12),
+        Container(width: double.infinity, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF18211E), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Page structure', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          for (final part in (_pageGuides[widget.title] ?? const ['Register','Record details','Activity and notes']))
+            Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [const Icon(Icons.circle, size: 6, color: Color(0xFF9BAE9A)), const SizedBox(width: 8), Expanded(child: Text(part))])),
+        ])),
+      ],
+      const SizedBox(height: 14),
+      SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        for (final col in widget.columns) Container(width: 142, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12), child: Text(col, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      Icon(widget.icon, size: 38, color: const Color(0xFF89968E)),
+      const SizedBox(height: 10),
+      Text(widget.emptyTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      Text(_query.isNotEmpty || _status != 'All' ? 'No local records match these filters. Live records are not connected.' : widget.emptyMessage, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+      const SizedBox(height: 22),
+    ]))),
   ]);
 }
+
+const _pageFields = <String, List<String>>{
+ 'Customer Orders':['Customer','Order reference','Product specification','Order quantity','Unit','Order date','Required delivery date','Notes'],
+ 'Dispatch Requests':['Sales order reference','Customer','Requested dispatch date','Delivery destination','Requested quantity','Notes'],
+ 'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
+ 'Purchase Orders':['Supplier','Purchase order reference','Order date','Expected delivery date','Material / item','Quantity','Unit','Notes'],
+ 'Goods Receipts':['Purchase order reference','Supplier','Receipt date','Received item','Received quantity','Unit','Remarks'],
+ 'Stock Overview':['Item / material','Location','Unit'],
+ 'Stock Ledger':['Movement reference','Movement type','Item','Quantity','Location','Source reference','Remarks'],
+ 'Inward & Issue':['Movement type','Item','Quantity','Location','Reference','Remarks'],
+ 'Transfers':['Item','Quantity','Source location','Destination location','Transfer reference','Remarks'],
+ 'Reservations':['Demand reference','Item','Quantity','Required date','Remarks'],
+ 'Finished Box Allocation':['Dispatch request','Sales order','Finished item','Quantity','Allocation remarks'],
+ 'Job Cards':['Sales order reference','Job card reference','Product specification','Planned quantity','Required date','Production notes'],
+ 'Stage Board':['Job card reference','Production stage','Planned quantity','Assigned line / machine','Stage notes'],
+ 'WIP & Output':['Job card reference','Production stage','Output quantity','WIP quantity','Recorded date','Remarks'],
+ 'Rework':['Job card reference','Stage','Rework quantity','Reason','Disposition / follow-up'],
+ 'Inspection Reports':['Job card reference','Inspection type','Inspection date','Inspector','Result summary','Remarks'],
+ 'Findings':['Inspection report reference','Finding description','Severity / priority','Observed date','Remarks'],
+ 'Dispositions':['Finding reference','Disposition decision','Decision notes','Recorded by','Decision date'],
+ 'Special Attention':['Job card reference','Inspection reference','Reason for attention','Reviewer','Review notes'],
+ 'Breakdowns':['Machine / asset','Reported date','Breakdown description','Reported by','Priority'],
+ 'Repairs & Parts':['Breakdown reference','Repair activity','Part / material','Quantity','Technician','Repair notes'],
+ 'Operational Tests':['Machine / asset','Test date','Test performed','Outcome','Tested by','Remarks'],
+ 'Shipment Queue':['Dispatch request','Sales order','Allocated quantity','Planned dispatch date','Shipment notes'],
+ 'Pre-dispatch Inspection':['Shipment reference','Inspection date','Inspection outcome','Inspector','Findings'],
+ 'Loading & Challan':['Shipment reference','Vehicle / transport reference','Loading date','Loaded quantity','Challan reference'],
+ 'Transport Updates':['Shipment reference','Transport status','Update date','Remarks'],
+ 'Delivery Confirmation':['Shipment reference','Delivery date','Received by','Confirmation notes'],
+ 'Employee Register':['Employee name','Employee reference','Department','Designation','Contact details'],
+ 'User Accounts':['Employee reference','Username','Account status','Assigned role'],
+ 'Attendance':['Employee reference','Attendance date','Attendance status','Check-in','Check-out','Remarks'],
+ 'QR & Documents':['Employee reference','Document type','Document reference','Issue date','Expiry date','Remarks'],
+ 'Production Summary':['Reporting period','Production stage','Summary notes'],
+ 'Inventory Summary':['Reporting period','Item / material','Location','Summary notes'],
+ 'Sales & Dispatch':['Reporting period','Customer / order reference','Dispatch status','Summary notes'],
+ 'People & Attendance':['Reporting period','Department','Summary notes'],
+};
+
+const _pageGuides = <String, List<String>>{
+ 'Customer Orders':['Customer and order identity','Product specification and quantities','Required dates','Order status and activity'],
+ 'Dispatch Requests':['Linked sales order','Dispatch requirement','Warehouse allocation reference','Dispatch hand-off status'],
+ 'Suppliers':['Supplier identity and contact','Address and communication details','Purchasing history'],
+ 'Purchase Orders':['Supplier and order identity','Material lines and quantities','Expected delivery','Receipt progress'],
+ 'Goods Receipts':['Purchase order linkage','Received quantities','Receipt status and discrepancy notes'],
+ 'Stock Overview':['Item and location balances','Reserved and available quantity','Unit of measure'],
+ 'Stock Ledger':['Chronological movement history','Source document reference','Inward, issue and transfer traceability'],
+ 'Inward & Issue':['Movement type and reference','Item and quantity','Location and remarks'],
+ 'Transfers':['Source and destination','Transferred items and quantities','Transfer status'],
+ 'Reservations':['Demand reference','Reserved quantity','Reservation status'],
+ 'Finished Box Allocation':['Dispatch request linkage','Finished goods selection','Allocated quantity and status'],
+ 'Job Cards':['Sales order linkage','Product specification','Planned production quantity','Due date and job status'],
+ 'Stage Board':['Corrugation','Printing','Slotting','Gluing','Stage progress and queue'],
+ 'WIP & Output':['Work in progress','Recorded output','Production stage history'],
+ 'Rework':['Affected job and stage','Rework reason and quantity','Follow-up disposition'],
+ 'Inspection Reports':['Inspection context','Inspector and date','Report result and references'],
+ 'Findings':['Finding description','Source inspection','Severity and follow-up'],
+ 'Dispositions':['Finding linkage','Disposition decision','Decision notes and ownership'],
+ 'Special Attention':['Reason for secondary review','Linked job / inspection','Review outcome'],
+ 'Breakdowns':['Machine and reported issue','Priority and report details','Repair linkage'],
+ 'Repairs & Parts':['Repair activity','Parts used','Technician and repair notes'],
+ 'Operational Tests':['Test definition','Observed outcome','Machine readiness follow-up'],
+ 'Shipment Queue':['Dispatch request and order','Warehouse allocation status','Shipment preparation'],
+ 'Pre-dispatch Inspection':['Shipment linkage','Inspection result','Findings and clearance'],
+ 'Loading & Challan':['Shipment and vehicle','Loaded quantity','Challan details'],
+ 'Transport Updates':['Shipment reference','Transport status history','Update notes'],
+ 'Delivery Confirmation':['Delivery reference','Receiver confirmation','Delivery date and notes'],
+ 'Employee Register':['Employee identity','Department and designation','Contact information'],
+ 'User Accounts':['Linked employee','Username and account status','Role assignment'],
+ 'Attendance':['Employee and date','Attendance status','Check-in and check-out'],
+ 'QR & Documents':['Employee document references','Document type and dates','Expiry review'],
+ 'Production Summary':['Reporting period','Production-stage summary','Output and WIP context'],
+ 'Inventory Summary':['Reporting period','Stock summary','Location context'],
+ 'Sales & Dispatch':['Reporting period','Sales order context','Dispatch progress'],
+ 'People & Attendance':['Reporting period','Department summary','Attendance context'],
+};
 
 class _InsightsWorkspace extends StatefulWidget {
   const _InsightsWorkspace();
@@ -585,11 +675,11 @@ class _InsightsWorkspaceState extends State<_InsightsWorkspace> {
       ? const _DepartmentOverview(title: 'Management overview',
           description: 'Only summaries permitted by the signed-in user role will be available.',
           items: [
-            _OverviewLink('Production Summary', 'Review authorised production performance information.', Icons.precision_manufacturing_outlined),
-            _OverviewLink('Inventory Summary', 'Review authorised inventory and stock summaries.', Icons.inventory_2_outlined),
-            _OverviewLink('Sales & Dispatch', 'Review authorised order and shipment summaries.', Icons.local_shipping_outlined),
-            _OverviewLink('People & Attendance', 'Review authorised workforce summaries.', Icons.groups_outlined),
-          ])
+            _OverviewLink('Production Summary', 'Review authorised production performance information.', Icons.precision_manufacturing_outlined, 1),
+            _OverviewLink('Inventory Summary', 'Review authorised inventory and stock summaries.', Icons.inventory_2_outlined, 2),
+            _OverviewLink('Sales & Dispatch', 'Review authorised order and shipment summaries.', Icons.local_shipping_outlined, 3),
+            _OverviewLink('People & Attendance', 'Review authorised workforce summaries.', Icons.groups_outlined, 4),
+          ], onOpen: (value) => setState(() => _page = value))
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No summary data to display',
           emptyMessage: 'Authorised summary data will appear after verified authentication, permissions and API integration.',
@@ -622,11 +712,11 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
       ? const _DepartmentOverview(title: 'People & access overview',
           description: 'Employee records and account permissions are separate administrative areas.',
           items: [
-            _OverviewLink('Employee Register', 'Create, search, update, archive and restore employee records.', Icons.badge_outlined),
-            _OverviewLink('User Accounts', 'Manage individual accounts and role/department access.', Icons.manage_accounts_outlined),
-            _OverviewLink('Attendance', 'Review daily attendance and attendance history.', Icons.calendar_month_outlined),
-            _OverviewLink('QR & Documents', 'Review employee QR and printable document capabilities.', Icons.qr_code_2_outlined),
-          ])
+            _OverviewLink('Employee Register', 'Create, search, update, archive and restore employee records.', Icons.badge_outlined, 1),
+            _OverviewLink('User Accounts', 'Manage individual accounts and role/department access.', Icons.manage_accounts_outlined, 2),
+            _OverviewLink('Attendance', 'Review daily attendance and attendance history.', Icons.calendar_month_outlined, 3),
+            _OverviewLink('QR & Documents', 'Review employee QR and printable document capabilities.', Icons.qr_code_2_outlined, 4),
+          ], onOpen: (value) => setState(() => _page = value))
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No records to display',
           emptyMessage: 'Verified employee-management API integration is required before records appear.',
@@ -663,9 +753,9 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
       ? const _DepartmentOverview(title: 'Maintenance overview',
           description: 'Track breakdowns through repair and technician verification.',
           items: [
-            _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined),
-            _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined),
-            _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined),
+            _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined, 1),
+            _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined, 2),
+            _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 3),
           ])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
@@ -704,11 +794,11 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
       ? const _DepartmentOverview(title: 'Dispatch overview',
           description: 'Dispatch executes shipments after Warehouse allocation and the required Quality checks.',
           items: [
-            _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined),
-            _OverviewLink('Pre-dispatch Inspection', 'Review the Quality inspection hand-off.', Icons.fact_check_outlined),
-            _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined),
-            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined),
-            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined),
+            _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined, 1),
+            _OverviewLink('Pre-dispatch Inspection', 'Review the Quality inspection hand-off.', Icons.fact_check_outlined, 2),
+            _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined, 3),
+            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 4),
+            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 5),
           ])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
@@ -748,10 +838,10 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
       ? const _DepartmentOverview(title: 'Quality overview',
           description: 'Keep each approved inspection form and report type distinct.',
           items: [
-            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined),
-            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined),
-            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined),
-            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined),
+            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined, 1),
+            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 2),
+            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 3),
+            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 4),
           ])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
@@ -792,10 +882,10 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
       ? const _DepartmentOverview(title: 'Warehouse overview',
           description: 'Stock balances are derived from the movement ledger. Warehouse owns allocation.',
           items: [
-            _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined),
-            _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined),
-            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined),
-            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined),
+            _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined, 1),
+            _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined, 2),
+            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 5),
+            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 6),
           ])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
@@ -835,9 +925,9 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
       ? const _DepartmentOverview(title: 'Purchasing overview',
           description: 'Supplier, order and receipt work are organised separately.',
           items: [
-            _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined),
-            _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined),
-            _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined),
+            _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined, 1),
+            _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined, 2),
+            _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined, 3),
           ])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No purchasing records to display',
@@ -881,9 +971,10 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           title: 'Sales overview',
           description: 'Start with customer orders or review dispatch requests assigned by Sales.',
           items: [
-            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined),
-            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined),
+            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 1),
+            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 2),
           ],
+          onOpen: (value) => setState(() => _page = value),
         )
       : _DepartmentRecordPage(
           title: _page == 1 ? 'Customer Orders' : 'Dispatch Requests',
@@ -932,10 +1023,10 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           title: 'Production overview',
           description: 'Move between job-card control, stage queues and production tracking.',
           items: [
-            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined),
-            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined),
-            _OverviewLink('WIP & Output', 'Review work in progress and production output.', Icons.inventory_2_outlined),
-            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined),
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('WIP & Output', 'Review work in progress and production output.', Icons.inventory_2_outlined, 3),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 4),
           ],
         )
       : _DepartmentRecordPage(
