@@ -98,7 +98,7 @@
 
 ## Current source branch checkpoint — 2026-12-26
 
-- Branch head: `67991e960e8402373a35b7df0f900d70b03d54ad`; 545 commits ahead and 0 behind `integration/full-erp`. No push-triggered workflow runs are present. No tests/builds/CI have been run.
+- Branch head: `ef52dfd2b0984f38032dbc5a14488d179f4e697e`; 648 commits ahead and 0 behind `integration/full-erp`. No push-triggered workflow runs are present. No tests/builds/CI have been run.
 - Added Admin-approved post-allocation Dispatch quantity change while ASSIGNED and before final box PDI, Delivery Challan, READY_TO_LOAD, loading or factory exit. Dispatch locks Sales Order/Dispatch Request/Shipment in ownership order, updates the Sales-owned Dispatch Request quantity, releases the full previous Warehouse reservation set, and reallocates the revised whole-box quantity from the same batch/item/location in one transaction. A failed reallocation rolls back all three modules.
 - Direct Dispatch cancellation now obtains the Sales Order/Dispatch Request lock before the Dispatch shipment and Warehouse locks, and updates the Sales-owned request through its port. This keeps cancellation and quantity-change lock ordering consistent with Sales ownership.
 - Buffer Corrugated WIP transfer is restricted to Job Cards using the same immutable Box Specification version and exact SHEETS unit; quantity precision is capped at the WIP ledger's three decimal places.
