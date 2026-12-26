@@ -62,7 +62,7 @@ public class WarehouseFinishedBoxController {
     public record ReceiveFinishedBoxBatchInput(
             @NotBlank @Size(max = 80) String batchReference,
             @NotBlank @Size(max = 120) String productionJobCardReference,
-            @NotNull UUID itemId,
+            UUID itemId,
             @NotNull UUID locationId,
             @NotNull @Min(1) @Max(5000) Integer boxCount) {
         WarehouseFinishedBoxService.ReceiveBatchRequest toRequest() {
