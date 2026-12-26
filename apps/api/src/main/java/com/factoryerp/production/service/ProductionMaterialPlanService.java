@@ -127,7 +127,7 @@ public class ProductionMaterialPlanService {
                     planned.subtract(netIssued), itemStatus));
         }
         return new MaterialPlanView(job.getId(), job.getJobCardNumber(), job.getPlannedQuantity(),
-                job.getQuantityUnit(), job.isBufferStock(), masterDataValid, List.copyOf(requirements),
+                "BOX", job.getQuantityUnit(), job.isBufferStock(), masterDataValid, List.copyOf(requirements),
                 "Issued quantity is Warehouse material issued to this Job Card net of reversals; it is not a claim of actual consumption.");
     }
 
@@ -139,6 +139,6 @@ public class ProductionMaterialPlanService {
             BigDecimal netIssuedQuantity, BigDecimal remainingToIssue, String masterDataStatus) {}
 
     public record MaterialPlanView(UUID jobCardId, String jobCardNumber, BigDecimal plannedFinishedBoxQuantity,
-            String finishedBoxUnit, boolean bufferStock, boolean masterDataValid,
+            String finishedBoxUnit, String corrugatedWipUnit, boolean bufferStock, boolean masterDataValid,
             List<MaterialRequirementView> requirements, String issuedQuantityNote) {}
 }
