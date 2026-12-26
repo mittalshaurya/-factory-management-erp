@@ -40,6 +40,14 @@ void main() {
         reportedAt: now,
         repairStartedAt: now,
         closedAt: now,
+        events: <MaintenanceBreakdownHistoryEventView>[
+          MaintenanceBreakdownHistoryEventView(
+            eventType: 'REPAIR_STARTED', actorAccountId: 'technician-1',
+            occurredAt: now, note: 'Repair work started'),
+          MaintenanceBreakdownHistoryEventView(
+            eventType: 'MACHINE_TEST_PASSED', actorAccountId: 'technician-1',
+            occurredAt: now, note: 'Machine tested successfully'),
+        ],
       ),
     ],
     schedules: <MaintenancePreventiveScheduleView>[
