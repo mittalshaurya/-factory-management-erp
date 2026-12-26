@@ -7,7 +7,7 @@ WITH promoted AS (
            updated_at = CURRENT_TIMESTAMP
      WHERE so.status = 'DRAFT'
        AND (
-           EXISTS (SELECT 1 FROM production_job_cards jc WHERE jc.sales_order_id = so.id)
+           EXISTS (SELECT 1 FROM production_job_cards jc WHERE jc.sales_order_id = so.id OR lower(jc.sales_order_reference) = lower(so.sales_order_number))
            OR EXISTS (SELECT 1 FROM sales_dispatch_requests dr WHERE dr.sales_order_id = so.id AND dr.status <> 'CANCELLED')
        )
     RETURNING so.id, so.sales_order_number, so.customer_id, so.sales_group,

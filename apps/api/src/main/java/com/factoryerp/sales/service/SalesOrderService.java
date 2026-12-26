@@ -1099,7 +1099,8 @@ public class SalesOrderService {
                   AND NOT EXISTS (SELECT 1 FROM sales_customer_return_resolutions rr WHERE rr.sales_customer_return_id = cr.id)
                 """, Long.class, id) > 0)
             throw new ConflictException("Resolve every open customer return before confirming the Sales Order.");
-        requireCustomerExists(current.customerId());
+        requireCustomer(current.customerId(), current.group());
+        requireActiveSpecificationVersion(current.specificationVersionId());
         requireBoxUnitForProductionMapping(current.specificationVersionId(), current.unitId());
         int revision = current.revisionNumber() + 1;
         Map<String,Object> snapshot = orderSnapshot(current.number(),current.customerId(),current.group(),
