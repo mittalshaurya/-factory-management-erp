@@ -127,9 +127,10 @@ public class SalesOrderCancellationService {
                     (id, sales_order_id, sales_order_number_snapshot, reason, production_started,
                      affected_job_card_count, affected_wip_quantity, affected_finished_box_count,
                      affected_reservation_count, affected_dispatch_count, evidence_snapshot, cancelled_by)
-                VALUES (?, ?, ?, ?, TRUE, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
                 """, cancellationId, salesOrderId, order.number(), cleanReason,
                 productionHold.jobCards().size(), productionHold.totalAvailableWip(),
+                productionHold.productionStarted(), productionHold.jobCards().size(), productionHold.totalAvailableWip(),
                 warehouseHold.finishedBoxesHeld(), warehouseHold.reservationsHeld(), dispatchCount,
                 evidenceJson, actorId);
 
