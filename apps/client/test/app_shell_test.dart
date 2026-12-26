@@ -95,4 +95,21 @@ void main() {
     expect(find.text('Finished Box Allocation'), findsOneWidget);
     expect(find.text('No warehouse records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('quality workspace separates inspection reports from dispositions', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quality').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quality Workbench'), findsOneWidget);
+    expect(find.text('Inspection Reports'), findsOneWidget);
+    expect(find.text('Findings & Dispositions'), findsOneWidget);
+    expect(find.text('No quality records are being displayed.'), findsOneWidget);
+  });
 }
