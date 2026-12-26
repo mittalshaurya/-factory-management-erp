@@ -26,6 +26,18 @@ void main() {
     expect(find.text('स्टॉक अवलोकन'), findsWidgets);
     expect(find.text('स्टॉक लेजर'), findsWidgets);
 
+    await tester.tap(find.text('खरीद').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('खरीद ऑर्डर').first);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('नया ड्राफ्ट'));
+    await tester.tap(find.text('नया ड्राफ्ट'));
+    await tester.pumpAndSettle();
+    expect(find.text('आपूर्तिकर्ता'), findsOneWidget);
+    expect(find.text('ऑर्डर तारीख'), findsOneWidget);
+    await tester.tap(find.text('रद्द करें'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byType(DropdownButton<Locale>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('English').last);
