@@ -109,3 +109,11 @@ The Admin foundation must not implement operational overrides through direct tab
 - Role changes are audited and increment the account authentication version, invalidating existing sessions so the new permissions take effect on the next sign-in.
 - Administrator accounts cannot be changed through this ordinary role-assignment path; the ADMIN role is excluded from assignable role choices.
 - The Production Manager role receives Production read access and the dedicated Sales Order cancellation decision permission only; it does not inherit Production job-card management or other permissions.
+
+## 2026-12-26 — Consolidated CEO factory dashboard
+
+- Added read-only `GET /api/admin/dashboard/operations` with Sales Order and delivery outcomes, Sales Dispatch Requests, overdue Sales Orders, Purchasing and overdue outstanding PO lines, Production Job Card statuses/output/wastage/WIP/buffer jobs, Dispatch statuses and recent transporter/vehicle/driver assignment snapshots, Warehouse on-hand/reservations grouped by item type and base unit, latest Quality dispositions, Maintenance breakdown statuses, and recent audit event count.
+- Warehouse quantities are grouped by base unit; unlike units are not added together.
+- Selling prices, purchase valuation, material/labour costing and profitability are not available from the current approved Sales/Purchase records. Dashboard explicitly reports financial summary as unavailable rather than inventing totals.
+- V27 creates a read-only `CEO` role with employee/dashboard/audit read permissions. No account is automatically assigned. Admin can assign the existing CEO login using the account role assignment screen; role changes are audited and invalidate existing sessions.
+- Admin retains existing broad oversight access; CEO receives no write or approval permission from V27.
