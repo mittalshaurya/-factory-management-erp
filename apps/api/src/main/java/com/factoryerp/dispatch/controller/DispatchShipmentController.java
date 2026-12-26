@@ -41,7 +41,7 @@ public class DispatchShipmentController {
     }
 
     @PutMapping("/{id}/transport")
-    @PreAuthorize("hasAuthority('dispatch:write')")
+    @PreAuthorize("hasAuthority('dispatch:transport:manage')")
     public DispatchShipmentService.ShipmentView assignTransport(@PathVariable UUID id,
             @Valid @RequestBody AssignTransport body,
             @AuthenticationPrincipal ErpPrincipal actor) {
