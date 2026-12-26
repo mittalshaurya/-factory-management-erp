@@ -43,7 +43,7 @@ public class ProductionController {
  }
  @PostMapping("/job-cards/{id}/buffer-wip-transfers") @ResponseStatus(HttpStatus.CREATED)
  public BufferWipTransferView transferBufferWip(@PathVariable UUID id,@Valid @RequestBody BufferWipTransferInput request,Authentication auth){
-  UUID transferId=service.transferBufferWip(id,request.destinationJobCardId(),request.quantity(),request.unit(),request.reason(),actor(auth,"production:wip:issue"));
+  UUID transferId=service.transferBufferWip(id,request.destinationJobCardId(),request.quantity(),request.unit(),request.reason(),actor(auth,"production:wip:buffer-transfer"));
   return new BufferWipTransferView(transferId,id,request.destinationJobCardId(),request.quantity(),request.unit());
  }
  @GetMapping("/job-cards/{id}/material-plan")
