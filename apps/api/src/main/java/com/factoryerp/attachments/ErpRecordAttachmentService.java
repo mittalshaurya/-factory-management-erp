@@ -38,7 +38,7 @@ public class ErpRecordAttachmentService {
 
     public ErpRecordAttachmentService(JdbcTemplate jdbc,AuditService audit,AttachmentEncryptionService encryption,
             AttachmentContentTypeDetector detector,@Value("${erp.attachments.storage-directory:}") String directory,
-            @Value("${erp.attachments.active-key-version:}") String activeKeyVersion,
+            @Value("${erp.attachments.active-key-version:v1}") String activeKeyVersion,
             @Value("${erp.attachments.max-bytes:15728640}") long maxBytes) {
         this.jdbc=jdbc;this.audit=audit;this.encryption=encryption;this.detector=detector;
         this.root=directory==null||directory.isBlank()?null:Path.of(directory).toAbsolutePath().normalize();
