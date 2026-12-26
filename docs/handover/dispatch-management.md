@@ -141,3 +141,8 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 - Any factory-exited shipment blocks Sales Order cancellation and must be resolved through customer delivery/return workflow first. In-progress loading shipments remain on hold with their scans and active Warehouse reservations intact; no automatic reservation release occurs.
 - Warehouse allocation now acquires the Dispatch row lock before Warehouse box/reservation locks, matching cancellation lock order and avoiding a Dispatch↔Warehouse lock inversion.
 - Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
+
+## 2026-12-26 — Resolve held Dispatch shipments after Production Manager decision (V26)
+
+- After Production Manager disposition, held Dispatch shipments are marked CANCELLED and their temporary cancellation hold is cleared.
+- Existing loading and scan history remains unchanged. Factory-exited shipments still block the original Sales cancellation command.
