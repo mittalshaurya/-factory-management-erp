@@ -12,3 +12,11 @@
 ### Approved baseline decisions clarified — 2026-12-26
 - Existing Production Job Cards retain the exact immutable Box Specification and quantity basis captured at creation. A later Sales Order amendment creates a review obligation but does not silently rewrite an active Job Card. The Production Manager acknowledges review; a changed production basis requires a separately created Job Card against the newly approved Sales version, subject to remaining order quantity and existing cancellation/closure controls.
 - CEO access is approved for the existing dedicated CEO role and remains strictly read-only: dashboard summary, bounded metadata-only activity and consolidated operations aggregates only. It does not grant Employee records, full Audit access or operational write permissions. No account is automatically assigned; Admin assigns an existing account through the audited role workflow.
+
+
+## V34 — Sales Manager delegated role (2026-12-26)
+
+- Added SALES_MANAGER with Sales customer, Box Specification and Sales Order read/write permissions only.
+- Sales Manager can initiate Sales-owned order/customer workflows; cross-module cancellation holds still require the Production Manager decision, and no Warehouse or Dispatch write permission is granted.
+- No employee account is automatically assigned. Admin assigns the role through the audited role-change workflow.
+- Source-only V34; no tests/builds/CI, migration application, merge or deployment.
