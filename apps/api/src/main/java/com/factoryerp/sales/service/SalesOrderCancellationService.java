@@ -203,7 +203,7 @@ public class SalesOrderCancellationService {
                 Map.of("salesOrderNumber", orderNumber, "decision", decision,
                         "decisionId", decisionId.toString()));
         return new ProductionDecisionView(decisionId, cancellationId, orderNumber, decision,
-                cleanNote, actorId, "BUFFER_STOCK_AVAILABLE_SUBJECT_TO_QUALITY");
+                cleanNote, actorId, "BUFFER_STOCK_DESIGNATED; FINISHED_GOODS_AVAILABLE_SUBJECT_TO_QUALITY; RAW_MATERIAL_RECONCILIATION_REQUIRED");
     }
 
     private static String required(String value, int max, String label) {
