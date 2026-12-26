@@ -116,4 +116,4 @@
 - One Sales Order retains one immutable Box Specification version; multiple Job Cards and Dispatch Requests are supported. A multi-specification Sales Order line model is not part of this baseline.
 - Factory-exited shipments remain protected from cancellation; customer returns use the existing Warehouse/Quality/Sales return workflow. No stock is silently restored or rewritten.
 
-**Latest branch head:** 0efe5cb28c271e17845ed0d3a8d3a1b303e8f122. All new migrations remain unapplied; source is not verified or production-ready until the deferred test/build/CI and environment gates are completed.
+**Source-completion checkpoint commit:** `0efe5cb28c271e17845ed0d3a8d3a1b303e8f122`. This is the commit that recorded the backend source-completion assessment, not a claim about the current branch tip. Subsequent commits may update documentation without changing that source checkpoint. All new migrations remain unapplied; source is not verified or production-ready until the deferred test/build/CI and environment gates are completed.
