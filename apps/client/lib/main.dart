@@ -111,7 +111,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               top: false,
               child: _selected == 0
                   ? _Overview(onOpen: (index) => setState(() => _selected = index))
-                  : _ModulePlaceholder(module: selected),
+                  : _selected == 4
+                      ? const _ProductionWorkspace()
+                      : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -119,8 +121,34 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: const [0, 4, 3, 8].indexOf(_selected),
-              onDestinationSelected: (value) => setState(() => _selected = const [0, 4, 3, 8][value]),
+              selectedIndex: const [0, 4, 3].contains(_selected) ? const [0, 4, 3].indexOf(_selected) : 3,
+              onDestinationSelected: (value) {
+                if (value == 3) {
+                  showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (sheetContext) => SafeArea(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (var index = 1; index < _modules.length; index++)
+                            ListTile(
+                              leading: Icon(_modules[index].icon),
+                              title: Text(_modules[index].name),
+                              subtitle: Text(_modules[index].description),
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                setState(() => _selected = index);
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  );
+                } else {
+                  setState(() => _selected = const [0, 4, 3][value]);
+                }
+              },
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Home'),
                 NavigationDestination(icon: Icon(Icons.precision_manufacturing_outlined), label: 'Production'),
@@ -254,6 +282,126 @@ class _ModuleCard extends StatelessWidget {
           Text(module.description, maxLines: 2, overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
         ]),
+      ),
+    ),
+  );
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _stage = 0;
+
+  static const _stages = <String>[
+    'Corrugation',
+    'Printing & Slotting',
+    'Pasting & Gluing',
+    'Rework',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('PRODUCTION', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Production Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Job cards and stage work will appear here when a verified backend is connected.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'No job cards, quantities or production activity are loaded. This screen does not submit production transactions.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        Text('PRODUCTION STAGES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var index = 0; index < _stages.length; index++)
+              ChoiceChip(
+                label: Text(_stages[index]),
+                selected: _stage == index,
+                onSelected: (_) => setState(() => _stage = index),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [
+                  const Icon(Icons.view_list_outlined, color: Color(0xFFB7C8B2)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_stages[_stage],
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+                ]),
+                const SizedBox(height: 18),
+                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
+                const SizedBox(height: 12),
+                const Center(child: Text('No production records are being displayed.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(height: 6),
+                const Center(child: Text('Job card data is unavailable until backend integration is verified.',
+                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Stage selection is a local interface interaction only. It does not change job status, stock or production records.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
       ),
     ),
   );
