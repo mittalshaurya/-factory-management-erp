@@ -121,7 +121,7 @@ The Admin foundation must not implement operational overrides through direct tab
 
 ## Current integrated Admin / CEO dashboard status — 2026-12-26
 
-The earlier CEO decision gate above records the initial Admin-only design. The current source candidate now includes the approved read-only CEO dashboard access increment:
+The earlier CEO decision gate above records the initial Admin-only design. The current source candidate includes a proposed read-only CEO dashboard access increment. The dashboard UI/API work is source-only; the exact CEO data-visibility and role scope still require explicit approval before merge or migration application:
 
 - Added `GET /api/admin/dashboard/operations`, a read-only consolidated aggregate view across Sales orders/delivery, Sales Dispatch Requests, Purchasing/Goods Receipts, Production Job Cards/stages/wastage/WIP/buffer stock, Dispatch shipment/delivery and recent transport assignments, Warehouse on-hand/reservations, latest Quality finished-box dispositions, Maintenance breakdown status and recent audit activity.
 - Warehouse on-hand/reservation totals are grouped by item type and base unit; unlike units are not added together.
