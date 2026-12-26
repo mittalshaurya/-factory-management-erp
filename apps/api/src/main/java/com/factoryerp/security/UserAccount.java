@@ -26,6 +26,7 @@ public class UserAccount {
  public void disable(){if(enabled){enabled=false;authVersion++;}} public void enable(){if(!enabled){enabled=true;authVersion++;}}
  public void changePassword(String hash){passwordHash=hash;passwordChangeRequired=false;authVersion++;}
  public void resetPassword(String hash){passwordHash=hash;passwordChangeRequired=true;authVersion++;}
+ public void changeRole(Role nextRole){if(nextRole==null)throw new IllegalArgumentException("A role is required");role=nextRole;authVersion++;}
  public void markLogin(){lastLoginAt=Instant.now();}
  public UUID getId(){return id;} public Employee getEmployee(){return employee;} public Role getRole(){return role;}
  public String getUsername(){return username;} public String getPasswordHash(){return passwordHash;}
