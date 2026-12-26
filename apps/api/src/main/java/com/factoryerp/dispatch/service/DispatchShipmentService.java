@@ -119,6 +119,9 @@ public class DispatchShipmentService {
                 || shipment.getFactoryExitAt() != null) {
             throw new ConflictException("Allocated shipment quantity can change only before the shipment becomes READY_TO_LOAD or loading starts.");
         }
+        if (shipment.getFinalBoxQualityReference() != null || shipment.getDeliveryChallanReference() != null) {
+            throw new ConflictException("Allocated quantity must be changed before final box PDI and Delivery Challan are recorded.");
+        }
         if (shipment.getWarehouseAllocationReference() == null) {
             throw new ConflictException("A Warehouse allocation is required before requesting a post-allocation quantity change.");
         }
