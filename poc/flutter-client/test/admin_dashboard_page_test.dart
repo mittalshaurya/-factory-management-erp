@@ -16,6 +16,9 @@ class StubAdminDashboardApi extends ErpApiClient {
 
   @override
   Future<AdminDashboardActivityFeed> getAdminDashboardActivity({int limit = 20}) async => activityFeed;
+
+  @override
+  Future<Map<String, dynamic>> getAdminDashboardOperations() async => <String, dynamic>{};
 }
 
 void main() {
