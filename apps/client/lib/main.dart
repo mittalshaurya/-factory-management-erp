@@ -646,6 +646,10 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       const SizedBox(height: 14),
       const _ProcessFlowPanel(title: 'Dispatch execution sequence', steps: ['Sales request', 'Warehouse allocation', 'Quality PDI', 'Loading & challan', 'Transport', 'Delivery confirmation'], note: 'Warehouse owns stock allocation. Dispatch records shipment execution after the required hand-offs.'),
     ],
+    if (widget.title == 'Pre-dispatch Inspection') ...[
+      const SizedBox(height: 14),
+      const _ProcessFlowPanel(title: 'Pre-dispatch Quality hand-off', steps: ['Shipment prepared', 'Quality PDI', 'Inspection outcome', 'Loading clearance'], note: 'Quality owns the inspection decision. Dispatch proceeds according to the approved inspection outcome.'),
+    ],
     if (widget.title == 'Finished Box Allocation') ...[
       const SizedBox(height: 14),
       const _ProcessFlowPanel(title: 'Allocation ownership', steps: ['Sales dispatch request', 'Warehouse stock check', 'Finished box allocation', 'Dispatch hand-off'], note: 'Allocation is a Warehouse action and remains separate from Dispatch shipment execution.'),
