@@ -85,3 +85,5 @@
 - Added PURCHASE_MANAGER (Purchases read/write), WAREHOUSE_MANAGER (Warehouse read/write) and QUALITY_MANAGER (Quality read/report/special-attention review).
 - Quality instrument management remains Admin-only. No account is automatically assigned; Admin uses audited role assignment.
 - Source-only V40; no tests/builds/CI, migration application, merge or deployment.
+
+- Shared attachment coverage includes Sales Orders, Sales Dispatch Requests and customer-return records under Sales order permissions.

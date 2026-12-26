@@ -66,3 +66,5 @@
 ### Department manager roles — V40
 - Added PURCHASE_MANAGER, WAREHOUSE_MANAGER and QUALITY_MANAGER with their own module read/write/review permissions. Quality Manager can review special-attention cases but does not receive instrument-management permissions.
 - No employee account is assigned automatically. Admin assigns each role to an existing authorised account through the audited role workflow.
+
+- Shared attachment coverage also includes Sales Orders, Sales Dispatch Requests and customer-return records under the Sales module's existing order read/write permissions.

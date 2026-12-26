@@ -22,10 +22,10 @@ import java.util.UUID;
 @ConditionalOnProperty(prefix="erp.attachments",name="enabled",havingValue="true")
 @RequestMapping("/api/attachments")
 public class ErpRecordAttachmentController {
-    private static final Map<String,String> READ=Map.of("PURCHASES","purchases:read","QUALITY","quality:read","WAREHOUSE","warehouse:read","MAINTENANCE","maintenance:read","DISPATCH","dispatch:read");
+    private static final Map<String,String> READ=Map.of("PURCHASES","purchases:read","QUALITY","quality:read","WAREHOUSE","warehouse:read","MAINTENANCE","maintenance:read","DISPATCH","dispatch:read","SALES","sales:orders:read");
     private static final Map<String,Set<String>> WRITE=Map.of(
         "PURCHASES",Set.of("purchases:write"),"QUALITY",Set.of("quality:report","quality:special-attention:review"),
-        "WAREHOUSE",Set.of("warehouse:write"),"MAINTENANCE",Set.of("maintenance:work"),"DISPATCH",Set.of("dispatch:write"));
+        "WAREHOUSE",Set.of("warehouse:write"),"MAINTENANCE",Set.of("maintenance:work"),"DISPATCH",Set.of("dispatch:write"),"SALES",Set.of("sales:orders:write"));
     private final ErpRecordAttachmentService service;
     public ErpRecordAttachmentController(ErpRecordAttachmentService service){this.service=service;}
 
