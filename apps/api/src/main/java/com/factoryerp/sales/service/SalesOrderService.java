@@ -1202,7 +1202,7 @@ public class SalesOrderService {
         record MappingUnit(String unitCode, boolean productionMapped) {}
         MappingUnit mapping = jdbc.query("""
                 SELECT u.code,
-                       COALESCE(v.attributes ? 'finishedGoodItemId', FALSE) AS production_mapped
+                       COALESCE(jsonb_exists(v.attributes, 'finishedGoodItemId'), FALSE) AS production_mapped
                 FROM sales_box_specification_versions v
                 JOIN units_of_measure u ON u.id = ?
                 WHERE v.id = ?
