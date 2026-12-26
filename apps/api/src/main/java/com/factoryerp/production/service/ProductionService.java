@@ -43,6 +43,8 @@ public class ProductionService {
    throw new ConflictException("The Sales Order has no immutable Box Specification snapshot");
   if(order.finishedGoodItemId()==null)
    throw new ConflictException("The Box Specification must be mapped to a controlled Finished Good item before a Production Job Card can be created.");
+  if(!order.billOfMaterialsConfigured())
+   throw new ConflictException("The Box Specification must have a validated Bill of Materials before a Production Job Card can be created.");
   String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
   ProductionJobCard job=jobs.save(new ProductionJobCard(number,order.id(),order.salesOrderNumber(),
    order.boxSpecificationVersionId(),order.revisionNumber(),specificationVersion,order.specificationSnapshot(),planned,order.quantityUnitCode()));
