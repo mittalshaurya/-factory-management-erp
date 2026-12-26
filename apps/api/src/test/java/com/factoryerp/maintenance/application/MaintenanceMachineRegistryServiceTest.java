@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.ResultSetExtractor;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -50,7 +50,7 @@ class MaintenanceMachineRegistryServiceTest {
                 actorId);
 
         assertEquals(PreventiveInspectionResult.PASS, result.result());
-        assertEquals(LocalDate.now(ZoneOffset.UTC).plusDays(30), schedule.getNextDueDate());
+        assertEquals(LocalDate.now(ZoneId.of("Asia/Kolkata")).plusDays(30), schedule.getNextDueDate());
         verify(inspections).save(any(MaintenancePreventiveInspection.class));
     }
 
