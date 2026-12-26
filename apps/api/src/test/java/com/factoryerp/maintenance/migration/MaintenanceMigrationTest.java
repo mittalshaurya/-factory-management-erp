@@ -49,7 +49,7 @@ class MaintenanceMigrationTest {
                             + "('maintenance_breakdowns_reported_by_account_id_fkey', "
                             + "'maintenance_breakdowns_assigned_technician_employee_id_fkey', "
                             + "'maintenance_breakdown_events_actor_account_id_fkey')"));
-            assertEquals(4, scalarInt(connection,
+            assertEquals(5, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' "
                             + "AND permission_code LIKE 'maintenance:%'"));
             assertEquals(0, scalarInt(connection,
@@ -59,11 +59,11 @@ class MaintenanceMigrationTest {
             assertEquals(2, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN'"));
 
-            assertEquals(12, flyway.info().applied().length);
+            assertEquals("28", flyway.info().current().getVersion().getVersion());
         }
 
         flyway.migrate();
-        assertEquals(12, flyway.info().applied().length);
+        assertEquals("28", flyway.info().current().getVersion().getVersion());
         assertEquals(0, flyway.info().pending().length);
     }
 
