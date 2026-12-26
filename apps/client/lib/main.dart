@@ -11,6 +11,7 @@ const _modules = <_Module>[
   _Module('Quality', Icons.verified_outlined, 'Inspections, findings and dispositions.'),
   _Module('Maintenance', Icons.handyman_outlined, 'Breakdowns, repairs and machine readiness.'),
   _Module('Dispatch', Icons.local_shipping_outlined, 'Shipment preparation and dispatch checks.'),
+  _Module('Employees & Users', Icons.badge_outlined, 'Employee records, attendance and account administration.'),
   _Module('Management Insights', Icons.insights_outlined, 'Authorised operational summaries.'),
 ];
 
@@ -125,7 +126,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                                           ? const _MaintenanceWorkspace()
                                           : _selected == 7
                                               ? const _DispatchWorkspace()
-                                              : _ModulePlaceholder(module: selected),
+                                              : _selected == 8
+                                                  ? const _EmployeeWorkspace()
+                                                  : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -297,6 +300,78 @@ class _ModuleCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _EmployeeWorkspace extends StatefulWidget {
+  const _EmployeeWorkspace();
+
+  @override
+  State<_EmployeeWorkspace> createState() => _EmployeeWorkspaceState();
+}
+
+class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
+  int _section = 0;
+
+  static const _sections = <String>['Employees', 'Attendance', 'QR & Documents'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('PEOPLE & ACCESS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Employees & Users', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Employee records, individual accounts, attendance and employee documents.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'Employee, attendance and account data are not loaded. No account, attendance entry or employee record can be changed.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var index = 0; index < _sections.length; index++)
+              ChoiceChip(
+                label: Text(_sections[index]),
+                selected: _section == index,
+                onSelected: (_) => setState(() => _section = index),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700)),
+              const SizedBox(height: 18),
+              const Center(child: Icon(Icons.badge_outlined, size: 34, color: Color(0xFF8D9A92))),
+              const SizedBox(height: 12),
+              const Center(child: Text('No employee records are being displayed.',
+                textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+              const SizedBox(height: 6),
+              const Center(child: Text('Verified employee-management API integration is required before records can appear.',
+                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('The approved first-release scope includes employee create/view/search/update/archive/restore, basic attendance statuses, attendance history, daily-wage preview, QR generation/revocation and printable employment documents subject to an approved template.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
 }
 
 class _MaintenanceWorkspace extends StatefulWidget {
