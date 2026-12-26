@@ -178,6 +178,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No inspection reports loaded'), findsOneWidget);
     expect(find.text('Report structure'), findsOneWidget);
+    await tester.tap(find.text('New report draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('New inspection report draft'), findsOneWidget);
+    expect(find.text('Evidence reference'), findsOneWidget);
+    expect(find.text('No inspection checklist'), findsNothing);
   });
 
   testWidgets('maintenance workspace presents breakdown, repair and test sections', (tester) async {
