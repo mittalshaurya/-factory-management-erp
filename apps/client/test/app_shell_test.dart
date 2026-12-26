@@ -38,7 +38,7 @@ void main() {
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
     expect(find.text('No production records to display'), findsOneWidget);
-    expect(find.text('Backend integration pending verification'), findsOneWidget);
+    expect(find.text('Backend connection pending'), findsOneWidget);
   });
 
   testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
@@ -57,6 +57,7 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders to display'), findsOneWidget);
+    expect(find.text('Page details'), findsOneWidget);
     await tester.tap(find.text('New draft'));
     await tester.pumpAndSettle();
     expect(find.text('New customer order draft'), findsOneWidget);
@@ -65,7 +66,13 @@ void main() {
     expect(find.text('Quantity'), findsOneWidget);
     expect(find.text('Required delivery date'), findsOneWidget);
     expect(find.text('Save to ERP'), findsNothing);
-    expect(find.text('Close draft'), findsOneWidget);
+    expect(find.text('Review draft'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextFormField, 'Customer'), 'Example customer');
+    await tester.tap(find.text('Review draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Review draft'), findsOneWidget);
+    expect(find.text('Example customer'), findsOneWidget);
+    expect(find.text('Not submitted'), findsOneWidget);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
 
