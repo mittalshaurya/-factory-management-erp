@@ -115,7 +115,7 @@ The Admin foundation must not implement operational overrides through direct tab
 - Added read-only `GET /api/admin/dashboard/operations` with Sales Order and delivery outcomes, Sales Dispatch Requests, overdue Sales Orders, Purchasing and overdue outstanding PO lines, Production Job Card statuses/output/wastage/WIP/buffer jobs, Dispatch statuses and recent transporter/vehicle/driver assignment snapshots, Warehouse on-hand/reservations grouped by item type and base unit, latest Quality dispositions, Maintenance breakdown statuses, and recent audit event count.
 - Warehouse quantities are grouped by base unit; unlike units are not added together.
 - Selling prices, purchase valuation, material/labour costing and profitability are not available from the current approved Sales/Purchase records. Dashboard explicitly reports financial summary as unavailable rather than inventing totals.
-- V27 creates a read-only `CEO` role with employee/dashboard/audit read permissions. No account is automatically assigned. Admin can assign the existing CEO login using the account role assignment screen; role changes are audited and invalidate existing sessions.
+- V27 creates a read-only `CEO` role with dedicated dashboard summary, metadata-only activity and operations permissions only. No account is automatically assigned. Admin can assign the existing CEO login using the account role assignment screen; role changes are audited and invalidate existing sessions.
 - Admin retains existing broad oversight access; CEO receives no write or approval permission from V27.
 
 
