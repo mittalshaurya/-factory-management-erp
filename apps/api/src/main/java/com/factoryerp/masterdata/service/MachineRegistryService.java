@@ -40,7 +40,7 @@ public class MachineRegistryService {
         if (machines.findByMachineCodeIgnoreCase(code).isPresent()) {
             throw new ConflictException("A machine with this code already exists.");
         }
-        Machine machine = machines.save(new Machine(code,
+        Machine machine = machines.saveAndFlush(new Machine(code,
                 requiredText(input.name(), 180, "Machine name"),
                 requiredText(input.machineType(), 60, "Machine type"),
                 optionalText(input.manufacturer(), 120),
