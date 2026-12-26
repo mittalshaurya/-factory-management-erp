@@ -28,7 +28,7 @@ public class MaintenanceController {
     @PreAuthorize("hasAuthority('maintenance:report')")
     public BreakdownView report(@Valid @RequestBody ReportBreakdownRequest request,
                                 @AuthenticationPrincipal ErpPrincipal actor) {
-        return service.report(request.machineReference(), request.problemDescription(), actor);
+        return service.report(request.machineId(), request.machineReference(), request.problemDescription(), actor);
     }
 
     @GetMapping
@@ -85,7 +85,8 @@ public class MaintenanceController {
     }
 
     public record ReportBreakdownRequest(
-            @NotBlank @Size(max = 120) String machineReference,
+            UUID machineId,
+            @Size(max = 120) String machineReference,
             @NotBlank @Size(max = 2000) String problemDescription) {}
     public record AssignTechnicianRequest(@NotNull UUID technicianEmployeeId) {}
     public record MachineTestRequest(@NotNull Boolean operational, @Size(max = 2000) String note) {}
