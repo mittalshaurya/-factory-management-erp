@@ -1,0 +1,80 @@
+package com.factoryerp.attachments;
+
+import com.factoryerp.security.ErpPrincipal;
+import jakarta.validation.constraints.NotBlank;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.*;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+@RestController
+@ConditionalOnProperty(prefix="erp.attachments",name="enabled",havingValue="true")
+@RequestMapping("/api/attachments")
+public class ErpRecordAttachmentController {
+    private static final Map<String,String> READ=Map.of("PURCHASES","purchases:read","QUALITY","quality:read","WAREHOUSE","warehouse:read","MAINTENANCE","maintenance:read","DISPATCH","dispatch:read");
+    private static final Map<String,Set<String>> WRITE=Map.of(
+        "PURCHASES",Set.of("purchases:write"),"QUALITY",Set.of("quality:report","quality:special-attention:review"),
+        "WAREHOUSE",Set.of("warehouse:write"),"MAINTENANCE",Set.of("maintenance:work"),"DISPATCH",Set.of("dispatch:write"));
+    private final ErpRecordAttachmentService service;
+    public ErpRecordAttachmentController(ErpRecordAttachmentService service){this.service=service;}
+
+    @PostMapping(value="/{module}/{recordType}/{recordId}",consumes=MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ErpRecordAttachmentService.AttachmentView> upload(@PathVariable String module,@PathVariable String recordType,
+            @PathVariable UUID recordId,@RequestPart("file") MultipartFile file,Authentication auth,
+            @AuthenticationPrincipal ErpPrincipal actor){
+        require(auth,WRITE,module);
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.upload(module,recordType,recordId,file,actor.getAccountId()));
+    }
+
+    @GetMapping("/{module}/{recordType}/{recordId}") @PreAuthorize("isAuthenticated()")
+    public List<ErpRecordAttachmentService.AttachmentView> list(@PathVariable String module,@PathVariable String recordType,
+            @PathVariable UUID recordId,Authentication auth){
+        require(auth,READ,module);return service.list(module,recordType,recordId);
+    }
+
+    @GetMapping("/{attachmentId}/content") @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<byte[]> download(@PathVariable UUID attachmentId,Authentication auth){
+        require(auth,READ,service.moduleForAttachment(attachmentId));
+        var downloaded=service.download(attachmentId);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(downloaded.metadata().detectedMediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment()
+                        .filename(downloaded.metadata().originalFilename(),StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options","nosniff")
+                .header(HttpHeaders.CACHE_CONTROL,"no-store, max-age=0")
+                .header(HttpHeaders.PRAGMA,"no-cache").body(downloaded.content());
+    }
+
+    @PostMapping("/{attachmentId}/archive") @PreAuthorize("isAuthenticated()")
+    public ErpRecordAttachmentService.AttachmentView archive(@PathVariable UUID attachmentId,Authentication auth,
+            @AuthenticationPrincipal ErpPrincipal actor){
+        require(auth,WRITE,service.moduleForAttachment(attachmentId));return service.archive(attachmentId,actor.getAccountId());
+    }
+
+    @PostMapping("/{attachmentId}/rotate-key") @PreAuthorize("hasAuthority('attachments:key:rotate')")
+    public ErpRecordAttachmentService.AttachmentView rotate(@PathVariable UUID attachmentId,
+            @RequestParam @NotBlank String targetVersion,@AuthenticationPrincipal ErpPrincipal actor){
+        return service.rotateKey(attachmentId,targetVersion,actor.getAccountId());
+    }
+
+    private static void require(Authentication auth,Map<String,String> required,String module){
+        String permission=required.get(module==null?"":module.toUpperCase(java.util.Locale.ROOT));
+        if(permission==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permission::equals))
+            throw new AccessDeniedException("The current account does not have permission to access attachments for this module.");
+    }
+    private static void require(Authentication auth,Map<String,Set<String>> required,String module){
+        Set<String> permissions=required.get(module==null?"":module.toUpperCase(java.util.Locale.ROOT));
+        if(permissions==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permissions::contains))
+            throw new AccessDeniedException("The current account does not have permission to modify attachments for this module.");
+    }
+}

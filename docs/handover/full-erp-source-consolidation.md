@@ -69,3 +69,12 @@
 - Source-only; no tests/builds/CI, migration application, merge or deployment.
 
 - The Production-to-Warehouse return movement ID is stored as a scalar reference rather than a cross-module FK, avoiding event-order coupling during one-way replication of same-transaction changes.
+
+
+## V39 — Shared cross-module encrypted attachments (2026-12-26)
+
+- Added shared attachment APIs for Purchase Orders/receipts, Quality reports/inspections, Warehouse inwards/stocktakes, Maintenance breakdowns and Dispatch shipments.
+- JPEG, PNG and PDF are validated by file signature. Binary objects remain encrypted outside PostgreSQL using the existing versioned AES-256-GCM key provider; metadata, checksums, owner references and archive history are stored in PostgreSQL.
+- Upload/list/download/archive enforce each owning module's existing permissions. Admin-only key rotation uses copy-on-write and retains prior encrypted objects. Owner record types are allow-listed and validated.
+- Metadata is registered for factory-to-Gurgaon replication; outbound sync copies encrypted objects before metadata events. Existing machine-specific attachment endpoints remain intact.
+- Source-only V39; no tests/builds/CI, migration application, merge or deployment.

@@ -123,7 +123,7 @@ public class SyncOutboxWorker {
     }
 
     private void replicateAttachmentIfRequired(SyncOutboxEvent event) throws IOException {
-        if (!"maintenance_machine_attachments".equals(event.tableName())
+        if (!("maintenance_machine_attachments".equals(event.tableName()) || "erp_record_attachments".equals(event.tableName()))
                 || !("I".equals(event.operation()) || "U".equals(event.operation()))
                 || event.rowData() == null) return;
         JsonNode keyNode = event.rowData().get("storage_object_key");

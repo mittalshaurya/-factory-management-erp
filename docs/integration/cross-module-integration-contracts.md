@@ -54,3 +54,10 @@
 - V38 upgrades existing DRAFT orders that already have linked Job Cards or non-cancelled Dispatch Requests to CONFIRMED, preserving in-flight work. New unrelated draft orders are not auto-confirmed.
 
 - The link from a Production reconciliation to its Warehouse return movement is a scalar reference rather than a cross-module FK. This avoids replication-order coupling for two events committed in the same source transaction; Warehouse remains authoritative for the movement.
+
+
+### Shared cross-module record attachments — V39
+- Added one encrypted attachment service for Purchase Orders/receipts, Quality reports/inspections, Warehouse inwards/stocktakes, Maintenance breakdowns and Dispatch shipments. JPEG, PNG and PDF are accepted by content signature, not client MIME header.
+- Binary files remain outside PostgreSQL, encrypted with the existing versioned AES-256-GCM key provider; metadata, checksum, owner module/type/record, uploader and archive history are stored in PostgreSQL. Files are size-limited and owner-only storage permissions are checked where POSIX is available.
+- Upload/list/download/archive permissions are checked against the owning module's existing permissions. Key rotation is Admin-only and retains the previous encrypted object. Record IDs are scalar references and are validated against a fixed owner-table allow-list.
+- V39 registers attachment metadata for factory-to-Gurgaon replication; the outbound worker transfers encrypted objects before their metadata events. Existing machine-specific attachment APIs remain supported.
