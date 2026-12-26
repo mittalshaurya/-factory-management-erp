@@ -163,7 +163,8 @@ void main() {
     expect(find.text('Dispositions'), findsOneWidget);
     await tester.tap(find.text('Inspection Reports').first);
     await tester.pumpAndSettle();
-    expect(find.text('No quality records to display'), findsOneWidget);
+    expect(find.text('No inspection reports loaded'), findsOneWidget);
+    expect(find.text('Report structure'), findsOneWidget);
   });
 
   testWidgets('maintenance workspace presents breakdown, repair and test sections', (tester) async {
