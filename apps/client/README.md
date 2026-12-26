@@ -24,7 +24,7 @@
 - Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts, Transfers, Reservations and Finished Box Allocation.
 - Quality pages for Overview, a dedicated Inspection Reports workspace, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
 - Maintenance pages for Overview, a dedicated Breakdown response workflow, Repairs & Parts with repeatable spare-part lines and Operational Tests.
-- Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
+- Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace with local draft review, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
 - Employee pages for Overview, Employee Register, User Accounts, a dedicated monthly Attendance register and an Employee QR & Documents workspace.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
