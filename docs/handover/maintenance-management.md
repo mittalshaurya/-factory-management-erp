@@ -14,19 +14,19 @@
 - V28 adds the Master Data-owned machine registry and Maintenance-owned preventive schedules/inspections; only the Admin-only maintenance:schedule:manage permission is new.
 
 ## Machine attachments
-- Approved direction is factory-server local file storage, with encrypted files and encrypted asynchronous backup/synchronisation to Gurgaon. V29 adds metadata-only schema and migration-test source: each attachment belongs to a machine and may optionally link to a breakdown belonging to that same machine. Binary content stays outside PostgreSQL.
-- Added a source-level encryption foundation: versioned key lookup from a configured factory-local key directory and AES-256-GCM encryption/decryption. Every encrypted object uses a fresh nonce and authenticates machine ID, opaque object key and key version as associated data.
-- Key files are provisioned outside the application as exactly 32 raw bytes named VERSION.key. The application does not generate, rotate, copy or log keys. On POSIX systems the key directory/files must not grant group/other access; on other operating systems equivalent restrictive ACLs must be configured. Set ERP_ATTACHMENT_KEY_DIRECTORY to the protected directory.
-- This increment does not provide upload/download APIs, authenticated file I/O, MIME detection/allow-list, size limits, database metadata orchestration or Gurgaon replication. No key files are included in the repository.
-- Key recovery, off-site escrow/backup, rotation cadence, retention, replication cadence, RPO/RTO and disaster recovery remain open operational decisions. Do not enable production attachment storage until recovery controls are defined and tested.
+- Approved direction is factory-server local file storage, with encrypted files and encrypted asynchronous backup/synchronisation to Gurgaon. V29 adds metadata-only schema: each attachment belongs to a machine and may optionally link to a breakdown belonging to that same machine. Binary content stays outside PostgreSQL.
+- Implemented in source: AES-256-GCM encryption/decryption with versioned factory-local key files; content signature detection for JPEG, PNG and PDF; 15 MiB default configurable upload ceiling; local encrypted file storage; SHA-256 integrity verification; metadata persistence; and upload/list/download endpoints.
+- Upload requires existing maintenance:work; list/download require maintenance:read. Uploads are linked to a registered machine and, if supplied, a breakdown belonging to that same machine. Uploads are audited. Filenames are reduced to safe basenames; storage keys are server-generated UUIDs. No static file serving is used.
+- Set ERP_ATTACHMENT_KEY_DIRECTORY to a protected key directory containing pre-provisioned 32-byte raw key files named VERSION.key. Set ERP_ATTACHMENT_STORAGE_DIRECTORY to an existing protected object directory. On POSIX systems both directories must deny group/other access; on other operating systems equivalent restrictive ACLs must be configured. The app never creates or rotates key material.
+- Unsupported types are rejected; the initial allow-list is JPEG, PNG and PDF. The upload ceiling defaults to 15 MiB and can be changed with ERP_ATTACHMENT_MAX_BYTES. Spring multipart request limits are configured slightly above this ceiling.
+- Not yet delivered: archive endpoint/workflow, key provisioning/rotation/recovery tooling, asynchronous Gurgaon replication worker and restore procedure. Key recovery, off-site escrow/backup, rotation cadence, retention, replication cadence, RPO/RTO and disaster recovery remain open operational decisions. Do not enable production attachment storage until recovery controls are defined and tested.
 
 ## Remaining decision-dependent work
 - Machine QR registration, Android camera/Windows USB QR lookup, permanent QR printing and preventive schedules/inspection history are implemented in source.
-- Machine photo/document attachment API and replication worker remain subsequent work.
 - Machine criticality, downtime KPI definitions and notification thresholds remain open.
 
 ## Verification boundary
-- V28 and V29 are source-only and unapplied to any database. Attachment encryption unit-test source has been added, but tests/builds/CI have not been run under the current CI-credit deferral. No production deployment occurred.
+- V28 and V29 are source-only and unapplied to any database. Attachment crypto/content-type unit-test source has been added, but tests/builds/CI have not been run under the current CI-credit deferral. No production deployment occurred.
 - Consolidated source branch: integration/full-erp-source-consolidation.
 
 ## Master Data machine registry and preventive maintenance — 2026-12-26
