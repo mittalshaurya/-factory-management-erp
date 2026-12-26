@@ -13,11 +13,12 @@
 
 ## Implemented frontend surfaces
 
-- Responsive dark workspace shell for desktop and narrow layouts.
+- Responsive dark workspace shell for desktop and narrow layouts, with an English/Hindi language selector that updates visible text without changing stored ERP data.
 - Department workspace navigation, a My Operations overview with assigned-work/pending-action/recent-activity panels, and department overview cards.
 - Layered department navigation for Sales, Purchases, Warehouse, Production, Quality, Maintenance, Dispatch, Employees & Users and Management Insights. Each has a department overview and distinct sub-pages/registers rather than one all-in-one screen.
 - Distinct page layouts for every listed module area, with contextual register columns, expandable page-detail sections, local search/status filter controls, page-specific draft forms and a review-preview step. These are frontend-only interactions: no record is persisted and no transaction is submitted until backend integration is implemented. Draft fields are presentation placeholders pending mapping to approved API contracts; they do not establish new database fields, requiredness or validation rules.
 - A sign-in entry dialog with disabled credential fields and an unavailable authentication state; no credentials are submitted or stored.
+- Bilingual English/Hindi plain-text UI, translated department/page navigation, common status messages, form labels, search hints and draft actions. Unknown server-supplied or future labels safely fall back to their original text until translated.
 - Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), WIP & Output and Rework.
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Purchases pages for Overview, Suppliers, Purchase Orders with repeatable material lines, and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
@@ -33,7 +34,7 @@
 
 ## Verification status
 
-- Automated widget tests are present in `test/app_shell_test.dart`.
+- Automated widget tests are present in `test/app_shell_test.dart`, including English/Hindi switching and Hindi form-label coverage.
 - Tests and Windows/Android builds have **not** been run in this environment because the Flutter/Dart SDK is unavailable here.
 - Backend endpoints, authentication, permissions, offline behaviour, QR scanning, printing, encrypted local storage and physical-device behaviour remain unverified.
 - The existing POC hardware verification items remain release gates; creating this separate frontend workspace does not mark those gates as passed.
@@ -41,7 +42,7 @@
 
 ## Next implementation slices
 
-1. Complete the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
+1. Bilingual shell, sign-in presentation and translated common form labels are implemented. Review remaining domain-specific terminology with factory users before treating the Hindi wording as approved terminology.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls and draft review previews. Dedicated workflows include the production stage board, filterable stock ledger, separate inward/issue entry layouts, repeatable purchase-order material and repair spare-part lines, monthly attendance, employee QR/document workspace, dispatch loading/challan and quality inspection and date-scoped management reporting workspaces, plus approved cross-department fulfilment hand-off panels. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
+3. Department pages, local draft previews and responsive layouts are implemented as frontend-only surfaces. The app clearly labels department visibility as preview-only; actual role/department visibility and action authorization must consume server-provided permissions after authenticated API integration. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
