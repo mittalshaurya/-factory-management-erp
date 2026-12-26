@@ -206,7 +206,7 @@ class MachineRegistryIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"machineReference\":\"" + code + "\",\"problemDescription\":\"Legacy breakdown\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.machineId").doesNotExist());
+                .andExpect(jsonPath("$.machineId").value(org.hamcrest.Matchers.nullValue()));
 
         mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(admin))
                 .andExpect(status().isOk())
