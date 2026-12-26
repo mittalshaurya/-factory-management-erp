@@ -1,4 +1,4 @@
--- Read-only Chief Executive dashboard access. No user account is assigned automatically.
+-- PROPOSAL: read-only Chief Executive dashboard access. Confirm exact CEO visibility/role scope before applying this migration. No user account is assigned automatically.
 INSERT INTO roles(code, name)
 VALUES ('CEO', 'Chief Executive Officer')
 ON CONFLICT (code) DO NOTHING;
