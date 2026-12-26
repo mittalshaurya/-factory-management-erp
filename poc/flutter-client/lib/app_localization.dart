@@ -853,6 +853,4 @@ const Map<String, String> _hindi = <String, String>{
   'Buffer stock': 'बफर स्टॉक',
   'Sales Order cancellation is awaiting the Production Manager decision. Production is paused.': 'बिक्री आदेश रद्दीकरण पर Production Manager का निर्णय लंबित है। उत्पादन रोक दिया गया है।',
   'Decide cancellation disposition': 'रद्दीकरण पर निर्णय लें',
-  'The Production Manager must decide whether to stop production or continue as buffer stock. Until then, affected stock remains unavailable.': 'Production Manager को तय करना होगा कि उत्पादन रोकना है या बफर स्टॉक के लिए जारी रखना है। तब तक प्रभावित स्टॉक उपलब्ध नहीं होगा।',
-  'Sales Order cancelled; Production Manager decision is pending and affected stock remains unavailable.': 'बिक्री आदेश रद्द हुआ; Production Manager का निर्णय लंबित है और प्रभावित स्टॉक उपलब्ध नहीं है。',
 };
