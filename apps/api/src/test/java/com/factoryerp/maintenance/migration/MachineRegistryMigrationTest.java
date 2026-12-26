@@ -49,9 +49,8 @@ class MachineRegistryMigrationTest {
                     SELECT COUNT(*) FROM role_permissions
                     WHERE role_code <> 'ADMIN' AND permission_code = 'maintenance:schedule:manage'
                     """));
-            assertEquals(0, scalarInt(connection, """
-                    SELECT COUNT(*) FROM maintenance_breakdowns WHERE machine_id IS NOT NULL
-                    """));
+            assertTrue(columnNullable(connection, "maintenance_breakdowns", "machine_id"),
+                    "Legacy breakdown rows must remain valid without a machine registry match.");
         }
 
         flyway.migrate();
@@ -80,6 +79,20 @@ class MachineRegistryMigrationTest {
         try (PreparedStatement statement = connection.prepareStatement("""
                 SELECT EXISTS (SELECT 1 FROM information_schema.columns
                                WHERE table_schema = 'public' AND table_name = ? AND column_name = ?)
+                """)) {
+            statement.setString(1, table);
+            statement.setString(2, column);
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                return result.getBoolean(1);
+            }
+        }
+    }
+
+    private static boolean columnNullable(Connection connection, String table, String column) throws Exception {
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT is_nullable = 'YES' FROM information_schema.columns
+                WHERE table_schema = 'public' AND table_name = ? AND column_name = ?
                 """)) {
             statement.setString(1, table);
             statement.setString(2, column);
