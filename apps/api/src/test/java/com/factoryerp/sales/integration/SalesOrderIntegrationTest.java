@@ -426,7 +426,7 @@ class SalesOrderIntegrationTest {
                                 """.formatted(suffix)))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/sales/orders/{id}/cancel", orderId).session(admin).with(csrf())
+        MvcResult cancellationResult = mockMvc.perform(post("/api/sales/orders/{id}/cancel", orderId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"reason":"Customer cancelled after Production had started"}
@@ -434,7 +434,9 @@ class SalesOrderIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.orderStatus").value("CANCELLED"))
                 .andExpect(jsonPath("$.jobCardsHeld").value(1))
-                .andExpect(jsonPath("$.dispositionStatus").value("PENDING_PRODUCTION_MANAGER_DECISION"));
+                .andExpect(jsonPath("$.dispositionStatus").value("PENDING_PRODUCTION_MANAGER_DECISION"))
+                .andReturn();
+        String cancellationId = stringValue(cancellationResult.getResponse().getContentAsString(), "cancellationId");
 
         assertEquals("IN_PROGRESS", jdbc.queryForObject(
                 "SELECT status FROM production_job_cards WHERE id = ?", String.class, UUID.fromString(jobId)));
@@ -458,6 +460,27 @@ class SalesOrderIntegrationTest {
         assertEquals(0L, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM production_corrugated_wip_movements WHERE job_card_id = ?",
                 Long.class, UUID.fromString(jobId)));
+
+        MockHttpSession productionManager = session("PRODUCTION_MANAGER");
+        mockMvc.perform(post("/api/production/sales-order-cancellations/{cancellationId}/decision", cancellationId)
+                        .session(productionManager).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"decision":"STOP_AND_TRANSFER_TO_BUFFER",
+                                 "decisionNote":"Stop the cancelled order and retain eligible material as buffer stock."}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.decision").value("STOP_AND_TRANSFER_TO_BUFFER"))
+                .andExpect(jsonPath("$.stockDisposition").value("BUFFER_STOCK_AVAILABLE_SUBJECT_TO_QUALITY"));
+
+        assertEquals("CANCELLED", jdbc.queryForObject(
+                "SELECT status FROM production_job_cards WHERE id = ?", String.class, UUID.fromString(jobId)));
+        assertEquals(true, jdbc.queryForObject(
+                "SELECT buffer_stock FROM production_job_cards WHERE id = ?", Boolean.class, UUID.fromString(jobId)));
+        assertEquals(true, jdbc.queryForObject(
+                "SELECT buffer_stock FROM production_corrugated_wip WHERE job_card_id = ?", Boolean.class, UUID.fromString(jobId)));
+        assertEquals(null, jdbc.queryForObject(
+                "SELECT cancellation_hold_id FROM production_job_cards WHERE id = ?", UUID.class, UUID.fromString(jobId)));
     }
 
     @Test
