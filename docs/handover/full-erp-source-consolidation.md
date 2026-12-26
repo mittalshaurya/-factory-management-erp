@@ -107,3 +107,14 @@
 - PR #18 (Sales delivery/returns) and PR #19 (Master Data item classification) remain separate open draft PRs; neither is merged. The source consolidation branch has not been opened as a PR.
 - No V25–V27 migration has been applied to any database. No merge or deployment occurred.
 - Remaining approval/schema gates: actual raw-material consumption and unused-material disposition; Master Data machine registry/permanent QR/documents/preventive schedules; named delegated approvers and scopes; whether existing Job Cards may adopt amended Sales specification/quantity or must retain their immutable snapshot; canonical Transport Master registry; and approved finance/pricing/costing model.
+
+## Machine Registry source increment — 2026-12-26
+
+- Added V28 Master Data machine identity/QR and Maintenance preventive schedule/inspection schema. Master Data exposes Admin-only create/update/deactivate; machine code and random QR payload are permanent and immutable.
+- Added read-only MachineRegistryLookup integration for Maintenance and Production. Maintenance QR resolves master fields, breakdown/repair history, preventive schedules and inspections; Warehouse spare-part movement history remains Warehouse-owned.
+- New breakdowns may link machine_id; legacy text-only references remain supported and are not backfilled. Registered inactive machines cannot be bypassed using a legacy text reference.
+- Admin-only maintenance:schedule:manage controls schedule setup. Maintenance users with maintenance:work record immutable PASS/FAIL inspections. PASS advances due date; unresolved FAIL and inactive machine states block Production stage runs and WIP issues.
+- Production can list active machines and submit machineId for stage runs/WIP issues; the controller resolves the immutable code before invoking existing Production service logic.
+- Master Data and Maintenance UIs display/print permanent QR labels, scan on Android and accept USB keyboard-wedge QR input on Windows. Machine history displays Warehouse-sourced spare-part usage.
+- Binary photo/document upload is not yet implemented because no storage subsystem exists; choose DB binary storage versus local file storage with backup/off-site sync in mind.
+- Tests have been added/updated but not run. V28 has not been applied. No merge, deployment or PR creation occurred.
