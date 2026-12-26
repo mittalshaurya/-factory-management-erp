@@ -5,6 +5,7 @@ import com.factoryerp.production.domain.ProductionJobCard;
 import com.factoryerp.production.repository.ProductionBundleRepository;
 import com.factoryerp.production.repository.ProductionJobCardRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ class ProductionFinishedBoxOutputLookupAdapterTest {
     void returnsTheRecordedBoxOutputForTheLockedJobCard() {
         ProductionJobCardRepository jobs = mock(ProductionJobCardRepository.class);
         ProductionBundleRepository bundles = mock(ProductionBundleRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         ProductionBundle first = mock(ProductionBundle.class);
         ProductionBundle second = mock(ProductionBundle.class);
@@ -30,7 +32,7 @@ class ProductionFinishedBoxOutputLookupAdapterTest {
         when(first.getTotalBoxes()).thenReturn(25);
         when(second.getTotalBoxes()).thenReturn(50);
 
-        var result = new ProductionFinishedBoxOutputLookupAdapter(jobs, bundles)
+        var result = new ProductionFinishedBoxOutputLookupAdapter(jobs, bundles, jdbc)
                 .findByJobCardNumberForUpdate("JOB-100").orElseThrow();
 
         assertEquals(jobId, result.jobCardId());
