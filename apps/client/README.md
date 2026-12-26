@@ -16,7 +16,7 @@
 - Responsive dark workspace shell for desktop and narrow layouts.
 - Department workspace navigation, a My Operations overview with assigned-work/pending-action/recent-activity panels, and department overview cards.
 - Layered department navigation for Sales, Purchases, Warehouse, Production, Quality, Maintenance, Dispatch, Employees & Users and Management Insights. Each has a department overview and distinct sub-pages/registers rather than one all-in-one screen.
-- Distinct page layouts for every listed module area, with contextual register columns, expandable page-detail sections, local search/status filter controls, page-specific draft forms and a review-preview step. These are frontend-only interactions: no record is persisted and no transaction is submitted until backend integration is implemented.
+- Distinct page layouts for every listed module area, with contextual register columns, expandable page-detail sections, local search/status filter controls, page-specific draft forms and a review-preview step. These are frontend-only interactions: no record is persisted and no transaction is submitted until backend integration is implemented. Draft fields are presentation placeholders pending mapping to approved API contracts; they do not establish new database fields, requiredness or validation rules.
 - A sign-in entry dialog with disabled credential fields and an unavailable authentication state; no credentials are submitted or stored.
 - Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), WIP & Output and Rework.
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
