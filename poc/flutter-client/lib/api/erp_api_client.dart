@@ -28,14 +28,12 @@ import 'warehouse_models.dart';
         'machineCode': machineCode.trim(),
         'name': name.trim(),
         'machineType': machineType.trim(),
-        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
-        if (modelNumber != null && modelNumber.trim().isNotEmpty) 'modelNumber': modelNumber.trim(),
-        if (serialNumber != null && serialNumber.trim().isNotEmpty) 'serialNumber': serialNumber.trim(),
-        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
-          'specificationNotes': specificationNotes.trim(),
-        if (installationDate != null) 'installationDate': _dateOnly(installationDate),
-        if (locationDescription != null && locationDescription.trim().isNotEmpty)
-          'locationDescription': locationDescription.trim(),
+        'manufacturer': manufacturer?.trim(),
+        'modelNumber': modelNumber?.trim(),
+        'serialNumber': serialNumber?.trim(),
+        'specificationNotes': specificationNotes?.trim(),
+        'installationDate': installationDate == null ? null : _dateOnly(installationDate),
+        'locationDescription': locationDescription?.trim(),
       }, includeCsrf: true);
     return MachineView.fromJson(_asObject(result));
   }
