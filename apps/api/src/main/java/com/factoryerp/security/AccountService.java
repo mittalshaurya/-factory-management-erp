@@ -21,6 +21,20 @@ public class AccountService {
  @Transactional(readOnly=true) public List<AccountView> list(){
   return accounts.findAll().stream().map(this::view).toList();
  }
+ @Transactional(readOnly=true) public List<RoleView> listAssignableRoles(){return roles.findAll().stream().filter(r->!"ADMIN".equals(r.getCode())).map(r->new RoleView(r.getCode(),r.getName())).sorted(java.util.Comparator.comparing(RoleView::name)).toList();}
+ @Transactional public AccountView changeRole(UUID id,String roleCode,UUID actor){
+  UserAccount account=find(id);
+  if("ADMIN".equals(account.getRole().getCode()))throw new ConflictException("Administrator accounts cannot be changed through ordinary role assignment.");
+  String normalized=roleCode==null?"":roleCode.trim().toUpperCase(java.util.Locale.ROOT);
+  if(normalized.isBlank()||"ADMIN".equals(normalized))throw new ConflictException("Choose a non-administrator role.");
+  Role next=roles.findByCode(normalized).orElseThrow(()->new NotFoundException("Role not found."));
+  String before=account.getRole().getCode();
+  if(before.equals(next.getCode()))return view(account);
+  account.changeRole(next);
+  audit.record(actor,"ACCOUNT_ROLE_CHANGED","USER_ACCOUNT",id,"Account role changed; existing sessions invalidated",
+   Map.of("role",before),Map.of("role",next.getCode(),"authVersion",account.getAuthVersion()));
+  return view(account);
+ }
  @Transactional public AccountView create(UUID employeeId,String username,String roleCode,String initialPassword,UUID actor){
   if(accounts.existsByUsernameIgnoreCase(username))throw new ConflictException("Username is already in use.");
   Employee employee=employees.findById(employeeId).orElseThrow(()->new NotFoundException("Employee not found."));
@@ -51,6 +65,7 @@ public class AccountService {
  private UserAccount find(UUID id){return accounts.findById(id).orElseThrow(()->new NotFoundException("User account not found."));}
  private AccountView view(UserAccount a){return new AccountView(a.getId(),a.getEmployee()==null?null:a.getEmployee().getId(),
   a.getEmployee()==null?null:a.getEmployee().getEmployeeCode(),a.getUsername(),a.getRole().getCode(),a.isEnabled(),a.isPasswordChangeRequired(),a.getLastLoginAt());}
+ public record RoleView(String code,String name){}
  public record AccountView(UUID id,UUID employeeId,String employeeCode,String username,String roleCode,boolean enabled,
   boolean passwordChangeRequired,java.time.Instant lastLoginAt){}
 }
