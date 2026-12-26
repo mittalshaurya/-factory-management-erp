@@ -742,6 +742,12 @@ import 'warehouse_models.dart';
 
 
 
+  Future<List<MachineView>> listProductionMachines() async {
+    final Object? result = await _send('GET', '/api/production/machines');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Production machine list response was invalid.');
+    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
   Future<List<ProductionJobCardView>> listProductionJobCards() async {
     final Object? result = await _send('GET', '/api/production/job-cards');
     if (result is! List<dynamic>) throw const ApiException(null, 'The Production Job Card response was invalid.');
