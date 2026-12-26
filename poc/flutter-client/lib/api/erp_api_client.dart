@@ -258,7 +258,7 @@ import 'warehouse_models.dart';
   Future<WarehouseFinishedBoxBatchView> receiveWarehouseFinishedBoxBatch({
     required String batchReference,
     required String productionJobCardReference,
-    required String itemId,
+    String? itemId,
     required String locationId,
     required int boxCount,
   }) async {
@@ -266,7 +266,7 @@ import 'warehouse_models.dart';
       body: <String, Object?>{
         'batchReference': batchReference.trim(),
         'productionJobCardReference': productionJobCardReference.trim(),
-        'itemId': itemId,
+        if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
         'locationId': locationId,
         'boxCount': boxCount,
       }, includeCsrf: true);
