@@ -96,3 +96,11 @@ Flutter API contract tests were added for stock balance parsing, CSRF-protected 
 - Active reservations carrying the cancellation reference are marked RELEASED with a resolution timestamp. Existing movement records are not changed.
 - Quality status remains authoritative: pending, held or rejected boxes do not become allocatable merely because the Sales cancellation hold is cleared.
 - Raw material already issued to Production is not automatically returned; actual consumption/unused quantity reconciliation is still required.
+
+## 2026-12-26 — BOM-bound material issues and automatic Finished Good mapping
+
+- Finished-box batch receipt derives its Finished Good item from the immutable Box Specification snapshot stored on the Production Job Card. The client no longer needs to select an item; any supplied item ID must match the mapped item.
+- A mapped item must remain active, classified as Finished Good and use base unit BOX. Boxes remain PENDING_QUALITY on receipt.
+- Raw Material issue to a Production Job Card is restricted to the Raw Material lines in that Job Card's immutable BOM and the remaining planned requirement. Warehouse calculates net issue as ISSUE movements less linked REVERSAL movements.
+- Material issue reversal is blocked after Production confirms Material Ready, while a Sales amendment review is pending, and while a cancellation hold/job closure is active.
+- Net issued is not actual consumption. No unused raw material is automatically returned or transferred to buffer stock by this change.
