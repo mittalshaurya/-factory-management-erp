@@ -138,6 +138,11 @@ class MachineRegistryIntegrationTest {
         mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(session("MAINTENANCE_TECHNICIAN")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.machine.active").value(false));
+
+        mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"machineReference\":\"" + code + "\",\"problemDescription\":\"Inactive machine legacy bypass\"}"))
+                .andExpect(status().isConflict());
     }
 
     @Test
