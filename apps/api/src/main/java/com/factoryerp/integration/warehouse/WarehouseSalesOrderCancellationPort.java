@@ -8,5 +8,7 @@ public interface WarehouseSalesOrderCancellationPort {
     WarehouseHoldSnapshot placeCancellationHold(UUID cancellationId, List<String> jobCardNumbers,
             List<UUID> dispatchShipmentIds, String reason, UUID actorId);
 
+    void resolveCancellation(UUID cancellationId, String reason, UUID actorId);
+
     record WarehouseHoldSnapshot(int finishedBoxesHeld, int reservationsHeld) {}
 }
