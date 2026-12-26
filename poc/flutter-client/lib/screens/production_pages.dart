@@ -235,7 +235,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     note.dispose();
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(tr(context, 'Production decision saved; eligible stock is now general buffer stock.')),
+        content: Text(tr(context, 'Production decision saved; eligible finished boxes are available as general stock subject to Quality.')),
       ));
       await _load();
     }
