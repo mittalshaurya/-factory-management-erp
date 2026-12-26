@@ -73,7 +73,7 @@
 - Warehouse clears cancellation holds from finished-box identities and releases active reservations, so eligible Quality-approved finished boxes return to general availability. Pending/held/rejected Quality boxes remain blocked by their Quality status.
 - Dispatch cancels the held shipments, clears their temporary cancellation hold and preserves existing loading/scan history. Factory-exited shipments remain a hard stop before Sales cancellation.
 - Flutter Production POC exposes the two-choice decision to accounts with the dedicated permission. Sales POC explains the pending Production Manager decision.
-- Remaining material-flow gap: raw materials already issued to Production are not automatically returned, because actual consumption/unused quantities are not yet reconciled. Buffer WIP is marked and traceable but cross-Job-Card reuse needs a dedicated transfer workflow. No automatic material return is fabricated.
+- Remaining material-flow gap: raw materials already issued to Production are not automatically returned, because actual consumption/unused quantities are not yet reconciled. Buffer WIP is marked and traceable; cross-Job-Card transfer is implemented through paired immutable ADJUSTMENT movements with a dedicated Production Manager permission. No automatic material return is fabricated.
 - Verification: tests/builds/CI not run; V25/V26 not applied to a database; no deployment or merge.
 
 ## Latest checkpoint — Production Manager decision and account assignment (2026-12-26)
