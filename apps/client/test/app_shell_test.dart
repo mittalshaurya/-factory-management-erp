@@ -193,7 +193,8 @@ void main() {
     expect(find.text('Operational Tests'), findsOneWidget);
     await tester.tap(find.text('Breakdowns').first);
     await tester.pumpAndSettle();
-    expect(find.text('No maintenance records to display'), findsOneWidget);
+    expect(find.text('No breakdown records to display'), findsOneWidget);
+    expect(find.text('Maintenance response flow'), findsOneWidget);
   });
 
   testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
