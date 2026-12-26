@@ -84,3 +84,13 @@
 - Warehouse releases active cancellation reservations and clears temporary finished-box holds; Quality states still gate availability. Dispatch cancels held shipments and preserves their loading history.
 - Raw-material issue reconciliation and reuse of buffer WIP across Job Cards remain incomplete. No automatic raw-material return is posted.
 - No tests/builds/CI run; latest push-triggered workflow list empty. V25/V26 not applied to any database. No PR merged or deployment made.
+
+## 2026-12-26 — Backend development checkpoint
+
+- Sales Order cancellation: corrected insert parameter ordering; cancellation before/after Production start is supported; when no Job Card exists, pre-exit Dispatch shipments are cancelled and Warehouse reservations released without an unnecessary Production Manager decision.
+- Production cancellation: Production Manager stop/continue decisions remain the source of Job Card disposition; both paths mark eligible WIP/finished output as general buffer stock. The new dedicated role has read, cancellation-decision and buffer-WIP-transfer permissions. Admin assigns the existing employee account.
+- Product and material planning: immutable Box Specification versions now hold a controlled Finished Good item mapping and BOM. Job Card creation, Warehouse material issues, material readiness and finished-box receipt all consume that mapping.
+- Buffer WIP: added explicit paired-movement transfer between Job Cards, with a dedicated permission and UI action.
+- CEO dashboard: added read-only consolidated aggregates across Sales, Purchase, Production, Warehouse, Quality, Maintenance and Dispatch, with stock totals grouped by base unit.
+- Latest additions do not change the selected database engine or deploy/apply migrations. Tests, builds and CI have not been run per current instruction.
+- Remaining development gates requiring new schema or additional business approval: actual per-material consumption and unused issued material disposition; Master Data machine registry/permanent machine QR plus machine specifications/documents/schedules; exact delegate personnel and permitted approval scopes; Sales Order amendment handling when an already-created Job Card's specification/quantity changes; finance data model/pricing/costing rules. Transporter/vehicle/driver entries currently appear on the dashboard as shipment-linked snapshots, not a reusable master registry.
