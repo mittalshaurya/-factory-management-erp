@@ -808,8 +808,6 @@ class DispatchShipmentView {
     orderQuantity: _dispatchDecimal(json['orderQuantity']),
     plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
     status: _requiredString(json, 'status'),
-    cancellationHoldId: json['cancellationHoldId'] as String?,
-    bufferStock: json['bufferStock'] == true,
     warehouseAllocatedQuantity: _dispatchDecimal(json['warehouseAllocatedQuantity']),
     actualLoadedQuantity: _dispatchDecimal(json['actualLoadedQuantity']),
     finalBoxQualityResult: json['finalBoxQualityResult'] as String? ?? 'NOT_RECORDED',
@@ -898,6 +896,8 @@ class ProductionJobCardView {
     quantityUnit: _requiredString(json, 'quantityUnit'),
     materialReady: json['materialReady'] == true,
     status: _requiredString(json, 'status'),
+    cancellationHoldId: json['cancellationHoldId'] as String?,
+    bufferStock: json['bufferStock'] == true,
   );
 }
 
