@@ -1049,6 +1049,7 @@ public class SalesOrderService {
         requireCustomer(command.customerId(), command.salesGroup());
         requireActiveUnit(command.quantityUnitId());
         requireActiveSpecificationVersion(command.boxSpecificationVersionId());
+        requireBoxUnitForProductionMapping(command.boxSpecificationVersionId(), command.quantityUnitId());
 
         UUID id = UUID.randomUUID();
         UUID versionId = UUID.randomUUID();
@@ -1141,6 +1142,7 @@ public class SalesOrderService {
         if (!specVersionId.equals(current.specificationVersionId())) {
             requireActiveSpecificationVersion(specVersionId);
         }
+        requireBoxUnitForProductionMapping(specVersionId, unitId);
 
         int revision = current.revisionNumber() + 1;
         Map<String, Object> snapshot = orderSnapshot(number, customerId, group, specVersionId,
@@ -1194,6 +1196,22 @@ public class SalesOrderService {
         Integer count = jdbc.queryForObject(
                 "SELECT COUNT(*) FROM units_of_measure WHERE id = ? AND active = TRUE", Integer.class, id);
         if (count == null || count == 0) throw new NotFoundException("Active quantity unit not found.");
+    }
+
+    private void requireBoxUnitForProductionMapping(UUID specificationVersionId, UUID quantityUnitId) {
+        record MappingUnit(String unitCode, boolean productionMapped) {}
+        MappingUnit mapping = jdbc.query("""
+                SELECT u.code,
+                       COALESCE(v.attributes ? 'finishedGoodItemId', FALSE) AS production_mapped
+                FROM sales_box_specification_versions v
+                JOIN units_of_measure u ON u.id = ?
+                WHERE v.id = ?
+                """, (rs, row) -> new MappingUnit(rs.getString("code"), rs.getBoolean("production_mapped")),
+                quantityUnitId, specificationVersionId).stream().findFirst()
+                .orElseThrow(() -> new NotFoundException("Sales Order quantity unit or Box Specification version was not found."));
+        if (mapping.productionMapped() && !"BOX".equalsIgnoreCase(mapping.unitCode())) {
+            throw new ConflictException("A Box Specification with a Finished Good/BOM mapping requires Sales Order quantity in BOX.");
+        }
     }
 
     private void requireActiveSpecificationVersion(UUID id) {
