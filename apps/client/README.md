@@ -15,13 +15,16 @@
 
 - Responsive dark workspace shell for desktop and narrow layouts.
 - Department workspace navigation and overview cards.
-- Initial Production Workbench UI with local stage selection for Corrugation, Printing & Slotting, Pasting & Gluing and Rework; the screen explicitly shows that no job-card data is available before backend verification.
-- Initial Sales Workbench UI separating Customer Orders from Dispatch Requests and explicitly preserving Sales, Warehouse and Dispatch ownership boundaries.
-- Initial Purchases Workbench UI separating Purchase Orders from Goods Receipts while preserving Warehouse ownership of stock balances and movements.
-- Initial Warehouse Workbench UI for Stock Overview, Stock Movements, Reservations and Finished Box Allocation, with all data and write actions withheld pending backend verification.
-- Initial Quality Workbench UI separating Inspection Reports from Findings & Dispositions; it does not invent universal checklists or numerical tolerances.
-- Initial Maintenance Workbench UI for Breakdowns, Repairs & Parts and Operational Tests.
-- Initial Dispatch Workbench UI for Shipments, Loading & Challan and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
+- Layered department navigation for Sales, Purchases, Warehouse, Production, Quality, Maintenance, Dispatch, Employees & Users and Management Insights. Each has a department overview and distinct sub-pages/registers rather than one all-in-one screen.
+- Structured register layouts with page titles, descriptions, search affordance, column headings and honest empty states. Create actions remain disabled until the backend contract and permissions are verified.
+- A sign-in entry dialog with disabled credential fields and an unavailable authentication state; no credentials are submitted or stored.
+- Production pages for Overview, Job Cards, Stage Board, WIP & Output and Rework.
+- Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
+- Purchases pages for Overview, Suppliers, Purchase Orders and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
+- Warehouse pages for Overview, Stock Overview, Stock Ledger, Inward & Issue, Transfers, Reservations and Finished Box Allocation.
+- Quality pages for Overview, Inspection Reports, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
+- Maintenance pages for Overview, Breakdowns, Repairs & Parts and Operational Tests.
+- Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, Loading & Challan, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
 - Explicit “Backend connection not verified” status and module placeholder state.
 - Minimal Flutter-only dependency manifest; no production API, persistence, scanner or printing package has been selected or added yet.
@@ -38,5 +41,5 @@
 
 1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. Production, Sales, Purchases, Warehouse, Quality, Maintenance and Dispatch Workbenches are implemented as initial presentation-only screen slices.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All department areas have layered navigation and presentation-only page/register structures. Detailed record views, forms and workflow actions remain to be built against approved contracts.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
