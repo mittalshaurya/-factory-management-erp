@@ -45,3 +45,10 @@
 - Sales Order number is now optional on create. When omitted, the API generates SO-YYYY-NNNNNN using a database sequence; explicit manually supplied order numbers remain supported and retain the existing uniqueness check.
 
 - Transporter, vehicle and driver master records now also support audited updates as well as create/list/soft-deactivate. Existing shipment snapshots remain unchanged when master details are updated.
+
+
+### Sales Order confirmation lifecycle — V38
+- New Sales Orders remain DRAFT until a Sales Manager/Admin confirms them. Confirmation appends a Sales Order version and audit event.
+- Production Job Card creation and new Dispatch Requests require CONFIRMED status. An amendment to a confirmed order returns it to DRAFT and requires reconfirmation; linked Production Job Cards retain their immutable basis and continue through the existing review workflow.
+- Admin-resolved customer-return redelivery may create its follow-up Dispatch Request while the reopened order is DRAFT; this is a narrowly scoped exception after the explicit return disposition.
+- V38 upgrades existing DRAFT orders that already have linked Job Cards or non-cancelled Dispatch Requests to CONFIRMED, preserving in-flight work. New unrelated draft orders are not auto-confirmed.

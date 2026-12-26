@@ -58,3 +58,12 @@
 - Source-only V37; no tests/builds/CI, migration application, merge or deployment.
 
 - Transporter, vehicle and driver master records support audited updates as well as creation/listing/soft-deactivation. Historical shipment snapshots are not rewritten by later master changes.
+
+
+## V38 — Sales Order confirmation gate (2026-12-26)
+
+- Added an explicit Sales Order confirmation action. New orders start DRAFT; Sales Manager/Admin confirmation appends an immutable order version and audit event.
+- Production Job Card creation and Dispatch Request creation now require CONFIRMED. Amending a confirmed order returns it to DRAFT until reconfirmed; existing Job Cards retain their immutable production basis and existing Production review gates.
+- Admin-approved customer-return redelivery may create a follow-up Dispatch Request from the reopened DRAFT order as a narrow exception.
+- V38 migrates existing DRAFT orders with linked Job Cards or active Dispatch Requests to CONFIRMED so in-flight work is preserved.
+- Source-only; no tests/builds/CI, migration application, merge or deployment.

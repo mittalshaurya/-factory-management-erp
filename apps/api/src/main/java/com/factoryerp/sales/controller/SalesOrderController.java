@@ -150,6 +150,12 @@ public class SalesOrderController {
                 body.dueDate(), body.notes()), user.getAccountId());
     }
 
+    @PostMapping("/{id}/confirm")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesOrderView confirm(@PathVariable UUID id,@AuthenticationPrincipal ErpPrincipal user) {
+        return service.confirmOrder(id,user.getAccountId());
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('sales:orders:write')")
     public SalesOrderService.SalesOrderView amend(

@@ -753,7 +753,7 @@ public class SalesOrderService {
         UUID followUpRequestId = null;
         if ("REDELIVER".equals(disposition)) {
             SalesDispatchRequestView followUp = createDispatchRequest(
-                    salesOrderId, customerReturn.requestedQuantity(), actorId);
+                    salesOrderId, customerReturn.requestedQuantity(), actorId, true);
             followUpRequestId = followUp.id();
             jdbc.update("""
                     INSERT INTO sales_customer_return_resolutions
@@ -901,6 +901,10 @@ public class SalesOrderService {
 
     @Transactional
     public SalesDispatchRequestView createDispatchRequest(UUID salesOrderId, BigDecimal plannedShipmentQuantity, UUID actorId) {
+        return createDispatchRequest(salesOrderId, plannedShipmentQuantity, actorId, false);
+    }
+
+    private SalesDispatchRequestView createDispatchRequest(UUID salesOrderId, BigDecimal plannedShipmentQuantity, UUID actorId, boolean returnRedelivery) {
         if (plannedShipmentQuantity == null || plannedShipmentQuantity.signum() <= 0) {
             throw new IllegalArgumentException("Planned shipment quantity must be greater than zero.");
         }
@@ -930,6 +934,9 @@ public class SalesOrderService {
                 .orElseThrow(() -> new NotFoundException("Sales Order not found."));
         if ("CLOSED".equalsIgnoreCase(order.status()) || "CANCELLED".equalsIgnoreCase(order.status())) {
             throw new ConflictException("A closed or cancelled Sales Order cannot receive another Dispatch Request.");
+        }
+        if (!"CONFIRMED".equalsIgnoreCase(order.status()) && !(returnRedelivery && "DRAFT".equalsIgnoreCase(order.status()))) {
+            throw new ConflictException("Confirm the Sales Order before creating a Dispatch Request.");
         }
         if (plannedShipmentQuantity.compareTo(order.orderQuantity()) > 0) {
             throw new ConflictException("A shipment request cannot exceed the Sales Order quantity.");
@@ -1081,6 +1088,41 @@ public class SalesOrderService {
     }
 
     @Transactional
+    public SalesOrderView confirmOrder(UUID id, UUID actorId) {
+        OrderCurrent current = lockOrderForDelivery(id);
+        if ("CONFIRMED".equalsIgnoreCase(current.status())) return getOrder(id);
+        if (!"DRAFT".equalsIgnoreCase(current.status()))
+            throw new ConflictException("Only a DRAFT Sales Order can be confirmed.");
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*) FROM sales_customer_returns cr
+                WHERE cr.sales_order_id = ?
+                  AND NOT EXISTS (SELECT 1 FROM sales_customer_return_resolutions rr WHERE rr.sales_customer_return_id = cr.id)
+                """, Long.class, id) > 0)
+            throw new ConflictException("Resolve every open customer return before confirming the Sales Order.");
+        requireCustomerExists(current.customerId());
+        requireBoxUnitForProductionMapping(current.specificationVersionId(), current.unitId());
+        int revision = current.revisionNumber() + 1;
+        Map<String,Object> snapshot = orderSnapshot(current.number(),current.customerId(),current.group(),
+                current.specificationVersionId(),current.quantity(),current.unitId(),current.dueDate(),
+                "CONFIRMED",current.notes(),revision);
+        jdbc.update("""
+                UPDATE sales_orders SET status='CONFIRMED',updated_by=?,updated_at=CURRENT_TIMESTAMP,
+                    revision_number=?,version=version+1
+                WHERE id=? AND version=?
+                """,actorId,revision,id,current.version());
+        jdbc.update("""
+                INSERT INTO sales_order_versions(id,sales_order_id,version_number,box_specification_version_id,snapshot,change_reason,changed_by)
+                VALUES(?,?,?,?,?::jsonb,'Sales Order confirmed for Production and Dispatch',?)
+                """,UUID.randomUUID(),id,revision,current.specificationVersionId(),writeJson(snapshot),actorId);
+        audit.record(actorId,"SALES_ORDER_CONFIRMED","SALES_ORDER",id,
+                "Sales Order approved for Production and Dispatch",
+                orderSnapshot(current.number(),current.customerId(),current.group(),current.specificationVersionId(),
+                        current.quantity(),current.unitId(),current.dueDate(),current.status(),current.notes(),current.revisionNumber()),
+                snapshot);
+        return getOrder(id);
+    }
+
+    @Transactional
     public SalesOrderView amendOrder(UUID id, AmendOrderCommand command, UUID actorId) {
         OrderCurrent current = jdbc.query("""
                 SELECT sales_order_number, customer_id, sales_group, box_specification_version_id,
@@ -1146,19 +1188,20 @@ public class SalesOrderService {
         requireBoxUnitForProductionMapping(specVersionId, unitId);
 
         int revision = current.revisionNumber() + 1;
+        String nextStatus = "CONFIRMED".equalsIgnoreCase(current.status()) ? "DRAFT" : current.status();
         Map<String, Object> snapshot = orderSnapshot(number, customerId, group, specVersionId,
-                quantity, unitId, dueDate, current.status(), notes, revision);
+                quantity, unitId, dueDate, nextStatus, notes, revision);
         UUID versionId = UUID.randomUUID();
         try {
             jdbc.update("""
                     UPDATE sales_orders
                     SET sales_order_number = ?, customer_id = ?, sales_group = ?,
                         box_specification_version_id = ?, order_quantity = ?, quantity_unit_id = ?,
-                        due_date = ?, notes = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP,
+                        due_date = ?, notes = ?, status = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP,
                         revision_number = ?, version = version + 1
                     WHERE id = ? AND version = ?
                     """, number, customerId, group.name(), specVersionId, quantity, unitId, dueDate,
-                    notes, actorId, revision, id, command.expectedVersion());
+                    notes, nextStatus, actorId, revision, id, command.expectedVersion());
             jdbc.update("""
                     INSERT INTO sales_order_versions
                         (id, sales_order_id, version_number, box_specification_version_id,

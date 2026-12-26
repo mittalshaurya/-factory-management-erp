@@ -37,8 +37,8 @@ public class ProductionService {
  @Transactional public ProductionJobCard createJobCard(String number,UUID salesOrderId,BigDecimal planned,UUID actor){
   var order=salesOrders.findOrderForUpdate(salesOrderId)
    .orElseThrow(()->new NotFoundException("Sales Order not found"));
-  if("CANCELLED".equalsIgnoreCase(order.status())||"CLOSED".equalsIgnoreCase(order.status()))
-   throw new ConflictException("A cancelled or closed Sales Order cannot receive a new Production Job Card.");
+  if(!"CONFIRMED".equalsIgnoreCase(order.status()))
+   throw new ConflictException("A Sales Order must be confirmed before Production can create a Job Card.");
   if(order.quantityUnitCode()==null||order.quantityUnitCode().isBlank()||order.quantityUnitCode().length()>20)
    throw new ConflictException("The Sales Order unit code is not supported by Production");
   if(order.specificationSnapshot()==null||order.specificationSnapshot().isBlank())
