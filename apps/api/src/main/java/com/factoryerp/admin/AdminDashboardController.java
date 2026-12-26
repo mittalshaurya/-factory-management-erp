@@ -211,8 +211,42 @@ public class AdminDashboardController {
                 WHERE occurred_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
                 """));
         result.put("financialSummary", Map.of(
-                "status", "NOT_AVAILABLE",
-                "reason", "Sales Orders do not yet store approved selling prices and material/labour costing is not reconciled. Revenue or profitability must not be estimated from quantities."));
+                "status", "PARTIAL_MANAGEMENT_ESTIMATE",
+                "salesOrderValueByCurrency", jdbc.queryForList("""
+                        WITH latest_terms AS (
+                            SELECT DISTINCT ON (sales_order_id) sales_order_id, sales_order_revision,
+                                   currency_code, order_value
+                            FROM sales_order_commercial_terms
+                            ORDER BY sales_order_id, terms_revision DESC
+                        )
+                        SELECT latest_terms.currency_code, SUM(latest_terms.order_value) AS value
+                        FROM latest_terms
+                        JOIN sales_orders so ON so.id = latest_terms.sales_order_id
+                        WHERE so.status <> 'CANCELLED'
+                          AND latest_terms.sales_order_revision = so.revision_number
+                        GROUP BY latest_terms.currency_code ORDER BY latest_terms.currency_code
+                        """),
+                "unpricedOpenSalesOrders", scalar("""
+                        SELECT COUNT(*) FROM sales_orders so
+                        WHERE so.status NOT IN ('CANCELLED','CLOSED')
+                          AND NOT EXISTS (
+                              SELECT 1 FROM sales_order_commercial_terms t
+                              WHERE t.sales_order_id = so.id
+                                AND t.sales_order_revision = so.revision_number
+                          )
+                        """),
+                "productionMaterialCostByCurrency", jdbc.queryForList("""
+                        SELECT currency_code, SUM(material_cost) AS value
+                        FROM production_material_consumptions
+                        WHERE material_cost IS NOT NULL
+                        GROUP BY currency_code ORDER BY currency_code
+                        """),
+                "unpricedProductionMaterialConsumptions", scalar("""
+                        SELECT COUNT(*) FROM production_material_consumptions
+                        WHERE material_cost IS NULL
+                        """),
+                "profitabilityStatus", "NOT_AVAILABLE",
+                "profitabilityReason", "Material estimate excludes taxes, freight, labour, overhead, returns after consumption and other operating costs. Order value and material cost are not a complete margin or accounting result; currencies are kept separate."));
         return Map.copyOf(result);
     }
 

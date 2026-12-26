@@ -28,3 +28,9 @@
 - Added append-only Sales Order commercial terms with per-order-unit rate, explicit three-letter currency, quantity/unit snapshot and pre-tax order value. Each terms revision also records the Sales Order revision it priced.
 - Terms can be added only while the Sales Order is open (not CLOSED/CANCELLED); changes append a new terms revision and preserve history. Existing Sales Orders remain valid without a price.
 - This is commercial quotation/value data only; it is not an invoice, tax calculation, receivable, payment or accounting ledger. Currency totals are never combined across currencies.
+
+
+### CEO commercial and material-cost visibility
+- The read-only operations dashboard now reports latest current-revision Sales Order pre-tax values by currency, unpriced open-order count, Production material-cost estimates by currency and unpriced consumption count.
+- Sales terms are included only when their Sales Order revision still matches the current order revision. Cancelled orders are excluded. Currency totals remain separate.
+- Profitability remains unavailable: purchase estimates exclude tax/freight/landed cost and Production material cost excludes labour, overhead and wider operating costs. No accounting or margin claim is made.

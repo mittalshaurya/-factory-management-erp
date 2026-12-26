@@ -36,3 +36,11 @@
 - Sales Manager/Admin can add terms only while an order is open. Existing orders may remain unpriced; changes append history rather than rewriting prior terms.
 - This is a pre-tax commercial value record, not invoicing, tax, payment or accounting. Explicit currencies are preserved and never combined. The new table is registered for factory-to-Gurgaon replication.
 - Source-only V36; no tests/builds/CI, migration application, merge or deployment.
+
+
+## CEO commercial dashboard estimate (2026-12-26)
+
+- Admin/CEO read-only operations dashboard now includes current-revision Sales Order value totals by currency, unpriced open-order count, Production material-cost estimates by currency and unpriced consumption count.
+- Stale commercial terms after a Sales Order amendment are excluded until a new terms revision is recorded. Cancelled orders are excluded; currency totals are not combined.
+- Profitability remains unavailable because current estimates exclude tax, freight, landed costs, labour, overhead and other accounting items. No margin or accounting claim is made.
+- Source-only dashboard change; tests/builds/CI not run.
