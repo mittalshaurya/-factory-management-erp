@@ -242,6 +242,22 @@ void main() {
     expect(find.text('No records to display'), findsOneWidget);
   });
 
+  testWidgets('management insights uses a date-scoped report layout', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Management Insights').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production Summary').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Trend and breakdown'), findsOneWidget);
+    expect(find.text('Report detail'), findsOneWidget);
+    expect(find.text('No report data loaded'), findsOneWidget);
+  });
+
   testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
     await tester.view.setPhysicalSize(const Size(390, 844));
     tester.view.devicePixelRatio = 1;
