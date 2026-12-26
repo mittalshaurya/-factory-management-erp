@@ -359,3 +359,375 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage> {
     );
   }
 }
+
+
+class MaintenanceMachineDirectoryPage extends StatefulWidget {
+  const MaintenanceMachineDirectoryPage({required this.api, required this.permissions, super.key});
+  final ErpApiClient api;
+  final Set<String> permissions;
+
+  @override
+  State<MaintenanceMachineDirectoryPage> createState() => _MaintenanceMachineDirectoryPageState();
+}
+
+class _MaintenanceMachineDirectoryPageState extends State<MaintenanceMachineDirectoryPage> {
+  final TextEditingController _qrPayload = TextEditingController();
+  List<MachineView> _machines = <MachineView>[];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() { super.initState(); _load(); }
+
+  @override
+  void dispose() { _qrPayload.dispose(); super.dispose(); }
+
+  Future<void> _load() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await widget.api.listMaintenanceMachines();
+      if (mounted) setState(() => _machines = result);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _resolveQr(String payload) async {
+    if (payload.trim().isEmpty) return;
+    try {
+      final record = await widget.api.resolveMaintenanceMachineQr(payload.trim());
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MaintenanceMachineRecordPage(
+          api: widget.api, permissions: widget.permissions, initialRecord: record)));
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  Future<void> _scanCamera() async {
+    if (!Platform.isAndroid) return;
+    final payload = await showDialog<String>(context: context, builder: (dialogContext) =>
+      AlertDialog(
+        title: Text(tr(dialogContext, 'Scan machine QR')),
+        content: SizedBox(width: 420, height: 440,
+          child: AndroidCameraQrScanner(onScan: (value) => Navigator.of(dialogContext).pop(value))),
+      ));
+    if (payload != null && mounted) {
+      _qrPayload.text = payload;
+      await _resolveQr(payload);
+    }
+  }
+
+  Future<void> _openMachine(MachineView machine) async {
+    try {
+      final record = await widget.api.getMaintenanceMachine(machine.id);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => MaintenanceMachineRecordPage(
+          api: widget.api, permissions: widget.permissions, initialRecord: record)));
+      if (mounted) await _load();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(tr(context, 'Machine registry'))),
+    body: Column(children: <Widget>[
+      Padding(padding: const EdgeInsets.all(16), child: Column(children: <Widget>[
+        TextField(controller: _qrPayload,
+          decoration: InputDecoration(
+            labelText: tr(context, 'Machine QR payload'),
+            hintText: tr(context, 'Scan with a USB QR scanner or enter the payload'),
+            suffixIcon: IconButton(icon: const Icon(Icons.open_in_new),
+              onPressed: () => _resolveQr(_qrPayload.text)),
+          ),
+          onSubmitted: _resolveQr),
+        if (Platform.isAndroid) Padding(padding: const EdgeInsets.only(top: 8),
+          child: Align(alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(onPressed: _scanCamera,
+              icon: const Icon(Icons.qr_code_scanner), label: Text(tr(context, 'Scan with camera'))))),
+      ])),
+      Expanded(child: _loading ? const Center(child: CircularProgressIndicator())
+        : _error != null ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text(_error!), const SizedBox(height: 8),
+            OutlinedButton(onPressed: _load, child: Text(tr(context, 'Retry'))),
+          ]))
+        : RefreshIndicator(onRefresh: _load, child: _machines.isEmpty
+          ? ListView(children: <Widget>[
+              const SizedBox(height: 80),
+              Center(child: Text(tr(context, 'No active machines are registered.'))),
+            ])
+          : ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              itemCount: _machines.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final machine = _machines[index];
+                return ListTile(
+                  leading: const Icon(Icons.precision_manufacturing_outlined),
+                  title: Text(machine.name),
+                  subtitle: Text('${machine.machineCode} · ${machine.machineType}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openMachine(machine),
+                );
+              },
+            ))),
+    ]),
+  );
+}
+
+class MaintenanceMachineRecordPage extends StatefulWidget {
+  const MaintenanceMachineRecordPage({
+    required this.api, required this.permissions, required this.initialRecord, super.key,
+  });
+  final ErpApiClient api;
+  final Set<String> permissions;
+  final MaintenanceMachineRecordView initialRecord;
+
+  @override
+  State<MaintenanceMachineRecordPage> createState() => _MaintenanceMachineRecordPageState();
+}
+
+class _MaintenanceMachineRecordPageState extends State<MaintenanceMachineRecordPage> {
+  late MaintenanceMachineRecordView _record;
+  bool _loading = false;
+  String? _error;
+
+  bool get _canManageSchedules => widget.permissions.contains('maintenance:schedule:manage');
+  bool get _canInspect => widget.permissions.contains('maintenance:work');
+
+  @override
+  void initState() { super.initState(); _record = widget.initialRecord; }
+
+  Future<void> _refresh() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final result = await widget.api.getMaintenanceMachine(_record.machine.id);
+      if (mounted) setState(() => _record = result);
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _editSchedule([MaintenancePreventiveScheduleView? existing]) async {
+    final form = GlobalKey<FormState>();
+    final title = TextEditingController(text: existing?.title ?? '');
+    final instructions = TextEditingController(text: existing?.instructions ?? '');
+    final interval = TextEditingController(text: (existing?.intervalDays ?? 30).toString());
+    DateTime nextDue = existing?.nextDueDate ?? DateTime.now();
+    bool active = existing?.active ?? true;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, existing == null ? 'Add preventive schedule' : 'Edit preventive schedule')),
+        content: SizedBox(width: 460, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            TextFormField(controller: title,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Schedule title')),
+              validator: (value) => value == null || value.trim().isEmpty ? tr(dialogContext, 'Required') : null),
+            TextFormField(controller: instructions, minLines: 2, maxLines: 3,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Inspection instructions'))),
+            TextFormField(controller: interval, keyboardType: TextInputType.number,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Interval in days')),
+              validator: (value) {
+                final days = int.tryParse(value ?? '');
+                return days == null || days < 1 || days > 3650
+                  ? tr(dialogContext, 'Enter an interval between 1 and 3650 days.') : null;
+              }),
+            const SizedBox(height: 8),
+            Row(children: <Widget>[
+              Expanded(child: Text('${tr(dialogContext, 'Next due')}: ${_dateText(nextDue)}')),
+              TextButton(onPressed: () async {
+                final chosen = await showDatePicker(context: dialogContext, initialDate: nextDue,
+                  firstDate: DateTime(2000), lastDate: DateTime(2100));
+                if (chosen != null) setDialogState(() => nextDue = chosen);
+              }, child: Text(tr(dialogContext, 'Change date'))),
+            ]),
+            if (existing != null) SwitchListTile(
+              contentPadding: EdgeInsets.zero, title: Text(tr(dialogContext, 'Active')),
+              value: active, onChanged: (value) => setDialogState(() => active = value)),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!form.currentState!.validate()) return;
+            try {
+              final days = int.parse(interval.text.trim());
+              if (existing == null) {
+                await widget.api.createMaintenanceSchedule(machineId: _record.machine.id,
+                  title: title.text, instructions: instructions.text, intervalDays: days, nextDueDate: nextDue);
+              } else {
+                await widget.api.updateMaintenanceSchedule(scheduleId: existing.id,
+                  title: title.text, instructions: instructions.text, intervalDays: days,
+                  nextDueDate: nextDue, active: active);
+              }
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(dialogContext, 'Save'))),
+        ],
+      )));
+    title.dispose(); instructions.dispose(); interval.dispose();
+    if (saved == true && mounted) await _refresh();
+  }
+
+  Future<void> _recordInspection(MaintenancePreventiveScheduleView schedule) async {
+    final notes = TextEditingController();
+    String result = 'PASS';
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Record preventive inspection')),
+        content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          Text('${schedule.title} · ${tr(dialogContext, 'Due')}: ${_dateText(schedule.nextDueDate)}'),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            value: result,
+            decoration: InputDecoration(labelText: tr(dialogContext, 'Inspection result')),
+            items: <String>['PASS', 'FAIL'].map((value) => DropdownMenuItem(
+              value: value, child: Text(tr(dialogContext, value)))).toList(),
+            onChanged: (value) => setDialogState(() => result = value ?? 'PASS'),
+          ),
+          TextField(controller: notes, minLines: 2, maxLines: 4,
+            decoration: InputDecoration(labelText: tr(dialogContext, 'Inspection notes'))),
+        ])),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            try {
+              await widget.api.recordMaintenanceInspection(
+                scheduleId: schedule.id, result: result, notes: notes.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(dialogContext, 'Record inspection'))),
+        ],
+      )));
+    notes.dispose();
+    if (saved == true && mounted) await _refresh();
+  }
+
+  Future<void> _showSpareParts(String breakdownId) async {
+    try {
+      final movements = await widget.api.listMaintenanceSparePartUsage(breakdownId);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text(tr(dialogContext, 'Spare parts used')),
+        content: SizedBox(width: 500, child: movements.isEmpty
+          ? Text(tr(dialogContext, 'No spare parts have been issued for this breakdown.'))
+          : ListView.builder(shrinkWrap: true, itemCount: movements.length,
+              itemBuilder: (context, index) {
+                final movement = movements[index];
+                return ListTile(
+                  title: Text('${movement.itemCode} · ${movement.quantity}'),
+                  subtitle: Text('${movement.movementType} · ${movement.reason ?? ''}'),
+                );
+              })),
+        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
+          child: Text(tr(dialogContext, 'Close')))],
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
+  String _dateText(DateTime value) =>
+      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final machine = _record.machine;
+    return Scaffold(
+      appBar: AppBar(title: Text(machine.machineCode), actions: <Widget>[
+        IconButton(tooltip: tr(context, 'Refresh'), onPressed: _refresh, icon: const Icon(Icons.refresh)),
+      ]),
+      body: _loading ? const Center(child: CircularProgressIndicator())
+        : _error != null ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text(_error!), OutlinedButton(onPressed: _refresh, child: Text(tr(context, 'Retry'))),
+          ]))
+        : RefreshIndicator(onRefresh: _refresh, child: ListView(
+            padding: const EdgeInsets.all(16), children: <Widget>[
+              Card(child: Padding(padding: const EdgeInsets.all(16), child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                  Container(color: Colors.white, padding: const EdgeInsets.all(6),
+                    child: QrImageView(data: machine.qrPayload, size: 112)),
+                  const SizedBox(width: 16),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                    Text(machine.name, style: Theme.of(context).textTheme.titleLarge),
+                    Text('${machine.machineType} · ${tr(context, machine.active ? 'Active' : 'Inactive')}'),
+                    if (machine.manufacturer != null) Text(machine.manufacturer!),
+                    if (machine.modelNumber != null) Text('${tr(context, 'Model')}: ${machine.modelNumber}'),
+                    if (machine.serialNumber != null) Text('${tr(context, 'Serial number')}: ${machine.serialNumber}'),
+                    if (machine.locationDescription != null) Text('${tr(context, 'Location')}: ${machine.locationDescription}'),
+                    if (machine.installationDate != null) Text('${tr(context, 'Installed')}: ${_dateText(machine.installationDate!)}'),
+                    if (machine.specificationNotes != null) Text(machine.specificationNotes!),
+                    SelectableText(machine.qrPayload),
+                  ])),
+                ],
+              ))),
+              const SizedBox(height: 16),
+              Text(tr(context, 'Breakdown and repair history'), style: Theme.of(context).textTheme.titleLarge),
+              if (_record.breakdownHistory.isEmpty)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(tr(context, 'No breakdown history recorded for this machine.'))),
+              ..._record.breakdownHistory.map((breakdown) => Card(child: ListTile(
+                title: Text(breakdown.problemDescription),
+                subtitle: Text('${breakdown.status} · ${breakdown.reportedAt.toLocal()}'),
+                trailing: IconButton(tooltip: tr(context, 'Spare parts'),
+                  onPressed: () => _showSpareParts(breakdown.id), icon: const Icon(Icons.inventory_2_outlined)),
+              ))),
+              const SizedBox(height: 16),
+              Row(children: <Widget>[
+                Expanded(child: Text(tr(context, 'Preventive maintenance schedules'),
+                  style: Theme.of(context).textTheme.titleLarge)),
+                if (_canManageSchedules) IconButton(onPressed: () => _editSchedule(),
+                  tooltip: tr(context, 'Add schedule'), icon: const Icon(Icons.add_circle_outline)),
+              ]),
+              if (_record.schedules.isEmpty)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(tr(context, 'No preventive schedules have been configured.'))),
+              ..._record.schedules.map((schedule) => Card(child: Padding(
+                padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+                  Row(children: <Widget>[
+                    Expanded(child: Text(schedule.title, style: Theme.of(context).textTheme.titleMedium)),
+                    Chip(label: Text(tr(context, schedule.active ? 'Active' : 'Inactive'))),
+                  ]),
+                  Text('${tr(context, 'Every')} ${schedule.intervalDays} ${tr(context, 'days')} · ${tr(context, 'Next due')}: ${_dateText(schedule.nextDueDate)}'),
+                  if (schedule.instructions != null) Text(schedule.instructions!),
+                  Wrap(spacing: 8, children: <Widget>[
+                    if (_canInspect && schedule.active)
+                      OutlinedButton(onPressed: () => _recordInspection(schedule),
+                        child: Text(tr(context, 'Record inspection'))),
+                    if (_canManageSchedules)
+                      OutlinedButton(onPressed: () => _editSchedule(schedule),
+                        child: Text(tr(context, 'Edit schedule'))),
+                  ]),
+                ]),
+              ))),
+              const SizedBox(height: 16),
+              Text(tr(context, 'Inspection history'), style: Theme.of(context).textTheme.titleLarge),
+              if (_record.inspections.isEmpty)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(tr(context, 'No inspections have been recorded.'))),
+              ..._record.inspections.map((inspection) => ListTile(
+                leading: Icon(inspection.result == 'PASS' ? Icons.check_circle_outline : Icons.warning_amber_outlined),
+                title: Text(tr(context, inspection.result)),
+                subtitle: Text('${inspection.performedAt.toLocal()} · ${inspection.notes ?? ''}'),
+              )),
+            ],
+          )),
+    );
+  }
+}
+
