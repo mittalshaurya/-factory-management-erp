@@ -58,6 +58,23 @@ public class DispatchWarehouseAllocationAdapter implements DispatchWarehouseAllo
 
     @Override
     @Transactional
+    public void recordWarehouseReallocation(UUID dispatchId, String previousAllocationReference,
+            String newAllocationReference, BigDecimal allocatedQuantity, UUID actorId) {
+        DispatchShipment shipment = shipments.findByIdForUpdate(dispatchId)
+                .orElseThrow(() -> new IllegalArgumentException("Dispatch shipment not found"));
+        UserAccount actor = accounts.findById(actorId)
+                .orElseThrow(() -> new IllegalArgumentException("Acting account not found"));
+        shipment.replaceWarehouseAllocation(previousAllocationReference, newAllocationReference, allocatedQuantity, actor);
+        shipments.save(shipment);
+        audit.record(actorId, "DISPATCH_WAREHOUSE_ALLOCATION_REPLACED", "DISPATCH_SHIPMENT", dispatchId,
+                "Warehouse released the previous reservation set and allocated the approved revised quantity",
+                Map.of("warehouseAllocationReference", previousAllocationReference),
+                Map.of("warehouseAllocationReference", newAllocationReference,
+                        "warehouseAllocatedQuantity", allocatedQuantity.toPlainString()));
+    }
+
+    @Override
+    @Transactional
     public void recordWarehouseAllocation(UUID dispatchId, String allocationReference,
             BigDecimal allocatedQuantity, UUID actorId) {
         DispatchShipment shipment = shipments.findByIdForUpdate(dispatchId)
