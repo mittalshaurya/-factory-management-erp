@@ -225,6 +225,12 @@ void main() {
     expect(find.text('Loading record'), findsOneWidget);
     expect(find.text('Challan details'), findsOneWidget);
     expect(find.text('Loading manifest'), findsOneWidget);
+    await tester.tap(find.text('New loading draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('New loading & challan draft'), findsOneWidget);
+    expect(find.text('Shipment reference'), findsOneWidget);
+    expect(find.text('Challan reference'), findsOneWidget);
+    expect(find.text('Review draft'), findsOneWidget);
     await tester.tap(find.text('Shipment Queue').first);
     await tester.pumpAndSettle();
     expect(find.text('No dispatch records to display'), findsOneWidget);
