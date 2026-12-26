@@ -9,6 +9,10 @@ void main() {
     expect(find.text('Factory ERP'), findsOneWidget);
     expect(find.text('Backend connection not verified'), findsWidgets);
     expect(find.text('Connection status'), findsOneWidget);
+    expect(find.text('MY OPERATIONS'), findsOneWidget);
+    expect(find.text('Assigned work'), findsOneWidget);
+    expect(find.text('Pending actions'), findsOneWidget);
+    expect(find.text('Recent activity'), findsOneWidget);
   });
 
   testWidgets('department navigation opens a module placeholder without claiming backend success', (tester) async {
