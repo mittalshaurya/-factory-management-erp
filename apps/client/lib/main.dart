@@ -822,17 +822,21 @@ class _InsightsReportPageState extends State<_InsightsReportPage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const _IntegrationStatusPanel(title: 'Management data not connected', message: 'Only summaries authorised for the signed-in role will be displayed. No figures are generated or assumed in this frontend.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 650;
+        final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
-        ])),
-        OutlinedButton.icon(onPressed: () async {
+        ]);
+        final choosePeriod = OutlinedButton.icon(onPressed: () async {
           final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
           if (picked != null) setState(() => _range = picked);
-        }, icon: const Icon(Icons.date_range_outlined), label: Text(period)),
-      ]),
+        }, icon: const Icon(Icons.date_range_outlined), label: Text(period));
+        return narrow
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 12), choosePeriod])
+            : Row(children: [Expanded(child: heading), choosePeriod]);
+      }),
       const SizedBox(height: 16),
       LayoutBuilder(builder: (context, constraints) {
         final count = constraints.maxWidth >= 900 ? 3 : constraints.maxWidth >= 560 ? 2 : 1;
@@ -913,17 +917,21 @@ class _AttendancePageState extends State<_AttendancePage> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const _IntegrationStatusPanel(title: 'Attendance data not connected', message: 'The attendance workspace is ready. Employee punches, corrections and summaries will load after API integration.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 20),
-      Row(children: [
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 650;
+        final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Attendance register', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
           Text(monthLabel, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        ])),
-        OutlinedButton.icon(onPressed: () async {
+        ]);
+        final chooseMonth = OutlinedButton.icon(onPressed: () async {
           final picked = await showDatePicker(context: context, initialDate: _month, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDatePickerMode: DatePickerMode.year);
           if (picked != null) setState(() => _month = DateTime(picked.year, picked.month));
-        }, icon: const Icon(Icons.calendar_month_outlined), label: const Text('Choose month')),
-      ]),
+        }, icon: const Icon(Icons.calendar_month_outlined), label: const Text('Choose month'));
+        return narrow
+            ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 12), chooseMonth])
+            : Row(children: [Expanded(child: heading), chooseMonth]);
+      }),
       const SizedBox(height: 16),
       LayoutBuilder(builder: (context, constraints) {
         final count = constraints.maxWidth > 900 ? 4 : constraints.maxWidth > 560 ? 2 : 1;
@@ -936,11 +944,13 @@ class _AttendancePageState extends State<_AttendancePage> {
       }),
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
-        Row(children: [
-          Expanded(child: TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search employee', border: const OutlineInputBorder(), isDense: true))),
-          const SizedBox(width: 10),
-          SizedBox(width: 180, child: DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'))),
-        ]),
+        LayoutBuilder(builder: (context, constraints) {
+          final search = TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true));
+          final status = DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+          return constraints.maxWidth < 560
+              ? Column(children: [search, const SizedBox(height: 10), status])
+              : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
+        }),
         const SizedBox(height: 14),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Check-in'), _AttendanceColumnLabel('Check-out'), _AttendanceColumnLabel('Recorded by'),
@@ -1311,17 +1321,24 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Inspection reports not connected', message: 'Report metadata and evidence will appear after Quality APIs are connected. No checklist or numerical tolerance is assumed in this screen.', icon: Icons.cloud_off_outlined),
     const SizedBox(height: 20),
-    Row(children: [Expanded(child: Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'))]),
+    LayoutBuilder(builder: (context, constraints) {
+      final heading = Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700));
+      final action = FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'));
+      return constraints.maxWidth < 560
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 10), action])
+          : Row(children: [Expanded(child: heading), action]);
+    }),
     const SizedBox(height: 5),
     const Text('Inspection report register, context and linked findings.'),
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
-      Row(children: [
-        Expanded(child: TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true))),
-        const SizedBox(width: 10),
-        const SizedBox(width: 10),
-        const SizedBox(width: 210, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))),
-      ]),
+      LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true));
+        const inspectionType = SizedBox(width: 210, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true)));
+        return constraints.maxWidth < 560
+            ? Column(children: [search, const SizedBox(height: 10), const SizedBox(width: double.infinity, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true)))])
+            : Row(children: [Expanded(child: search), const SizedBox(width: 10), inspectionType]);
+      }),
       const SizedBox(height: 14),
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Report reference'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Report status'),
