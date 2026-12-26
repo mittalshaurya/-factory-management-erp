@@ -11,7 +11,7 @@
 - Existing `poc/flutter-client/` remains untouched. This app is a separate implementation, not a promotion or copy of the disposable POC.
 - Backend source and API contracts are not assumed to be tested or operational. The interface must show unverified, loading, empty and failure states honestly. A screen or local interaction must not imply that a server-side transaction succeeded unless the API confirms it.
 
-## Current scaffold
+## Implemented frontend surfaces
 
 - Responsive dark workspace shell for desktop and narrow layouts.
 - Department workspace navigation, a My Operations overview with assigned-work/pending-action/recent-activity panels, and department overview cards.
