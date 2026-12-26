@@ -208,7 +208,7 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - The immutable Sales cancellation record snapshots linked Job Cards, available WIP, finished-box counts, active reservations and Dispatch shipments. Sales Order and active Sales Dispatch Requests become CANCELLED in the same transaction as module-owned holds.
 - Closed/already-cancelled orders, open customer returns and any factory-exited Dispatch shipment block the command. If no Job Card exists, the cancellation completes without a Production Manager decision and pre-exit Dispatch shipments/reservations are cancelled/released. If Job Cards exist, they are held pending the Production Manager's stop-or-buffer decision.
 - The Sales Orders POC now warns that affected WIP, finished boxes and reserved stock become non-allocatable and are not automatically released, scrapped or reassigned. English/Hindi copy and API/widget test source were added.
-- Admin disposition/release mapping and related-cost treatment remain open. The current implementation intentionally has no hold-clear operation, so held stock cannot re-enter normal allocation until that workflow is approved and implemented.
+- The Production Manager's stop-or-buffer decision and module-owned hold resolution are implemented in V26. Related-cost treatment and actual raw-material consumption/unused-material disposition remain open; finished goods remain subject to Quality status before allocation.
 - V25 and all new source/tests are on `integration/full-erp-source-consolidation`. No tests/builds/CI were run, no migration was applied to a database, and no deployment occurred.
 
 ## 2026-12-26 — Production Manager disposition after Sales Order cancellation
