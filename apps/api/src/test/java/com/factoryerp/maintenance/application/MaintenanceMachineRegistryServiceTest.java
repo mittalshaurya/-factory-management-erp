@@ -102,6 +102,32 @@ class MaintenanceMachineRegistryServiceTest {
         verifyNoInteractions(inspections);
     }
 
+    @Test
+    void unresolvedFailedInspectionPreventsScheduleDeactivation() {
+        UUID machineId = UUID.randomUUID(), scheduleId = UUID.randomUUID(), actorId = UUID.randomUUID();
+        MaintenancePreventiveSchedule schedule = new MaintenancePreventiveSchedule(
+                machineId, "Hydraulic inspection", "Check pressure", 30,
+                LocalDate.of(2026, 12, 26), actorId);
+        MaintenancePreventiveInspection failed = new MaintenancePreventiveInspection(
+                scheduleId, machineId, LocalDate.of(2026, 12, 26), actorId,
+                Instant.now(), PreventiveInspectionResult.FAIL, "Leak found");
+        MaintenancePreventiveScheduleRepository schedules = mock(MaintenancePreventiveScheduleRepository.class);
+        MaintenancePreventiveInspectionRepository inspections = mock(MaintenancePreventiveInspectionRepository.class);
+        when(schedules.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
+        when(inspections.findTopByScheduleIdOrderByPerformedAtDescIdDesc(scheduleId)).thenReturn(Optional.of(failed));
+
+        MaintenanceMachineRegistryService service = new MaintenanceMachineRegistryService(
+                mock(MachineRegistryLookup.class), mock(MaintenanceBreakdownRepository.class),
+                schedules, inspections, mock(AuditService.class), mock(JdbcTemplate.class));
+
+        assertThrows(ConflictException.class, () -> service.updateSchedule(scheduleId,
+                new MaintenanceMachineRegistryService.ScheduleRequest(
+                        "Hydraulic inspection", "Check pressure", 30,
+                        LocalDate.of(2027, 1, 25), false), actorId));
+        verify(schedules, never()).saveAndFlush(any(MaintenancePreventiveSchedule.class));
+    }
+
+
     private MachineRegistryLookup.MachineSnapshot machine(UUID id, boolean active) {
         return new MachineRegistryLookup.MachineSnapshot(id, "MACHINE-01", "Machine 1", "PRODUCTION",
                 null, null, null, null, null, "Production hall", active, UUID.randomUUID().toString(),
