@@ -89,11 +89,12 @@ class ProductionQualityCompletionGateTest {
         final SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
         final ProductionJobCardQualityLookup quality = mock(ProductionJobCardQualityLookup.class);
         final MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        final ProductionMaterialPlanService materialPlans = mock(ProductionMaterialPlanService.class);
         final ProductionJobCard job = mock(ProductionJobCard.class);
         final UUID jobId = UUID.randomUUID();
         final UUID actorId = UUID.randomUUID();
         final ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
-                reworks, audit, warehouse, sales, quality, maintenance);
+                reworks, audit, warehouse, sales, quality, maintenance, materialPlans);
 
         Fixture() {
             when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
