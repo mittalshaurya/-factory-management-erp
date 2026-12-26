@@ -56,6 +56,7 @@ public class AdminDashboardController {
      * each owning module; this endpoint does not mutate module-owned records.
      */
     @GetMapping("/operations")
+    @PreAuthorize("hasAuthority('admin:dashboard:operations:read')")
     public Map<String, Object> operations() {
         LocalDate today = FactoryBusinessDate.today();
         Map<String, Object> result = new LinkedHashMap<>();
