@@ -92,6 +92,73 @@ public class DispatchShipmentService {
     }
 
     @Transactional
+    public ShipmentView approveAllocatedQuantityChange(UUID shipmentId, BigDecimal revisedQuantity,
+            String reason, UUID actorId, String actorRole) {
+        if (!"ADMIN".equals(actorRole)) {
+            throw new org.springframework.security.access.AccessDeniedException(
+                    "Post-allocation shipment quantity changes require Admin approval.");
+        }
+        requireText(reason, "Quantity-change approval reason");
+        if (reason.trim().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters.");
+        DispatchShipment shipment = lockShipment(shipmentId);
+        if (shipment.getStatus() != DispatchShipment.Status.ASSIGNED
+                || shipment.getLoadingStartedAt() != null || shipment.getActualLoadedQuantity() != null
+                || shipment.getFactoryExitAt() != null) {
+            throw new ConflictException("Allocated shipment quantity can change only before the shipment becomes READY_TO_LOAD or loading starts.");
+        }
+        if (shipment.getWarehouseAllocationReference() == null) {
+            throw new ConflictException("A Warehouse allocation is required before requesting a post-allocation quantity change.");
+        }
+        if (revisedQuantity == null || revisedQuantity.signum() <= 0
+                || revisedQuantity.stripTrailingZeros().scale() > 0
+                || revisedQuantity.compareTo(shipment.getOrderQuantity()) > 0) {
+            throw new IllegalArgumentException("Revised shipment quantity must be a positive whole-box quantity no greater than the Sales Order.");
+        }
+        if (revisedQuantity.compareTo(shipment.getPlannedShipmentQuantity()) == 0) {
+            throw new ConflictException("The revised shipment quantity must differ from the current approved quantity.");
+        }
+
+        String previousAllocationReference = shipment.getWarehouseAllocationReference();
+        var previousAllocation = warehouse.getAllocation(shipmentId, previousAllocationReference);
+        if (!"ACTIVE".equals(previousAllocation.status())
+                || shipment.getWarehouseAllocatedQuantity() == null
+                || previousAllocation.allocatedQuantity().compareTo(shipment.getWarehouseAllocatedQuantity()) != 0) {
+            throw new ConflictException("The current Warehouse allocation is not active or does not match the Dispatch snapshot.");
+        }
+
+        UserAccount actor = accounts.getReferenceById(actorId);
+        BigDecimal previousPlannedQuantity = shipment.getPlannedShipmentQuantity();
+        BigDecimal previousAllocatedQuantity = shipment.getWarehouseAllocatedQuantity();
+        warehouse.releaseAllocation(shipmentId, previousAllocationReference, actorId);
+        shipment.changePlannedShipmentQuantity(revisedQuantity, actor);
+        shipment.setQuantityApproval(Map.of(
+                "authority", "ADMIN",
+                "approverAccountId", actorId.toString(),
+                "reason", reason.trim(),
+                "approvedQuantity", revisedQuantity.toPlainString(),
+                "scopeReference", shipment.getDispatchReference()));
+        shipments.save(shipment);
+
+        var replacement = warehouse.allocate(shipmentId, previousAllocation.batchId(),
+                previousAllocation.itemId(), previousAllocation.locationId(), actorId);
+        if (!"ACTIVE".equals(replacement.status())
+                || replacement.allocatedQuantity().compareTo(revisedQuantity) != 0) {
+            throw new ConflictException("Warehouse did not confirm an allocation matching the revised approved shipment quantity.");
+        }
+
+        audit.record(actorId, "DISPATCH_POST_ALLOCATION_QUANTITY_APPROVED", "DISPATCH_SHIPMENT",
+                shipmentId, reason.trim(),
+                Map.of("plannedShipmentQuantity", previousPlannedQuantity.toPlainString(),
+                        "warehouseAllocationReference", previousAllocationReference,
+                        "warehouseAllocatedQuantity", previousAllocatedQuantity.toPlainString()),
+                Map.of("plannedShipmentQuantity", revisedQuantity.toPlainString(),
+                        "warehouseAllocationReference", replacement.allocationReference(),
+                        "warehouseAllocatedQuantity", replacement.allocatedQuantity().toPlainString(),
+                        "approvalAuthority", "ADMIN"));
+        return view(shipments.save(shipment));
+    }
+
+    @Transactional
     public ShipmentView assignTransport(UUID shipmentId, AssignTransport command, UUID actorId) {
         DispatchShipment shipment = lockShipment(shipmentId);
         new DispatchPolicy.TransportAssignment(command.transporterReference(), command.transporterSnapshot(),
