@@ -96,6 +96,9 @@ public class ProductionService {
   if(source.isSalesOrderReviewRequired()||destination.isSalesOrderReviewRequired())throw new ConflictException("Buffer WIP transfer is blocked while either Job Card awaits Production review of a Sales Order amendment.");
   if("COMPLETED".equals(destination.getStatus())||"CANCELLED".equals(destination.getStatus()))throw new ConflictException("Buffer WIP can only be transferred into an open Job Card.");
   if(!source.getQuantityUnit().equals(unit)||!destination.getQuantityUnit().equals(unit))throw new ConflictException("Source, destination and transfer units must match exactly.");
+  if(!java.util.Objects.equals(source.getSalesBoxSpecificationVersionId(),destination.getSalesBoxSpecificationVersionId())
+    ||!source.getSpecificationVersion().equals(destination.getSpecificationVersion()))
+   throw new ConflictException("Buffer Corrugated WIP can only be transferred between Job Cards using the same immutable Box Specification version.");
   java.util.Map<UUID,CorrugatedWipBalance> lockedBalances=new java.util.LinkedHashMap<>();
   for(UUID id:lockOrder)lockedBalances.put(id,lockedBalance(id));
   CorrugatedWipBalance sourceBalance=lockedBalances.get(sourceJobCardId);
