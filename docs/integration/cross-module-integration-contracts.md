@@ -70,3 +70,35 @@
 - Shared attachment coverage also includes Sales Orders, Sales Dispatch Requests and customer-return records under the Sales module's existing order read/write permissions.
 
 - Shared attachments also support Production Job Cards, stage records and rework records, using Production read/record permissions.
+
+
+### Record-level attachment permission hardening
+- Shared attachment write permissions are resolved by record type: Quality inward/finished-box/special-attention records use their dedicated permissions; Production stage/rework records use their dedicated permissions; Dispatch transporter/vehicle documents require transport-master management. Other module records use their owning module's write permission.
+
+
+## Backend source-development completion checkpoint — 2026-12-26
+
+**Status: 100% of the currently defined operational ERP backend source-development scope is implemented on this branch.** This is a source-development status, not a test, deployment or production-readiness claim.
+
+### Completed source scope
+- Sales Orders, versioned Box Specifications, generated numbering, explicit confirmation/reconfirmation, immutable amendments, Production review, dispatch requests, delivery confirmation, returns and cancellation dispositions.
+- Purchase Orders, Goods Receipts, optional procurement rates and source-to-Warehouse validation.
+- Production Job Cards, WIP/stages/bundles/rework, BOM planning, Warehouse issue reconciliation, actual consumption/wastage and unused-material returns, buffer WIP transfers, machine availability and Quality-gated completion.
+- Quality reports/forms, inward and finished-box inspection, special-attention workflows and cross-module dispositions.
+- Warehouse immutable ledger, inward/reel tracking, reservations, transfers, stocktakes, material issue/return, finished-box QR and customer-return handling.
+- Dispatch shipment lifecycle, Quality PDI, Warehouse allocation/loading/factory exit, scanned-box return before in-progress cancellation, approver role, transport master CRUD and capacity validation.
+- Maintenance breakdowns, machine registry/QR, preventive maintenance, spare parts, machine attachments, shared encrypted record attachments and key rotation.
+- Admin/CEO read-only operations/commercial summaries, module-scoped manager roles, audit events and factory-to-Gurgaon one-way replication source.
+
+### Added schema sequence
+- V31–V40 are present in source, including material consumption, Dispatch approvals/transport masters, Sales/manager roles, procurement and commercial pricing, generated Sales numbering, confirmation lifecycle, shared encrypted attachments and department manager roles.
+- New attachment and Production/Sales records are included in factory-to-Gurgaon replication; encrypted attachment objects are copied before metadata events.
+
+### Explicit boundaries — not backend source-development blockers
+- Tests, builds and CI were not run under the existing CI-credit deferral. No Flyway migration was applied to any database. No merge, deployment or live synchronisation activation occurred.
+- Factory/Gurgaon hosts, HTTPS/network access, DB grants, shared tokens, node IDs, key provisioning, backups, key escrow, RPO/RTO and failover operations still require environment setup and operational verification.
+- Costing is the approved initial management-data foundation: procurement rates, consumed/wastage material-cost snapshots and Sales pre-tax order values by currency. Full statutory accounting, GST/tax, invoicing, payments, labour, freight/landed costs and overhead costing are not represented as complete.
+- One Sales Order retains one immutable Box Specification version; multiple Job Cards and Dispatch Requests are supported. A multi-specification Sales Order line model is not part of this baseline.
+- Factory-exited shipments remain protected from cancellation; customer returns use the existing Warehouse/Quality/Sales return workflow. No stock is silently restored or rewritten.
+
+**Latest branch head:** 0efe5cb28c271e17845ed0d3a8d3a1b303e8f122. All new migrations remain unapplied; source is not verified or production-ready until the deferred test/build/CI and environment gates are completed.
