@@ -192,11 +192,11 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Preview monthly attendance-based wages; no payments are processed.'),
                   onTap: () => _open(context, WagePreviewPage(api: auth.api)),
                 ),
-              if (canReadEmployees)
+              if (account.hasPermission('admin:dashboard:operations:read'))
                 _HomeAction(
                   icon: Icons.dashboard_outlined,
-                  title: tr(context, 'Admin summary'),
-                  subtitle: tr(context, 'Employee, account and today’s attendance totals.'),
+                  title: tr(context, 'Factory management dashboard'),
+                  subtitle: tr(context, 'Consolidated read-only factory overview for Admin and CEO.'),
                   onTap: () => _open(context, AdminDashboardPage(api: auth.api)),
                 ),
               if (canReadPurchases) ...[
