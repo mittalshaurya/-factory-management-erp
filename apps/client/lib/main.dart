@@ -1012,84 +1012,50 @@ class _ProductionWorkspace extends StatefulWidget {
 }
 
 class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
-  int _stage = 0;
+  int _page = 0;
 
-  static const _stages = <String>[
-    'Corrugation',
-    'Printing & Slotting',
-    'Pasting & Gluing',
-    'Rework',
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('WIP & Output', Icons.inventory_2_outlined, 'Work in progress and recorded output'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('PRODUCTION', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Production Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Job cards and stage work will appear here when a verified backend is connected.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'No job cards, quantities or production activity are loaded. This screen does not submit production transactions.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        Text('PRODUCTION STAGES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < _stages.length; index++)
-              ChoiceChip(
-                label: Text(_stages[index]),
-                selected: _stage == index,
-                onSelected: (_) => setState(() => _stage = index),
-              ),
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined),
+            _OverviewLink('WIP & Output', 'Review work in progress and production output.', Icons.inventory_2_outlined),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined),
           ],
+        )
+      : _DepartmentRecordPage(
+          title: _pages[_page].label,
+          description: _pages[_page].description,
+          emptyTitle: 'No production records to display',
+          emptyMessage: 'Job card and production information will appear after verified API integration.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+            2 => const ['Job card', 'Stage', 'Planned qty', 'Completed qty', 'Pending qty', 'Status'],
+            3 => const ['Job card', 'WIP type', 'Available qty', 'Output qty', 'Recorded date'],
+            _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+          },
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  const Icon(Icons.view_list_outlined, color: Color(0xFFB7C8B2)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(_stages[_stage],
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
-                ]),
-                const SizedBox(height: 18),
-                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
-                const SizedBox(height: 12),
-                const Center(child: Text('No production records are being displayed.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-                const SizedBox(height: 6),
-                const Center(child: Text('Job card data is unavailable until backend integration is verified.',
-                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Stage selection is a local interface interaction only. It does not change job status, stock or production records.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  );
 }
 
 class _IntegrationStatusPanel extends StatelessWidget {
