@@ -25,6 +25,7 @@
 - Quality pages for Overview, a dedicated Inspection Reports workspace, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
 - Maintenance pages for Overview, Breakdowns, Repairs & Parts and Operational Tests.
 - Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
+- Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
 - Employee pages for Overview, Employee Register, User Accounts, a dedicated monthly Attendance register and an Employee QR & Documents workspace.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
 - Explicit “Backend connection not verified” status and module placeholder state.
@@ -42,5 +43,5 @@
 
 1. Complete the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls and draft review previews. Dedicated workflows include the production stage board, filterable stock ledger, repeatable purchase-order material lines, monthly attendance, employee QR/document workspace, dispatch loading/challan and quality inspection workspaces, plus approved cross-department fulfilment hand-off panels. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls and draft review previews. Dedicated workflows include the production stage board, filterable stock ledger, repeatable purchase-order material lines, monthly attendance, employee QR/document workspace, dispatch loading/challan and quality inspection and date-scoped management reporting workspaces, plus approved cross-department fulfilment hand-off panels. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
