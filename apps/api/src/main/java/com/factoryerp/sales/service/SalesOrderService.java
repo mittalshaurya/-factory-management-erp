@@ -158,7 +158,7 @@ public class SalesOrderService {
     @Transactional
     public BoxSpecificationView addSpecificationVersion(
             UUID id, Map<String, Object> attributes, String reason, long expectedVersion, UUID actorId) {
-        Map<String, Object> cleanAttributes = attributes == null ? Map.of() : new LinkedHashMap<>(attributes);
+        Map<String, Object> cleanAttributes = new LinkedHashMap<>(attributes == null ? Map.of() : attributes);
         String cleanReason = required(reason, 500, "Change reason");
         SpecificationMaster master = jdbc.query("""
                 SELECT specification_code, name, active, version
