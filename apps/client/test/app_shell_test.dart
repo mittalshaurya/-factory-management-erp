@@ -292,6 +292,7 @@ void main() {
     expect(find.text('Sign-in integration pending verification'), findsOneWidget);
     expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled).length, greaterThanOrEqualTo(2));
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
   });
 }
