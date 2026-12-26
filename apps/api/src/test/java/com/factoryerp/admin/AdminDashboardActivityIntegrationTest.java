@@ -113,7 +113,12 @@ class AdminDashboardActivityIntegrationTest {
         mockMvc.perform(get("/api/admin/dashboard/activity").session(ceoSession))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/admin/dashboard/operations").session(ceoSession))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maintenancePreventiveMaintenance.activeMachines").isNumber())
+                .andExpect(jsonPath("$.maintenancePreventiveMaintenance.activeSchedules").isNumber())
+                .andExpect(jsonPath("$.maintenancePreventiveMaintenance.dueSchedules").isNumber())
+                .andExpect(jsonPath("$.maintenancePreventiveMaintenance.overdueSchedules").isNumber())
+                .andExpect(jsonPath("$.maintenancePreventiveMaintenance.unresolvedFailedInspections").isNumber());
 
         mockMvc.perform(get("/api/employees").session(ceoSession))
                 .andExpect(status().isForbidden());
