@@ -61,7 +61,7 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public Optional<DispatchRequestSnapshot> lockRequestByReferenceForQuantityChange(String requestReference) {
+    public Optional<DispatchRequestSnapshot> lockRequestByReferenceForDispatchMutation(String requestReference) {
         if (requestReference == null || requestReference.isBlank()) return Optional.empty();
         record RequestLockRef(UUID requestId, UUID salesOrderId) {}
         RequestLockRef reference = jdbc.query("""
