@@ -994,6 +994,14 @@ class _DepartmentLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 1050;
+    final policy = WorkspaceAccessScope.of(context);
+    final visiblePages = [
+      for (var i = 0; i < pages.length; i++)
+        if (policy.canViewPage(pages[i].label)) MapEntry(i, pages[i]),
+    ];
+    final currentPage = visiblePages.any((entry) => entry.key == selectedPage)
+        ? selectedPage
+        : visiblePages.first.key;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1012,14 +1020,14 @@ class _DepartmentLayout extends StatelessWidget {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
-              for (var i = 0; i < pages.length; i++)
+              for (final entry in visiblePages)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    avatar: Icon(pages[i].icon, size: 17),
-                    label: Text(pages[i].label),
-                    selected: selectedPage == i,
-                    onSelected: (_) => onSelectPage(i),
+                    avatar: Icon(entry.value.icon, size: 17),
+                    label: Text(entry.value.label),
+                    selected: currentPage == entry.key,
+                    onSelected: (_) => onSelectPage(entry.key),
                   ),
                 ),
             ]),
@@ -1034,13 +1042,13 @@ class _DepartmentLayout extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        for (var i = 0; i < pages.length; i++)
+                        for (final entry in visiblePages)
                           ListTile(
-                            selected: selectedPage == i,
-                            leading: Icon(pages[i].icon),
-                            title: Text(pages[i].label),
-                            subtitle: Text(pages[i].description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                            onTap: () => onSelectPage(i),
+                            selected: currentPage == entry.key,
+                            leading: Icon(entry.value.icon),
+                            title: Text(entry.value.label),
+                            subtitle: Text(entry.value.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            onTap: () => onSelectPage(entry.key),
                           ),
                       ]),
                     ),
@@ -1279,7 +1287,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         const SizedBox(height: 4),
         Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
       ])),
-      if (widget.title != 'Stock Overview') FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft'))
+      if (widget.title != 'Stock Overview' && WorkspaceAccessScope.of(context).canCreateDraftFor(widget.title)) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft'))
       else const Tooltip(message: 'Stock balances are derived from the movement ledger.', child: Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Read only'))),
     ]),
     const SizedBox(height: 16),
