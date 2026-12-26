@@ -25,9 +25,10 @@ public class ProductionService {
  private final ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues;
  private final SalesOrderProductionLookup salesOrders;
  private final ProductionJobCardQualityLookup qualityCompletion;
+ private final ProductionMaterialPlanService materialPlans;
  private final MaintenanceMachineAvailabilityLookup maintenanceMachines;
- public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders,ProductionJobCardQualityLookup qualityCompletion,MaintenanceMachineAvailabilityLookup maintenanceMachines){
-  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;this.qualityCompletion=qualityCompletion;this.maintenanceMachines=maintenanceMachines;
+ public ProductionService(ProductionJobCardRepository jobs,CorrugatedWipBalanceRepository balances,CorrugatedWipMovementRepository movements,ProductionStageRecordRepository stages,ProductionBundleRepository bundles,ProductionReworkRepository reworks,AuditService audit,ProductionWarehouseMaterialIssueLookup warehouseMaterialIssues,SalesOrderProductionLookup salesOrders,ProductionJobCardQualityLookup qualityCompletion,MaintenanceMachineAvailabilityLookup maintenanceMachines,ProductionMaterialPlanService materialPlans){
+  this.jobs=jobs;this.balances=balances;this.movements=movements;this.stages=stages;this.bundles=bundles;this.reworks=reworks;this.audit=audit;this.warehouseMaterialIssues=warehouseMaterialIssues;this.salesOrders=salesOrders;this.qualityCompletion=qualityCompletion;this.maintenanceMachines=maintenanceMachines;this.materialPlans=materialPlans;
  }
  @Transactional(readOnly=true) public java.util.List<SalesOrderProductionLookup.ProductionOrderSnapshot> salesOrdersForJobCards(){
   return salesOrders.listOrders();
@@ -107,6 +108,12 @@ public class ProductionService {
   rejectCancellationHold(job);
   if(job.isMaterialReady())throw new ConflictException("Material readiness has already been confirmed for this Job Card");
   if(!"PLANNED".equals(job.getStatus()))throw new ConflictException("Material readiness can only be confirmed while the Job Card is planned");
+  ProductionMaterialPlanService.MaterialPlanView plan=materialPlans.getPlan(jobId);
+  if(!plan.masterDataValid())throw new ConflictException("Material readiness is blocked because one or more BOM items no longer match active Raw Material Master Data.");
+  for(ProductionMaterialPlanService.MaterialRequirementView line:plan.requirements()){
+   if(line.remainingToIssue().signum()>0)throw new ConflictException("Material readiness is blocked: "+line.itemCode()+" still requires "+line.remainingToIssue().toPlainString()+" "+line.unitCode()+" from Warehouse.");
+   if(line.remainingToIssue().signum()<0)throw new ConflictException("Material readiness is blocked: "+line.itemCode()+" exceeds its approved BOM quantity.");
+  }
   var warehouseMovements=warehouseMaterialIssues.listMaterialIssues(jobId);
   long issueCount=warehouseMovements.stream().filter(m->"ISSUE".equals(m.movementType())).count();
   long reversalCount=warehouseMovements.stream().filter(m->"REVERSAL".equals(m.movementType())).count();
