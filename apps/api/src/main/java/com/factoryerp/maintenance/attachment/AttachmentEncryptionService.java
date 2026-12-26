@@ -38,18 +38,23 @@ public final class AttachmentEncryptionService {
             throw new IllegalArgumentException("Attachment content must not be empty.");
         }
         byte[] nonce = new byte[NONCE_BYTES];
+        byte[] ciphertext = null;
+        byte[] payload = null;
         random.nextBytes(nonce);
         try {
             Cipher cipher = Cipher.getInstance(TRANSFORMATION);
             cipher.init(Cipher.ENCRYPT_MODE, requireKey(keyVersion), new GCMParameterSpec(TAG_BITS, nonce));
             cipher.updateAAD(additionalAuthenticatedData(machineId, storageObjectKey, keyVersion));
-            byte[] ciphertext = cipher.doFinal(plaintext);
-            return new EncryptedAttachment(keyVersion, ByteBuffer.allocate(nonce.length + ciphertext.length)
-                    .put(nonce).put(ciphertext).array());
+            ciphertext = cipher.doFinal(plaintext);
+            payload = ByteBuffer.allocate(nonce.length + ciphertext.length)
+                    .put(nonce).put(ciphertext).array();
+            return new EncryptedAttachment(keyVersion, payload);
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Attachment encryption failed.", exception);
         } finally {
             Arrays.fill(nonce, (byte) 0);
+            if (ciphertext != null) Arrays.fill(ciphertext, (byte) 0);
+            if (payload != null) Arrays.fill(payload, (byte) 0);
         }
     }
 

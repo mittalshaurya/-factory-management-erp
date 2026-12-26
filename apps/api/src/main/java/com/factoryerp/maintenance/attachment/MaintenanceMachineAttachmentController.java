@@ -49,6 +49,8 @@ public class MaintenanceMachineAttachmentController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(metadata.originalFilename(), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
+                .header(HttpHeaders.CACHE_CONTROL, "no-store, max-age=0")
+                .header(HttpHeaders.PRAGMA, "no-cache")
                 .body(downloaded.content());
     }
 }
