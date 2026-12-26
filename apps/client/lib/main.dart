@@ -447,6 +447,7 @@ class WorkspaceAccessPolicy {
 
   bool canViewModule(_Module module) {
     if (isPreviewOnly || module.name == 'My Operations') return true;
+    if (account!.passwordChangeRequired) return false;
     return module.permissionPrefixes.any(
       (prefix) => account!.permissions.any((permission) => permission.startsWith(prefix)),
     );
@@ -496,6 +497,7 @@ class WorkspaceAccessPolicy {
 
   bool canViewPage(String pageTitle) {
     if (isPreviewOnly || pageTitle == 'Overview') return true;
+    if (account!.passwordChangeRequired) return false;
     final required = _permissionPrefixForPage(pageTitle);
     if (required == null) return false;
     if (required == 'employee:read' || required == 'accounts:manage' ||
@@ -509,6 +511,7 @@ class WorkspaceAccessPolicy {
 
   bool canCreateDraftFor(String pageTitle) {
     if (isPreviewOnly) return true;
+    if (account!.passwordChangeRequired) return false;
     final required = _permissionPrefixForPage(pageTitle);
     if (required == null) return false;
     final writePrefix = required == 'employee:read'
@@ -919,7 +922,9 @@ class _BackendNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final message = accountSummary == null
         ? 'This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.'
-        : 'Account ${accountSummary!.username} is authenticated as ${accountSummary!.role}. Workspaces and draft controls are filtered using permissions returned by /api/auth/me. The API remains the security authority for every request.';
+        : accountSummary!.passwordChangeRequired
+            ? 'Account ${accountSummary!.username} must change its password before using department workspaces. The API change-password flow is not connected in this frontend preview.'
+            : 'Account ${accountSummary!.username} is authenticated as ${accountSummary!.role}. Workspaces and draft controls are filtered using permissions returned by /api/auth/me. The API remains the security authority for every request.';
     return Card(
     child: Padding(
       padding: const EdgeInsets.all(18),
