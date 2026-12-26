@@ -7,7 +7,7 @@ CREATE TABLE sales_order_cancellations (
     sales_order_id UUID NOT NULL UNIQUE REFERENCES sales_orders(id) ON DELETE RESTRICT,
     sales_order_number_snapshot VARCHAR(60) NOT NULL,
     reason VARCHAR(1000) NOT NULL,
-    production_started BOOLEAN NOT NULL CHECK (production_started = TRUE),
+    production_started BOOLEAN NOT NULL,
     affected_job_card_count INTEGER NOT NULL CHECK (affected_job_card_count > 0),
     affected_wip_quantity NUMERIC(20,6) NOT NULL CHECK (affected_wip_quantity >= 0),
     affected_finished_box_count INTEGER NOT NULL CHECK (affected_finished_box_count >= 0),
