@@ -148,4 +148,22 @@ void main() {
     expect(find.text('Delivery Confirmation'), findsOneWidget);
     expect(find.text('No dispatch records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('employee workspace exposes approved first-release areas', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Employees & Users').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Employees & Users'), findsWidgets);
+    expect(find.text('Employees'), findsOneWidget);
+    expect(find.text('Attendance'), findsOneWidget);
+    expect(find.text('QR & Documents'), findsOneWidget);
+    expect(find.text('No employee records are being displayed.'), findsOneWidget);
+  });
 }
