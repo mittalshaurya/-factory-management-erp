@@ -85,7 +85,7 @@ class ProductionMachineAvailabilityTest {
         UUID actorId = UUID.randomUUID();
         String machine = "Corrugator-01";
 
-        when(jobs.findById(jobId)).thenReturn(Optional.of(job));
+        when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
         when(job.isMaterialReady()).thenReturn(true);
         when(job.getQuantityUnit()).thenReturn("BOX");
         when(maintenance.findBlockingCondition(machine)).thenReturn(Optional.empty());
@@ -121,7 +121,7 @@ class ProductionMachineAvailabilityTest {
         UUID jobId = UUID.randomUUID();
         UUID actorId = UUID.randomUUID();
 
-        when(jobs.findById(jobId)).thenReturn(Optional.of(job));
+        when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
         when(job.isMaterialReady()).thenReturn(true);
         when(job.getQuantityUnit()).thenReturn("BOX");
         when(stages.save(any(ProductionStageRecord.class)))
