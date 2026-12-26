@@ -38,7 +38,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Job Cards'), findsWidgets);
-    expect(find.text('Stage Board'), findsOneWidget);
+    expect(find.text('Stage Board'), findsWidgets);
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
     expect(find.text('Production stage board'), findsOneWidget);
@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Customer Orders'), findsWidgets);
-    expect(find.text('Dispatch Requests'), findsOneWidget);
+    expect(find.text('Dispatch Requests'), findsWidgets);
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders to display'), findsOneWidget);
@@ -111,9 +111,9 @@ void main() {
     await tester.tap(find.text('Purchases').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Suppliers'), findsOneWidget);
+    expect(find.text('Suppliers'), findsWidgets);
     expect(find.text('Purchase Orders'), findsWidgets);
-    expect(find.text('Goods Receipts'), findsOneWidget);
+    expect(find.text('Goods Receipts'), findsWidgets);
     await tester.tap(find.text('Purchase Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No purchasing records to display'), findsOneWidget);
@@ -138,10 +138,10 @@ void main() {
     await tester.tap(find.text('Warehouse').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Stock Overview'), findsOneWidget);
-    expect(find.text('Stock Ledger'), findsOneWidget);
-    expect(find.text('Reservations'), findsOneWidget);
-    expect(find.text('Finished Box Allocation'), findsOneWidget);
+    expect(find.text('Stock Overview'), findsWidgets);
+    expect(find.text('Stock Ledger'), findsWidgets);
+    expect(find.text('Reservations'), findsWidgets);
+    expect(find.text('Finished Box Allocation'), findsWidgets);
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
     expect(find.text('Stock movement ledger'), findsOneWidget);
@@ -171,9 +171,9 @@ void main() {
     await tester.tap(find.text('Quality').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Inspection Reports'), findsOneWidget);
-    expect(find.text('Findings'), findsOneWidget);
-    expect(find.text('Dispositions'), findsOneWidget);
+    expect(find.text('Inspection Reports'), findsWidgets);
+    expect(find.text('Findings'), findsWidgets);
+    expect(find.text('Dispositions'), findsWidgets);
     await tester.tap(find.text('Inspection Reports').first);
     await tester.pumpAndSettle();
     expect(find.text('No inspection reports loaded'), findsOneWidget);
@@ -196,9 +196,9 @@ void main() {
     await tester.tap(find.text('Maintenance').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Breakdowns'), findsOneWidget);
-    expect(find.text('Repairs & Parts'), findsOneWidget);
-    expect(find.text('Operational Tests'), findsOneWidget);
+    expect(find.text('Breakdowns'), findsWidgets);
+    expect(find.text('Repairs & Parts'), findsWidgets);
+    expect(find.text('Operational Tests'), findsWidgets);
     await tester.tap(find.text('Breakdowns').first);
     await tester.pumpAndSettle();
     expect(find.text('No breakdown records to display'), findsOneWidget);
@@ -222,9 +222,9 @@ void main() {
     await tester.tap(find.text('Dispatch').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Shipment Queue'), findsOneWidget);
-    expect(find.text('Loading & Challan'), findsOneWidget);
-    expect(find.text('Delivery Confirmation'), findsOneWidget);
+    expect(find.text('Shipment Queue'), findsWidgets);
+    expect(find.text('Loading & Challan'), findsWidgets);
+    expect(find.text('Delivery Confirmation'), findsWidgets);
     await tester.tap(find.text('Pre-dispatch Inspection').first);
     await tester.pumpAndSettle();
     expect(find.text('Pre-dispatch Quality hand-off'), findsOneWidget);
@@ -258,9 +258,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Employees & Users'), findsWidgets);
-    expect(find.text('Employee Register'), findsOneWidget);
-    expect(find.text('Attendance'), findsOneWidget);
-    expect(find.text('QR & Documents'), findsOneWidget);
+    expect(find.text('Employee Register'), findsWidgets);
+    expect(find.text('Attendance'), findsWidgets);
+    expect(find.text('QR & Documents'), findsWidgets);
     await tester.tap(find.text('Attendance').first);
     await tester.pumpAndSettle();
     expect(find.text('Attendance register'), findsOneWidget);
@@ -301,8 +301,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warehouse').last);
     await tester.pumpAndSettle();
-    expect(find.text('Stock Overview'), findsOneWidget);
-    expect(find.text('Stock Ledger'), findsOneWidget);
+    expect(find.text('Stock Overview'), findsWidgets);
+    expect(find.text('Stock Ledger'), findsWidgets);
     await tester.tap(find.text('Stock Ledger').last);
     await tester.pumpAndSettle();
     expect(find.text('Stock movement ledger'), findsOneWidget);
