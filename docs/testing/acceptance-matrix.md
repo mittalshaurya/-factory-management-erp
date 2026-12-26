@@ -110,3 +110,56 @@ These are planned tests. None is marked passed until executed and evidenced.
 - [x] Employee restore does not automatically re-enable the login or restore revoked QR codes.
 - [x] PostgreSQL rejects duplicate attendance records for the same employee and date.
 - [x] A failed initial wage setup rolls back the employee insert and its audit event in the same transaction.
+
+
+## Newer consolidated-source acceptance coverage — planned, not yet evidenced
+
+The following checks cover source added after the original module acceptance list. They remain unchecked until executed against a disposable PostgreSQL 19 environment and the relevant API.
+
+### Sales order lifecycle and commercial records
+
+- [ ] Generated Sales Order numbers follow the approved format and remain unique under concurrent creation; explicit factory numbers remain supported.
+- [ ] New orders start in DRAFT; only authorised Sales Manager/Admin confirmation creates a confirmed immutable version.
+- [ ] Amendment of a confirmed order returns it to DRAFT; production and dispatch creation remain blocked until reconfirmation.
+- [ ] Existing Job Cards retain their original Box Specification and quantity basis after Sales amendments; Production review is recorded separately.
+- [ ] Commercial terms append revisions, preserve currency and order-version linkage, and exclude stale pricing after an amendment.
+- [ ] Cancelled orders are excluded from commercial totals; totals never combine different currencies.
+- [ ] Customer-return redelivery follows only the approved narrow exception and remains linked to the original return/order history.
+
+### Production material and Quality completion gates
+
+- [ ] Material requirement planning uses approved BOM/source data and does not invent missing consumption rates.
+- [ ] Consumption and wastage snapshot the originating reel's procurement rate converted to the item base unit; unused returned quantity is excluded from cost.
+- [ ] Missing procurement rates remain explicitly unpriced; different currencies are not combined.
+- [ ] Machine unavailability blocks affected Production stage recording according to the approved Maintenance integration.
+- [ ] Job Card completion is blocked until all required finished boxes are registered in Warehouse and the latest required Quality approvals exist.
+- [ ] Quality rejection/rework and later reinspection preserve the full history and do not silently clear a previous disposition.
+
+### Dispatch transport and cancellation
+
+- [ ] Transporter codes and vehicle registrations are unique; inactive master records cannot be newly assigned.
+- [ ] Shipment assignment validates transporter/vehicle/driver associations and snapshots master details so later master edits do not rewrite historical shipments.
+- [ ] Transport master create/update/deactivate actions are audited and restricted to the approved Dispatch transport-management permission.
+- [ ] A shipment that has exited the factory cannot be cancelled through the in-progress cancellation path.
+- [ ] In-progress cancellation after scanned-box handling returns boxes through the approved Warehouse/Quality disposition path without silently restoring saleable stock.
+
+### Encrypted shared attachments and role boundaries
+
+- [ ] Attachment uploads accept only approved JPEG, PNG and PDF content validated by file signature, not filename or MIME header alone.
+- [ ] Attachment owner types are allow-listed and each upload/list/download/archive action checks the owning module's permissions.
+- [ ] Stored attachment objects are encrypted with the approved versioned AES-256-GCM key provider; plaintext is not stored in PostgreSQL or logs.
+- [ ] Key rotation is copy-on-write, retains prior encrypted objects for recovery, and is restricted to Admin.
+- [ ] Replication transfers encrypted attachment objects before applying their metadata events; replay is idempotent.
+- [ ] Sales Manager, Purchase Manager, Warehouse Manager and Quality Manager receive only their approved module-scoped permissions.
+- [ ] CEO dashboard access remains read-only and does not grant employee-directory, full audit-explorer or operational write access.
+- [ ] No new manager or CEO role is automatically assigned to an employee account.
+
+### Factory-to-Gurgaon replication and recovery
+
+- [ ] Every newly replicated table is registered with the strict table/primary-key allow-list.
+- [ ] Factory outbox events are committed atomically with business writes; rolled-back business transactions emit no committed event.
+- [ ] Gurgaon inbound replay is idempotent and does not echo replicated changes back into an outbound outbox.
+- [ ] Gurgaon rejects local business-table writes while replica read-only mode is enabled.
+- [ ] Wrong source node IDs, invalid bearer tokens and non-TLS remote paths are rejected.
+- [ ] Attachment and row-event ordering is preserved for records with encrypted attachments.
+- [ ] Full restore, measured lag, backup recovery and deliberate failover/fencing are demonstrated before operational activation.
