@@ -672,7 +672,7 @@ class _InsightsWorkspaceState extends State<_InsightsWorkspace> {
     icon: Icons.insights_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Management overview',
+      ? _DepartmentOverview(title: 'Management overview',
           description: 'Only summaries permitted by the signed-in user role will be available.',
           items: [
             _OverviewLink('Production Summary', 'Review authorised production performance information.', Icons.precision_manufacturing_outlined, 1),
@@ -709,7 +709,7 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
     icon: Icons.badge_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'People & access overview',
+      ? _DepartmentOverview(title: 'People & access overview',
           description: 'Employee records and account permissions are separate administrative areas.',
           items: [
             _OverviewLink('Employee Register', 'Create, search, update, archive and restore employee records.', Icons.badge_outlined, 1),
@@ -750,13 +750,15 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
     icon: Icons.handyman_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Maintenance overview',
+      ? _DepartmentOverview(title: 'Maintenance overview',
           description: 'Track breakdowns through repair and technician verification.',
           items: [
             _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined, 1),
             _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined, 2),
             _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 3),
-          ])
+          ]
+          onOpen: (value) => setState(() => _page = value),
+        )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
           emptyMessage: 'Verified maintenance data is required before machine records appear.',
@@ -791,7 +793,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
     icon: Icons.local_shipping_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Dispatch overview',
+      ? _DepartmentOverview(title: 'Dispatch overview',
           description: 'Dispatch executes shipments after Warehouse allocation and the required Quality checks.',
           items: [
             _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined, 1),
@@ -799,7 +801,9 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined, 3),
             _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 4),
             _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 5),
-          ])
+          ]
+          onOpen: (value) => setState(() => _page = value),
+        )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
           emptyMessage: 'Verified shipment data is required before dispatch records appear.',
@@ -835,14 +839,16 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
     icon: Icons.verified_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Quality overview',
+      ? _DepartmentOverview(title: 'Quality overview',
           description: 'Keep each approved inspection form and report type distinct.',
           items: [
             _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined, 1),
             _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 2),
             _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 3),
             _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 4),
-          ])
+          ]
+          onOpen: (value) => setState(() => _page = value),
+        )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
           emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
@@ -879,14 +885,16 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
     icon: Icons.warehouse_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Warehouse overview',
+      ? _DepartmentOverview(title: 'Warehouse overview',
           description: 'Stock balances are derived from the movement ledger. Warehouse owns allocation.',
           items: [
             _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined, 1),
             _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined, 2),
             _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 5),
             _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 6),
-          ])
+          ]
+          onOpen: (value) => setState(() => _page = value),
+        )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
@@ -922,13 +930,15 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
     icon: Icons.shopping_cart_outlined, pages: _pages, selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(title: 'Purchasing overview',
+      ? _DepartmentOverview(title: 'Purchasing overview',
           description: 'Supplier, order and receipt work are organised separately.',
           items: [
             _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined, 1),
             _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined, 2),
             _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined, 3),
-          ])
+          ]
+          onOpen: (value) => setState(() => _page = value),
+        )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No purchasing records to display',
           emptyMessage: 'Purchasing records will appear after verified API integration.',
@@ -967,7 +977,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
     selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(
+      ? _DepartmentOverview(
           title: 'Sales overview',
           description: 'Start with customer orders or review dispatch requests assigned by Sales.',
           items: [
@@ -1019,7 +1029,7 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
     selectedPage: _page,
     onSelectPage: (value) => setState(() => _page = value),
     child: _page == 0
-      ? const _DepartmentOverview(
+      ? _DepartmentOverview(
           title: 'Production overview',
           description: 'Move between job-card control, stage queues and production tracking.',
           items: [
@@ -1028,6 +1038,7 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
             _OverviewLink('WIP & Output', 'Review work in progress and production output.', Icons.inventory_2_outlined, 3),
             _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 4),
           ],
+          onOpen: (value) => setState(() => _page = value),
         )
       : _DepartmentRecordPage(
           title: _pages[_page].label,
