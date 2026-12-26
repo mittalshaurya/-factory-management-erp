@@ -117,3 +117,16 @@ The Admin foundation must not implement operational overrides through direct tab
 - Selling prices, purchase valuation, material/labour costing and profitability are not available from the current approved Sales/Purchase records. Dashboard explicitly reports financial summary as unavailable rather than inventing totals.
 - V27 creates a read-only `CEO` role with employee/dashboard/audit read permissions. No account is automatically assigned. Admin can assign the existing CEO login using the account role assignment screen; role changes are audited and invalidate existing sessions.
 - Admin retains existing broad oversight access; CEO receives no write or approval permission from V27.
+
+
+## Current integrated Admin / CEO dashboard status — 2026-12-26
+
+The earlier CEO decision gate above records the initial Admin-only design. The current source candidate now includes the approved read-only CEO dashboard access increment:
+
+- Added `GET /api/admin/dashboard/operations`, a read-only consolidated aggregate view across Sales orders/delivery, Sales Dispatch Requests, Purchasing/Goods Receipts, Production Job Cards/stages/wastage/WIP/buffer stock, Dispatch shipment/delivery and recent transport assignments, Warehouse on-hand/reservations, latest Quality finished-box dispositions, Maintenance breakdown status and recent audit activity.
+- Warehouse on-hand/reservation totals are grouped by item type and base unit; unlike units are not added together.
+- Financial summary is explicitly `NOT_AVAILABLE` because approved selling prices, purchase valuation and reconciled material/labour costs are not in the current records. No revenue or profit is estimated from quantities.
+- V27 adds a `CEO` role with `employee:read`, `audit:read` and `admin:dashboard:operations:read`. Admin already has the operations permission. CEO receives no write or approval permission through this migration.
+- The dashboard menu is visible only to Admin/CEO accounts with the dedicated operations-read permission. The dashboard uses the existing summary/activity endpoints plus the new operations endpoint.
+- No CEO account is created or assigned automatically. Admin must assign an existing employee login through the audited role-assignment workflow after confirming the correct person.
+- V27 is source only: no database migration was applied, no merge/deployment occurred, and tests/builds/CI remain unrun under the current CI-credit deferral.
