@@ -1270,6 +1270,7 @@ import 'warehouse_models.dart';
     required int version,
     required String changeReason,
     String? quantity,
+    String? boxSpecificationVersionId,
     String? dueDate,
     String? notes,
   }) async {
@@ -1278,6 +1279,7 @@ import 'warehouse_models.dart';
         'version': version,
         'changeReason': changeReason.trim(),
         if (quantity != null && quantity.trim().isNotEmpty) 'quantity': quantity.trim(),
+        if (boxSpecificationVersionId != null && boxSpecificationVersionId.isNotEmpty) 'boxSpecificationVersionId': boxSpecificationVersionId,
         if (dueDate != null && dueDate.isNotEmpty) 'dueDate': dueDate,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       }, includeCsrf: true);
