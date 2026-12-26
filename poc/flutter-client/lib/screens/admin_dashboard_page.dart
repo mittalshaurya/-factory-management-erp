@@ -116,13 +116,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                               children: <Widget>[
                                 _operationRows(context, _operations?['salesOrderStatuses']),
                                 _operationRows(context, _operations?['salesDeliveryOutcomes']),
+                                _operationRows(context, _operations?['salesDispatchRequestStatuses']),
                                 ListTile(title: Text(tr(context, 'Overdue open Sales Orders')),
                                   trailing: Text((_operations?['overdueOpenSalesOrders'] ?? '—').toString())),
                               ],
                             ),
                           ),
+                          _operationGroup(context, 'Purchasing', <String>['purchaseSummary']),
                           _operationGroup(context, 'Production and wastage', <String>[
-                            'productionJobCardStatuses', 'productionStageLast30Days',
+                            'productionJobCardStatuses', 'productionBufferJobCards', 'productionWipByUnit', 'productionStageLast30Days',
                           ]),
                           _operationGroup(context, 'Dispatch and transport additions', <String>[
                             'dispatchShipmentStatuses', 'dispatchDeliveryStatuses', 'recentTransportAssignments',
@@ -178,6 +180,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   Widget _operationGroup(BuildContext context, String title, List<String> keys) {
     final labels = <String, String>{
       'productionJobCardStatuses': 'Job Card status',
+      'productionBufferJobCards': 'Job Cards designated as buffer stock',
+      'productionWipByUnit': 'Available Corrugated WIP by unit',
+      'salesDispatchRequestStatuses': 'Sales Dispatch Request status',
+      'purchaseSummary': 'Purchasing and Goods Receipts',
       'productionStageLast30Days': 'Production output and wastage — last 30 days',
       'dispatchShipmentStatuses': 'Shipment status',
       'dispatchDeliveryStatuses': 'Transporter delivery status',
