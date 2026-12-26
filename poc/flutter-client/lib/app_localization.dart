@@ -708,6 +708,7 @@ const Map<String, String> _hindi = <String, String>{
   'Finished Good item is selected automatically from the Job Card Box Specification mapping.': 'तैयार उत्पाद का आइटम Job Card के बॉक्स विनिर्देश मैपिंग से अपने-आप चुना जाता है।',
   'Planned finished boxes': 'नियोजित तैयार बॉक्स',
   'Corrugated WIP unit': 'नालीदार शीट WIP इकाई',
+  'Planned quantity is in BOX. Corrugated WIP is tracked separately in SHEETS.': 'नियोजित मात्रा BOX में है। नालीदार WIP अलग से SHEETS में दर्ज होता है।',
   'Per finished box': 'प्रति तैयार बॉक्स',
   'Planned requirement': 'नियोजित आवश्यकता',
   'Net issued': 'कुल जारी मात्रा',
