@@ -730,229 +730,129 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
 
 class _QualityWorkspace extends StatefulWidget {
   const _QualityWorkspace();
-
   @override
   State<_QualityWorkspace> createState() => _QualityWorkspaceState();
 }
-
 class _QualityWorkspaceState extends State<_QualityWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>['Inspection Reports', 'Findings & Dispositions'];
-
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Quality overview'),
+    _WorkspacePageDefinition('Inspection Reports', Icons.fact_check_outlined, 'Distinct factory inspection reports'),
+    _WorkspacePageDefinition('Findings', Icons.search_outlined, 'Inspection findings and observations'),
+    _WorkspacePageDefinition('Dispositions', Icons.rule_outlined, 'Quality disposition records'),
+    _WorkspacePageDefinition('Special Attention', Icons.priority_high_outlined, 'Secondary inspection and review'),
+  ];
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('QUALITY', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Quality Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Inspection records, findings and quality dispositions.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Quality reports and inspection data are not loaded. No inspection outcome or disposition can be recorded.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Inspection Reports'), icon: Icon(Icons.fact_check_outlined)),
-            ButtonSegment(value: 1, label: Text('Findings & Dispositions'), icon: Icon(Icons.rule_outlined)),
-          ],
-          selected: {_section},
-          onSelectionChanged: (value) => setState(() => _section = value.first),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700)),
-                const SizedBox(height: 18),
-                const Center(child: Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF8D9A92))),
-                const SizedBox(height: 12),
-                const Center(child: Text('No quality records are being displayed.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-                const SizedBox(height: 6),
-                const Center(child: Text('Approved inspection forms and verified API contracts are required before records can appear.',
-                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Existing inspection forms remain distinct. No universal checklist, numerical tolerance or inspection standard is invented in this frontend.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'QUALITY DEPARTMENT', title: 'Quality',
+    subtitle: 'Inspection reports, findings and quality dispositions.',
+    icon: Icons.verified_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Quality overview',
+          description: 'Keep each approved inspection form and report type distinct.',
+          items: [
+            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined),
+            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined),
+            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined),
+            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No quality records to display',
+          emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Report', 'Job card', 'Inspection date', 'Inspector', 'Status'],
+            2 => const ['Finding', 'Report', 'Observation', 'Severity', 'Date'],
+            3 => const ['Disposition', 'Finding', 'Decision', 'Recorded by', 'Date'],
+            _ => const ['Review', 'Job card', 'Inspection type', 'Decision', 'Reviewer'],
+          }),
+  );
 }
 
 class _WarehouseWorkspace extends StatefulWidget {
   const _WarehouseWorkspace();
-
   @override
   State<_WarehouseWorkspace> createState() => _WarehouseWorkspaceState();
 }
-
 class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>[
-    'Stock Overview',
-    'Stock Movements',
-    'Reservations',
-    'Finished Box Allocation',
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Warehouse overview'),
+    _WorkspacePageDefinition('Stock Overview', Icons.inventory_2_outlined, 'Current stock by item and location'),
+    _WorkspacePageDefinition('Stock Ledger', Icons.receipt_long_outlined, 'Traceable stock movement history'),
+    _WorkspacePageDefinition('Inward & Issue', Icons.move_down_outlined, 'Material receipt and issue'),
+    _WorkspacePageDefinition('Transfers', Icons.swap_horiz_outlined, 'Stock movement between locations'),
+    _WorkspacePageDefinition('Reservations', Icons.bookmark_border_outlined, 'Reserved stock against demand'),
+    _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to orders'),
   ];
-
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('WAREHOUSE', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Warehouse Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Authoritative stock, movement, reservation and finished-box allocation workspace.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Stock balances and ledger entries are not loaded. No inward, issue, transfer, reservation or allocation can be posted.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < _sections.length; index++)
-              ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _section == index,
-                onSelected: (_) => setState(() => _section = index),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700)),
-                const SizedBox(height: 18),
-                const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF8D9A92))),
-                const SizedBox(height: 12),
-                const Center(child: Text('No warehouse records are being displayed.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-                const SizedBox(height: 6),
-                const Center(child: Text('Verified warehouse API integration is required before stock data can appear.',
-                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Warehouse owns the stock ledger and finished-box allocation. Production records output; Dispatch executes the shipment and does not allocate stock.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'WAREHOUSE DEPARTMENT', title: 'Warehouse',
+    subtitle: 'Authoritative stock ledger, movements, reservations and allocation.',
+    icon: Icons.warehouse_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Warehouse overview',
+          description: 'Stock balances are derived from the movement ledger. Warehouse owns allocation.',
+          items: [
+            _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined),
+            _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined),
+            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined),
+            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No warehouse records to display',
+          emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Item', 'Location', 'On hand', 'Reserved', 'Available', 'Unit'],
+            2 => const ['Date', 'Movement', 'Reference', 'Item', 'Quantity', 'Location'],
+            3 => const ['Date', 'Receipt / Issue', 'Reference', 'Item', 'Quantity', 'Status'],
+            4 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
+            5 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
+            _ => const ['Allocation', 'Dispatch request', 'Order', 'Item', 'Quantity', 'Status'],
+          }),
+  );
 }
 
 class _PurchasesWorkspace extends StatefulWidget {
   const _PurchasesWorkspace();
-
   @override
   State<_PurchasesWorkspace> createState() => _PurchasesWorkspaceState();
 }
-
 class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>['Purchase Orders', 'Goods Receipts'];
-
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Purchasing overview'),
+    _WorkspacePageDefinition('Suppliers', Icons.business_outlined, 'Supplier register and details'),
+    _WorkspacePageDefinition('Purchase Orders', Icons.shopping_bag_outlined, 'Purchase order register'),
+    _WorkspacePageDefinition('Goods Receipts', Icons.move_to_inbox_outlined, 'Goods receipt records'),
+  ];
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('PURCHASES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Purchases Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Supplier purchasing and goods-receipt records are managed in this workspace.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Supplier and purchasing records are not loaded. No purchase order or goods receipt can be created from this frontend yet.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Purchase Orders'), icon: Icon(Icons.shopping_bag_outlined)),
-            ButtonSegment(value: 1, label: Text('Goods Receipts'), icon: Icon(Icons.move_to_inbox_outlined)),
-          ],
-          selected: {_section},
-          onSelectionChanged: (value) => setState(() => _section = value.first),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700)),
-                const SizedBox(height: 18),
-                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
-                const SizedBox(height: 12),
-                const Center(child: Text('No purchase records are being displayed.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-                const SizedBox(height: 6),
-                Center(child: Text(
-                  _section == 0
-                    ? 'Purchase orders will appear after verified API integration.'
-                    : 'Warehouse-recorded receipt information will appear after verified API integration.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFFAFBCB5)),
-                )),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Purchases owns supplier, purchase-order and receipt records. Warehouse remains the authoritative owner of stock balances and stock movements.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PURCHASES DEPARTMENT', title: 'Purchases',
+    subtitle: 'Supplier purchasing and goods-receipt records.',
+    icon: Icons.shopping_cart_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Purchasing overview',
+          description: 'Supplier, order and receipt work are organised separately.',
+          items: [
+            _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined),
+            _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined),
+            _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No purchasing records to display',
+          emptyMessage: 'Purchasing records will appear after verified API integration.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Supplier', 'Contact', 'Status', 'Last activity'],
+            2 => const ['PO number', 'Supplier', 'Order date', 'Expected date', 'Status'],
+            _ => const ['Receipt number', 'Purchase order', 'Supplier', 'Received date', 'Status'],
+          }),
+  );
 }
 
 class _SalesWorkspace extends StatefulWidget {
