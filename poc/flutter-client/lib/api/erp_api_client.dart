@@ -688,6 +688,23 @@ import 'warehouse_models.dart';
       Map<String, dynamic>.from(value as Map))).toList(growable: false);
   }
 
+  Future<void> transferProductionBufferWip({
+    required String sourceJobCardId,
+    required String destinationJobCardId,
+    required String quantity,
+    required String unit,
+    required String reason,
+  }) async {
+    await _send('POST',
+      '/api/production/job-cards/' + Uri.encodeComponent(sourceJobCardId) + '/buffer-wip-transfers',
+      body: <String, Object?>{
+        'destinationJobCardId': destinationJobCardId,
+        'quantity': quantity.trim(),
+        'unit': unit,
+        'reason': reason.trim(),
+      }, includeCsrf: true);
+  }
+
   Future<ProductionMaterialPlanView> getProductionMaterialPlan(String jobCardId) async {
     final Object? result = await _send('GET',
       '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-plan');
