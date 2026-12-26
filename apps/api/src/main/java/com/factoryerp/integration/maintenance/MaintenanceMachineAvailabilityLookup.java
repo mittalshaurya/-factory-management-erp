@@ -6,11 +6,13 @@ import java.util.UUID;
 
 /** Read-only Maintenance-owned machine availability lookup consumed by Production. */
 public interface MaintenanceMachineAvailabilityLookup {
-    Optional<BlockingBreakdownSnapshot> findBlockingBreakdown(String machineReference);
+    Optional<BlockingMachineConditionSnapshot> findBlockingCondition(String machineReference);
 
-    record BlockingBreakdownSnapshot(
-            UUID breakdownId,
+    record BlockingMachineConditionSnapshot(
+            UUID recordId,
             String machineReference,
+            String conditionType,
             String status,
-            Instant reportedAt) {}
+            String description,
+            Instant occurredAt) {}
 }
