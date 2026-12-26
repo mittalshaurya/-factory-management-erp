@@ -657,7 +657,8 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         const SizedBox(height: 4),
         Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
       ])),
-      FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft')),
+      if (widget.title != 'Stock Overview') FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft'))
+      else const Tooltip(message: 'Stock balances are derived from the movement ledger.', child: Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Read only'))),
     ]),
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
