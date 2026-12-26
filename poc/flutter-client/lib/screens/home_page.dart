@@ -222,6 +222,7 @@ class HomePage extends StatelessWidget {
                   subtitle: tr(context, 'Manage Job Cards and review Warehouse material issues before confirming readiness.'),
                   onTap: () => _open(context, ProductionHomePage(
                     api: auth.api, canManage: canManageProduction, canReadQuality: canReadQuality,
+                    canDecideCancellations: account.hasPermission('production:sales-order-cancellation:decide'),
                   )),
                 ),
               ],
