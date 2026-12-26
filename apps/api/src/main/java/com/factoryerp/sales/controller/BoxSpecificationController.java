@@ -1,11 +1,15 @@
 package com.factoryerp.sales.controller;
 
 import com.factoryerp.sales.service.SalesOrderService;
+import com.factoryerp.sales.service.SalesSpecificationProductionMappingService;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,9 +23,11 @@ import java.util.UUID;
 @RequestMapping("/api/sales/box-specifications")
 public class BoxSpecificationController {
     private final SalesOrderService service;
+    private final SalesSpecificationProductionMappingService productionMappings;
 
-    public BoxSpecificationController(SalesOrderService service) {
+    public BoxSpecificationController(SalesOrderService service, SalesSpecificationProductionMappingService productionMappings) {
         this.service = service;
+        this.productionMappings = productionMappings;
     }
 
     @GetMapping
@@ -61,6 +67,35 @@ public class BoxSpecificationController {
             @AuthenticationPrincipal ErpPrincipal user) {
         return service.addSpecificationVersion(id, body.attributes(), body.changeReason(),
                 body.version(), user.getAccountId());
+    }
+
+    @PostMapping("/{id}/production-mapping")
+    @PreAuthorize("hasAuthority('sales:specifications:write')")
+    public SalesSpecificationProductionMappingService.ProductionMappingView updateProductionMapping(
+            @PathVariable UUID id,
+            @Valid @RequestBody ProductionMappingInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return productionMappings.update(id, body.finishedGoodItemId(), body.toLines(),
+                body.changeReason(), user.getAccountId());
+    }
+
+    public record ProductionMaterialLineInput(
+            @NotNull UUID rawMaterialItemId,
+            @NotNull @DecimalMin(value = "0.000001") @Digits(integer = 14, fraction = 6) java.math.BigDecimal quantityPerFinishedBox,
+            @NotBlank @Size(max = 20) String unitCode) {
+        SalesSpecificationProductionMappingService.MaterialLineInput toInput() {
+            return new SalesSpecificationProductionMappingService.MaterialLineInput(
+                    rawMaterialItemId, quantityPerFinishedBox, unitCode);
+        }
+    }
+
+    public record ProductionMappingInput(
+            @NotNull UUID finishedGoodItemId,
+            @NotEmpty @Size(max = 100) List<@Valid ProductionMaterialLineInput> billOfMaterials,
+            @NotBlank @Size(max = 500) String changeReason) {
+        List<SalesSpecificationProductionMappingService.MaterialLineInput> toLines() {
+            return billOfMaterials.stream().map(ProductionMaterialLineInput::toInput).toList();
+        }
     }
 
     public record CreateSpecificationInput(
