@@ -88,7 +88,7 @@ class ProductionMachineAvailabilityTest {
         when(jobs.findById(jobId)).thenReturn(Optional.of(job));
         when(job.isMaterialReady()).thenReturn(true);
         when(job.getQuantityUnit()).thenReturn("BOX");
-        when(maintenance.findBlockingBreakdown(machine)).thenReturn(Optional.empty());
+        when(maintenance.findBlockingCondition(machine)).thenReturn(Optional.empty());
         when(stages.save(any(ProductionStageRecord.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -101,7 +101,7 @@ class ProductionMachineAvailabilityTest {
 
         assertNotNull(result);
         verify(stages).save(any(ProductionStageRecord.class));
-        verify(maintenance).findBlockingBreakdown(machine);
+        verify(maintenance).findBlockingCondition(machine);
     }
 
     @Test
@@ -116,6 +116,7 @@ class ProductionMachineAvailabilityTest {
         ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
         SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
         MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        ProductionMaterialPlanService materialPlans = mock(ProductionMaterialPlanService.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         UUID jobId = UUID.randomUUID();
         UUID actorId = UUID.randomUUID();
