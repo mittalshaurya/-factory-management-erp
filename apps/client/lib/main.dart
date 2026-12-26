@@ -333,6 +333,12 @@ const _hindiUi = <String, String>{
   'Customer / order reference': 'ग्राहक / ऑर्डर संदर्भ',
   'Dispatch status': 'डिस्पैच स्थिति',
   'People & Attendance': 'कर्मचारी और उपस्थिति',
+  'Browse authorised workspaces.': 'अधिकृत कार्यस्थल देखें।',
+  'Language': 'भाषा',
+  'Remove line': 'पंक्ति हटाएँ',
+  'An authenticated account summary was loaded from the ERP API.': 'ERP API से प्रमाणित खाते का सारांश प्राप्त हुआ।',
+  'No live backend health check has been run by this client yet.': 'इस क्लाइंट ने अभी तक बैकएंड की लाइव स्थिति जाँच नहीं की है।',
+  'Stock balances are derived from the movement ledger.': 'स्टॉक शेष आवागमन लेजर से निकाला जाता है।',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
@@ -654,7 +660,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             child: DropdownButton<Locale>(
               value: widget.locale,
               underline: const SizedBox.shrink(),
-              tooltip: 'Language',
+              tooltip: _translateUi('Language', widget.locale),
               items: const [
                 DropdownMenuItem(value: Locale('en'), child: Text('English')),
                 DropdownMenuItem(value: Locale('hi'), child: Text('हिन्दी')),
@@ -815,7 +821,7 @@ class _ConnectionBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: authenticated ? 'An authenticated account summary was loaded from the ERP API.' : 'No live backend health check has been run by this client yet.',
+    message: _translateUi(authenticated ? 'An authenticated account summary was loaded from the ERP API.' : 'No live backend health check has been run by this client yet.', Localizations.localeOf(context)),
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
@@ -1216,7 +1222,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                     decoration: _localizedDecoration(context, InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true)),
                   );
                   final removeButton = IconButton(
-                    tooltip: 'Remove line',
+                    tooltip: _translateUi('Remove line', Localizations.localeOf(context)),
                     onPressed: purchaseLines.length == 1 ? null : () {
                       final removed = purchaseLines.removeAt(lineIndex);
                       for (final c in removed.values) { c.dispose(); }
@@ -1309,7 +1315,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
       ])),
       if (widget.title != 'Stock Overview' && WorkspaceAccessScope.of(context).canCreateDraftFor(widget.title)) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft'))
-      else const Tooltip(message: 'Stock balances are derived from the movement ledger.', child: Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Read only'))),
+      else Tooltip(message: _translateUi('Stock balances are derived from the movement ledger.', Localizations.localeOf(context)), child: const Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Read only'))),
     ]),
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
