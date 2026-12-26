@@ -104,6 +104,14 @@ public class SalesOrderCancellationService {
         WarehouseSalesOrderCancellationPort.WarehouseHoldSnapshot warehouseHold =
                 warehouse.placeCancellationHold(cancellationId, jobNumbers, dispatchHold.shipmentIds(), cleanReason, actorId);
 
+        boolean productionDecisionRequired = !productionHold.jobCards().isEmpty();
+        if (!productionDecisionRequired) {
+            // No Job Card means no Production work exists to stop or continue.
+            // Cancel any pre-exit Dispatch shipment and release its Warehouse reservation immediately.
+            dispatch.resolveCancellation(cancellationId, cleanReason, actorId);
+            warehouse.resolveCancellation(cancellationId, cleanReason, actorId);
+        }
+
         Map<String, Object> evidence = new LinkedHashMap<>();
         evidence.put("jobCards", productionHold.jobCards().stream().map(job -> Map.of(
                 "jobCardId", job.id().toString(),
@@ -161,7 +169,8 @@ public class SalesOrderCancellationService {
         return new CancellationView(cancellationId, salesOrderId, order.number(), "CANCELLED",
                 productionHold.jobCards().size(), productionHold.totalAvailableWip(),
                 warehouseHold.finishedBoxesHeld(), warehouseHold.reservationsHeld(), dispatchCount,
-                "PENDING_PRODUCTION_MANAGER_DECISION");
+                productionDecisionRequired ? "PENDING_PRODUCTION_MANAGER_DECISION"
+                        : "NO_PRODUCTION_JOB_CARD; DISPATCH_CANCELLED; WAREHOUSE_RESERVATIONS_RELEASED");
     }
 
     @Transactional
