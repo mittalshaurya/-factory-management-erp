@@ -21,7 +21,6 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.UUID;
 
-import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,10 +72,11 @@ class MachineRegistryIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.machineCode").value("M-" + suffix))
                 .andExpect(jsonPath("$.name").value("Corrugator " + suffix))
-                .andExpect(jsonPath("$.qrPayload", matchesPattern("[0-9a-fA-F-]{36}")))
+                .andExpect(jsonPath("$.qrPayload").isString())
                 .andReturn();
 
         String qrPayload = responseString(created, "qrPayload");
+        UUID.fromString(qrPayload);
         MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
         mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(technician))
                 .andExpect(status().isOk())
