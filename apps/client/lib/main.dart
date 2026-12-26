@@ -1047,6 +1047,43 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
   );
 }
 
+class _StageBoardPage extends StatelessWidget {
+  const _StageBoardPage();
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 22),
+    Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Separate queues for each approved production stage.'),
+    const SizedBox(height: 18),
+    LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+      return GridView.builder(
+        shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _stages.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 220),
+        itemBuilder: (context, index) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Divider(height: 24),
+          const Spacer(),
+          const Center(child: Icon(Icons.inbox_outlined, size: 32, color: Color(0xFF89968E))),
+          const SizedBox(height: 10),
+          const Center(child: Text('No stage records loaded', style: TextStyle(fontWeight: FontWeight.w600))),
+          const SizedBox(height: 4),
+          const Center(child: Text('Queue data appears after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12))),
+          const Spacer(),
+        ]))),
+      );
+    }),
+    const SizedBox(height: 16),
+    const Card(child: Padding(padding: EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage hand-off', style: TextStyle(fontWeight: FontWeight.w700)),
+      SizedBox(height: 6),
+      Text('Job cards will move through the approved stage sequence. Completion, quantity recording and hand-off actions will be enabled when server rules are connected.'),
+    ]))),
+  ]);
+}
 class _ProductionWorkspace extends StatefulWidget {
   const _ProductionWorkspace();
 
@@ -1086,19 +1123,20 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
-      : _DepartmentRecordPage(
-          title: _pages[_page].label,
-          description: _pages[_page].description,
-          emptyTitle: 'No production records to display',
-          emptyMessage: 'Job card and production information will appear after verified API integration.',
-          icon: _pages[_page].icon,
-          columns: switch (_page) {
-            1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
-            2 => const ['Job card', 'Stage', 'Planned qty', 'Completed qty', 'Pending qty', 'Status'],
-            3 => const ['Job card', 'WIP type', 'Available qty', 'Output qty', 'Recorded date'],
-            _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
-          },
-        ),
+      : _page == 2
+          ? const _StageBoardPage()
+          : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'WIP type', 'Available qty', 'Output qty', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
   );
 }
 
