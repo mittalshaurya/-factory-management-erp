@@ -1,6 +1,7 @@
 package com.factoryerp.maintenance.attachment;
 
 import com.factoryerp.security.ErpPrincipal;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@ConditionalOnProperty(prefix = "erp.attachments", name = "enabled", havingValue = "true")
 @RequestMapping("/api/maintenance/machines/{machineId}/attachments")
 public class MaintenanceMachineAttachmentController {
     private final MaintenanceMachineAttachmentService service;

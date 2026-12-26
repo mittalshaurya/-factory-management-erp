@@ -33,6 +33,7 @@ The Maintenance API exposes these routes:
 - `POST /api/maintenance/machines/{machineId}/attachments/{attachmentId}/archive` — soft archive and audit; requires `maintenance:work`. The encrypted object is retained; archive does not delete bytes.
 
 Configuration:
+- `ERP_ATTACHMENTS_ENABLED` — explicitly enables the attachment API routes (default `false`). Keep disabled until V29 has been separately applied, protected directories and keys are provisioned, backup/restore is tested, and production recovery controls are approved.
 - `ERP_ATTACHMENT_KEY_DIRECTORY` — existing owner-only directory containing versioned raw 32-byte AES keys named `VERSION.key`.
 - `ERP_ATTACHMENT_STORAGE_DIRECTORY` — existing owner-only directory for encrypted UUID-named objects.
 - `ERP_ATTACHMENT_ACTIVE_KEY_VERSION` — active version used for new uploads (default `v1`).
