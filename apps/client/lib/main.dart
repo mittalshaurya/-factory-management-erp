@@ -514,74 +514,44 @@ class _DepartmentRecordPage extends StatelessWidget {
 
 class _EmployeeWorkspace extends StatefulWidget {
   const _EmployeeWorkspace();
-
   @override
   State<_EmployeeWorkspace> createState() => _EmployeeWorkspaceState();
 }
-
 class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>['Employees', 'Attendance', 'QR & Documents'];
-
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'People and access overview'),
+    _WorkspacePageDefinition('Employee Register', Icons.badge_outlined, 'Employee profiles and employment status'),
+    _WorkspacePageDefinition('User Accounts', Icons.manage_accounts_outlined, 'Individual accounts and role access'),
+    _WorkspacePageDefinition('Attendance', Icons.calendar_month_outlined, 'Daily attendance and history'),
+    _WorkspacePageDefinition('QR & Documents', Icons.qr_code_2_outlined, 'Employee QR and printable documents'),
+  ];
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('PEOPLE & ACCESS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Employees & Users', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Employee records, individual accounts, attendance and employee documents.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Employee, attendance and account data are not loaded. No account, attendance entry or employee record can be changed.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < _sections.length; index++)
-              ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _section == index,
-                onSelected: (_) => setState(() => _section = index),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700)),
-              const SizedBox(height: 18),
-              const Center(child: Icon(Icons.badge_outlined, size: 34, color: Color(0xFF8D9A92))),
-              const SizedBox(height: 12),
-              const Center(child: Text('No employee records are being displayed.',
-                textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-              const SizedBox(height: 6),
-              const Center(child: Text('Verified employee-management API integration is required before records can appear.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('The approved first-release scope includes employee create/view/search/update/archive/restore, basic attendance statuses, attendance history, daily-wage preview, QR generation/revocation and printable employment documents subject to an approved template.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PEOPLE & ACCESS', title: 'Employees & Users',
+    subtitle: 'Employee records, individual accounts, attendance and documents.',
+    icon: Icons.badge_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'People & access overview',
+          description: 'Employee records and account permissions are separate administrative areas.',
+          items: [
+            _OverviewLink('Employee Register', 'Create, search, update, archive and restore employee records.', Icons.badge_outlined),
+            _OverviewLink('User Accounts', 'Manage individual accounts and role/department access.', Icons.manage_accounts_outlined),
+            _OverviewLink('Attendance', 'Review daily attendance and attendance history.', Icons.calendar_month_outlined),
+            _OverviewLink('QR & Documents', 'Review employee QR and printable document capabilities.', Icons.qr_code_2_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No records to display',
+          emptyMessage: 'Verified employee-management API integration is required before records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Employee ID', 'Employee', 'Department', 'Designation', 'Status'],
+            2 => const ['User', 'Employee', 'Role', 'Department', 'Account status'],
+            3 => const ['Employee', 'Date', 'Attendance status', 'Recorded by', 'Updated'],
+            _ => const ['Employee', 'QR status', 'Document type', 'Updated'],
+          }),
+  );
 }
 
 class _MaintenanceWorkspace extends StatefulWidget {
