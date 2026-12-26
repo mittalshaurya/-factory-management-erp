@@ -520,6 +520,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
         FilledButton.icon(onPressed: () {
           if (!formKey.currentState!.validate()) return;
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
           Navigator.pop(dialogContext);
           showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
             title: const Text('Review draft'),
@@ -529,7 +530,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
               for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
                 const SizedBox(height: 3),
-                Text(controllers[field]!.text.trim().isEmpty ? '—' : controllers[field]!.text.trim()),
+                Text(values[field]!.isEmpty ? '—' : values[field]!),
               ])),
             ]))),
             actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
@@ -589,7 +590,35 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       Text(_query.isNotEmpty || _status != 'All' ? 'No local records match these filters. Live records are not connected.' : widget.emptyMessage, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
       const SizedBox(height: 22),
     ]))),
+    const SizedBox(height: 18),
+    Text('Page details', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 10),
+    for (final part in (_pageGuides[widget.title] ?? const ['Register and search', 'Record details', 'Activity and notes']))
+      Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ExpansionTile(
+          leading: const Icon(Icons.segment_outlined, color: Color(0xFFB7C8B2)),
+          title: Text(part, style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(_sectionDescription(widget.title, part)),
+          childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+          children: [
+            Align(alignment: Alignment.centerLeft, child: Text(
+              'This section is laid out for the ${widget.title.toLowerCase()} workspace. Live records, history and permitted actions will appear here after API integration.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5)),
+            )),
+          ],
+        ),
+      ),
   ]);
+}
+
+String _sectionDescription(String page, String section) {
+  if (section.toLowerCase().contains('status') || section.toLowerCase().contains('progress')) return 'Track current state and progress without changing the source workflow.';
+  if (section.toLowerCase().contains('reference') || section.toLowerCase().contains('linkage')) return 'Keep the source document and related department reference visible.';
+  if (section.toLowerCase().contains('quantity') || section.toLowerCase().contains('output')) return 'Present the quantities and units relevant to this record.';
+  if (section.toLowerCase().contains('date') || section.toLowerCase().contains('period')) return 'Show the relevant dates and chronological history.';
+  if (section.toLowerCase().contains('inspection') || section.toLowerCase().contains('finding')) return 'Keep inspection evidence, observations and follow-up distinct.';
+  return 'Dedicated information area for this part of the ${page.toLowerCase()} workflow.';
 }
 
 const _pageFields = <String, List<String>>{
