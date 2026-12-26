@@ -57,6 +57,7 @@ public class ProductionService {
  @Transactional public ProductionJobCard completeJobCard(UUID jobId,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId)
    .orElseThrow(()->new NotFoundException("Job Card not found"));
+  rejectCancellationHold(job);
   if("COMPLETED".equals(job.getStatus()))return job;
   if("CANCELLED".equals(job.getStatus()))throw new ConflictException("Cancelled Job Card cannot be completed");
   if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Only an IN_PROGRESS Job Card can receive final completion approval");
@@ -95,6 +96,7 @@ public class ProductionService {
  }
  @Transactional public void confirmMaterialReady(UUID jobId,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  rejectCancellationHold(job);
   if(job.isMaterialReady())throw new ConflictException("Material readiness has already been confirmed for this Job Card");
   if(!"PLANNED".equals(job.getStatus()))throw new ConflictException("Material readiness can only be confirmed while the Job Card is planned");
   var warehouseMovements=warehouseMaterialIssues.listMaterialIssues(jobId);
@@ -167,6 +169,7 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<CorrugatedWipMovement> wipHistory(UUID jobId){return movements.findByJobCardIdOrderByOccurredAtDesc(jobId);}
  @Transactional public ProductionStageRecord recordStage(UUID jobId,ProductionStage stage,java.time.LocalDate date,String machine,String shift,BigDecimal input,BigDecimal output,BigDecimal waste,String unit,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  rejectCancellationHold(job);
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("Stage unit must match Job Card unit");
   if(machine!=null&&!machine.isBlank()){
@@ -196,6 +199,7 @@ public class ProductionService {
  @Transactional(readOnly=true) public java.util.List<ProductionStageRecord> dailyOutput(java.time.LocalDate date){return stages.findByOperationDateOrderByStageAscMachineReferenceAsc(date);}
  @Transactional public ProductionBundle recordBundles(UUID jobId,int bundleCount,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));
+  rejectCancellationHold(job);
   if(!"IN_PROGRESS".equals(job.getStatus()))throw new ConflictException("Finished bundles can be recorded only while the Job Card is IN_PROGRESS");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.PASTING_GLUING))throw new ConflictException("Pasting/Gluing must be recorded before bundling");
   ProductionBundle b=bundles.save(new ProductionBundle(jobId,bundleCount,actor));
@@ -220,6 +224,9 @@ public class ProductionService {
   return movements.findByJobCardIdAndMovementType(jobId,"PRINTING_SLOTTING_ISSUE").stream()
    .filter(m->!reversed.contains(m.getId())).map(CorrugatedWipMovement::getQuantity)
    .reduce(BigDecimal.ZERO,BigDecimal::add);
+ }
+ private static void rejectCancellationHold(ProductionJobCard job){
+  if(job.getCancellationHoldId()!=null)throw new ConflictException("Production is paused pending the Production Manager's Sales Order cancellation decision.");
  }
  private ProductionJobCard findJob(UUID jobId){return jobs.findById(jobId).orElseThrow(()->new NotFoundException("Job Card not found"));}
  private CorrugatedWipBalance lockedBalance(UUID jobId){return balances.findLocked(jobId).orElseThrow(()->new ConflictException("Corrugated WIP balance is not initialized"));}
