@@ -99,7 +99,6 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                     ),
                     SizedBox(height: 18),
                     TextField(
-                      enabled: false,
                       decoration: InputDecoration(
                         labelText: 'Employee ID or username',
                         border: OutlineInputBorder(),
@@ -107,7 +106,6 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                     ),
                     SizedBox(height: 12),
                     TextField(
-                      enabled: false,
                       obscureText: true,
                       decoration: InputDecoration(
                         labelText: 'Password',
