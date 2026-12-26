@@ -146,3 +146,9 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 
 - After Production Manager disposition, held Dispatch shipments are marked CANCELLED and their temporary cancellation hold is cleared.
 - Existing loading and scan history remains unchanged. Factory-exited shipments still block the original Sales cancellation command.
+
+## 2026-12-26 — Transport assignment visibility
+
+- Dispatch continues to capture transporter, vehicle and driver details on shipment assignment.
+- The consolidated CEO dashboard now lists distinct recently used transporter, vehicle and driver references with their displayed names and last-use timestamps, so new assignments are visible to Admin/CEO.
+- These remain shipment-linked snapshots, not a separate reusable Transport Master registry. A canonical master directory would require an additional approved schema and ownership decision.
