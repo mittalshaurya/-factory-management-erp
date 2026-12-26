@@ -182,10 +182,13 @@ public class MaintenanceMachineRegistryService {
     }
 
     private BreakdownHistoryView breakdownView(MaintenanceBreakdownRecord record) {
+        List<BreakdownHistoryEventView> events = record.getEvents().stream()
+                .map(event -> new BreakdownHistoryEventView(event.getEventType(),
+                        event.getActor().getId(), event.getNote(), event.getOccurredAt())).toList();
         return new BreakdownHistoryView(record.getId(), record.getMachineReference(),
                 record.getProblemDescription(), record.getStatus(), record.getReportedAt(),
                 record.getRepairStartedAt(), record.getClosedAt(),
-                record.getAssignedTechnician() == null ? null : record.getAssignedTechnician().getId());
+                record.getAssignedTechnician() == null ? null : record.getAssignedTechnician().getId(), events);
     }
 
     private ScheduleView scheduleView(MaintenancePreventiveSchedule schedule) {
@@ -246,10 +249,13 @@ public class MaintenanceMachineRegistryService {
     public record InspectionView(UUID id, UUID scheduleId, UUID machineId, LocalDate dueDateSnapshot,
                                  UUID performedByAccountId, Instant performedAt,
                                  PreventiveInspectionResult result, String notes) {}
+    public record BreakdownHistoryEventView(String eventType, UUID actorAccountId,
+                                             String note, Instant occurredAt) {}
     public record BreakdownHistoryView(UUID id, String machineReference, String problemDescription,
                                        com.factoryerp.maintenance.domain.BreakdownStatus status,
                                        Instant reportedAt, Instant repairStartedAt, Instant closedAt,
-                                       UUID assignedTechnicianEmployeeId) {}
+                                       UUID assignedTechnicianEmployeeId,
+                                       List<BreakdownHistoryEventView> events) {}
     public record MachineRecordView(MachineRegistryLookup.MachineSnapshot machine,
                                     List<BreakdownHistoryView> breakdownHistory,
                                     List<ScheduleView> schedules,
