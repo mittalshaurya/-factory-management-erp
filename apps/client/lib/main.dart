@@ -1054,6 +1054,16 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
   );
 }
 
+class _BreakdownsPage extends StatelessWidget {
+  const _BreakdownsPage({required this.page});
+  final _WorkspacePageDefinition page;
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _ProcessFlowPanel(title: 'Maintenance response flow', steps: ['Breakdown reported', 'Repair and parts', 'Operational test'], note: 'The maintenance register tracks the issue through repair and the technician test. Server workflow rules will govern state changes after integration.'),
+    const SizedBox(height: 16),
+    _DepartmentRecordPage(title: page.label, description: page.description, emptyTitle: 'No breakdown records to display', emptyMessage: 'Reported machine breakdowns will appear after the Maintenance API is connected.', icon: page.icon, columns: const ['Breakdown reference', 'Machine / asset', 'Reported date', 'Issue summary', 'Assigned technician', 'Status']),
+  ]);
+}
 class _MaintenanceWorkspace extends StatefulWidget {
   const _MaintenanceWorkspace();
   @override
@@ -1083,6 +1093,7 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           ]
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? _BreakdownsPage(page: _pages[_page])
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
           emptyMessage: 'Verified maintenance data is required before machine records appear.',
