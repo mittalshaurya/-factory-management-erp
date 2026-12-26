@@ -5,10 +5,11 @@ import '../api/erp_models.dart';
 import '../app_localization.dart';
 
 class ProductionHomePage extends StatefulWidget {
-  const ProductionHomePage({required this.api, required this.canManage, required this.canReadQuality, super.key});
+  const ProductionHomePage({required this.api, required this.canManage, required this.canReadQuality, this.canDecideCancellations = false, super.key});
   final ErpApiClient api;
   final bool canManage;
   final bool canReadQuality;
+  final bool canDecideCancellations;
 
   @override
   State<ProductionHomePage> createState() => _ProductionHomePageState();
@@ -173,6 +174,73 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     if (saved == true && mounted) await _load();
   }
 
+  Future<void> _decideSalesOrderCancellation(ProductionJobCardView jobCard) async {
+    final cancellationId = jobCard.cancellationHoldId;
+    if (cancellationId == null) return;
+    final note = TextEditingController();
+    final form = GlobalKey<FormState>();
+    String decision = 'STOP_AND_TRANSFER_TO_BUFFER';
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Sales Order cancelled') + ' · ' + jobCard.salesOrderReference),
+        content: SizedBox(width: 500, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text(tr(dialogContext, 'Choose whether to stop this Job Card or continue manufacturing as general buffer stock. No output will remain allocated to the cancelled Sales Order.')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: decision,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Production Manager decision')),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: 'STOP_AND_TRANSFER_TO_BUFFER',
+                  child: Text(tr(dialogContext, 'Stop production and transfer eligible stock to buffer'))),
+                DropdownMenuItem(value: 'CONTINUE_AS_BUFFER_STOCK',
+                  child: Text(tr(dialogContext, 'Continue production as buffer stock'))),
+              ],
+              onChanged: saving ? null : (value) {
+                if (value != null) setDialogState(() => decision = value);
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(controller: note, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Decision reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a decision reason.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.decideProductionSalesOrderCancellation(
+                cancellationId: cancellationId, decision: decision, decisionNote: note.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Apply Production decision'))),
+        ],
+      )),
+    );
+    note.dispose();
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Production decision saved; eligible stock is now general buffer stock.')),
+      ));
+      await _load();
+    }
+  }
+
   Future<void> _showMaterialIssues(ProductionJobCardView jobCard) async {
     try {
       final issues = await widget.api.listProductionMaterialIssues(jobCard.id);
@@ -321,8 +389,14 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
               subtitle: Text(tr(context, 'Sales order') + ': ' + job.salesOrderReference + ' · '
                 + tr(context, 'Specification') + ': ' + job.specificationVersion + ' · '
                 + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.quantityUnit
-                + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))),
+                + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))
+                + (job.bufferStock ? ' · ' + tr(context, 'Buffer stock') : '')),
               children: <Widget>[
+                if (job.cancellationHoldId != null) Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                  child: Text(tr(context, 'Sales Order cancellation is awaiting the Production Manager decision. Production is paused.'),
+                    style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
+                ),
                 if (job.salesOrderReviewRequired) Padding(
                   padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
                   child: Text(
@@ -334,6 +408,11 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                   ),
                 ),
                 Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, runSpacing: 8, children: <Widget>[
+                  if (widget.canDecideCancellations && job.cancellationHoldId != null
+                      && _jobCards.indexWhere((candidate) => candidate.cancellationHoldId == job.cancellationHoldId) == _jobCards.indexOf(job))
+                    FilledButton.icon(onPressed: () => _decideSalesOrderCancellation(job),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: Text(tr(context, 'Decide cancellation disposition'))),
                   if (widget.canManage && job.salesOrderReviewRequired)
                     OutlinedButton.icon(onPressed: () => _acknowledgeSalesOrderReview(job),
                       icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Mark reviewed'))),
