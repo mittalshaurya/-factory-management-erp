@@ -80,8 +80,15 @@ public class WarehouseFinishedBoxService {
         }
         jobCardReference = productionOutput.jobCardNumber();
 
-        Item item = items.findById(request.itemId()).filter(Item::isActive)
-                .orElseThrow(() -> new NotFoundException("Active finished-box item was not found."));
+        UUID mappedItemId = productionOutput.finishedGoodItemId();
+        if (mappedItemId == null) {
+            throw new ConflictException("The Job Card's Box Specification has no Finished Good inventory mapping. Update the specification mapping before receiving finished boxes.");
+        }
+        if (request.itemId() != null && !request.itemId().equals(mappedItemId)) {
+            throw new ConflictException("Finished-box item must match the Finished Good item mapped to the Job Card's immutable Box Specification version.");
+        }
+        Item item = items.findById(mappedItemId).filter(Item::isActive)
+                .orElseThrow(() -> new NotFoundException("Active mapped Finished Good item was not found."));
         if (item.getItemType() != ItemType.FINISHED_GOOD) {
             throw new ConflictException("Only items classified as Finished Good can be received as finished boxes.");
         }
