@@ -15,6 +15,8 @@
 
 - Responsive dark workspace shell for desktop and narrow layouts.
 - Department workspace navigation and overview cards.
+- Initial Production Workbench UI with local stage selection for Corrugation, Printing & Slotting, Pasting & Gluing and Rework; the screen explicitly shows that no job-card data is available before backend verification.
+- Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
 - Explicit “Backend connection not verified” status and module placeholder state.
 - Minimal Flutter-only dependency manifest; no production API, persistence, scanner or printing package has been selected or added yet.
 
@@ -30,5 +32,5 @@
 
 1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Implement department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. Production Workbench is the first module screen slice; it is presentation-only.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
