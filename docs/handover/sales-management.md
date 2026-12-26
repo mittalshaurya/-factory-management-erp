@@ -217,3 +217,12 @@ The consolidated branch now links newly created Production Job Cards to the Sale
 - Sales cancellation does not automatically cancel the Production Job Card. The order is cancelled and linked Production/stock/Dispatch records are temporarily held.
 - The Production Manager must choose either to stop production and transfer eligible WIP/finished goods to general buffer stock, or continue production as general buffer stock. Output must not remain allocated to the cancelled Sales Order.
 - The decision and safe hold-release/transfer workflow is not yet complete in source. Until it is, operational holds remain active and no stock is automatically released or reassigned.
+
+## 2026-12-26 — Controlled Finished Good mapping and BOM
+
+- Added a controlled Box Specification Production Mapping action at `POST /api/sales/box-specifications/{id}/production-mapping`.
+- The mapping is stored in the existing immutable Box Specification version attributes; no duplicate product or BOM master table was introduced.
+- Each mapping requires an active Master Data item classified as Finished Good with base unit `BOX`, plus 1–100 active Raw Material lines. BOM quantity is per finished box and each line must use the Raw Material item's exact base unit. Duplicate Raw Material lines are rejected.
+- Generic Box Specification edits cannot overwrite or remove the controlled Finished Good/BOM attributes. Mapping changes append a new immutable specification version and are audited.
+- Existing Sales Orders retain their original immutable specification version. To use a newly mapped version, an authorised Sales user must amend the open Sales Order to the new version; Production review is triggered by the existing amendment workflow.
+- New Job Cards are blocked until the selected specification version has a valid Finished Good mapping and non-empty BOM. Sales Order quantity must be in BOX.
