@@ -41,4 +41,22 @@ void main() {
     expect(find.text('Job card data is unavailable until backend integration is verified.'), findsOneWidget);
     expect(find.text('No production records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sales').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sales Workbench'), findsOneWidget);
+    expect(find.text('Customer Orders'), findsOneWidget);
+    expect(find.text('Dispatch Requests'), findsOneWidget);
+    expect(find.text('No sales records are being displayed.'), findsOneWidget);
+    expect(find.text('Backend integration pending verification'), findsOneWidget);
+  });
 }
