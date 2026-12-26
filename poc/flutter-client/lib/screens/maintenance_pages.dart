@@ -1,4 +1,9 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+
+import '../android_camera_qr_scanner.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
@@ -42,39 +47,61 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage> {
   }
 
   Future<void> _reportBreakdown() async {
+    final machines = await widget.api.listMaintenanceMachines();
+    if (!mounted) return;
     final machine = TextEditingController();
     final description = TextEditingController();
     final form = GlobalKey<FormState>();
-    final saved = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text(tr(context, 'Report machine breakdown')),
-      content: SizedBox(width: 440, child: Form(key: form, child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          TextFormField(controller: machine, decoration: InputDecoration(labelText: tr(context, 'Machine reference')),
-            validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Required') : null),
-          TextFormField(controller: description, minLines: 3, maxLines: 5,
-            decoration: InputDecoration(labelText: tr(context, 'Problem description')),
-            validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Required') : null),
+    String? selectedMachineId;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Report machine breakdown')),
+        content: SizedBox(width: 460, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selectedMachineId,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Registered machine')),
+              items: machines.map((item) => DropdownMenuItem<String>(
+                value: item.id, child: Text('${item.machineCode} · ${item.name}'))).toList(),
+              onChanged: (value) => setDialogState(() => selectedMachineId = value),
+            ),
+            TextFormField(controller: machine, enabled: selectedMachineId == null,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Legacy machine reference')),
+              validator: (value) => selectedMachineId != null || (value != null && value.trim().isNotEmpty)
+                ? null : tr(dialogContext, 'Select a registered machine or enter a legacy reference.')),
+            TextFormField(controller: description, minLines: 3, maxLines: 5,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Problem description')),
+              validator: (value) => value == null || value.trim().isEmpty ? tr(dialogContext, 'Required') : null),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: () async {
+            if (!form.currentState!.validate()) return;
+            try {
+              await widget.api.reportMaintenanceBreakdown(
+                machineId: selectedMachineId,
+                machineReference: selectedMachineId == null ? machine.text : null,
+                problemDescription: description.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (error) {
+              if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
+                SnackBar(content: Text(error.toString())));
+            }
+          }, child: Text(tr(dialogContext, 'Report'))),
         ],
-      ))),
-      actions: <Widget>[
-        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'Cancel'))),
-        FilledButton(onPressed: () async {
-          if (!form.currentState!.validate()) return;
-          try {
-            await widget.api.reportMaintenanceBreakdown(
-              machineReference: machine.text, problemDescription: description.text);
-            if (dialogContext.mounted) Navigator.pop(dialogContext, true);
-          } catch (error) {
-            if (dialogContext.mounted) ScaffoldMessenger.of(dialogContext).showSnackBar(
-              SnackBar(content: Text(error.toString())));
-          }
-        }, child: Text(tr(context, 'Report'))),
-      ],
-    ));
+      )));
     machine.dispose();
     description.dispose();
     if (saved == true && mounted) await _load();
+  }
+
+  Future<void> _openMachineDirectory() async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => MaintenanceMachineDirectoryPage(api: widget.api, permissions: widget.permissions)));
   }
 
   Future<void> _assignTechnician(MaintenanceBreakdownView breakdown) async {
@@ -275,6 +302,8 @@ class _MaintenanceHomePageState extends State<MaintenanceHomePage> {
       appBar: AppBar(
         title: Text(tr(context, 'Maintenance Management')),
         actions: <Widget>[
+          IconButton(tooltip: tr(context, 'Machine registry'), onPressed: _openMachineDirectory,
+            icon: const Icon(Icons.precision_manufacturing_outlined)),
           IconButton(tooltip: tr(context, 'Refresh'), onPressed: _load, icon: const Icon(Icons.refresh)),
           if (_canReport) IconButton(tooltip: tr(context, 'Report breakdown'),
             onPressed: _reportBreakdown, icon: const Icon(Icons.add_circle_outline)),
