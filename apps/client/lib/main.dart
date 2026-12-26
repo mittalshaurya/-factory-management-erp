@@ -113,7 +113,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                   ? _Overview(onOpen: (index) => setState(() => _selected = index))
                   : _selected == 4
                       ? const _ProductionWorkspace()
-                      : _ModulePlaceholder(module: selected),
+                      : _selected == 1
+                          ? const _SalesWorkspace()
+                          : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -285,6 +287,82 @@ class _ModuleCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _SalesWorkspace extends StatefulWidget {
+  const _SalesWorkspace();
+
+  @override
+  State<_SalesWorkspace> createState() => _SalesWorkspaceState();
+}
+
+class _SalesWorkspaceState extends State<_SalesWorkspace> {
+  int _section = 0;
+
+  static const _sections = <String>['Customer Orders', 'Dispatch Requests'];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('SALES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Sales Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Customer orders and dispatch assignment remain within Sales ownership.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'Sales records are not loaded. Create, edit and assignment actions are unavailable until the API contract and permissions are verified.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        SegmentedButton<int>(
+          segments: const [
+            ButtonSegment(value: 0, label: Text('Customer Orders'), icon: Icon(Icons.receipt_long_outlined)),
+            ButtonSegment(value: 1, label: Text('Dispatch Requests'), icon: Icon(Icons.local_shipping_outlined)),
+          ],
+          selected: {_section},
+          onSelectionChanged: (value) => setState(() => _section = value.first),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700)),
+                const SizedBox(height: 18),
+                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
+                const SizedBox(height: 12),
+                const Center(child: Text('No sales records are being displayed.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(height: 6),
+                Center(child: Text(
+                  _section == 0
+                    ? 'Customer order details will appear after verified API integration.'
+                    : 'Sales-assigned dispatch requests will appear after verified API integration.',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFFAFBCB5)),
+                )),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Warehouse remains responsible for stock allocation. Dispatch executes the shipment; this Sales screen does not allocate stock or execute dispatch.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
 }
 
 class _ProductionWorkspace extends StatefulWidget {
