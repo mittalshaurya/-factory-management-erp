@@ -1,6 +1,7 @@
 package com.factoryerp.admin;
 
 import com.factoryerp.employee.repository.AttendanceRecordRepository;
+import com.factoryerp.integration.maintenance.MaintenanceOperationsDashboardLookup;
 import com.factoryerp.common.FactoryBusinessDate;
 import com.factoryerp.employee.domain.AttendanceStatus;
 import com.factoryerp.employee.domain.EmploymentStatus;
@@ -27,13 +28,16 @@ public class AdminDashboardController {
     private final UserAccountRepository accounts;
     private final AttendanceRecordRepository attendance;
     private final JdbcTemplate jdbc;
+    private final MaintenanceOperationsDashboardLookup maintenanceDashboard;
 
     public AdminDashboardController(EmployeeRepository employees, UserAccountRepository accounts,
-                                    AttendanceRecordRepository attendance, JdbcTemplate jdbc) {
+                                    AttendanceRecordRepository attendance, JdbcTemplate jdbc,
+                                    MaintenanceOperationsDashboardLookup maintenanceDashboard) {
         this.employees = employees;
         this.accounts = accounts;
         this.attendance = attendance;
         this.jdbc = jdbc;
+        this.maintenanceDashboard = maintenanceDashboard;
     }
 
     @GetMapping("/summary")
@@ -201,6 +205,7 @@ public class AdminDashboardController {
                 SELECT status AS label, COUNT(*) AS value
                 FROM maintenance_breakdowns GROUP BY status ORDER BY status
                 """));
+        result.put("maintenancePreventiveMaintenance", maintenanceDashboard.summary(today));
         result.put("recentAuditEvents24h", scalar("""
                 SELECT COUNT(*) FROM audit_events
                 WHERE occurred_at >= CURRENT_TIMESTAMP - INTERVAL '24 hours'
