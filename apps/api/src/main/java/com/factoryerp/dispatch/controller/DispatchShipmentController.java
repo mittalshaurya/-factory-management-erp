@@ -4,6 +4,7 @@ import com.factoryerp.dispatch.service.DispatchShipmentService;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -29,6 +30,15 @@ public class DispatchShipmentController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('dispatch:read')")
     public DispatchShipmentService.ShipmentView get(@PathVariable UUID id){return service.get(id);}
+
+    @PutMapping("/{id}/allocated-quantity")
+    @PreAuthorize("hasAuthority('dispatch:approve')")
+    public DispatchShipmentService.ShipmentView approveAllocatedQuantityChange(@PathVariable UUID id,
+            @Valid @RequestBody AllocatedQuantityChange body,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.approveAllocatedQuantityChange(id, body.revisedQuantity(), body.reason(),
+                actor.getAccountId(), actor.getRoleCode());
+    }
 
     @PutMapping("/{id}/transport")
     @PreAuthorize("hasAuthority('dispatch:write')")
@@ -135,6 +145,9 @@ public class DispatchShipmentController {
     }
 
     public record PdiReference(@NotNull UUID reportId) {}
+    public record AllocatedQuantityChange(
+            @NotNull @DecimalMin("1") @Digits(integer=11, fraction=0) BigDecimal revisedQuantity,
+            @NotBlank @Size(max=500) String reason) {}
     public record QualityOverride(@NotBlank @Pattern(regexp="(?i)^(BOX|VEHICLE)$") String inspectionType,
                 @NotBlank @Size(max=500) String reason) {}
     public record ScanBox(@NotBlank @Size(max=80) String boxCode) {}
