@@ -1,6 +1,229 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as material;
 
 void main() => runApp(const FactoryErpApp());
+
+// Keep the client bilingual without adding a runtime translation service or
+// changing approved ERP data. Dynamic values and unknown labels remain intact.
+const _hindiUi = <String, String>{
+  'Factory ERP': 'फैक्टरी ERP',
+  'Sign in': 'साइन इन',
+  'Sign-in integration pending verification': 'साइन-इन एकीकरण का सत्यापन बाकी है',
+  'Authentication is not connected. Credentials will not be submitted or stored.': 'प्रमाणीकरण जुड़ा नहीं है। लॉगिन विवरण न भेजे जाएंगे, न सहेजे जाएंगे।',
+  'Employee ID or username': 'कर्मचारी आईडी या उपयोगकर्ता नाम',
+  'Available after authentication is connected.': 'प्रमाणीकरण जुड़ने के बाद उपलब्ध होगा।',
+  'Password': 'पासवर्ड',
+  'Credentials cannot be entered in this preview.': 'इस पूर्वावलोकन में लॉगिन विवरण दर्ज नहीं किए जा सकते।',
+  'Close': 'बंद करें',
+  'Continue': 'आगे बढ़ें',
+  'Backend connection not verified': 'बैकएंड कनेक्शन सत्यापित नहीं है',
+  'Connection status': 'कनेक्शन स्थिति',
+  'FACTORY WORKSPACE': 'फैक्टरी कार्यक्षेत्र',
+  'Good day.': 'नमस्कार।',
+  'Choose a department workspace to continue.': 'आगे बढ़ने के लिए विभाग का कार्यक्षेत्र चुनें।',
+  'MY OPERATIONS': 'मेरे कार्य',
+  'Assigned work': 'सौंपे गए कार्य',
+  'Tasks assigned to the signed-in employee.': 'साइन-इन कर्मचारी को सौंपे गए कार्य।',
+  'Pending actions': 'लंबित कार्रवाइयाँ',
+  'Actions awaiting the employee or department.': 'कर्मचारी या विभाग की प्रतीक्षा में कार्रवाइयाँ।',
+  'Recent activity': 'हाल की गतिविधियाँ',
+  'Recent records and updates the employee can access.': 'कर्मचारी के लिए उपलब्ध हाल के रिकॉर्ड और अपडेट।',
+  'Available after sign-in and permission checks.': 'साइन-इन और अनुमति जाँच के बाद उपलब्ध होगा।',
+  'WORKSPACES': 'कार्यस्थल',
+  'Connection status': 'कनेक्शन स्थिति',
+  'This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.': 'यह केवल फ्रंटएंड कार्यक्षेत्र का पूर्वावलोकन है। लाइव डेटा, साइन-इन और रिकॉर्ड बदलने की कार्रवाइयाँ उपलब्ध नहीं हैं। सभी विभाग केवल पूर्वावलोकन के लिए दिखते हैं; साइन-इन के बाद सर्वर की भूमिका और विभाग अनुमतियाँ पहुँच तय करेंगी। यह पूर्वावलोकन पहुँच प्रदान नहीं करता।',
+  'My Operations': 'मेरे कार्य',
+  'Sales': 'बिक्री',
+  'Purchases': 'खरीद',
+  'Warehouse': 'गोदाम',
+  'Production': 'उत्पादन',
+  'Quality': 'गुणवत्ता',
+  'Maintenance': 'रखरखाव',
+  'Dispatch': 'डिस्पैच',
+  'Employees & Users': 'कर्मचारी और उपयोगकर्ता',
+  'Management Insights': 'प्रबंधन जानकारी',
+  'Home': 'होम',
+  'Modules': 'मॉड्यूल',
+  'Your assigned work and pending actions.': 'आपको सौंपे गए कार्य और लंबित कार्रवाइयाँ।',
+  'Customer orders and sales workflows.': 'ग्राहक ऑर्डर और बिक्री प्रक्रियाएँ।',
+  'Purchase orders and goods receipts.': 'खरीद ऑर्डर और माल प्राप्ति।',
+  'Stock, locations, movements and allocation.': 'स्टॉक, स्थान, आवागमन और आवंटन।',
+  'Job cards, stages and work in progress.': 'जॉब कार्ड, चरण और प्रगतिरत कार्य।',
+  'Inspections, findings and dispositions.': 'निरीक्षण, निष्कर्ष और निस्तारण।',
+  'Repairs, parts and machine readiness.': 'मरम्मत, पुर्जे और मशीन की तैयारी।',
+  'Shipment preparation and dispatch checks.': 'शिपमेंट तैयारी और डिस्पैच जाँच।',
+  'Employee records, attendance and account administration.': 'कर्मचारी रिकॉर्ड, उपस्थिति और खाता प्रबंधन।',
+  'Authorised operational summaries.': 'अधिकृत संचालन सारांश।',
+  'Backend integration pending verification': 'बैकएंड एकीकरण का सत्यापन बाकी है',
+  'Live department data and all write actions remain unavailable until the API and permissions are verified.': 'API और अनुमतियों का सत्यापन होने तक विभागीय लाइव डेटा और रिकॉर्ड बदलने की कार्रवाइयाँ उपलब्ध नहीं होंगी।',
+  'New draft': 'नया ड्राफ्ट',
+  'Discard': 'रद्द करें',
+  'Review draft': 'ड्राफ्ट की समीक्षा करें',
+  'Review loading draft': 'लोडिंग ड्राफ्ट की समीक्षा करें',
+  'Not submitted': 'जमा नहीं किया गया',
+  'This is a preview only. No ERP record has been created.': 'यह केवल पूर्वावलोकन है। ERP में कोई रिकॉर्ड नहीं बनाया गया है।',
+  'Done': 'पूर्ण',
+  'Clear filters': 'फ़िल्टर हटाएँ',
+  'Page guide': 'पृष्ठ मार्गदर्शिका',
+  'Hide page guide': 'मार्गदर्शिका छिपाएँ',
+  'Page structure': 'पृष्ठ संरचना',
+  'Page details': 'पृष्ठ विवरण',
+  'Search item or source reference': 'आइटम या स्रोत संदर्भ खोजें',
+  'Movement type': 'आवागमन का प्रकार',
+  'All movements': 'सभी आवागमन',
+  'Inward': 'आवक',
+  'Issue': 'जारी',
+  'Stock movement ledger': 'स्टॉक आवागमन लेजर',
+  'No stock movements loaded': 'स्टॉक आवागमन लोड नहीं हुआ',
+  'Stock Overview': 'स्टॉक अवलोकन',
+  'Stock Ledger': 'स्टॉक लेजर',
+  'Inward & Issue': 'आवक और जारी',
+  'Transfers': 'स्थानांतरण',
+  'Reservations': 'आरक्षण',
+  'Finished Box Allocation': 'तैयार बॉक्स आवंटन',
+  'Overview': 'अवलोकन',
+  'Suppliers': 'आपूर्तिकर्ता',
+  'Purchase Orders': 'खरीद ऑर्डर',
+  'Goods Receipts': 'माल प्राप्ति',
+  'Customer Orders': 'ग्राहक ऑर्डर',
+  'Dispatch Requests': 'डिस्पैच अनुरोध',
+  'Job Cards': 'जॉब कार्ड',
+  'Stage Board': 'उत्पादन चरण बोर्ड',
+  'WIP & Output': 'प्रगतिरत कार्य और उत्पादन',
+  'Rework': 'पुनःकार्य',
+  'Inspection Reports': 'निरीक्षण रिपोर्ट',
+  'Findings': 'निष्कर्ष',
+  'Dispositions': 'निस्तारण',
+  'Special Attention': 'विशेष ध्यान',
+  'Breakdowns': 'मशीन खराबी',
+  'Repairs & Parts': 'मरम्मत और पुर्जे',
+  'Operational Tests': 'संचालन परीक्षण',
+  'Shipment Queue': 'शिपमेंट कतार',
+  'Pre-dispatch Inspection': 'डिस्पैच-पूर्व निरीक्षण',
+  'Loading & Challan': 'लोडिंग और चालान',
+  'Transport Updates': 'परिवहन अपडेट',
+  'Delivery Confirmation': 'डिलीवरी पुष्टि',
+  'Employee Register': 'कर्मचारी रजिस्टर',
+  'User Accounts': 'उपयोगकर्ता खाते',
+  'Attendance': 'उपस्थिति',
+  'QR & Documents': 'QR और दस्तावेज़',
+  'Production Summary': 'उत्पादन सारांश',
+  'No records to display': 'दिखाने के लिए कोई रिकॉर्ड नहीं',
+  'No customer orders to display': 'दिखाने के लिए कोई ग्राहक ऑर्डर नहीं',
+  'No purchasing records to display': 'दिखाने के लिए कोई खरीद रिकॉर्ड नहीं',
+  'No warehouse records to display': 'दिखाने के लिए कोई गोदाम रिकॉर्ड नहीं',
+  'No production records to display': 'दिखाने के लिए कोई उत्पादन रिकॉर्ड नहीं',
+  'No quality records to display': 'दिखाने के लिए कोई गुणवत्ता रिकॉर्ड नहीं',
+  'No maintenance records to display': 'दिखाने के लिए कोई रखरखाव रिकॉर्ड नहीं',
+  'No dispatch records to display': 'दिखाने के लिए कोई डिस्पैच रिकॉर्ड नहीं',
+  'No attendance records loaded': 'उपस्थिति रिकॉर्ड लोड नहीं हुए',
+  'No employee documents loaded': 'कर्मचारी दस्तावेज़ लोड नहीं हुए',
+  'No inspection reports loaded': 'निरीक्षण रिपोर्ट लोड नहीं हुई',
+  'No report data loaded': 'रिपोर्ट डेटा लोड नहीं हुआ',
+  'Search': 'खोजें',
+  'Status filter': 'स्थिति फ़िल्टर',
+  'Enter status': 'स्थिति दर्ज करें',
+  'Date': 'तारीख',
+  'Quantity': 'मात्रा',
+  'Unit': 'इकाई',
+  'Notes': 'टिप्पणियाँ',
+  'Remarks': 'टिप्पणी',
+  'Reference': 'संदर्भ',
+  'Description': 'विवरण',
+  'Customer': 'ग्राहक',
+  'Supplier': 'आपूर्तिकर्ता',
+  'Employee': 'कर्मचारी',
+  'Department': 'विभाग',
+  'Status': 'स्थिति',
+  'Location': 'स्थान',
+  'Item / material': 'आइटम / सामग्री',
+  'Part / material': 'पुर्जा / सामग्री',
+  'Add part': 'पुर्जा जोड़ें',
+  'Add material line': 'सामग्री पंक्ति जोड़ें',
+  'Remove line': 'पंक्ति हटाएँ',
+  'Order lines': 'ऑर्डर पंक्तियाँ',
+  'Parts used': 'उपयोग किए गए पुर्जे',
+  'Loading record': 'लोडिंग रिकॉर्ड',
+  'Challan details': 'चालान विवरण',
+  'Loading manifest': 'लोडिंग सूची',
+  'No shipment manifest loaded': 'शिपमेंट सूची लोड नहीं हुई',
+  'Inspection reports': 'निरीक्षण रिपोर्ट',
+  'New report draft': 'नई रिपोर्ट का ड्राफ्ट',
+  'New inspection report draft': 'नई निरीक्षण रिपोर्ट का ड्राफ्ट',
+  'Report structure': 'रिपोर्ट संरचना',
+  'Attendance register': 'उपस्थिति रजिस्टर',
+  'Employee QR identity': 'कर्मचारी QR पहचान',
+  'Employee document register': 'कर्मचारी दस्तावेज़ रजिस्टर',
+  'Management overview': 'प्रबंधन अवलोकन',
+  'Trend and breakdown': 'रुझान और विवरण',
+  'Report detail': 'रिपोर्ट विवरण',
+  'No authorised report rows loaded': 'कोई अधिकृत रिपोर्ट पंक्ति लोड नहीं हुई',
+  'No stage records loaded': 'चरण रिकॉर्ड लोड नहीं हुए',
+  'Production stage board': 'उत्पादन चरण बोर्ड',
+  'Corrugation': 'नालीदार शीट निर्माण',
+  'Printing': 'प्रिंटिंग',
+  'Slotting': 'स्लॉटिंग',
+  'Gluing': 'ग्लूइंग',
+  'Stage hand-off': 'चरण हस्तांतरण',
+  'Sign-in integration pending verification': 'साइन-इन एकीकरण का सत्यापन बाकी है',
+  'Backend connection pending': 'बैकएंड कनेक्शन लंबित है',
+  'Backend integration pending verification': 'बैकएंड एकीकरण का सत्यापन बाकी है',
+  'Local draft only': 'केवल स्थानीय ड्राफ्ट',
+  'Review inspection report': 'निरीक्षण रिपोर्ट की समीक्षा करें',
+  'No inspection record or quality disposition has been created.': 'कोई निरीक्षण रिकॉर्ड या गुणवत्ता निस्तारण नहीं बनाया गया है।',
+  'New loading & challan draft': 'नया लोडिंग और चालान ड्राफ्ट',
+  'New loading draft': 'नया लोडिंग ड्राफ्ट',
+  'New customer order draft': 'नया ग्राहक ऑर्डर ड्राफ्ट',
+  'Supplier name': 'आपूर्तिकर्ता का नाम',
+  'Phone': 'फ़ोन',
+  'Email': 'ईमेल',
+  'Address': 'पता',
+  'Required delivery date': 'आवश्यक डिलीवरी तारीख',
+  'Order date': 'ऑर्डर तारीख',
+  'Expected delivery date': 'अपेक्षित डिलीवरी तारीख',
+  'Inspection date': 'निरीक्षण तारीख',
+  'Inspector': 'निरीक्षक',
+  'Findings': 'निष्कर्ष',
+  'Delivery destination': 'डिलीवरी स्थान',
+  'Requested quantity': 'अनुरोधित मात्रा',
+  'Sales order reference': 'बिक्री ऑर्डर संदर्भ',
+  'Purchase order reference': 'खरीद ऑर्डर संदर्भ',
+  'Breakdown reference': 'खराबी संदर्भ',
+  'Machine / asset': 'मशीन / संपत्ति',
+  'Technician': 'तकनीशियन',
+  'Repair activity': 'मरम्मत गतिविधि',
+  'Repair notes': 'मरम्मत टिप्पणी',
+  'Challan reference': 'चालान संदर्भ',
+  'Shipment reference': 'शिपमेंट संदर्भ',
+  'Vehicle / transport reference': 'वाहन / परिवहन संदर्भ',
+  'Loaded quantity': 'लोड की गई मात्रा',
+  'Received by': 'प्राप्तकर्ता',
+  'Recorded date': 'रिकॉर्ड तारीख',
+};
+
+String _translateUi(String value, Locale locale) =>
+    locale.languageCode == 'hi' ? (_hindiUi[value] ?? value) : value;
+
+// Subclassing Flutter's Text keeps find.text semantics and existing styling
+// while translating every plain-text widget consistently.
+class Text extends material.Text {
+  const Text(super.data, {
+    super.key,
+    super.style,
+    super.textAlign,
+    super.maxLines,
+    super.overflow,
+  });
+
+  @override
+  Widget build(BuildContext context) => material.Text(
+    _translateUi(data, Localizations.localeOf(context)),
+    style: style,
+    textAlign: textAlign,
+    maxLines: maxLines,
+    overflow: overflow,
+  );
+}
 
 const _modules = <_Module>[
   _Module('My Operations', Icons.dashboard_outlined, 'Your assigned work and pending actions.'),
@@ -15,8 +238,15 @@ const _modules = <_Module>[
   _Module('Management Insights', Icons.insights_outlined, 'Authorised operational summaries.'),
 ];
 
-class FactoryErpApp extends StatelessWidget {
+class FactoryErpApp extends StatefulWidget {
   const FactoryErpApp({super.key});
+
+  @override
+  State<FactoryErpApp> createState() => _FactoryErpAppState();
+}
+
+class _FactoryErpAppState extends State<FactoryErpApp> {
+  Locale _locale = const Locale('en');
 
   @override
   Widget build(BuildContext context) {
@@ -28,6 +258,8 @@ class FactoryErpApp extends StatelessWidget {
     );
     return MaterialApp(
       title: 'Factory ERP',
+      locale: _locale,
+      supportedLocales: const [Locale('en'), Locale('hi')],
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -46,7 +278,7 @@ class FactoryErpApp extends StatelessWidget {
           surfaceTintColor: Colors.transparent,
         ),
       ),
-      home: const _WorkspacePage(),
+      home: _WorkspacePage(locale: _locale, onLocaleChanged: (locale) => setState(() => _locale = locale)),
     );
   }
 }
@@ -59,7 +291,10 @@ class _Module {
 }
 
 class _WorkspacePage extends StatefulWidget {
-  const _WorkspacePage();
+  const _WorkspacePage({required this.locale, required this.onLocaleChanged});
+
+  final Locale locale;
+  final ValueChanged<Locale> onLocaleChanged;
 
   @override
   State<_WorkspacePage> createState() => _WorkspacePageState();
@@ -84,6 +319,21 @@ class _WorkspacePageState extends State<_WorkspacePage> {
           ],
         ),
         actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: DropdownButton<Locale>(
+              value: widget.locale,
+              underline: const SizedBox.shrink(),
+              tooltip: 'Language',
+              items: const [
+                DropdownMenuItem(value: Locale('en'), child: Text('English')),
+                DropdownMenuItem(value: Locale('hi'), child: Text('हिन्दी')),
+              ],
+              onChanged: (locale) {
+                if (locale != null) widget.onLocaleChanged(locale);
+              },
+            ),
+          ),
           TextButton.icon(
             onPressed: () => showDialog<void>(
               context: context,
