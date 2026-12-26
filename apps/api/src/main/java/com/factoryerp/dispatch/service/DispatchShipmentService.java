@@ -74,7 +74,7 @@ public class DispatchShipmentService {
         }
         UserAccount actor = accounts.getReferenceById(actorId);
         boolean partial = command.plannedShipmentQuantity().compareTo(command.orderQuantity()) < 0;
-        if (partial && (!"ADMIN".equals(actorRole) || command.approvalReason() == null || command.approvalReason().isBlank())) {
+        if (partial && (!canApproveDispatch(actorRole) || command.approvalReason() == null || command.approvalReason().isBlank())) {
             throw new org.springframework.security.access.AccessDeniedException("Partial dispatch requires an authenticated Admin approval and reason");
         }
         String reference = "DSP-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -82,7 +82,7 @@ public class DispatchShipmentService {
                 command.salesDispatchRequestReference(), command.salesOrderReference(),
                 command.customerReference(), command.productReference(), command.orderQuantity(),
                 command.plannedShipmentQuantity(), actor);
-        if (partial) shipment.setQuantityApproval(Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(),
+        if (partial) shipment.setQuantityApproval(Map.of("authority", actorRole, "approverAccountId", actorId.toString(),
                 "reason", command.approvalReason(), "approvedQuantity", command.plannedShipmentQuantity().toPlainString(),
                 "scopeReference", reference));
         DispatchShipment saved = shipments.save(shipment);
@@ -94,9 +94,9 @@ public class DispatchShipmentService {
     @Transactional
     public ShipmentView approveAllocatedQuantityChange(UUID shipmentId, BigDecimal revisedQuantity,
             String reason, UUID actorId, String actorRole) {
-        if (!"ADMIN".equals(actorRole)) {
+        if (!canApproveDispatch(actorRole)) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Post-allocation shipment quantity changes require Admin approval.");
+                    "Post-allocation shipment quantity changes require an authorised Dispatch approver.");
         }
         requireText(reason, "Quantity-change approval reason");
         if (reason.trim().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters.");
@@ -152,7 +152,7 @@ public class DispatchShipmentService {
         }
         shipment.changePlannedShipmentQuantity(revisedQuantity, actor);
         shipment.setQuantityApproval(Map.of(
-                "authority", "ADMIN",
+                "authority", actorRole,
                 "approverAccountId", actorId.toString(),
                 "reason", reason.trim(),
                 "approvedQuantity", revisedQuantity.toPlainString(),

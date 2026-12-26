@@ -354,3 +354,9 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 ### Dispatch cancellation after QR scanning — Admin-confirmed physical return
 - An in-progress shipment can be cancelled only by Admin with a reason. If boxes were scanned, the cancellation request must include the exact unique set of scanned QR codes physically returned to Warehouse; missing, extra, duplicate or foreign-allocation codes are rejected.
 - Warehouse validates that every returned QR belongs to the shipment's current allocation. The existing Warehouse allocation-release transaction then releases the reservation set; no factory-exit ISSUE movement is created because factory exit has not occurred. The scan history remains immutable and the cancellation approval snapshots the returned QR list.
+
+
+### Dispatch delegated approvals — DISPATCH_APPROVER role (V32)
+- Added a dedicated DISPATCH_APPROVER role with dispatch:read, dispatch:write and dispatch:approve. No account is assigned automatically; Admin must assign an existing authorised employee through the audited account-role workflow.
+- The role may approve partial Dispatch creation and post-Warehouse-allocation quantity changes. Quality overrides and in-progress shipment cancellation remain Admin-only.
+- Approval evidence stores the actual approver role and account. The role is additive and does not grant Employee, Audit or unrelated module permissions.

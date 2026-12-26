@@ -135,3 +135,11 @@
 - Dispatch compares the submitted QR set with its immutable scan events and validates every code against the shipment's Warehouse allocation before releasing the allocation.
 - Warehouse releases reservations through its existing owner port; no stock movement is posted because factory exit has not occurred. Scan history and approval evidence are retained.
 - Source-only change; tests/builds/CI not run; no migration or deployment occurred.
+
+
+## V32 — Dispatch delegated approval role (2026-12-26)
+
+- Added DISPATCH_APPROVER with only Dispatch read/write/approve permissions; no employee account is automatically assigned.
+- Partial Dispatch approval and post-allocation quantity changes now accept ADMIN or DISPATCH_APPROVER. Evidence captures the actual role and approver account.
+- Quality overrides and scanned/in-progress cancellation remain Admin-only. Admin must assign the role only to authorised existing employee accounts.
+- Source-only migration V32; no tests/builds/CI, migration application, merge or deployment occurred.
