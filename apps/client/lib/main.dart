@@ -1032,6 +1032,54 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
   );
 }
 
+class _StockLedgerPage extends StatefulWidget {
+  const _StockLedgerPage();
+  @override
+  State<_StockLedgerPage> createState() => _StockLedgerPageState();
+}
+
+class _StockLedgerPageState extends State<_StockLedgerPage> {
+  String _movement = 'All movements';
+  DateTimeRange? _range;
+  @override
+  Widget build(BuildContext context) {
+    final rangeLabel = _range == null ? 'Any date' : MaterialLocalizations.of(context).formatShortDate(_range!.start) + ' – ' + MaterialLocalizations.of(context).formatShortDate(_range!.end);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Stock ledger not connected', message: 'The authoritative movement ledger layout is ready. Balances and transaction history will load from Warehouse APIs later.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Text('Stock movement ledger', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Chronological stock movements with source-document traceability.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, decoration: const InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
+          OutlinedButton.icon(onPressed: () async {
+            final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
+            if (picked != null) setState(() => _range = picked);
+          }, icon: const Icon(Icons.date_range_outlined), label: Text(rangeLabel)),
+          OutlinedButton.icon(onPressed: () => setState(() { _movement = 'All movements'; _range = null; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
+        ]),
+        const SizedBox(height: 14),
+        TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true)),
+        const SizedBox(height: 16),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date / time'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Source reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 22),
+        const Icon(Icons.receipt_long_outlined, size: 34, color: Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        const Text('No stock movements loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 5),
+        const Text('The ledger will show verified Warehouse movements once connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+        const SizedBox(height: 20),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Ledger ownership', message: 'Stock balances are derived from the movement ledger. This view is read-only; authorised inward, issue, transfer and allocation actions remain in their own Warehouse pages.', icon: Icons.verified_user_outlined),
+    ]);
+  }
+}
 class _WarehouseWorkspace extends StatefulWidget {
   const _WarehouseWorkspace();
   @override
@@ -1065,6 +1113,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           ]
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 2 ? const _StockLedgerPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
