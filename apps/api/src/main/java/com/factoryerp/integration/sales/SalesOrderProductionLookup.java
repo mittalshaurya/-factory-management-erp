@@ -14,6 +14,7 @@ import java.util.UUID;
 public interface SalesOrderProductionLookup {
     List<ProductionOrderSnapshot> listOrders();
     Optional<ProductionOrderSnapshot> findOrder(UUID salesOrderId);
+    Optional<ProductionOrderSnapshot> findOrderForUpdate(UUID salesOrderId);
 
     record ProductionOrderSnapshot(
             UUID id,
