@@ -108,6 +108,36 @@ public class DispatchShipment {
         this.updatedBy = actor;
     }
 
+    /** Called only by the Warehouse-owned allocation adapter after the prior reservation set is released. */
+    public void replaceWarehouseAllocation(String previousReference, String nextReference,
+            BigDecimal allocatedQuantity, UserAccount actor) {
+        if (status != Status.ASSIGNED) throw new IllegalStateException("Warehouse allocation can be replaced only while shipment is ASSIGNED");
+        if (warehouseAllocationReference == null || !warehouseAllocationReference.equals(previousReference)) {
+            throw new IllegalStateException("The previous Warehouse allocation reference does not match this shipment");
+        }
+        if (nextReference == null || nextReference.isBlank() || nextReference.equals(previousReference)) {
+            throw new IllegalArgumentException("A new Warehouse allocation reference is required");
+        }
+        if (allocatedQuantity == null || allocatedQuantity.signum() <= 0) {
+            throw new IllegalArgumentException("Warehouse allocated quantity must be positive");
+        }
+        this.warehouseAllocationReference = nextReference;
+        this.warehouseAllocatedQuantity = allocatedQuantity;
+        this.updatedBy = actor;
+    }
+
+    public void changePlannedShipmentQuantity(BigDecimal quantity, UserAccount actor) {
+        if (status != Status.ASSIGNED || loadingStartedAt != null || actualLoadedQuantity != null || factoryExitAt != null) {
+            throw new IllegalStateException("Shipment quantity can change only before loading starts");
+        }
+        if (quantity == null || quantity.signum() <= 0 || quantity.stripTrailingZeros().scale() > 0
+                || quantity.compareTo(orderQuantity) > 0) {
+            throw new IllegalArgumentException("Planned shipment quantity must be a positive whole-box quantity no greater than the Sales Order");
+        }
+        this.plannedShipmentQuantity = quantity;
+        this.updatedBy = actor;
+    }
+
     public void recordQualityInspections(String boxReference, InspectionResult boxResult, InspectionSeverity boxSeverity,
             String vehicleReference, InspectionResult vehicleResult, InspectionSeverity vehicleSeverity, UserAccount actor) {
         if (status != Status.ASSIGNED) throw new IllegalStateException("Quality PDI can be attached only while shipment is ASSIGNED");
