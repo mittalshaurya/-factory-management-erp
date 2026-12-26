@@ -47,7 +47,7 @@ The initial detected content allow-list is JPEG, PNG and PDF. Client MIME header
 
 ### Gurgaon encrypted object copy
 
-`AttachmentReplicaSync` is an explicit one-shot utility for copying already-encrypted `.enc` objects from the local object directory to an existing mounted replica directory. It validates UUID object names, directory/file permissions, checks SHA-256, refuses conflicting existing objects, and never deletes local objects or remote files. It does not schedule itself and does not replicate PostgreSQL metadata; database backup/replication must be handled separately. The mounted destination and its transport must be secured by deployment operations. No cadence, retention, RPO/RTO or failover behaviour is configured by this utility.
+`AttachmentReplicaSync` is an explicit one-shot utility for copying already-encrypted `.enc` objects from the local object directory to an existing mounted replica directory. It validates UUID object names, directory/file permissions, checks SHA-256, refuses conflicting existing objects, and never deletes local objects or remote files. It does not schedule itself and does not replicate PostgreSQL metadata; database backup/replication must be handled separately. Running the same utility with the replica directory as the source and the local directory as the destination copies encrypted objects back after storage loss; restore of the database metadata and required key versions is a separate prerequisite. The mounted destination and its transport must be secured by deployment operations. No cadence, retention, RPO/RTO or failover behaviour is configured by this utility.
 
 ## Build
 

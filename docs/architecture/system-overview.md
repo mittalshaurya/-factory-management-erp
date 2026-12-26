@@ -25,7 +25,7 @@ All clients use the backend API. The database is not directly reachable from emp
 ## Gurgaon copy and recovery
 - Factory is the default write primary.
 - Gurgaon receives an encrypted asynchronous standby/replica or synchronised copy; encrypted attachment objects can be copied to a secured mounted replica directory using the explicit one-shot sync utility.
-- The one-shot utility verifies object checksums, does not overwrite conflicting remote objects, and never deletes local files. It copies object bytes only; PostgreSQL metadata backup/replication is separate.
+- The one-shot utility verifies object checksums, does not overwrite conflicting replica objects, and never deletes source files. Running it in reverse copies encrypted objects back after storage loss; PostgreSQL metadata and key-version recovery are separate prerequisites.
 - No schedule, transport/mount configuration, retention, replica lag, RPO/RTO or failover behaviour has been selected or enabled. These remain operational decisions requiring approval.
 - Replication does not replace independent encrypted local and off-site backups.
 
