@@ -79,6 +79,7 @@ class ProductionMachineAvailabilityTest {
         ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
         SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
         MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        ProductionMaterialPlanService materialPlans = mock(ProductionMaterialPlanService.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         UUID jobId = UUID.randomUUID();
         UUID actorId = UUID.randomUUID();
