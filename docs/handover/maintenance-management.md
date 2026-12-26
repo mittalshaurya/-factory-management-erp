@@ -24,7 +24,7 @@
 ## Verification boundary
 
 - Backend and Flutter test source exists, but tests/builds/CI have not been run for the source-consolidation branch under the current CI-credit deferral.
-- No database migration was added or applied. No production deployment occurred.
+- V28 adds the machine registry and preventive-maintenance schema but remains source-only and unapplied to any database. No production deployment occurred.
 - Consolidated source branch: `integration/full-erp-source-consolidation`.
 
 ## Master Data machine registry and preventive maintenance — 2026-12-26
