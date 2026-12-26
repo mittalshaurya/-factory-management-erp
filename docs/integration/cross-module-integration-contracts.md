@@ -16,3 +16,9 @@
 - Added SALES_MANAGER with only Sales customer, Box Specification and Sales Order read/write permissions. This includes creating/amending orders, customer directory management, dispatch request creation, customer delivery confirmation and Sales-owned cancellation initiation.
 - Production cancellation disposition remains exclusively with the dedicated PRODUCTION_MANAGER role; Warehouse stock and Dispatch execution remain owned by their modules. The Sales Manager role grants no Production, Warehouse, Quality, Finance, Employee or Audit permissions.
 - No account is assigned automatically; Admin must assign the role to an existing authorised employee through the audited role workflow.
+
+
+### Operational raw-material cost estimate — V35
+- Purchase Order lines may capture an optional unit rate and three-letter currency code (INR by default). Existing PO lines remain valid with no rate.
+- Production consumption snapshots the original reel's Purchase Order unit rate converted to the item's base unit, and calculates material cost for consumed plus wastage quantities. Unused returned material is excluded.
+- This is an operational material-cost estimate only. It excludes taxes, freight/landed costs, labour, overhead and accounting postings; missing procurement rates produce a null cost, never a guessed value. Currency totals must not be combined across currencies.

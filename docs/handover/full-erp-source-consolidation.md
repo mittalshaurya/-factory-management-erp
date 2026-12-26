@@ -20,3 +20,11 @@
 - Sales Manager can initiate Sales-owned order/customer workflows; cross-module cancellation holds still require the Production Manager decision, and no Warehouse or Dispatch write permission is granted.
 - No employee account is automatically assigned. Admin assigns the role through the audited role-change workflow.
 - Source-only V34; no tests/builds/CI, migration application, merge or deployment.
+
+
+## V35 — Procurement rates and Production material-cost estimate (2026-12-26)
+
+- Purchase Order lines now accept optional unit rate and currency code (default INR). Existing purchase records without rates remain valid.
+- Production consumption records snapshot the originating reel's procurement unit rate converted to item base unit and computes material cost for consumed plus wastage quantity. Unused returned quantity is excluded.
+- Cost is explicitly a management estimate before tax/freight/landed cost and excludes labour/overhead/accounting postings. No rate is inferred where none was entered; currency codes remain explicit.
+- Source-only V35; no tests/builds/CI, migration application, merge or deployment.

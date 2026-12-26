@@ -89,9 +89,13 @@ public class PurchaseService {
             }
             UnitOfMeasure unit = requireActiveUnit(line.unitId());
             Item item = line.itemId() == null ? null : requireCompatibleItem(line.itemId(), unit);
+            if (line.unitRate() != null && (line.unitRate().signum() < 0 || line.unitRate().scale() > 6))
+                throw new IllegalArgumentException("Purchase unit rate must be non-negative and use at most six decimal places.");
+            String currency = line.currencyCode() == null || line.currencyCode().isBlank() ? "INR" : line.currencyCode().trim();
+            if (!currency.matches("[A-Z]{3}")) throw new IllegalArgumentException("Currency code must be a three-letter uppercase ISO code.");
             order.addLine(lineNumber++, line.category(), item,
                     requiredText(line.description(), 300, "Purchase line description"),
-                    unit, positiveQuantity(line.orderedQuantity(), "Ordered quantity"));
+                    unit, positiveQuantity(line.orderedQuantity(), "Ordered quantity"), line.unitRate(), currency);
         }
 
         order = orders.saveAndFlush(order);
@@ -204,7 +208,7 @@ public class PurchaseService {
             return new PurchaseOrderLineView(line.getId(), line.getLineNumber(), line.getCategory(),
                     item == null ? null : item.getId(), item == null ? null : item.getCode(),
                     item == null ? null : item.getName(), line.getDescription(),
-                    unit.getId(), unit.getCode(), unit.getName(), line.getOrderedQuantity(),
+                    unit.getId(), unit.getCode(), unit.getName(), line.getOrderedQuantity(), line.getUnitRate(), line.getCurrencyCode(),
                     total, outstanding, outstanding.signum() < 0);
         }).toList();
         return new PurchaseOrderView(order.getId(), order.getOrderNumber(),
@@ -251,7 +255,9 @@ public class PurchaseService {
                 "category", line.getCategory().name(),
                 "description", line.getDescription(),
                 "unitId", line.getUnit().getId(),
-                "quantity", line.getOrderedQuantity()
+                "quantity", line.getOrderedQuantity(),
+                "unitRate", line.getUnitRate() == null ? "" : line.getUnitRate().toPlainString(),
+                "currencyCode", line.getCurrencyCode()
         )).toList());
         return snapshot;
     }
@@ -307,7 +313,11 @@ public class PurchaseService {
     public record PurchaseOrderRequest(UUID supplierId, LocalDate orderDate, LocalDate expectedDeliveryDate,
                                        String notes, List<PurchaseOrderLineRequest> lines) {}
     public record PurchaseOrderLineRequest(PurchaseLineCategory category, UUID itemId, String description,
-                                           UUID unitId, BigDecimal orderedQuantity) {}
+                                           UUID unitId, BigDecimal orderedQuantity, BigDecimal unitRate, String currencyCode) {
+        public PurchaseOrderLineRequest(PurchaseLineCategory category, UUID itemId, String description, UUID unitId, BigDecimal orderedQuantity) {
+            this(category,itemId,description,unitId,orderedQuantity,null,"INR");
+        }
+    }
     public record PurchaseOrderView(UUID id, String orderNumber, UUID supplierId, String supplierCode,
                                     String supplierName, LocalDate orderDate, LocalDate expectedDeliveryDate,
                                     String notes, List<PurchaseOrderLineView> lines,
@@ -315,7 +325,7 @@ public class PurchaseService {
     public record PurchaseOrderLineView(UUID id, int lineNumber, PurchaseLineCategory category,
                                         UUID itemId, String itemCode, String itemName, String description,
                                         UUID unitId, String unitCode, String unitName, BigDecimal orderedQuantity,
-                                        BigDecimal receivedQuantity, BigDecimal outstandingQuantity, boolean overReceived) {}
+                                        BigDecimal unitRate, String currencyCode, BigDecimal receivedQuantity, BigDecimal outstandingQuantity, boolean overReceived) {}
     public record GoodsReceiptRequest(UUID purchaseOrderId, LocalDate receiptDate, String supplierDocumentNumber,
                                       String notes, List<GoodsReceiptLineRequest> lines) {}
     public record GoodsReceiptLineRequest(UUID purchaseOrderLineId, BigDecimal receivedQuantity) {}

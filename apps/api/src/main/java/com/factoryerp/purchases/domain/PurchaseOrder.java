@@ -27,8 +27,9 @@ public class PurchaseOrder {
  public PurchaseOrder(String number,Supplier supplier,LocalDate date,LocalDate expected,String notes){
   this.orderNumber=number;this.supplier=supplier;this.orderDate=date;this.expectedDeliveryDate=expected;this.notes=notes;
  }
- public void addLine(int number,PurchaseLineCategory category,Item item,String description,UnitOfMeasure unit,BigDecimal quantity){
-  lines.add(new PurchaseOrderLine(this,number,category,item,description,unit,quantity));
+ public void addLine(int number,PurchaseLineCategory category,Item item,String description,UnitOfMeasure unit,BigDecimal quantity){addLine(number,category,item,description,unit,quantity,null,"INR");}
+ public void addLine(int number,PurchaseLineCategory category,Item item,String description,UnitOfMeasure unit,BigDecimal quantity,BigDecimal unitRate,String currencyCode){
+  lines.add(new PurchaseOrderLine(this,number,category,item,description,unit,quantity,unitRate,currencyCode));
  }
  public UUID getId(){return id;} public String getOrderNumber(){return orderNumber;} public Supplier getSupplier(){return supplier;}
  public LocalDate getOrderDate(){return orderDate;} public LocalDate getExpectedDeliveryDate(){return expectedDeliveryDate;}

@@ -123,9 +123,11 @@ public class PurchaseController {
             UUID itemId,
             @NotBlank @Size(max = 300) String description,
             @NotNull UUID unitId,
-            @NotNull @DecimalMin("0.000001") @Digits(integer = 14, fraction = 6) BigDecimal orderedQuantity) {
+            @NotNull @DecimalMin("0.000001") @Digits(integer = 14, fraction = 6) BigDecimal orderedQuantity,
+            @DecimalMin("0.0") @Digits(integer = 14, fraction = 6) BigDecimal unitRate,
+            @Pattern(regexp = "[A-Z]{3}") String currencyCode) {
         PurchaseService.PurchaseOrderLineRequest toRequest() {
-            return new PurchaseService.PurchaseOrderLineRequest(category, itemId, description, unitId, orderedQuantity);
+            return new PurchaseService.PurchaseOrderLineRequest(category, itemId, description, unitId, orderedQuantity, unitRate, currencyCode);
         }
     }
 
