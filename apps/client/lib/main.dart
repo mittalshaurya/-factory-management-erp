@@ -389,19 +389,77 @@ class Text extends material.Text {
 
 const _modules = <_Module>[
   _Module('My Operations', Icons.dashboard_outlined, 'Your assigned work and pending actions.'),
-  _Module('Sales', Icons.point_of_sale_outlined, 'Customer orders and sales workflows.'),
-  _Module('Purchases', Icons.shopping_cart_outlined, 'Purchase orders and goods receipts.'),
-  _Module('Warehouse', Icons.warehouse_outlined, 'Stock, locations, movements and allocation.'),
-  _Module('Production', Icons.precision_manufacturing_outlined, 'Job cards, stages and work in progress.'),
-  _Module('Quality', Icons.verified_outlined, 'Inspections, findings and dispositions.'),
-  _Module('Maintenance', Icons.handyman_outlined, 'Breakdowns, repairs and machine readiness.'),
-  _Module('Dispatch', Icons.local_shipping_outlined, 'Shipment preparation and dispatch checks.'),
-  _Module('Employees & Users', Icons.badge_outlined, 'Employee records, attendance and account administration.'),
-  _Module('Management Insights', Icons.insights_outlined, 'Authorised operational summaries.'),
+  _Module('Sales', Icons.point_of_sale_outlined, 'Customer orders and sales workflows.', permissionPrefixes: ['sales:']),
+  _Module('Purchases', Icons.shopping_cart_outlined, 'Purchase orders and goods receipts.', permissionPrefixes: ['purchases:']),
+  _Module('Warehouse', Icons.warehouse_outlined, 'Stock, locations, movements and allocation.', permissionPrefixes: ['warehouse:']),
+  _Module('Production', Icons.precision_manufacturing_outlined, 'Job cards, stages and work in progress.', permissionPrefixes: ['production:']),
+  _Module('Quality', Icons.verified_outlined, 'Inspections, findings and dispositions.', permissionPrefixes: ['quality:']),
+  _Module('Maintenance', Icons.handyman_outlined, 'Breakdowns, repairs and machine readiness.', permissionPrefixes: ['maintenance:']),
+  _Module('Dispatch', Icons.local_shipping_outlined, 'Shipment preparation and dispatch checks.', permissionPrefixes: ['dispatch:']),
+  _Module('Employees & Users', Icons.badge_outlined, 'Employee records, attendance and account administration.', permissionPrefixes: ['employee:', 'accounts:', 'attendance:', 'wage:', 'qr:', 'audit:']),
+  _Module('Management Insights', Icons.insights_outlined, 'Authorised operational summaries.', permissionPrefixes: ['admin:dashboard:']),
 ];
 
+class ErpAccountSummary {
+  const ErpAccountSummary({
+    required this.accountId,
+    required this.employeeId,
+    required this.username,
+    required this.role,
+    required this.permissions,
+    required this.passwordChangeRequired,
+  });
+
+  final String accountId;
+  final String? employeeId;
+  final String username;
+  final String role;
+  final Set<String> permissions;
+  final bool passwordChangeRequired;
+
+  factory ErpAccountSummary.fromJson(Map<String, dynamic> json) {
+    final permissions = json['permissions'];
+    if (json['accountId'] is! String ||
+        json['username'] is! String ||
+        json['role'] is! String ||
+        permissions is! List ||
+        permissions.any((value) => value is! String) ||
+        json['passwordChangeRequired'] is! bool) {
+      throw const FormatException('Invalid /api/auth/me account summary.');
+    }
+    return ErpAccountSummary(
+      accountId: json['accountId'] as String,
+      employeeId: json['employeeId'] as String?,
+      username: json['username'] as String,
+      role: json['role'] as String,
+      permissions: permissions.cast<String>().toSet(),
+      passwordChangeRequired: json['passwordChangeRequired'] as bool,
+    );
+  }
+}
+
+class WorkspaceAccessPolicy {
+  const WorkspaceAccessPolicy.preview() : account = null;
+  const WorkspaceAccessPolicy.authenticated(this.account);
+
+  final ErpAccountSummary? account;
+  bool get isPreviewOnly => account == null;
+
+  bool canViewModule(_Module module) {
+    if (isPreviewOnly || module.name == 'My Operations') return true;
+    return module.permissionPrefixes.any(
+      (prefix) => account!.permissions.any((permission) => permission.startsWith(prefix)),
+    );
+  }
+
+  bool canPerform(String permission) => account?.permissions.contains(permission) ?? false;
+}
+
 class FactoryErpApp extends StatefulWidget {
-  const FactoryErpApp({super.key});
+  const FactoryErpApp({super.key, this.accountSummary});
+
+  // Supplied only after /api/auth/me has been validated by the API adapter.
+  final ErpAccountSummary? accountSummary;
 
   @override
   State<FactoryErpApp> createState() => _FactoryErpAppState();
@@ -440,22 +498,24 @@ class _FactoryErpAppState extends State<FactoryErpApp> {
           surfaceTintColor: Colors.transparent,
         ),
       ),
-      home: _WorkspacePage(locale: _locale, onLocaleChanged: (locale) => setState(() => _locale = locale)),
+      home: _WorkspacePage(locale: _locale, accountSummary: widget.accountSummary, onLocaleChanged: (locale) => setState(() => _locale = locale)),
     );
   }
 }
 
 class _Module {
-  const _Module(this.name, this.icon, this.description);
+  const _Module(this.name, this.icon, this.description, {this.permissionPrefixes = const []});
   final String name;
   final IconData icon;
   final String description;
+  final List<String> permissionPrefixes;
 }
 
 class _WorkspacePage extends StatefulWidget {
-  const _WorkspacePage({required this.locale, required this.onLocaleChanged});
+  const _WorkspacePage({required this.locale, required this.accountSummary, required this.onLocaleChanged});
 
   final Locale locale;
+  final ErpAccountSummary? accountSummary;
   final ValueChanged<Locale> onLocaleChanged;
 
   @override
