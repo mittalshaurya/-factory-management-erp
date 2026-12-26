@@ -141,7 +141,7 @@ public class MaintenanceMachineAttachmentService {
     public AttachmentView archive(UUID machineId, UUID attachmentId, UUID actorId) {
         if (actorId == null) throw new IllegalArgumentException("Authenticated archiving user is required.");
         MaintenanceMachineAttachment attachment = attachments
-                .findByIdAndMachineIdAndArchivedAtIsNull(attachmentId, machineId)
+                 .findActiveByIdAndMachineIdForUpdate(attachmentId, machineId)
                 .orElseThrow(() -> new NotFoundException("Machine attachment not found."));
         attachment.archive(actorId, java.time.Instant.now());
         Map<String, Object> after = new LinkedHashMap<>();
