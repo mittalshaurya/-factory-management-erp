@@ -223,6 +223,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Attendance register'), findsOneWidget);
     expect(find.text('No attendance records loaded'), findsOneWidget);
+    await tester.tap(find.text('QR & Documents').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Employee QR identity'), findsOneWidget);
+    expect(find.text('No employee documents loaded'), findsOneWidget);
     await tester.tap(find.text('Employee Register').first);
     await tester.pumpAndSettle();
     expect(find.text('No records to display'), findsOneWidget);
