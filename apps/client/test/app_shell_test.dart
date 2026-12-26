@@ -37,8 +37,12 @@ void main() {
     expect(find.text('Stage Board'), findsOneWidget);
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
-    expect(find.text('No production records to display'), findsOneWidget);
-    expect(find.text('Backend connection pending'), findsOneWidget);
+    expect(find.text('Production stage board'), findsOneWidget);
+    expect(find.text('Corrugation'), findsOneWidget);
+    expect(find.text('Printing'), findsOneWidget);
+    expect(find.text('Slotting'), findsOneWidget);
+    expect(find.text('Gluing'), findsOneWidget);
+    expect(find.text('No stage records loaded'), findsNWidgets(4));
   });
 
   testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
@@ -87,7 +91,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stage Board').last);
     await tester.pumpAndSettle();
-    expect(find.text('No production records to display'), findsOneWidget);
+    expect(find.text('Production stage board'), findsOneWidget);
   });
 
   testWidgets('purchases workspace separates purchase orders and goods receipts', (tester) async {
