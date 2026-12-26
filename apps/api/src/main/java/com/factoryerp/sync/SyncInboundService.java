@@ -19,8 +19,12 @@ public class SyncInboundService {
     private final UUID allowedSourceNodeId;
 
     public SyncInboundService(JdbcTemplate jdbc,
-                              @Value("${erp.sync.inbound.allowed-source-node-id:}") String allowedSourceNodeId) {
+                              @Value("${erp.sync.inbound.allowed-source-node-id:}") String allowedSourceNodeId,
+                              @Value("${erp.sync.replica.read-only:false}") boolean replicaReadOnly) {
         this.jdbc = jdbc;
+        if (!replicaReadOnly) {
+            throw new IllegalStateException("Inbound ERP sync may only run on a read-only replica node.");
+        }
         try {
             if (allowedSourceNodeId == null || allowedSourceNodeId.isBlank()) {
                 throw new IllegalStateException("ERP inbound sync requires ERP_SYNC_ALLOWED_SOURCE_NODE_ID.");
@@ -31,15 +35,25 @@ public class SyncInboundService {
         }
     }
 
+    public void requireAllowedSourceNode(String sourceNodeId) {
+        UUID supplied;
+        try {
+            supplied = UUID.fromString(sourceNodeId);
+        } catch (RuntimeException exception) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unapproved replication source node.");
+        }
+        if (!allowedSourceNodeId.equals(supplied)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unapproved replication source node.");
+        }
+    }
+
     @Transactional
     public SyncBatchAck apply(SyncBatchRequest batch) {
         if (batch == null || batch.sourceNodeId() == null || batch.events() == null
                 || batch.events().isEmpty() || batch.events().size() > MAX_BATCH_SIZE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid replication batch.");
         }
-        if (allowedSourceNodeId == null || !allowedSourceNodeId.equals(batch.sourceNodeId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Unapproved replication source node.");
-        }
+        requireAllowedSourceNode(batch.sourceNodeId().toString());
         var ids = new HashSet<UUID>();
         int applied = 0;
         long previousSequence = 0;

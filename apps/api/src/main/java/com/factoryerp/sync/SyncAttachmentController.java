@@ -20,10 +20,13 @@ import java.io.InputStream;
 public class SyncAttachmentController {
     private final SyncBearerTokenVerifier tokenVerifier;
     private final SyncAttachmentReceiverService receiver;
+    private final SyncInboundService inboundService;
 
-    public SyncAttachmentController(SyncBearerTokenVerifier tokenVerifier, SyncAttachmentReceiverService receiver) {
+    public SyncAttachmentController(SyncBearerTokenVerifier tokenVerifier, SyncAttachmentReceiverService receiver,
+                                    SyncInboundService inboundService) {
         this.tokenVerifier = tokenVerifier;
         this.receiver = receiver;
+        this.inboundService = inboundService;
     }
 
     @PutMapping(value = "/{objectKey}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -31,10 +34,12 @@ public class SyncAttachmentController {
             @PathVariable String objectKey,
             @RequestHeader(value = "Authorization", required = false) String authorization,
             @RequestHeader(value = "X-Content-SHA256", required = false) String sha256,
+            @RequestHeader(value = "X-Source-Node-ID", required = false) String sourceNodeId,
             HttpServletRequest request) {
         if (!tokenVerifier.matches(authorization)) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid replication credentials.");
         }
+        inboundService.requireAllowedSourceNode(sourceNodeId);
         try (InputStream content = request.getInputStream()) {
             return receiver.store(objectKey, content, sha256);
         } catch (IllegalArgumentException exception) {

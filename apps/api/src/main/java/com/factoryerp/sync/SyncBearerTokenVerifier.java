@@ -15,7 +15,7 @@ public class SyncBearerTokenVerifier {
     }
 
     public boolean isConfigured() {
-        return !expectedToken.isBlank();
+        return expectedToken.length() >= 32;
     }
 
     public boolean matches(String authorizationHeader) {

@@ -7,6 +7,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -52,10 +53,20 @@ class NearRealtimeSyncMigrationTest {
                     SELECT COUNT(*) FROM pg_trigger
                     WHERE tgname = 'erp_sync_guard_read_only' AND NOT tgisinternal
                     """));
+            assertEquals(scalarInt(connection, "SELECT COUNT(*) FROM erp_sync_table_registry"),
+                    scalarInt(connection, """
+                    SELECT COUNT(*) FROM pg_trigger
+                    WHERE tgname = 'erp_sync_guard_truncate' AND NOT tgisinternal
+                    """));
             assertTrue(scalarBoolean(connection, """
                     SELECT EXISTS (SELECT 1 FROM erp_sync_table_registry
                                    WHERE table_name = 'user_accounts')
                     """));
+
+            try (var createProbe = connection.createStatement()) {
+                createProbe.execute("CREATE TABLE sync_truncate_probe (id UUID PRIMARY KEY)");
+                createProbe.execute("SELECT erp_sync_register_table('public.sync_truncate_probe'::regclass)");
+            }
 
             UUID localId = UUID.randomUUID();
             try (PreparedStatement insert = connection.prepareStatement("""
@@ -91,6 +102,16 @@ class NearRealtimeSyncMigrationTest {
 
             connection.setAutoCommit(false);
             try {
+                java.sql.Savepoint truncateSavepoint = connection.setSavepoint();
+                SQLException truncateFailure = assertThrows(SQLException.class, () -> {
+                    try (var truncate = connection.createStatement()) {
+                        truncate.execute("TRUNCATE TABLE sync_truncate_probe");
+                    }
+                });
+                assertEquals("0A000", truncateFailure.getSQLState());
+                assertTrue(truncateFailure.getMessage().contains("TRUNCATE is disabled for replicated ERP tables"));
+                connection.rollback(truncateSavepoint);
+
                 try (PreparedStatement mode = connection.prepareStatement(
                         "UPDATE erp_sync_node_mode SET read_only = TRUE WHERE singleton = TRUE")) {
                     assertEquals(1, mode.executeUpdate());
@@ -185,6 +206,10 @@ class NearRealtimeSyncMigrationTest {
             } finally {
                 connection.rollback();
                 connection.setAutoCommit(true);
+                try (var cleanup = connection.createStatement()) {
+                    cleanup.execute("DROP TABLE IF EXISTS sync_truncate_probe");
+                    cleanup.execute("DELETE FROM erp_sync_table_registry WHERE table_name = 'sync_truncate_probe'");
+                }
             }
         }
         assertEquals("30", flyway.info().current().getVersion().getVersion());

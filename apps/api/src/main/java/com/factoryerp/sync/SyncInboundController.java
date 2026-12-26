@@ -2,6 +2,7 @@ package com.factoryerp.sync;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -24,7 +25,7 @@ public class SyncInboundController {
         }
     }
 
-    @PostMapping("/events")
+    @PostMapping(value = "/events", consumes = MediaType.APPLICATION_JSON_VALUE)
     public SyncBatchAck receive(@RequestHeader(value = "Authorization", required = false) String authorization,
                                 @RequestBody SyncBatchRequest batch) {
         requireToken(authorization);

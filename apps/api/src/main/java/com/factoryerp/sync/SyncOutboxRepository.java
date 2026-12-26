@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Comparator;
 import java.util.UUID;
 
 @Repository
@@ -53,7 +54,30 @@ public class SyncOutboxRepository {
                           event.operation, event.primary_key::text, event.row_data::text,
                           event.created_at, event.attempt_count
                 """;
-        return jdbc.query(sql, (rs, rowNum) -> map(rs), batchSize, leaseSeconds);
+        return jdbc.query(sql, (rs, rowNum) -> map(rs), batchSize, leaseSeconds)
+                .stream().sorted(Comparator.comparingLong(SyncOutboxEvent::sequenceId)).toList();
+    }
+
+    @Transactional
+    public void renewLease(UUID leaseToken, List<UUID> eventIds, int leaseSeconds) {
+        int renewed = jdbc.update("""
+                UPDATE erp_sync_sender_lease
+                   SET locked_until = clock_timestamp() + (? * INTERVAL '1 second')
+                 WHERE lease_name = 'factory-outbound'
+                   AND lease_token = ?
+                   AND locked_until > clock_timestamp()
+                """, leaseSeconds, leaseToken);
+        if (renewed != 1) {
+            throw new IllegalStateException("OUTBOUND_LEASE_LOST");
+        }
+        for (UUID eventId : eventIds) {
+            int eventRenewed = jdbc.update("""
+                    UPDATE erp_sync_outbox
+                       SET locked_until = clock_timestamp() + (? * INTERVAL '1 second')
+                     WHERE event_id = ? AND delivered_at IS NULL
+                    """, leaseSeconds, eventId);
+            if (eventRenewed != 1) throw new IllegalStateException("OUTBOX_EVENT_LEASE_LOST");
+        }
     }
 
     @Transactional

@@ -24,7 +24,7 @@ class SyncInboundServiceTest {
                 mapper.readTree("{\"id\":\"" + id + "\",\"code\":\"SYNC\",\"name\":\"Sync\"}"),
                 Instant.now());
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        SyncInboundService service = new SyncInboundService(jdbc, approvedFactory.toString());
+        SyncInboundService service = new SyncInboundService(jdbc, approvedFactory.toString(), true);
         SyncBatchRequest batch = new SyncBatchRequest(unapprovedNode, List.of(event));
 
         ResponseStatusException failure = assertThrows(ResponseStatusException.class,
@@ -35,8 +35,14 @@ class SyncInboundServiceTest {
     }
 
     @Test
+    void refusesInboundModeOnAWritableNode() {
+        assertThrows(IllegalStateException.class,
+                () -> new SyncInboundService(mock(JdbcTemplate.class), UUID.randomUUID().toString(), false));
+    }
+
+    @Test
     void requiresAnExplicitAllowedFactoryNodeId() {
         assertThrows(IllegalStateException.class,
-                () -> new SyncInboundService(mock(JdbcTemplate.class), ""));
+                () -> new SyncInboundService(mock(JdbcTemplate.class), "", true));
     }
 }

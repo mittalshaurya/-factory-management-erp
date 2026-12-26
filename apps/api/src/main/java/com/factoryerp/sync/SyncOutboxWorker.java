@@ -7,12 +7,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -47,9 +50,17 @@ public class SyncOutboxWorker {
             @Value("${erp.sync.node-id:}") String sourceNodeId,
             @Value("${erp.attachments.storage-directory:}") String attachmentDirectory,
             @Value("${erp.sync.outbound.batch-size:50}") int batchSize,
-            @Value("${erp.attachments.max-bytes:15728640}") long maximumAttachmentBytes) {
+            @Value("${erp.attachments.max-bytes:15728640}") long maximumAttachmentBytes,
+            @Value("${erp.sync.replica.read-only:false}") boolean replicaReadOnly,
+            @Value("${erp.sync.inbound.enabled:false}") boolean inboundEnabled) {
         this.outbox = outbox;
-        this.client = clientBuilder.build();
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(60));
+        this.client = clientBuilder.requestFactory(requestFactory).build();
         this.token = token == null ? "" : token;
         this.batchSize = Math.max(1, Math.min(100, batchSize));
         this.maximumAttachmentBytes = maximumAttachmentBytes;
@@ -61,8 +72,11 @@ public class SyncOutboxWorker {
         }
         if (!"https".equalsIgnoreCase(this.remoteBase.getScheme())
                 || this.remoteBase.getHost() == null || this.remoteBase.getQuery() != null
-                || this.remoteBase.getFragment() != null || this.token.isBlank()) {
-            throw new IllegalStateException("ERP outbound sync requires HTTPS and a configured shared token.");
+                || this.remoteBase.getFragment() != null || this.remoteBase.getUserInfo() != null
+                || (this.remoteBase.getPath() != null && !this.remoteBase.getPath().isEmpty()
+                    && !"/".equals(this.remoteBase.getPath()))
+                || this.token.length() < 32 || replicaReadOnly || inboundEnabled) {
+            throw new IllegalStateException("ERP outbound sync requires the factory primary: HTTPS origin, strong shared token, inbound disabled and replica read-only mode disabled.");
         }
         this.attachmentDirectory = attachmentDirectory == null || attachmentDirectory.isBlank()
                 ? null : Path.of(attachmentDirectory).toAbsolutePath().normalize();
@@ -79,8 +93,10 @@ public class SyncOutboxWorker {
         List<UUID> eventIds = batch.stream().map(SyncOutboxEvent::eventId).toList();
         try {
             for (SyncOutboxEvent event : batch) {
+                outbox.renewLease(leaseToken, eventIds, 600);
                 replicateAttachmentIfRequired(event);
             }
+            outbox.renewLease(leaseToken, eventIds, 600);
             SyncBatchRequest request = new SyncBatchRequest(sourceNodeId,
                     batch.stream().map(SyncOutboxEvent::envelope).toList());
             SyncBatchAck acknowledgement = client.post()
@@ -96,7 +112,7 @@ public class SyncOutboxWorker {
             outbox.markDelivered(eventIds);
         } catch (Exception exception) {
             long highestAttempt = batch.stream().mapToLong(SyncOutboxEvent::attemptCount).max().orElse(1);
-            long retrySeconds = Math.min(300, 1L << Math.min(8, Math.max(0, highestAttempt - 1)));
+            long retrySeconds = Math.min(300, 1L << Math.min(9, Math.max(0, highestAttempt - 1)));
             outbox.markFailed(eventIds, retrySeconds, exception.getClass().getSimpleName());
             log.warn("ERP replication batch of {} event(s) failed; retry scheduled in {} second(s).",
                     batch.size(), retrySeconds);
@@ -136,6 +152,7 @@ public class SyncOutboxWorker {
             client.put()
                     .uri(remoteBase.resolve(ATTACHMENTS_PATH + objectKey))
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .header("X-Source-Node-ID", sourceNodeId.toString())
                     .header("X-Content-SHA256", sha256)
                     .contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .body(encrypted)

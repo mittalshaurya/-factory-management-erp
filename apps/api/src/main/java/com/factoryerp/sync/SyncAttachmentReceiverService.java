@@ -5,7 +5,8 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -64,7 +65,7 @@ public class SyncAttachmentReceiverService {
             MessageDigest digest = sha256Digest();
             long total = 0;
             try (InputStream input = encryptedContent;
-                 OutputStream output = Files.newOutputStream(temporary, StandardOpenOption.WRITE,
+                 FileChannel output = FileChannel.open(temporary, StandardOpenOption.WRITE,
                          StandardOpenOption.TRUNCATE_EXISTING)) {
                 byte[] buffer = new byte[64 * 1024];
                 int read;
@@ -75,8 +76,10 @@ public class SyncAttachmentReceiverService {
                             throw new IllegalArgumentException("Encrypted attachment object exceeds its size limit.");
                         }
                         digest.update(buffer, 0, read);
-                        output.write(buffer, 0, read);
+                        ByteBuffer chunk = ByteBuffer.wrap(buffer, 0, read);
+                        while (chunk.hasRemaining()) output.write(chunk);
                     }
+                    output.force(true);
                 } finally {
                     java.util.Arrays.fill(buffer, (byte) 0);
                 }
@@ -103,6 +106,7 @@ public class SyncAttachmentReceiverService {
                 }
                 return new StoreResult(false, expectedSha256);
             }
+            forceDirectoryBestEffort(storageDirectory);
             return new StoreResult(true, expectedSha256);
         } finally {
             Files.deleteIfExists(temporary);
@@ -144,6 +148,14 @@ public class SyncAttachmentReceiverService {
             }
         } catch (UnsupportedOperationException exception) {
             // Non-POSIX deployments must enforce equivalent restrictive OS ACLs.
+        }
+    }
+
+    private static void forceDirectoryBestEffort(Path directory) {
+        try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) {
+            channel.force(true);
+        } catch (IOException | UnsupportedOperationException ignored) {
+            // Some operating systems do not permit opening directories as channels.
         }
     }
 

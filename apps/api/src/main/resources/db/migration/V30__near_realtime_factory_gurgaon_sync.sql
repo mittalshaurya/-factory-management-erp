@@ -188,6 +188,19 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION erp_sync_guard_truncate()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF current_setting('erp.sync.allow_truncate', true) IS DISTINCT FROM 'true' THEN
+        RAISE EXCEPTION 'TRUNCATE is disabled for replicated ERP tables; use row-level changes'
+            USING ERRCODE = '0A000';
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION erp_sync_register_table(p_table REGCLASS)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -248,6 +261,20 @@ BEGIN
         EXECUTE format(
             'CREATE TRIGGER erp_sync_guard_read_only BEFORE INSERT OR UPDATE OR DELETE ON %I.%I '
             'FOR EACH ROW EXECUTE FUNCTION erp_sync_guard_replica_write()',
+            v_schema, v_table
+        );
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1
+          FROM pg_trigger
+         WHERE tgrelid = p_table
+           AND tgname = 'erp_sync_guard_truncate'
+           AND NOT tgisinternal
+    ) THEN
+        EXECUTE format(
+            'CREATE TRIGGER erp_sync_guard_truncate BEFORE TRUNCATE ON %I.%I '
+            'FOR EACH STATEMENT EXECUTE FUNCTION erp_sync_guard_truncate()',
             v_schema, v_table
         );
     END IF;
