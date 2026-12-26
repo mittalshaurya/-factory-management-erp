@@ -62,6 +62,41 @@ public class ProductionService {
   return job;
  }
 
+ @Transactional public UUID transferBufferWip(UUID sourceJobCardId,UUID destinationJobCardId,BigDecimal quantity,String unit,String reason,UUID actor){
+  if(sourceJobCardId.equals(destinationJobCardId))throw new IllegalArgumentException("Buffer WIP must be transferred to a different Job Card");
+  if(quantity==null||quantity.signum()<=0)throw new IllegalArgumentException("Transfer quantity must be positive");
+  if(reason==null||reason.isBlank()||reason.trim().length()>500)throw new IllegalArgumentException("A transfer reason of 1 to 500 characters is required");
+  java.util.List<UUID> lockOrder=java.util.stream.Stream.of(sourceJobCardId,destinationJobCardId).sorted().toList();
+  java.util.Map<UUID,ProductionJobCard> lockedJobs=new java.util.LinkedHashMap<>();
+  for(UUID id:lockOrder)lockedJobs.put(id,jobs.findByIdForUpdate(id).orElseThrow(()->new NotFoundException("Production Job Card not found")));
+  ProductionJobCard source=lockedJobs.get(sourceJobCardId);
+  ProductionJobCard destination=lockedJobs.get(destinationJobCardId);
+  if(!source.isBufferStock())throw new ConflictException("Only WIP designated as general buffer stock can be transferred to another Job Card.");
+  if(source.getCancellationHoldId()!=null||destination.getCancellationHoldId()!=null)throw new ConflictException("Buffer WIP transfer is blocked while either Job Card has a cancellation hold.");
+  if("COMPLETED".equals(destination.getStatus())||"CANCELLED".equals(destination.getStatus()))throw new ConflictException("Buffer WIP can only be transferred into an open Job Card.");
+  if(!source.getQuantityUnit().equals(unit)||!destination.getQuantityUnit().equals(unit))throw new ConflictException("Source, destination and transfer units must match exactly.");
+  java.util.Map<UUID,CorrugatedWipBalance> lockedBalances=new java.util.LinkedHashMap<>();
+  for(UUID id:lockOrder)lockedBalances.put(id,lockedBalance(id));
+  CorrugatedWipBalance sourceBalance=lockedBalances.get(sourceJobCardId);
+  CorrugatedWipBalance destinationBalance=lockedBalances.get(destinationJobCardId);
+  if(sourceBalance.getAvailableQuantity().compareTo(quantity)<0)throw new ConflictException("Buffer WIP transfer exceeds the source Job Card's available balance.");
+  BigDecimal sourceBefore=sourceBalance.getAvailableQuantity();
+  BigDecimal destinationBefore=destinationBalance.getAvailableQuantity();
+  sourceBalance.issue(quantity);
+  destinationBalance.receive(quantity);
+  UUID transferId=UUID.randomUUID();
+  movements.save(new CorrugatedWipMovement(sourceJobCardId,"ADJUSTMENT",quantity,unit,
+    "BUFFER_TRANSFER:"+transferId+":OUT",reason.trim(),actor));
+  movements.save(new CorrugatedWipMovement(destinationJobCardId,"ADJUSTMENT",quantity,unit,
+    "BUFFER_TRANSFER:"+transferId+":IN",reason.trim(),actor));
+  audit.record(actor,"BUFFER_WIP_TRANSFERRED","PRODUCTION_WIP_BUFFER_TRANSFER",transferId,reason.trim(),
+    Map.of("sourceJobCardId",sourceJobCardId.toString(),"sourceQuantity",sourceBefore.toPlainString()),
+    Map.of("destinationJobCardId",destinationJobCardId.toString(),"quantity",quantity.toPlainString(),
+      "sourceRemaining",sourceBalance.getAvailableQuantity().toPlainString(),
+      "destinationAvailable",destinationBalance.getAvailableQuantity().toPlainString()));
+  return transferId;
+ }
+
  @Transactional public ProductionJobCard completeJobCard(UUID jobId,UUID actor){
   ProductionJobCard job=jobs.findByIdForUpdate(jobId)
    .orElseThrow(()->new NotFoundException("Job Card not found"));
@@ -195,7 +230,12 @@ public class ProductionService {
    }
   }
   ProductionStage prerequisite=switch(stage){case CORRUGATION->null;case PRINTING_SLOTTING->ProductionStage.CORRUGATION;case PASTING_GLUING->ProductionStage.PRINTING_SLOTTING;case BUNDLING->ProductionStage.PASTING_GLUING;};
-  if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite))throw new ConflictException("Previous production stage must be recorded first");
+  if(prerequisite!=null&&!stages.existsByJobCardIdAndStage(jobId,prerequisite)){
+   boolean transferredCorrugatedWip=stage==ProductionStage.PRINTING_SLOTTING
+    && movements.findByJobCardIdAndMovementType(jobId,"ADJUSTMENT").stream()
+      .anyMatch(m->m.getOperationReference()!=null&&m.getOperationReference().startsWith("BUFFER_TRANSFER:")&&m.getOperationReference().endsWith(":IN"));
+   if(!transferredCorrugatedWip)throw new ConflictException("Previous production stage must be recorded first; transferred buffer WIP is accepted as an alternative to a new Corrugation run.");
+  }
   if(!ProductionRules.isReconciled(input,output,waste))throw new IllegalArgumentException("Stage input must equal output plus wastage");
   if(stage==ProductionStage.PRINTING_SLOTTING){
    lockedBalance(jobId);
