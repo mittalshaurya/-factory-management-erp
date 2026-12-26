@@ -306,6 +306,14 @@ void main() {
     await tester.tap(find.text('Stock Ledger').last);
     await tester.pumpAndSettle();
     expect(find.text('Stock movement ledger'), findsOneWidget);
+    await tester.tap(find.text('Modules'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sales').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customer Orders').last);
+    await tester.pumpAndSettle();
+    expect(find.text('No customer orders to display'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sign-in entry explains that authentication is unavailable and does not submit credentials', (tester) async {
