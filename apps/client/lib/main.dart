@@ -453,6 +453,86 @@ class WorkspaceAccessPolicy {
   }
 
   bool canPerform(String permission) => account?.permissions.contains(permission) ?? false;
+
+  String? _permissionPrefixForPage(String pageTitle) {
+    if (pageTitle == 'Overview') return null;
+    if (pageTitle == 'Employee Register') return 'employee:read';
+    if (pageTitle == 'User Accounts') return 'accounts:manage';
+    if (pageTitle == 'Attendance') return 'attendance:read';
+    if (pageTitle == 'QR & Documents') return 'qr:manage';
+    if (pageTitle == 'Management Insights' ||
+        pageTitle == 'Production Summary' ||
+        pageTitle == 'Inventory Summary' ||
+        pageTitle == 'Sales & Dispatch' ||
+        pageTitle == 'People & Attendance') return 'admin:dashboard:';
+    if (pageTitle == 'Suppliers' ||
+        pageTitle == 'Purchase Orders' ||
+        pageTitle == 'Goods Receipts') return 'purchases:';
+    if (pageTitle == 'Stock Overview' ||
+        pageTitle == 'Stock Ledger' ||
+        pageTitle == 'Inward & Issue' ||
+        pageTitle == 'Transfers' ||
+        pageTitle == 'Reservations' ||
+        pageTitle == 'Finished Box Allocation') return 'warehouse:';
+    if (pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests') return 'sales:';
+    if (pageTitle == 'Job Cards' ||
+        pageTitle == 'Stage Board' ||
+        pageTitle == 'WIP & Output' ||
+        pageTitle == 'Rework') return 'production:';
+    if (pageTitle == 'Inspection Reports' ||
+        pageTitle == 'Findings' ||
+        pageTitle == 'Dispositions' ||
+        pageTitle == 'Special Attention') return 'quality:';
+    if (pageTitle == 'Breakdowns' ||
+        pageTitle == 'Repairs & Parts' ||
+        pageTitle == 'Operational Tests') return 'maintenance:';
+    if (pageTitle == 'Shipment Queue' ||
+        pageTitle == 'Pre-dispatch Inspection' ||
+        pageTitle == 'Loading & Challan' ||
+        pageTitle == 'Transport Updates' ||
+        pageTitle == 'Delivery Confirmation') return 'dispatch:';
+    return null;
+  }
+
+  bool canViewPage(String pageTitle) {
+    if (isPreviewOnly || pageTitle == 'Overview') return true;
+    final required = _permissionPrefixForPage(pageTitle);
+    if (required == null) return false;
+    if (required == 'employee:read' || required == 'accounts:manage' ||
+        required == 'attendance:read' || required == 'qr:manage') {
+      return account!.permissions.contains(required) ||
+          (required == 'attendance:read' && account!.permissions.contains('attendance:write')) ||
+          (required == 'employee:read' && account!.permissions.contains('employee:write'));
+    }
+    return account!.permissions.any((permission) => permission.startsWith(required));
+  }
+
+  bool canCreateDraftFor(String pageTitle) {
+    if (isPreviewOnly) return true;
+    final required = _permissionPrefixForPage(pageTitle);
+    if (required == null) return false;
+    return account!.permissions.any((permission) =>
+        permission.startsWith(required) &&
+        (permission.endsWith(':write') ||
+            permission == 'maintenance:work' ||
+            permission == 'quality:report' ||
+            permission == 'accounts:manage' ||
+            permission == 'attendance:write' ||
+            permission == 'qr:manage'));
+  }
+}
+
+class WorkspaceAccessScope extends InheritedWidget {
+  const WorkspaceAccessScope({required this.policy, required super.child, super.key});
+
+  final WorkspaceAccessPolicy policy;
+
+  static WorkspaceAccessPolicy of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<WorkspaceAccessScope>()?.policy ??
+      const WorkspaceAccessPolicy.preview();
+
+  @override
+  bool updateShouldNotify(WorkspaceAccessScope oldWidget) => policy.account != oldWidget.policy.account;
 }
 
 class FactoryErpApp extends StatefulWidget {
@@ -546,7 +626,11 @@ class _WorkspacePageState extends State<_WorkspacePage> {
     final bottomSelectedIndex = bottomModules.indexWhere((entry) => entry.key == _selected);
 
 
-    return Scaffold(
+    return WorkspaceAccessScope(
+      policy: widget.accountSummary == null
+          ? const WorkspaceAccessPolicy.preview()
+          : WorkspaceAccessPolicy.authenticated(widget.accountSummary!),
+      child: Scaffold(
       appBar: AppBar(
         titleSpacing: 24,
         title: const Row(
@@ -710,6 +794,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                 const NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Modules'),
               ],
             ),
+      ),
     );
   }
 }
@@ -979,7 +1064,10 @@ class _DepartmentOverview extends StatelessWidget {
   final ValueChanged<int> onOpen;
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget build(BuildContext context) {
+    final policy = WorkspaceAccessScope.of(context);
+    final visibleItems = items.where((item) => policy.canViewPage(item.title)).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     _IntegrationStatusPanel(
       title: 'Backend integration pending verification',
       message: 'Live department data and all write actions remain unavailable until the API and permissions are verified.',
@@ -990,7 +1078,7 @@ class _DepartmentOverview extends StatelessWidget {
     const SizedBox(height: 6),
     Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
     const SizedBox(height: 16),
-    for (final item in items)
+    for (final item in visibleItems)
       Card(
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
@@ -1002,7 +1090,8 @@ class _DepartmentOverview extends StatelessWidget {
           onTap: () => onOpen(item.pageIndex),
         ),
       ),
-  ]);
+    ]);
+  }
 }
 
 class _ProcessFlowPanel extends StatelessWidget {
