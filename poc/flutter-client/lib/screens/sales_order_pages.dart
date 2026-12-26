@@ -263,7 +263,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             const SizedBox(height: 8),
             Text(tr(dialogContext, 'Affected WIP, finished boxes and reserved stock will become non-allocatable holds. Nothing will be automatically released, scrapped or reassigned.')),
             const SizedBox(height: 8),
-            Text(tr(dialogContext, 'Admin disposition is required before any held stock can return to normal allocation.')),
+            Text(tr(dialogContext, 'The Production Manager must decide whether to stop production or continue as buffer stock. Until then, affected stock remains unavailable.')),
             const SizedBox(height: 12),
             TextFormField(controller: reason, minLines: 2, maxLines: 4,
               decoration: InputDecoration(labelText: tr(dialogContext, 'Cancellation reason')),
@@ -297,7 +297,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     reason.dispose();
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(tr(context, 'Sales Order cancelled; operational holds remain pending Admin disposition.')),
+        content: Text(tr(context, 'Sales Order cancelled; Production Manager decision is pending and affected stock remains unavailable.')),
       ));
       await _load();
     }
