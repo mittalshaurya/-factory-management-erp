@@ -4,6 +4,7 @@ import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
+import com.factoryerp.integration.maintenance.MaintenanceMachineAvailabilityLookup;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -16,6 +17,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -61,6 +63,7 @@ class MachineRegistryIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private MaintenanceMachineAvailabilityLookup machineAvailability;
 
     @Test
     void adminCreatesMachineWithPermanentOpaqueQrAndTechnicianCanResolveIt() throws Exception {
@@ -189,6 +192,55 @@ class MachineRegistryIntegrationTest {
                 .andExpect(jsonPath("$.schedules[0].nextDueDate").value(org.hamcrest.Matchers.not("2026-12-26")));
     }
 
+
+    @Test
+    @Transactional
+    void productionAvailabilityRequiresPassForTheSameFailedScheduleAndBlocksInactiveMachines() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String code = "SAFE-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult created = mockMvc.perform(post("/api/masters/machines").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(machineJson(code, "Safety test machine")))
+                .andExpect(status().isCreated()).andReturn();
+        String machineId = responseString(created, "id");
+
+        MvcResult firstSchedule = mockMvc.perform(post("/api/maintenance/machines/" + machineId + "/schedules")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Guard inspection\",\"intervalDays\":30,\"nextDueDate\":\"2026-12-26\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String failedScheduleId = responseString(firstSchedule, "id");
+        MvcResult secondSchedule = mockMvc.perform(post("/api/maintenance/machines/" + machineId + "/schedules")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Lubrication inspection\",\"intervalDays\":14,\"nextDueDate\":\"2026-12-26\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String otherScheduleId = responseString(secondSchedule, "id");
+
+        MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
+        mockMvc.perform(post("/api/maintenance/schedules/" + failedScheduleId + "/inspections")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"FAIL\",\"notes\":\"Guard switch failed\"}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/maintenance/schedules/" + otherScheduleId + "/inspections")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"PASS\",\"notes\":\"Lubrication normal\"}"))
+                .andExpect(status().isCreated());
+
+        var failed = machineAvailability.findBlockingCondition(code).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals("PREVENTIVE_INSPECTION_FAILED", failed.conditionType());
+
+        mockMvc.perform(post("/api/maintenance/schedules/" + failedScheduleId + "/inspections")
+                        .session(technician).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"result\":\"PASS\",\"notes\":\"Guard switch replaced and passed\"}"))
+                .andExpect(status().isCreated());
+        org.junit.jupiter.api.Assertions.assertTrue(machineAvailability.findBlockingCondition(code).isEmpty());
+        org.junit.jupiter.api.Assertions.assertTrue(machineAvailability.findBlockingCondition("UNREGISTERED-" + code).isEmpty());
+
+        mockMvc.perform(put("/api/masters/machines/" + machineId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Safety test machine\",\"machineType\":\"PRODUCTION\",\"active\":false}"))
+                .andExpect(status().isOk());
+        var inactive = machineAvailability.findBlockingCondition(code).orElseThrow();
+        org.junit.jupiter.api.Assertions.assertEquals("MACHINE_INACTIVE", inactive.conditionType());
+    }
 
     @Test
     void registeredBreakdownsLinkByMachineIdAndLegacyTextHistoryRemainsVisible() throws Exception {
