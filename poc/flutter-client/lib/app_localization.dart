@@ -849,7 +849,7 @@ const Map<String, String> _hindi = <String, String>{
   'Decision reason': 'निर्णय का कारण',
   'Enter a decision reason.': 'निर्णय का कारण दर्ज करें।',
   'Apply Production decision': 'Production निर्णय लागू करें',
-  'Production decision saved; eligible stock is now general buffer stock.': 'Production निर्णय सहेजा गया; योग्य स्टॉक अब सामान्य बफर स्टॉक है।',
+  'Production decision saved; eligible finished boxes are available as general stock subject to Quality.': 'Production निर्णय सहेजा गया; योग्य तैयार बॉक्स Quality की शर्तों के अधीन सामान्य स्टॉक में उपलब्ध हैं।',
   'Buffer stock': 'बफर स्टॉक',
   'Sales Order cancellation is awaiting the Production Manager decision. Production is paused.': 'बिक्री आदेश रद्दीकरण पर Production Manager का निर्णय लंबित है। उत्पादन रोक दिया गया है।',
   'Decide cancellation disposition': 'रद्दीकरण पर निर्णय लें',
