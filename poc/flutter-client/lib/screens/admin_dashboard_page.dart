@@ -15,6 +15,7 @@ class AdminDashboardPage extends StatefulWidget {
 class _AdminDashboardPageState extends State<AdminDashboardPage> {
   AdminDashboardSummary? _summary;
   AdminDashboardActivityFeed? _activityFeed;
+  Map<String, dynamic>? _operations;
   bool _loading = true;
   String? _error;
 
@@ -26,10 +27,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     try {
       final value = await widget.api.getAdminDashboardSummary();
       final activity = await widget.api.getAdminDashboardActivity();
+      final operations = await widget.api.getAdminDashboardOperations();
       if (mounted) {
         setState(() {
           _summary = value;
           _activityFeed = activity;
+          _operations = operations;
         });
       }
     } on ApiException catch (error) {
@@ -104,6 +107,38 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                           const SizedBox(height: 24),
+                          Text(tr(context, 'Factory operations overview'), style: Theme.of(context).textTheme.titleLarge),
+                          const SizedBox(height: 8),
+                          Card(
+                            child: ExpansionTile(
+                              initiallyExpanded: true,
+                              title: Text(tr(context, 'Sales and customer delivery')),
+                              children: <Widget>[
+                                _operationRows(context, _operations?['salesOrderStatuses']),
+                                _operationRows(context, _operations?['salesDeliveryOutcomes']),
+                                ListTile(title: Text(tr(context, 'Overdue open Sales Orders')),
+                                  trailing: Text((_operations?['overdueOpenSalesOrders'] ?? '—').toString())),
+                              ],
+                            ),
+                          ),
+                          _operationGroup(context, 'Production and wastage', <String>[
+                            'productionJobCardStatuses', 'productionStageLast30Days',
+                          ]),
+                          _operationGroup(context, 'Dispatch and transport additions', <String>[
+                            'dispatchShipmentStatuses', 'dispatchDeliveryStatuses', 'recentTransportAssignments',
+                          ]),
+                          _operationGroup(context, 'Warehouse stock and reservations', <String>[
+                            'warehouseOnHandByItemType', 'warehouseActiveReservationsByItemType',
+                          ]),
+                          _operationGroup(context, 'Quality and Maintenance', <String>[
+                            'qualityLatestFinishedBoxDispositions', 'maintenanceBreakdownStatuses',
+                          ]),
+                          Card(child: ListTile(
+                            title: Text(tr(context, 'Audit events in the last 24 hours')),
+                            trailing: Text((_operations?['recentAuditEvents24h'] ?? '—').toString()),
+                          )),
+                          _operationGroup(context, 'Financial information', <String>['financialSummary']),
+                          const SizedBox(height: 24),
                           Text(tr(context, 'Recent activity'), style: Theme.of(context).textTheme.titleLarge),
                           const SizedBox(height: 8),
                           if ((_activityFeed?.items ?? const <AdminDashboardActivity>[]).isEmpty)
@@ -138,6 +173,63 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ),
                     ),
     );
+  }
+
+  Widget _operationGroup(BuildContext context, String title, List<String> keys) {
+    final labels = <String, String>{
+      'productionJobCardStatuses': 'Job Card status',
+      'productionStageLast30Days': 'Production output and wastage — last 30 days',
+      'dispatchShipmentStatuses': 'Shipment status',
+      'dispatchDeliveryStatuses': 'Transporter delivery status',
+      'recentTransportAssignments': 'Recently used transporter, vehicle and driver records',
+      'warehouseOnHandByItemType': 'Warehouse on-hand stock by item type',
+      'warehouseActiveReservationsByItemType': 'Active stock reservations by item type',
+      'qualityLatestFinishedBoxDispositions': 'Latest finished-box Quality disposition',
+      'maintenanceBreakdownStatuses': 'Machine breakdown status',
+      'financialSummary': 'Financial summary',
+    };
+    return Card(child: ExpansionTile(
+      title: Text(tr(context, title)),
+      children: keys.map((key) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(tr(context, labels[key] ?? key), style: Theme.of(context).textTheme.titleSmall)),
+          _operationRows(context, _operations?[key]),
+        ],
+      )).toList(growable: false),
+    ));
+  }
+
+  Widget _operationRows(BuildContext context, Object? value) {
+    if (value == null) return Padding(
+      padding: const EdgeInsets.all(12), child: Text(tr(context, 'No data available.')));
+    if (value is List) {
+      if (value.isEmpty) return Padding(
+        padding: const EdgeInsets.all(12), child: Text(tr(context, 'No records.')));
+      return Column(children: value.map((entry) {
+        if (entry is! Map) return ListTile(title: Text(entry.toString()));
+        final fields = Map<String, dynamic>.from(entry);
+        final title = fields['display_name']?.toString()
+          ?? fields['label']?.toString()
+          ?? fields['record_type']?.toString()
+          ?? tr(context, 'Record');
+        final details = fields.entries.where((item) => item.key != 'display_name'
+          && item.key != 'label' && item.value != null).map((item) =>
+            '\${item.key.replaceAll('_', ' ')}: \${item.value}').join(' · ');
+        return ListTile(dense: true, title: Text(title),
+          subtitle: details.isEmpty ? null : Text(details),
+          trailing: fields['value'] == null ? null : Text(fields['value'].toString()));
+      }).toList(growable: false));
+    }
+    if (value is Map) {
+      final fields = Map<String, dynamic>.from(value);
+      return Column(children: fields.entries.map((entry) => ListTile(
+        dense: true, title: Text(tr(context, entry.key.replaceAll('_', ' '))),
+        subtitle: Text(entry.value.toString()),
+      )).toList(growable: false));
+    }
+    return ListTile(dense: true, title: Text(value.toString()));
   }
 
   String _date(DateTime value) => '${value.day.toString().padLeft(2, '0')}/'
