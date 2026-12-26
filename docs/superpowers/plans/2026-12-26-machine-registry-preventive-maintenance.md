@@ -124,6 +124,7 @@
 - Modify: canonical Notion page 4300e353-0bda-81fc-8351-df687153e3aa
 
 - [x] Document module ownership, V28 migration, QR permanence, permission gates, schedule/inspection semantics and legacy compatibility.
+- [x] Add Maintenance-owned active-machine, due/overdue schedule, unresolved failed inspection and recent inspection outcome aggregates to the consolidated Admin/CEO dashboard through a read-only port.
 - [x] Record binary photo/document storage as an open design gate; do not represent metadata as uploaded content.
 - [x] Re-read the canonical Notion page before the write and verify the exact updated checkpoint afterwards.
 - [x] Verify the source branch head and confirm no tests, migrations, merges or deployments were performed.
