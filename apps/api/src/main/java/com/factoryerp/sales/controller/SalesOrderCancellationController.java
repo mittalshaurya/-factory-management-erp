@@ -27,7 +27,7 @@ public class SalesOrderCancellationController {
             @PathVariable UUID id,
             @Valid @RequestBody CancelSalesOrderInput body,
             @AuthenticationPrincipal ErpPrincipal user) {
-        return cancellations.cancelAfterProductionStarted(id, body.reason(), user.getAccountId());
+        return cancellations.cancelSalesOrder(id, body.reason(), user.getAccountId());
     }
 
     public record CancelSalesOrderInput(@NotBlank @Size(max = 500) String reason) {}
