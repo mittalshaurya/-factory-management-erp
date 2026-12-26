@@ -126,7 +126,7 @@ class ProductionMachineAvailabilityTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
-                reworks, audit, warehouse, sales, maintenance);
+                reworks, audit, warehouse, sales, mock(ProductionJobCardQualityLookup.class), maintenance, materialPlans);
 
         ProductionStageRecord result = service.recordStage(jobId, ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 25), null, "DAY", BigDecimal.TEN,
