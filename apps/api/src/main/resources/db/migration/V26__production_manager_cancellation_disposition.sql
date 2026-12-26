@@ -12,7 +12,8 @@ VALUES ('production:sales-order-cancellation:decide',
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO role_permissions(role_code, permission_code)
-VALUES ('PRODUCTION_MANAGER', 'production:sales-order-cancellation:decide')
+VALUES ('PRODUCTION_MANAGER', 'production:read'),
+       ('PRODUCTION_MANAGER', 'production:sales-order-cancellation:decide')
 ON CONFLICT DO NOTHING;
 
 ALTER TABLE production_job_cards
