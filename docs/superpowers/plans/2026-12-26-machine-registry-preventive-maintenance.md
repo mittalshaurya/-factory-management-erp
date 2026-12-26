@@ -51,12 +51,12 @@
 - Master Data API: GET/POST /api/masters/machines, PUT /api/masters/machines/{id}.
 - Machine create generates an opaque random UUID QR payload. Update cannot change machineCode or qrPayload.
 
-- [ ] Write integration tests for Admin create/list/update, duplicate case-insensitive code, immutable code/QR, non-Admin 403, and no hard delete.
-- [ ] Write migration assertions for table, constraints, indexes, FK and Admin-only permission grants.
-- [ ] Implement V28 Master Data machine table and Maintenance schedule/inspection tables with additive FKs; keep legacy machine_id nullable.
-- [ ] Implement Machine JPA entity/repository/service, audited mutations and the read-only lookup adapter.
-- [ ] Add Master Data controller endpoints using existing permissions.
-- [ ] Record the tests as added but unrun due the explicit CI-credit deferral.
+- [x] Add integration coverage for Admin create/list/update, duplicate case-insensitive code, immutable code/QR, and non-Admin 403. No delete endpoint exists; machine records are deactivated instead.
+- [x] Add migration assertions for tables, constraints, indexes, FK and Admin-only permission grants.
+- [x] Implement V28 Master Data machine table and Maintenance schedule/inspection tables with additive FKs; keep legacy machine_id nullable.
+- [x] Implement Machine JPA entity/repository/service, audited mutations and the read-only lookup adapter.
+- [x] Add Master Data controller endpoints using existing permissions.
+- [x] Record the tests as added but unrun due the explicit CI-credit deferral.
 
 ### Task 2: Maintenance machine linkage, schedules, inspections and Production safety gate
 
@@ -82,15 +82,15 @@
 - Schedule endpoints: GET/POST /api/maintenance/machines/{id}/schedules, PUT /api/maintenance/schedules/{id}.
 - Inspection endpoint: POST /api/maintenance/schedules/{id}/inspections.
 - New maintenance:schedule:manage is granted only to ADMIN. Inspection uses existing maintenance:work.
-- A PASS advances next_due_date by interval_days. FAIL leaves it due and blocks Production until a later PASS for the same schedule.
+- A PASS advances next_due_date by interval_days using the factory calendar date (Asia/Kolkata). FAIL leaves it due and blocks Production until a later PASS for the same schedule.
 
-- [ ] Write service/controller tests for registered-machine breakdown linkage, legacy text-only reporting, inactive-machine rejection, schedule Admin-only access, technician inspection recording, immutable inspection history, and PASS/FAIL due-date behaviour.
-- [ ] Write Production availability tests for open breakdown, inactive registered machine, unresolved failed inspection, later PASS resolution, and unregistered legacy references.
-- [ ] Implement machine directory and QR resolution with authenticated Maintenance read permission.
-- [ ] Link new breakdowns to machine_id while preserving machine_reference snapshots and all existing legacy rows.
-- [ ] Implement schedule creation/update and immutable inspection records with audit events.
-- [ ] Extend Production availability lookup so inactive registered machines and unresolved failed inspections block stage recording; preserve existing breakdown lock/serialization.
-- [ ] Record the tests as added but unrun due the explicit CI-credit deferral.
+- [x] Add integration/service coverage for registered-machine linkage, legacy text-only reporting, inactive-machine rejection, Admin-only schedule access, technician inspection recording, immutable inspection history, and PASS/FAIL due-date behaviour.
+- [x] Add Production availability integration coverage for inactive registered machines, unresolved failed inspection, same-schedule PASS resolution, and unregistered legacy references. Open-breakdown behaviour remains covered by the existing Maintenance/Production integration contract and is not newly exercised by this test.
+- [x] Implement machine directory and QR resolution with authenticated Maintenance read permission.
+- [x] Link new breakdowns to machine_id while preserving machine_reference snapshots and all existing legacy rows.
+- [x] Implement schedule creation/update and immutable inspection records with audit events.
+- [x] Extend Production availability lookup so inactive registered machines and unresolved failed inspections block stage recording; preserve existing breakdown lock/serialization. Maintenance now reads machine identity through the Master Data-owned lookup port rather than querying Master Data tables directly.
+- [x] Record the tests as added but unrun due the explicit CI-credit deferral.
 
 ### Task 3: Flutter Master Data and Maintenance machine workflows
 
@@ -107,13 +107,13 @@
 - Maintenance QR lookup returns machine details plus bounded breakdown, schedule and inspection summaries.
 - Admin-only machine edit controls use existing master:write; Maintenance directory uses maintenance:read; schedule controls use maintenance:schedule:manage; inspection controls use maintenance:work.
 
-- [ ] Add model parsing and API methods for machine CRUD, directory/QR lookup, schedules and inspections.
-- [ ] Add a Machines tab to Master Data with create/edit/deactivate and permanent QR display/print.
-- [ ] Add a Maintenance machine directory and QR lookup. Use existing Android camera scanner on Android and QR payload text input for Windows USB keyboard-wedge scanners.
-- [ ] Display machine master data, breakdown/repair history, Warehouse-linked spare-part usage, schedules and inspection results.
-- [ ] Add Admin schedule management and technician inspection recording UI.
-- [ ] Add English/Hindi labels and widget tests for permission visibility and QR result rendering.
-- [ ] Record Flutter tests/analyze/build as deferred, not passed.
+- [x] Add model parsing and API methods for machine CRUD, directory/QR lookup, schedules and inspections.
+- [x] Add a Machines tab to Master Data with create/edit/deactivate and permanent QR display/print.
+- [x] Add a Maintenance machine directory and QR lookup. Use existing Android camera scanner on Android and QR payload text input for Windows USB keyboard-wedge scanners.
+- [x] Display machine master data, breakdown/repair history, Warehouse-linked spare-part usage, schedules and inspection results. Spare-part movements are fetched from Warehouse per breakdown; Warehouse remains authoritative.
+- [x] Add Admin schedule management and technician inspection recording UI.
+- [x] Add English/Hindi labels and widget tests for permission visibility and QR result rendering.
+- [x] Record Flutter tests/analyze/build as deferred, not passed.
 
 ### Task 4: Documentation and durable project checkpoint
 
@@ -123,8 +123,8 @@
 - Modify: docs/integration/cross-module-integration-contracts.md
 - Modify: canonical Notion page 4300e353-0bda-81fc-8351-df687153e3aa
 
-- [ ] Document module ownership, V28 migration, QR permanence, permission gates, schedule/inspection semantics and legacy compatibility.
-- [ ] Record binary photo/document storage as an open design gate; do not represent metadata as uploaded content.
+- [x] Document module ownership, V28 migration, QR permanence, permission gates, schedule/inspection semantics and legacy compatibility.
+- [x] Record binary photo/document storage as an open design gate; do not represent metadata as uploaded content.
 - [ ] Re-read the canonical Notion page before the write and verify the exact updated checkpoint afterwards.
 - [ ] Verify the source branch head and confirm no tests, migrations, merges or deployments were performed.
 
