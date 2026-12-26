@@ -75,7 +75,8 @@ public class SyncOutboxWorker {
                 || this.remoteBase.getFragment() != null || this.remoteBase.getUserInfo() != null
                 || (this.remoteBase.getPath() != null && !this.remoteBase.getPath().isEmpty()
                     && !"/".equals(this.remoteBase.getPath()))
-                || this.token.length() < 32 || replicaReadOnly || inboundEnabled) {
+                || this.token.length() < 32 || replicaReadOnly || inboundEnabled
+                || outbox.isReplicaReadOnly()) {
             throw new IllegalStateException("ERP outbound sync requires the factory primary: HTTPS origin, strong shared token, inbound disabled and replica read-only mode disabled.");
         }
         this.attachmentDirectory = attachmentDirectory == null || attachmentDirectory.isBlank()

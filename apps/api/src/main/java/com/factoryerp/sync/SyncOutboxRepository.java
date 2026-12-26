@@ -137,6 +137,11 @@ public class SyncOutboxRepository {
         }
     }
 
+    public boolean isReplicaReadOnly() {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT read_only FROM erp_sync_node_mode WHERE singleton = TRUE", Boolean.class));
+    }
+
     public SyncQueueStatus status() {
         return jdbc.queryForObject("""
                 SELECT COUNT(*) FILTER (WHERE delivered_at IS NULL) AS pending_count,
