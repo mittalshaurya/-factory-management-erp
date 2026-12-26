@@ -139,7 +139,7 @@ The consolidated branch now includes the Sales Order and reusable Box Specificat
 ### Remaining integration gates
 
 - Newly created Production Job Cards now store authoritative Sales Order and selected specification-version IDs through a read-only Sales contract. Legacy Job Cards are preserved without guessed backfill.
-- Sales Dispatch Request creation/assignment and Dispatch handoff are not implemented.
+- Sales-owned Dispatch Request creation/cancellation and Dispatch handoff are implemented. Sales creates the request; Dispatch creates the shipment from that request and records the shipment link back to Sales.
 - Detailed order status transitions, numbering policy, commercial rate/value fields, permitted specification overrides, actual factory specification attributes and Sales role/delegate grants remain open.
 
 
