@@ -871,14 +871,14 @@ class ProductionSalesOrderOption {
 class ProductionJobCardView {
   const ProductionJobCardView({
     required this.id, required this.jobCardNumber, required this.salesOrderReference,
-    required this.specificationVersion, required this.plannedQuantity, required this.quantityUnit,
+    required this.specificationVersion, required this.plannedQuantity, required this.plannedQuantityUnit, required this.quantityUnit,
     required this.materialReady, required this.status, this.salesOrderId,
     this.salesBoxSpecificationVersionId, this.salesOrderRevisionAtCreation = 0,
     this.salesOrderReviewedRevision = 0, this.salesOrderRevisionPending,
     this.salesOrderReviewRequired = false, this.salesOrderReviewedAt,
     this.salesOrderReviewedBy, this.salesOrderReviewNote, this.cancellationHoldId, this.bufferStock = false,
   });
-  final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
+  final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, plannedQuantityUnit, quantityUnit, status;
   final String? salesOrderId, salesBoxSpecificationVersionId, salesOrderReviewedBy, salesOrderReviewNote, cancellationHoldId;
   final int salesOrderRevisionAtCreation, salesOrderReviewedRevision;
   final int? salesOrderRevisionPending;
@@ -900,6 +900,7 @@ class ProductionJobCardView {
     salesOrderReviewNote: json['salesOrderReviewNote'] as String?,
     specificationVersion: _requiredString(json, 'specificationVersion'),
     plannedQuantity: _productionDecimal(json['plannedQuantity']),
+    plannedQuantityUnit: _requiredString(json, 'plannedQuantityUnit'),
     quantityUnit: _requiredString(json, 'quantityUnit'),
     materialReady: json['materialReady'] == true,
     status: _requiredString(json, 'status'),
@@ -932,10 +933,10 @@ class ProductionMaterialRequirementView {
 class ProductionMaterialPlanView {
   const ProductionMaterialPlanView({
     required this.jobCardId, required this.jobCardNumber, required this.plannedFinishedBoxQuantity,
-    required this.finishedBoxUnit, required this.bufferStock, required this.masterDataValid,
+    required this.finishedBoxUnit, required this.corrugatedWipUnit, required this.bufferStock, required this.masterDataValid,
     required this.requirements, required this.issuedQuantityNote,
   });
-  final String jobCardId, jobCardNumber, plannedFinishedBoxQuantity, finishedBoxUnit, issuedQuantityNote;
+  final String jobCardId, jobCardNumber, plannedFinishedBoxQuantity, finishedBoxUnit, corrugatedWipUnit, issuedQuantityNote;
   final bool bufferStock, masterDataValid;
   final List<ProductionMaterialRequirementView> requirements;
   factory ProductionMaterialPlanView.fromJson(Map<String, dynamic> json) => ProductionMaterialPlanView(
@@ -943,6 +944,7 @@ class ProductionMaterialPlanView {
     jobCardNumber: _requiredString(json, 'jobCardNumber'),
     plannedFinishedBoxQuantity: _productionDecimal(json['plannedFinishedBoxQuantity']),
     finishedBoxUnit: _requiredString(json, 'finishedBoxUnit'),
+    corrugatedWipUnit: _requiredString(json, 'corrugatedWipUnit'),
     bufferStock: json['bufferStock'] == true,
     masterDataValid: json['masterDataValid'] == true,
     requirements: (json['requirements'] as List<dynamic>? ?? const <dynamic>[])
