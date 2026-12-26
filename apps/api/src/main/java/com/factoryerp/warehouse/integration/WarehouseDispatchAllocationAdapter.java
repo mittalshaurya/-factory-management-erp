@@ -67,16 +67,19 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
         var shipment = dispatch.findShipmentForUpdate(dispatchId)
                 .orElseThrow(() -> new NotFoundException("Dispatch shipment was not found."));
         if (!"ASSIGNED".equals(shipment.status())) throw new ConflictException("Finished boxes can be allocated only to an ASSIGNED shipment.");
-        if (shipment.warehouseAllocationReference() != null) {
-            AllocationSnapshot existing = getAllocation(dispatchId, shipment.warehouseAllocationReference());
-            if (!"ACTIVE".equals(existing.status())) {
-                throw new ConflictException("The existing Warehouse allocation is no longer active.");
+        String previousAllocationReference = shipment.warehouseAllocationReference();
+        if (previousAllocationReference != null) {
+            AllocationSnapshot existing = getAllocation(dispatchId, previousAllocationReference);
+            if ("ACTIVE".equals(existing.status())) {
+                if (!batchId.equals(existing.batchId()) || !itemId.equals(existing.itemId()) || !locationId.equals(existing.locationId())
+                        || shipment.plannedShipmentQuantity().compareTo(existing.allocatedQuantity()) != 0) {
+                    throw new ConflictException("A different Warehouse allocation already exists for this shipment. Release it through the approved quantity-change workflow first.");
+                }
+                return existing;
             }
-            if (!batchId.equals(existing.batchId()) || !itemId.equals(existing.itemId()) || !locationId.equals(existing.locationId())
-                    || shipment.plannedShipmentQuantity().compareTo(existing.allocatedQuantity()) != 0) {
-                throw new ConflictException("A different Warehouse allocation already exists for this shipment.");
+            if (!"RELEASED".equals(existing.status())) {
+                throw new ConflictException("A consumed or otherwise resolved Warehouse allocation cannot be replaced.");
             }
-            return existing;
         }
 
         BigDecimal quantity = shipment.plannedShipmentQuantity();
@@ -142,7 +145,11 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
                     reservationKey(box.id(), allocationReference), actorId);
         }
 
-        dispatch.recordWarehouseAllocation(dispatchId, allocationReference, quantity, actorId);
+        if (previousAllocationReference == null) {
+            dispatch.recordWarehouseAllocation(dispatchId, allocationReference, quantity, actorId);
+        } else {
+            dispatch.recordWarehouseReallocation(dispatchId, previousAllocationReference, allocationReference, quantity, actorId);
+        }
         audit.record(actorId, "WAREHOUSE_FINISHED_BOXES_ALLOCATED_TO_DISPATCH",
                 "DISPATCH_SHIPMENT", dispatchId, null, null,
                 Map.of("allocationReference", allocationReference, "itemId", itemId.toString(),
