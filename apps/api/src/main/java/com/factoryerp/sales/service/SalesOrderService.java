@@ -1115,6 +1115,24 @@ public class SalesOrderService {
                 INSERT INTO sales_order_versions(id,sales_order_id,version_number,box_specification_version_id,snapshot,change_reason,changed_by)
                 VALUES(?,?,?,?,?::jsonb,'Sales Order confirmed for Production and Dispatch',?)
                 """,UUID.randomUUID(),id,revision,current.specificationVersionId(),writeJson(snapshot),actorId);
+        List<CommercialTermsCurrent> priorTerms = jdbc.query("""
+                SELECT terms_revision,sales_order_revision,unit_rate,currency_code
+                FROM sales_order_commercial_terms WHERE sales_order_id=?
+                ORDER BY terms_revision DESC LIMIT 1
+                """,(rs,row)->new CommercialTermsCurrent(rs.getInt("terms_revision"),rs.getInt("sales_order_revision"),
+                rs.getBigDecimal("unit_rate"),rs.getString("currency_code")),id);
+        if(!priorTerms.isEmpty()&&priorTerms.get(0).salesOrderRevision()==current.revisionNumber()){
+            CommercialTermsCurrent terms=priorTerms.get(0);
+            String unitCode=jdbc.queryForObject("SELECT code FROM units_of_measure WHERE id=?",String.class,current.unitId());
+            BigDecimal value=terms.unitRate().multiply(current.quantity()).setScale(6,java.math.RoundingMode.HALF_UP);
+            jdbc.update("""
+                    INSERT INTO sales_order_commercial_terms
+                        (id,sales_order_id,terms_revision,sales_order_revision,quantity_snapshot,quantity_unit_code,
+                         unit_rate,currency_code,order_value,change_reason,recorded_by)
+                    VALUES (?,?,?,?,?,?,?,?,?,'Carried forward on Sales Order confirmation',?)
+                    """,UUID.randomUUID(),id,terms.termsRevision()+1,revision,current.quantity(),unitCode,
+                    terms.unitRate(),terms.currencyCode(),value,actorId);
+        }
         audit.record(actorId,"SALES_ORDER_CONFIRMED","SALES_ORDER",id,
                 "Sales Order approved for Production and Dispatch",
                 orderSnapshot(current.number(),current.customerId(),current.group(),current.specificationVersionId(),
@@ -1418,6 +1436,8 @@ public class SalesOrderService {
             BigDecimal orderQuantity, UUID quantityUnitId, String quantityUnitCode, String status) {}
 
     private record SpecificationMaster(String code, String name, boolean active, long version) {}
+    private record CommercialTermsCurrent(int termsRevision,int salesOrderRevision,BigDecimal unitRate,String currencyCode) {}
+
     private record OrderCurrent(String number, UUID customerId, CustomerCategory group, UUID specificationVersionId,
                                 BigDecimal quantity, UUID unitId, LocalDate dueDate, String status, String notes,
                                 int revisionNumber, long version) {}
