@@ -53,6 +53,7 @@ public class ProductionService {
   existingJobs.addAll(jobs.findAllBySalesOrderReferenceIgnoreCaseAndSalesOrderIdIsNull(order.salesOrderNumber()));
   BigDecimal alreadyPlanned=existingJobs.stream()
    .filter(existing->!"CANCELLED".equals(existing.getStatus()))
+   .filter(existing->existing.getSalesOrderId()!=null||"BOX".equalsIgnoreCase(existing.getQuantityUnit()))
    .map(ProductionJobCard::getPlannedQuantity).reduce(BigDecimal.ZERO,BigDecimal::add);
   if(alreadyPlanned.add(planned).compareTo(order.orderQuantity())>0)
    throw new ConflictException("Production Job Cards would exceed the Sales Order quantity. Remaining unplanned quantity: "
