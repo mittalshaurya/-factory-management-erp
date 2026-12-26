@@ -320,5 +320,5 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 - The read-only operations endpoint aggregates Sales, Purchasing, Production/WIP, Dispatch, Warehouse stock/reservations, Quality dispositions, Maintenance breakdowns and recent audit activity.
 - Stock quantities are grouped by item type and base unit; unlike units are never added together. Financial totals are marked unavailable until approved selling-price and costing data exists.
-- V27 adds the CEO role with employee/dashboard/audit read access only. Admin assigns an existing account through the audited role workflow; no account is automatically reassigned.
+- V27 adds the CEO role with only dedicated summary, metadata-only activity and operations dashboard read permissions. CEO receives no Employee or full Audit module access. Admin assigns an existing account through the audited role workflow; no account is automatically reassigned.
 - Transporter/vehicle/driver references are visible from shipment snapshots, but a reusable canonical Transport Master registry still requires an ownership/field/numbering decision.
