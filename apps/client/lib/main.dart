@@ -117,7 +117,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                           ? const _SalesWorkspace()
                           : _selected == 2
                               ? const _PurchasesWorkspace()
-                              : _ModulePlaceholder(module: selected),
+                              : _selected == 3
+                                  ? const _WarehouseWorkspace()
+                                  : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -289,6 +291,86 @@ class _ModuleCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _WarehouseWorkspace extends StatefulWidget {
+  const _WarehouseWorkspace();
+
+  @override
+  State<_WarehouseWorkspace> createState() => _WarehouseWorkspaceState();
+}
+
+class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
+  int _section = 0;
+
+  static const _sections = <String>[
+    'Stock Overview',
+    'Stock Movements',
+    'Reservations',
+    'Finished Box Allocation',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
+      children: [
+        Text('WAREHOUSE', style: Theme.of(context).textTheme.labelMedium?.copyWith(
+          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Warehouse Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+        )),
+        const SizedBox(height: 8),
+        Text('Authoritative stock, movement, reservation and finished-box allocation workspace.',
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        const _IntegrationStatusPanel(
+          title: 'Backend integration pending verification',
+          message: 'Stock balances and ledger entries are not loaded. No inward, issue, transfer, reservation or allocation can be posted.',
+          icon: Icons.cloud_off_outlined,
+        ),
+        const SizedBox(height: 24),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (var index = 0; index < _sections.length; index++)
+              ChoiceChip(
+                label: Text(_sections[index]),
+                selected: _section == index,
+                onSelected: (_) => setState(() => _section = index),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700)),
+                const SizedBox(height: 18),
+                const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF8D9A92))),
+                const SizedBox(height: 12),
+                const Center(child: Text('No warehouse records are being displayed.',
+                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
+                const SizedBox(height: 6),
+                const Center(child: Text('Verified warehouse API integration is required before stock data can appear.',
+                  textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('Warehouse owns the stock ledger and finished-box allocation. Production records output; Dispatch executes the shipment and does not allocate stock.',
+          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
+      ],
+    );
+  }
 }
 
 class _PurchasesWorkspace extends StatefulWidget {
