@@ -128,7 +128,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                                               ? const _DispatchWorkspace()
                                               : _selected == 8
                                                   ? const _EmployeeWorkspace()
-                                                  : _ModulePlaceholder(module: selected),
+                                                  : _selected == 9
+                                                      ? const _InsightsWorkspace()
+                                                      : _ModulePlaceholder(module: selected),
             ),
           ),
         ],
@@ -510,6 +512,43 @@ class _DepartmentRecordPage extends StatelessWidget {
       ),
     ),
   ]);
+}
+
+class _InsightsWorkspace extends StatefulWidget {
+  const _InsightsWorkspace();
+  @override
+  State<_InsightsWorkspace> createState() => _InsightsWorkspaceState();
+}
+class _InsightsWorkspaceState extends State<_InsightsWorkspace> {
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Management overview'),
+    _WorkspacePageDefinition('Production Summary', Icons.precision_manufacturing_outlined, 'Authorised production summaries'),
+    _WorkspacePageDefinition('Inventory Summary', Icons.inventory_2_outlined, 'Authorised stock summaries'),
+    _WorkspacePageDefinition('Sales & Dispatch', Icons.local_shipping_outlined, 'Order and shipment summaries'),
+    _WorkspacePageDefinition('People & Attendance', Icons.groups_outlined, 'Authorised workforce summaries'),
+  ];
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'MANAGEMENT', title: 'Management Insights',
+    subtitle: 'Authorised operational summaries across departments.',
+    icon: Icons.insights_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Management overview',
+          description: 'Only summaries permitted by the signed-in user role will be available.',
+          items: [
+            _OverviewLink('Production Summary', 'Review authorised production performance information.', Icons.precision_manufacturing_outlined),
+            _OverviewLink('Inventory Summary', 'Review authorised inventory and stock summaries.', Icons.inventory_2_outlined),
+            _OverviewLink('Sales & Dispatch', 'Review authorised order and shipment summaries.', Icons.local_shipping_outlined),
+            _OverviewLink('People & Attendance', 'Review authorised workforce summaries.', Icons.groups_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No summary data to display',
+          emptyMessage: 'Authorised summary data will appear after verified authentication, permissions and API integration.',
+          icon: _pages[_page].icon,
+          columns: const ['Summary', 'Reporting period', 'Last updated', 'Access scope']),
+  );
 }
 
 class _EmployeeWorkspace extends StatefulWidget {
