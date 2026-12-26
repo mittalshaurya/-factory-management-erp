@@ -51,6 +51,8 @@ public class ProductionService {
    throw new ConflictException("A Production Job Card cannot exceed the Sales Order's remaining unplanned quantity.");
   java.util.List<ProductionJobCard> existingJobs=new java.util.ArrayList<>(jobs.findAllBySalesOrderId(salesOrderId));
   existingJobs.addAll(jobs.findAllBySalesOrderReferenceIgnoreCaseAndSalesOrderIdIsNull(order.salesOrderNumber()));
+  if(existingJobs.stream().anyMatch(ProductionJobCard::isSalesOrderReviewRequired))
+   throw new ConflictException("Production cannot create another Job Card until all existing Job Cards have reviewed the latest Sales Order amendment.");
   BigDecimal alreadyPlanned=existingJobs.stream()
    .filter(existing->!"CANCELLED".equals(existing.getStatus()))
    .filter(existing->existing.getSalesOrderId()!=null||"BOX".equalsIgnoreCase(existing.getQuantityUnit()))
