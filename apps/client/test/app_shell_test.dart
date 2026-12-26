@@ -2,6 +2,86 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:factory_client/main.dart';
 
 void main() {
+  test('account summary parses the documented /api/auth/me permission response', () {
+    final account = ErpAccountSummary.fromJson({
+      'accountId': 'account-1',
+      'employeeId': null,
+      'username': 'warehouse.user',
+      'role': 'WAREHOUSE_OPERATOR',
+      'permissions': ['warehouse:read', 'attendance:read'],
+      'passwordChangeRequired': false,
+    });
+
+    expect(account.username, 'warehouse.user');
+    expect(account.role, 'WAREHOUSE_OPERATOR');
+    expect(account.permissions, contains('warehouse:read'));
+    expect(account.passwordChangeRequired, isFalse);
+    expect(() => ErpAccountSummary.fromJson({'username': 'incomplete'}), throwsFormatException);
+  });
+
+  testWidgets('authenticated workspace and page visibility follow returned permissions', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final account = ErpAccountSummary.fromJson({
+      'accountId': 'account-1',
+      'employeeId': null,
+      'username': 'warehouse.user',
+      'role': 'WAREHOUSE_OPERATOR',
+      'permissions': ['warehouse:read', 'attendance:read'],
+      'passwordChangeRequired': false,
+    });
+    await tester.pumpWidget(FactoryErpApp(accountSummary: account));
+    await tester.pumpAndSettle();
+
+    expect(find.text('warehouse.user'), findsOneWidget);
+    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Purchases'), findsNothing);
+    expect(find.text('Warehouse'), findsWidgets);
+    expect(find.text('Employees & Users'), findsWidgets);
+
+    await tester.tap(find.text('Employees & Users').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Attendance'), findsWidgets);
+    expect(find.text('Employee Register'), findsNothing);
+    expect(find.text('User Accounts'), findsNothing);
+    expect(find.text('QR & Documents'), findsNothing);
+
+    await tester.tap(find.text('Warehouse').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inward & Issue').first);
+    await tester.pumpAndSettle();
+    expect(find.text('New draft'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('write permission exposes local draft controls while read permission does not', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final account = ErpAccountSummary.fromJson({
+      'accountId': 'account-2',
+      'employeeId': null,
+      'username': 'warehouse.manager',
+      'role': 'WAREHOUSE_MANAGER',
+      'permissions': ['warehouse:read', 'warehouse:write'],
+      'passwordChangeRequired': false,
+    });
+    await tester.pumpWidget(FactoryErpApp(accountSummary: account));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Inward & Issue').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('New draft'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('English and Hindi can be selected across the workspace shell', (tester) async {
     await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
