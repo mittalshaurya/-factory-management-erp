@@ -219,6 +219,22 @@ public class WarehouseService {
         if (item.getItemType() != ItemType.RAW_MATERIAL) {
             throw new ConflictException("Only items classified as Raw Material can be issued to Production.");
         }
+        var requirement = productionJobs.findMaterialRequirement(job.id(), item.getId())
+                .orElseThrow(() -> new ConflictException("This Raw Material is not part of the Job Card's approved Box Specification BOM."));
+        if (!item.getBaseUnit().getCode().equalsIgnoreCase(requirement.unitCode())) {
+            throw new ConflictException("The BOM unit no longer matches the Raw Material Master Data base unit.");
+        }
+        BigDecimal netAlreadyIssued = movements.findAllBySourceSystemAndSourceRecordIdOrderByOccurredAtDesc(
+                        "PRODUCTION_JOB_CARD", job.id()).stream()
+                .filter(movement -> movement.getItem().getId().equals(item.getId()))
+                .map(movement -> "ISSUE".equals(movement.getMovementType()) ? movement.getQuantity()
+                        : "REVERSAL".equals(movement.getMovementType()) ? movement.getQuantity().negate() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal remainingRequirement = requirement.plannedQuantity().subtract(netAlreadyIssued);
+        if (request.quantity().compareTo(remainingRequirement) > 0) {
+            throw new ConflictException("Material issue exceeds the remaining BOM requirement of "
+                    + remainingRequirement.max(BigDecimal.ZERO).toPlainString() + " " + requirement.unitCode() + ".");
+        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
