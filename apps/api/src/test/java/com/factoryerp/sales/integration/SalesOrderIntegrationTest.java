@@ -471,7 +471,7 @@ class SalesOrderIntegrationTest {
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.decision").value("STOP_AND_TRANSFER_TO_BUFFER"))
-                .andExpect(jsonPath("$.stockDisposition").value("BUFFER_STOCK_AVAILABLE_SUBJECT_TO_QUALITY"));
+                .andExpect(jsonPath("$.stockDisposition").value("BUFFER_STOCK_DESIGNATED; FINISHED_GOODS_AVAILABLE_SUBJECT_TO_QUALITY; RAW_MATERIAL_RECONCILIATION_REQUIRED"));
 
         assertEquals("CANCELLED", jdbc.queryForObject(
                 "SELECT status FROM production_job_cards WHERE id = ?", String.class, UUID.fromString(jobId)));
