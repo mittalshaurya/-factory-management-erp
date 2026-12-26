@@ -329,3 +329,14 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - The existing Warehouse reservation set is released in full, then Warehouse creates a replacement allocation from the same batch/item/location for the revised quantity. Dispatch cannot directly edit Warehouse reservations.
 - Approval evidence binds Admin account, reason, approved quantity and shipment reference; the operation is audited. The Sales-owned Dispatch Request planned quantity is updated in the same transaction. A failed reallocation rolls back the Dispatch quantity change, Sales request update and prior Warehouse reservation release.
 - The existing `dispatch:approve` permission is currently Admin-only. Delegated approval remains a proposal until named personnel and scopes are confirmed.
+
+### Master Data → Maintenance → Production machine registry — 2026-12-26
+
+- Master Data owns machine identity, machine code, specifications, activation and permanent opaque QR payload. Machine code and QR payload are immutable; Admin deactivates instead of deleting.
+- Maintenance consumes MachineRegistryLookup through a read-only port. It owns breakdown/repair, preventive schedules and immutable inspection outcomes. New breakdown rows may carry machine_id; legacy machine_reference remains and is not backfilled.
+- Maintenance QR lookup returns master fields plus bounded maintenance history, schedules and inspections. Warehouse spare-part usage is read from Warehouse's existing port; no stock is duplicated.
+- Production obtains active machine options using production:read and can submit machineId for stage runs/WIP issue; controller resolves it to the immutable machine code before invoking ProductionService. Legacy text references remain accepted.
+- Maintenance's availability adapter serializes on the normalized machine code and blocks Production stage recording/WIP issue for inactive registered machines, an open breakdown, or a schedule whose latest inspection is FAIL. A later PASS for that same schedule clears only that inspection hold.
+- Maintenance report/inspection and Master Data machine create/deactivation use the same per-machine advisory lock as Production availability checks, preventing races around machine activation and inspection outcomes.
+- New permission maintenance:schedule:manage is granted only to ADMIN. Existing maintenance:read/maintenance:work and master permissions remain unchanged.
+- V28 is additive, leaves machine_id nullable, and performs no guessed backfill. It is not applied to any database. Binary photo/document storage remains open pending a safe backup/synchronisation choice.
