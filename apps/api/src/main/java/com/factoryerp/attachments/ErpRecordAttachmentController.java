@@ -85,6 +85,8 @@ public class ErpRecordAttachmentController {
             if("STAGE_RECORD".equals(type))permission="production:stage:record";
             else if("REWORK_RECORD".equals(type))permission="production:rework:record";
         }
+        if("DISPATCH".equals(key)&&("TRANSPORTER".equals(type)||"VEHICLE".equals(type)))
+            permission="dispatch:transport:manage";
         if(permission==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permission::equals))
             throw new AccessDeniedException("The current account does not have permission to modify attachments for this record type.");
     }
