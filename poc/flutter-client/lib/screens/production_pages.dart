@@ -509,7 +509,7 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
               subtitle: Text(tr(context, 'Sales order') + ': ' + job.salesOrderReference + ' · '
                 + tr(context, 'Specification') + ': ' + job.specificationVersion + ' · '
                 + tr(context, 'Planned quantity') + ': ' + job.plannedQuantity + ' ' + job.plannedQuantityUnit
-                + '\\n' + tr(context, 'Corrugated WIP unit') + ': ' + job.quantityUnit
+                + '\n' + tr(context, 'Corrugated WIP unit') + ': ' + job.quantityUnit
                 + ' · ' + tr(context, 'Material ready') + ': ' + (job.materialReady ? tr(context, 'Yes') : tr(context, 'No'))
                 + (job.bufferStock ? ' · ' + tr(context, 'Buffer stock') : '')),
               children: <Widget>[
