@@ -249,6 +249,8 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
   Future<void> _transferBufferWip(ProductionJobCardView source) async {
     final destinations = _jobCards.where((job) => job.id != source.id
       && job.quantityUnit == source.quantityUnit
+      && job.salesBoxSpecificationVersionId == source.salesBoxSpecificationVersionId
+      && job.specificationVersion == source.specificationVersion
       && job.cancellationHoldId == null
       && job.status != 'CANCELLED' && job.status != 'COMPLETED').toList(growable: false);
     if (destinations.isEmpty) {
