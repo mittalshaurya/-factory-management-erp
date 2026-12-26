@@ -19,7 +19,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Production'), findsWidgets);
-    expect(find.text('Backend integration pending verification'), findsOneWidget);
+    expect(find.text('Backend connection pending'), findsOneWidget);
   });
 
   testWidgets('production workspace shows approved stage navigation and an honest empty state', (tester) async {
@@ -63,9 +63,9 @@ void main() {
     expect(find.text('Customer'), findsOneWidget);
     expect(find.text('Product specification'), findsOneWidget);
     expect(find.text('Quantity'), findsOneWidget);
-    expect(find.text('Due date'), findsOneWidget);
+    expect(find.text('Required delivery date'), findsOneWidget);
     expect(find.text('Save to ERP'), findsNothing);
-    expect(find.text('Review draft'), findsOneWidget);
+    expect(find.text('Close draft'), findsOneWidget);
     expect(find.text('Backend integration pending verification'), findsOneWidget);
   });
 
