@@ -185,6 +185,35 @@ class MachineRegistryIntegrationTest {
     }
 
 
+    @Test
+    void registeredBreakdownsLinkByMachineIdAndLegacyTextHistoryRemainsVisible() throws Exception {
+        MockHttpSession admin = session("ADMIN");
+        String code = "HIST-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        MvcResult created = mockMvc.perform(post("/api/masters/machines").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content(machineJson(code, "History machine")))
+                .andExpect(status().isCreated()).andReturn();
+        String machineId = responseString(created, "id");
+        String qrPayload = responseString(created, "qrPayload");
+
+        mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"machineId\":\"" + machineId + "\",\"problemDescription\":\"Registered breakdown\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.machineId").value(machineId))
+                .andExpect(jsonPath("$.machineReference").value(code));
+
+        mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"machineReference\":\"" + code + "\",\"problemDescription\":\"Legacy breakdown\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.machineId").doesNotExist());
+
+        mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.breakdownHistory", org.hamcrest.Matchers.hasSize(2)));
+    }
+
+
     private String machineJson(String code, String name) {
         return "{\"machineCode\":\"" + code + "\",\"name\":\"" + name
                 + "\",\"machineType\":\"PRODUCTION\",\"manufacturer\":\"Factory OEM\","
