@@ -719,6 +719,18 @@ import 'warehouse_models.dart';
   }
 
 
+  Future<Map<String, dynamic>> decideProductionSalesOrderCancellation({
+    required String cancellationId,
+    required String decision,
+    required String decisionNote,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/production/sales-order-cancellations/' + Uri.encodeComponent(cancellationId) + '/decision',
+      body: <String, Object?>{'decision': decision, 'decisionNote': decisionNote.trim()},
+      includeCsrf: true);
+    return _asObject(result);
+  }
+
   Future<List<ProductionSalesOrderOption>> listProductionSalesOrders() async {
     final Object? result = await _send('GET', '/api/production/sales-orders');
     if (result is! List<dynamic>) {
