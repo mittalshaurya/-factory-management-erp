@@ -302,6 +302,216 @@ class _ModuleCard extends StatelessWidget {
   );
 }
 
+class _WorkspacePageDefinition {
+  const _WorkspacePageDefinition(this.label, this.icon, this.description);
+  final String label;
+  final IconData icon;
+  final String description;
+}
+
+class _OverviewLink {
+  const _OverviewLink(this.title, this.description, this.icon);
+  final String title;
+  final String description;
+  final IconData icon;
+}
+
+class _DepartmentLayout extends StatelessWidget {
+  const _DepartmentLayout({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.pages,
+    required this.selectedPage,
+    required this.onSelectPage,
+    required this.child,
+  });
+
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final List<_WorkspacePageDefinition> pages;
+  final int selectedPage;
+  final ValueChanged<int> onSelectPage;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 1050;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(icon, color: const Color(0xFFB7C8B2), size: 22),
+          const SizedBox(width: 10),
+          Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700)),
+        ]),
+        const SizedBox(height: 8),
+        Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 22),
+        if (compact)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (var i = 0; i < pages.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    avatar: Icon(pages[i].icon, size: 17),
+                    label: Text(pages[i].label),
+                    selected: selectedPage == i,
+                    onSelected: (_) => onSelectPage(i),
+                  ),
+                ),
+            ]),
+          ),
+        Expanded(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (!compact)
+              SizedBox(
+                width: 220,
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Column(mainAxisSize: MainAxisSize.min, children: [
+                      for (var i = 0; i < pages.length; i++)
+                        ListTile(
+                          selected: selectedPage == i,
+                          leading: Icon(pages[i].icon),
+                          title: Text(pages[i].label),
+                          subtitle: Text(pages[i].description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          onTap: () => onSelectPage(i),
+                        ),
+                    ]),
+                  ),
+                ),
+              ),
+            if (!compact) const SizedBox(width: 18),
+            Expanded(child: SingleChildScrollView(child: child)),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+class _DepartmentOverview extends StatelessWidget {
+  const _DepartmentOverview({required this.title, required this.description, required this.items});
+  final String title;
+  final String description;
+  final List<_OverviewLink> items;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _IntegrationStatusPanel(
+      title: 'Backend integration pending verification',
+      message: 'Live department data and all write actions remain unavailable until the API and permissions are verified.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 24),
+    Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 6),
+    Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+    const SizedBox(height: 16),
+    for (final item in items)
+      Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          leading: Icon(item.icon, color: const Color(0xFFB7C8B2), size: 26),
+          title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(item.description)),
+          trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
+        ),
+      ),
+  ]);
+}
+
+class _DepartmentRecordPage extends StatelessWidget {
+  const _DepartmentRecordPage({
+    required this.title,
+    required this.description,
+    required this.emptyTitle,
+    required this.emptyMessage,
+    required this.icon,
+    required this.columns,
+  });
+
+  final String title;
+  final String description;
+  final String emptyTitle;
+  final String emptyMessage;
+  final IconData icon;
+  final List<String> columns;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    _IntegrationStatusPanel(
+      title: 'Backend integration pending verification',
+      message: 'This register is currently unavailable. No records are fabricated and no changes can be submitted.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 24),
+    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+      ])),
+      const SizedBox(width: 12),
+      FilledButton.icon(
+        onPressed: null,
+        icon: const Icon(Icons.add),
+        label: const Text('New'),
+      ),
+    ]),
+    const SizedBox(height: 18),
+    Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(children: [
+          TextField(
+            enabled: false,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search),
+              hintText: 'Search $title',
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              isDense: true,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final column in columns)
+                Container(
+                  width: 142,
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                  child: Text(column, style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700)),
+                ),
+            ]),
+          ),
+          const Divider(color: Color(0xFF35423D)),
+          const SizedBox(height: 24),
+          Icon(icon, size: 38, color: const Color(0xFF89968E)),
+          const SizedBox(height: 12),
+          Text(emptyTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text(emptyMessage, textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+          const SizedBox(height: 24),
+        ]),
+      ),
+    ),
+  ]);
+}
+
 class _EmployeeWorkspace extends StatefulWidget {
   const _EmployeeWorkspace();
 
@@ -753,72 +963,45 @@ class _SalesWorkspace extends StatefulWidget {
 }
 
 class _SalesWorkspaceState extends State<_SalesWorkspace> {
-  int _section = 0;
+  int _page = 0;
 
-  static const _sections = <String>['Customer Orders', 'Dispatch Requests'];
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Sales activity at a glance'),
+    _WorkspacePageDefinition('Customer Orders', Icons.receipt_long_outlined, 'Create, review and maintain customer orders'),
+    _WorkspacePageDefinition('Dispatch Requests', Icons.local_shipping_outlined, 'Assign eligible orders for dispatch'),
+  ];
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('SALES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Sales Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Customer orders and dispatch assignment remain within Sales ownership.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Sales records are not loaded. Create, edit and assignment actions are unavailable until the API contract and permissions are verified.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        SegmentedButton<int>(
-          segments: const [
-            ButtonSegment(value: 0, label: Text('Customer Orders'), icon: Icon(Icons.receipt_long_outlined)),
-            ButtonSegment(value: 1, label: Text('Dispatch Requests'), icon: Icon(Icons.local_shipping_outlined)),
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'SALES DEPARTMENT',
+    title: 'Sales',
+    subtitle: 'Customer relationships, orders and dispatch assignment.',
+    icon: Icons.point_of_sale_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(
+          title: 'Sales overview',
+          description: 'Start with customer orders or review dispatch requests assigned by Sales.',
+          items: [
+            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined),
+            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined),
           ],
-          selected: {_section},
-          onSelectionChanged: (value) => setState(() => _section = value.first),
+        )
+      : _DepartmentRecordPage(
+          title: _page == 1 ? 'Customer Orders' : 'Dispatch Requests',
+          description: _page == 1
+            ? 'Customer order register and order details.'
+            : 'Sales-owned dispatch assignment register.',
+          emptyTitle: _page == 1 ? 'No customer orders to display' : 'No dispatch requests to display',
+          emptyMessage: 'Records will appear when the verified Sales API is connected.',
+          icon: _page == 1 ? Icons.receipt_long_outlined : Icons.local_shipping_outlined,
+          columns: _page == 1
+            ? const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status']
+            : const ['Request', 'Sales order', 'Customer', 'Requested date', 'Status'],
         ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700)),
-                const SizedBox(height: 18),
-                const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF8D9A92))),
-                const SizedBox(height: 12),
-                const Center(child: Text('No sales records are being displayed.',
-                  textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-                const SizedBox(height: 6),
-                Center(child: Text(
-                  _section == 0
-                    ? 'Customer order details will appear after verified API integration.'
-                    : 'Sales-assigned dispatch requests will appear after verified API integration.',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Color(0xFFAFBCB5)),
-                )),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Warehouse remains responsible for stock allocation. Dispatch executes the shipment; this Sales screen does not allocate stock or execute dispatch.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  );
 }
 
 class _ProductionWorkspace extends StatefulWidget {
