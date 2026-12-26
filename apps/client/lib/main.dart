@@ -586,146 +586,86 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
 
 class _MaintenanceWorkspace extends StatefulWidget {
   const _MaintenanceWorkspace();
-
   @override
   State<_MaintenanceWorkspace> createState() => _MaintenanceWorkspaceState();
 }
-
 class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>['Breakdowns', 'Repairs & Parts', 'Operational Tests'];
-
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Maintenance overview'),
+    _WorkspacePageDefinition('Breakdowns', Icons.warning_amber_outlined, 'Open and historical breakdowns'),
+    _WorkspacePageDefinition('Repairs & Parts', Icons.handyman_outlined, 'Repair actions and actual spare parts'),
+    _WorkspacePageDefinition('Operational Tests', Icons.fact_check_outlined, 'Technician verification and machine readiness'),
+  ];
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('MAINTENANCE', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Maintenance Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Breakdown handling, repair activity and machine readiness checks.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Machine and maintenance records are not loaded. No breakdown can be closed and no machine can be marked operational from this screen.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < _sections.length; index++)
-              ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _section == index,
-                onSelected: (_) => setState(() => _section = index),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700)),
-              const SizedBox(height: 18),
-              const Center(child: Icon(Icons.handyman_outlined, size: 34, color: Color(0xFF8D9A92))),
-              const SizedBox(height: 12),
-              const Center(child: Text('No maintenance records are being displayed.',
-                textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-              const SizedBox(height: 6),
-              const Center(child: Text('Verified maintenance API integration is required before records can appear.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('A breakdown remains open until the technician verifies operational status. Spare parts and actual repair activity must be recorded from verified data.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'MAINTENANCE DEPARTMENT', title: 'Maintenance',
+    subtitle: 'Breakdowns, repairs, spare parts and machine readiness.',
+    icon: Icons.handyman_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Maintenance overview',
+          description: 'Track breakdowns through repair and technician verification.',
+          items: [
+            _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined),
+            _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined),
+            _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No maintenance records to display',
+          emptyMessage: 'Verified maintenance data is required before machine records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Breakdown', 'Machine', 'Reported date', 'Assigned technician', 'Status'],
+            2 => const ['Repair', 'Breakdown', 'Parts used', 'Technician', 'Date'],
+            _ => const ['Test', 'Machine', 'Technician', 'Result', 'Verified date'],
+          }),
+  );
 }
 
 class _DispatchWorkspace extends StatefulWidget {
   const _DispatchWorkspace();
-
   @override
   State<_DispatchWorkspace> createState() => _DispatchWorkspaceState();
 }
-
 class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
-  int _section = 0;
-
-  static const _sections = <String>['Shipments', 'Loading & Challan', 'Delivery Confirmation'];
-
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Dispatch overview'),
+    _WorkspacePageDefinition('Shipment Queue', Icons.local_shipping_outlined, 'Warehouse-allocated shipments'),
+    _WorkspacePageDefinition('Pre-dispatch Inspection', Icons.fact_check_outlined, 'Quality inspection hand-off'),
+    _WorkspacePageDefinition('Loading & Challan', Icons.inventory_outlined, 'Actual loading and shipment challan'),
+    _WorkspacePageDefinition('Transport Updates', Icons.route_outlined, 'Transporter and shipment progress'),
+    _WorkspacePageDefinition('Delivery Confirmation', Icons.task_alt_outlined, 'Customer delivery status'),
+  ];
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
-      children: [
-        Text('DISPATCH', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2, fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Dispatch Workbench', style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-        )),
-        const SizedBox(height: 8),
-        Text('Shipment execution, loading records, challans and delivery progress.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
-        const SizedBox(height: 22),
-        const _IntegrationStatusPanel(
-          title: 'Backend integration pending verification',
-          message: 'Shipment and delivery records are not loaded. No loading, challan or delivery status can be submitted.',
-          icon: Icons.cloud_off_outlined,
-        ),
-        const SizedBox(height: 24),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (var index = 0; index < _sections.length; index++)
-              ChoiceChip(
-                label: Text(_sections[index]),
-                selected: _section == index,
-                onSelected: (_) => setState(() => _section = index),
-              ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_sections[_section], style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700)),
-              const SizedBox(height: 18),
-              const Center(child: Icon(Icons.local_shipping_outlined, size: 34, color: Color(0xFF8D9A92))),
-              const SizedBox(height: 12),
-              const Center(child: Text('No dispatch records are being displayed.',
-                textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w600))),
-              const SizedBox(height: 6),
-              const Center(child: Text('Verified dispatch API integration is required before records can appear.',
-                textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-            ]),
-          ),
-        ),
-        const SizedBox(height: 14),
-        const Text('Warehouse owns stock allocation. Dispatch records actual shipment execution. Dispatch Completed and Customer Delivery Confirmed remain separate statuses.',
-          style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'DISPATCH DEPARTMENT', title: 'Dispatch',
+    subtitle: 'Shipment execution, loading, challans and delivery progress.',
+    icon: Icons.local_shipping_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? const _DepartmentOverview(title: 'Dispatch overview',
+          description: 'Dispatch executes shipments after Warehouse allocation and the required Quality checks.',
+          items: [
+            _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined),
+            _OverviewLink('Pre-dispatch Inspection', 'Review the Quality inspection hand-off.', Icons.fact_check_outlined),
+            _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined),
+            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined),
+            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined),
+          ])
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No dispatch records to display',
+          emptyMessage: 'Verified shipment data is required before dispatch records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Shipment', 'Sales order', 'Allocation', 'Planned date', 'Status'],
+            2 => const ['Inspection', 'Shipment', 'Inspector', 'Outcome', 'Date'],
+            3 => const ['Shipment', 'Loaded quantity', 'Vehicle', 'Challan', 'Date'],
+            4 => const ['Shipment', 'Transporter', 'Update', 'Recorded date', 'Status'],
+            _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
+          }),
+  );
 }
 
 class _QualityWorkspace extends StatefulWidget {
