@@ -137,4 +137,52 @@ class ProductionMachineAvailabilityTest {
         assertNotNull(result);
         verifyNoInteractions(maintenance);
     }
+    @Test
+    void inactiveRegisteredMachineBlocksProductionStage() {
+        assertMachineConditionBlocks("MACHINE_INACTIVE", "INACTIVE",
+                "Machine is administratively inactive.");
+    }
+
+    @Test
+    void unresolvedFailedPreventiveInspectionBlocksProductionStage() {
+        assertMachineConditionBlocks("PREVENTIVE_INSPECTION_FAILED", "FAIL",
+                "Preventive inspection failed: Hydraulic pressure inspection");
+    }
+
+    private void assertMachineConditionBlocks(String conditionType, String status, String description) {
+        ProductionJobCardRepository jobs = mock(ProductionJobCardRepository.class);
+        CorrugatedWipBalanceRepository balances = mock(CorrugatedWipBalanceRepository.class);
+        CorrugatedWipMovementRepository movements = mock(CorrugatedWipMovementRepository.class);
+        ProductionStageRecordRepository stages = mock(ProductionStageRecordRepository.class);
+        ProductionBundleRepository bundles = mock(ProductionBundleRepository.class);
+        ProductionReworkRepository reworks = mock(ProductionReworkRepository.class);
+        AuditService audit = mock(AuditService.class);
+        ProductionWarehouseMaterialIssueLookup warehouse = mock(ProductionWarehouseMaterialIssueLookup.class);
+        SalesOrderProductionLookup sales = mock(SalesOrderProductionLookup.class);
+        MaintenanceMachineAvailabilityLookup maintenance = mock(MaintenanceMachineAvailabilityLookup.class);
+        ProductionMaterialPlanService materialPlans = mock(ProductionMaterialPlanService.class);
+        ProductionJobCard job = mock(ProductionJobCard.class);
+        UUID jobId = UUID.randomUUID();
+        UUID actorId = UUID.randomUUID();
+        String machine = "Corrugator-01";
+
+        when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
+        when(job.isMaterialReady()).thenReturn(true);
+        when(job.getQuantityUnit()).thenReturn("BOX");
+        when(maintenance.findBlockingCondition(machine)).thenReturn(Optional.of(
+                new MaintenanceMachineAvailabilityLookup.BlockingMachineConditionSnapshot(
+                        UUID.randomUUID(), machine, conditionType, status, description,
+                        Instant.parse("2026-12-25T08:00:00Z"))));
+
+        ProductionService service = new ProductionService(jobs, balances, movements, stages, bundles,
+                reworks, audit, warehouse, sales, mock(ProductionJobCardQualityLookup.class),
+                maintenance, materialPlans);
+
+        assertThrows(ConflictException.class, () -> service.recordStage(jobId, ProductionStage.CORRUGATION,
+                LocalDate.of(2026, 12, 25), machine, "DAY", BigDecimal.TEN,
+                new BigDecimal("8"), new BigDecimal("2"), "BOX", actorId));
+        verify(stages, never()).save(any(ProductionStageRecord.class));
+        verifyNoInteractions(audit);
+    }
+
 }
