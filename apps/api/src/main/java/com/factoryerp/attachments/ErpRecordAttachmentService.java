@@ -28,7 +28,7 @@ public class ErpRecordAttachmentService {
         Map.entry("QUALITY:QUALITY_REPORT","quality_reports"), Map.entry("QUALITY:QUALITY_OBSERVATION","quality_observations"),
         Map.entry("QUALITY:GLUE_INSPECTION_REPORT","glue_inspection_reports"), Map.entry("QUALITY:PDI_REPORT","quality_pdi_reports"),
         Map.entry("QUALITY:INWARD_INSPECTION","quality_inward_inspections"), Map.entry("QUALITY:FINISHED_BOX_INSPECTION","quality_finished_box_inspections"), Map.entry("QUALITY:INCOMING_KRAFT_PAPER_REPORT","incoming_kraft_paper_reports"), Map.entry("QUALITY:INCOMING_KRAFT_PAPER_REEL","incoming_kraft_paper_reels"),
-        Map.entry("QUALITY:SPECIAL_ATTENTION_CASE","quality_special_attention_cases"), Map.entry("QUALITY:SECONDARY_INSPECTION","quality_secondary_inspections"),
+        Map.entry("QUALITY:SPECIAL_ATTENTION_CASE","quality_special_attention_cases"), Map.entry("QUALITY:SECONDARY_INSPECTION","quality_secondary_inspections"), Map.entry("QUALITY:ADMIN_REVIEW","quality_admin_reviews"),
         Map.entry("WAREHOUSE:INWARD","warehouse_inwards"), Map.entry("WAREHOUSE:STOCKTAKE","warehouse_stocktakes"), Map.entry("WAREHOUSE:REEL","warehouse_stock_reels"),
         Map.entry("MAINTENANCE:BREAKDOWN","maintenance_breakdowns"), Map.entry("MAINTENANCE:MACHINE","master_machines"),
         Map.entry("DISPATCH:SHIPMENT","dispatch_shipments"), Map.entry("DISPATCH:TRANSPORTER","dispatch_transporters"), Map.entry("DISPATCH:VEHICLE","dispatch_vehicles"),
@@ -86,6 +86,7 @@ public class ErpRecordAttachmentService {
                 (rs,row)->view(map(rs)),owner,type,recordId);
     }
     @Transactional(readOnly=true) public String moduleForAttachment(UUID id){return find(id).moduleCode();}
+    @Transactional(readOnly=true) public String recordTypeForAttachment(UUID id){return find(id).recordType();}
 
     @Transactional(readOnly=true)
     public DownloadedAttachment download(UUID id){

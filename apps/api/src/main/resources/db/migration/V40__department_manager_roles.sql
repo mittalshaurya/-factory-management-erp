@@ -10,5 +10,5 @@ VALUES
  ('PURCHASE_MANAGER','purchases:read'),('PURCHASE_MANAGER','purchases:write'),
  ('WAREHOUSE_MANAGER','warehouse:read'),('WAREHOUSE_MANAGER','warehouse:write'),
  ('QUALITY_MANAGER','quality:read'),('QUALITY_MANAGER','quality:report'),
- ('QUALITY_MANAGER','quality:special-attention:review')
+ ('QUALITY_MANAGER','quality:special-attention:review'),('QUALITY_MANAGER','quality:inward:inspect')
 ON CONFLICT DO NOTHING;

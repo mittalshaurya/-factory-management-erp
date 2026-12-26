@@ -15,7 +15,6 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 @RestController
@@ -23,9 +22,7 @@ import java.util.UUID;
 @RequestMapping("/api/attachments")
 public class ErpRecordAttachmentController {
     private static final Map<String,String> READ=Map.of("PURCHASES","purchases:read","QUALITY","quality:read","WAREHOUSE","warehouse:read","MAINTENANCE","maintenance:read","DISPATCH","dispatch:read","SALES","sales:orders:read","PRODUCTION","production:read");
-    private static final Map<String,Set<String>> WRITE=Map.of(
-        "PURCHASES",Set.of("purchases:write"),"QUALITY",Set.of("quality:report","quality:special-attention:review"),
-        "WAREHOUSE",Set.of("warehouse:write"),"MAINTENANCE",Set.of("maintenance:work"),"DISPATCH",Set.of("dispatch:write"),"SALES",Set.of("sales:orders:write"),"PRODUCTION",Set.of("production:job-cards:manage","production:stage:record","production:rework:record"));
+    private static final Map<String,String> WRITE=Map.of("PURCHASES","purchases:write","QUALITY","quality:report","WAREHOUSE","warehouse:write","MAINTENANCE","maintenance:work","DISPATCH","dispatch:write","SALES","sales:orders:write","PRODUCTION","production:job-cards:manage");
     private final ErpRecordAttachmentService service;
     public ErpRecordAttachmentController(ErpRecordAttachmentService service){this.service=service;}
 
@@ -34,7 +31,7 @@ public class ErpRecordAttachmentController {
     public ResponseEntity<ErpRecordAttachmentService.AttachmentView> upload(@PathVariable String module,@PathVariable String recordType,
             @PathVariable UUID recordId,@RequestPart("file") MultipartFile file,Authentication auth,
             @AuthenticationPrincipal ErpPrincipal actor){
-        requireWrite(auth,module);
+        requireWrite(auth,module,recordType);
         return ResponseEntity.status(HttpStatus.CREATED).body(service.upload(module,recordType,recordId,file,actor.getAccountId()));
     }
 
@@ -61,7 +58,7 @@ public class ErpRecordAttachmentController {
     @PostMapping("/{attachmentId}/archive") @PreAuthorize("isAuthenticated()")
     public ErpRecordAttachmentService.AttachmentView archive(@PathVariable UUID attachmentId,Authentication auth,
             @AuthenticationPrincipal ErpPrincipal actor){
-        requireWrite(auth,service.moduleForAttachment(attachmentId));return service.archive(attachmentId,actor.getAccountId());
+        requireWrite(auth,service.moduleForAttachment(attachmentId),service.recordTypeForAttachment(attachmentId));return service.archive(attachmentId,actor.getAccountId());
     }
 
     @PostMapping("/{attachmentId}/rotate-key") @PreAuthorize("hasAuthority('attachments:key:rotate')")
@@ -76,10 +73,19 @@ public class ErpRecordAttachmentController {
         if(permission==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permission::equals))
             throw new AccessDeniedException("The current account does not have permission to access attachments for this module.");
     }
-    private static void requireWrite(Authentication auth,String module){
-        Map<String,Set<String>> required=WRITE;
-        Set<String> permissions=required.get(module==null?"":module.toUpperCase(java.util.Locale.ROOT));
-        if(permissions==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permissions::contains))
-            throw new AccessDeniedException("The current account does not have permission to modify attachments for this module.");
+    private static void requireWrite(Authentication auth,String module,String recordType){
+        String key=module==null?"":module.toUpperCase(java.util.Locale.ROOT);
+        String permission=WRITE.get(key);
+        String type=recordType==null?"":recordType.toUpperCase(java.util.Locale.ROOT);
+        if("QUALITY".equals(key)&&("SECONDARY_INSPECTION".equals(type)||"ADMIN_REVIEW".equals(type)))
+            permission="quality:special-attention:review";
+        if("QUALITY".equals(key)&&"INWARD_INSPECTION".equals(type))
+            permission="quality:inward:inspect";
+        if("PRODUCTION".equals(key)){
+            if("STAGE_RECORD".equals(type))permission="production:stage:record";
+            else if("REWORK_RECORD".equals(type))permission="production:rework:record";
+        }
+        if(permission==null||auth==null||auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).noneMatch(permission::equals))
+            throw new AccessDeniedException("The current account does not have permission to modify attachments for this record type.");
     }
 }
