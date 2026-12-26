@@ -1,9 +1,34 @@
-# Installed client
+# Factory ERP — production Flutter client
 
-Reserved for the installed Flutter Windows and Android client.
+**Status:** Production client workspace scaffold created on a separate feature branch. This is frontend source only; backend integration and runtime verification are not complete.
 
-**Current gate:** Do not create the production Flutter project or add production client dependencies until the Windows/Android proof of concept passes QR scanning, printing, encrypted local storage, offline recovery and installer checks on representative hardware.
+## Scope and boundaries
 
-See [Flutter Windows + Android Client — Proof of Concept](../../docs/testing/flutter-client-poc.md) for the current package research, candidate options, test plan and exit checklist. The packages named there are candidates, not approved implementation decisions.
+- Installed Flutter client target for Windows and Android.
+- The client will communicate only with the secured Spring Boot REST API; it will never connect directly to PostgreSQL.
+- Department workspaces remain distinct: Sales, Purchases, Warehouse, Production, Quality, Maintenance and Dispatch. Finished Box Storage remains within its approved Warehouse/Quality workflow boundaries and is not collapsed into Dispatch.
+- English/Hindi support, individual accounts and server-enforced least-privilege permissions remain requirements for the full client.
+- Existing `poc/flutter-client/` remains untouched. This app is a separate implementation, not a promotion or copy of the disposable POC.
+- Backend source and API contracts are not assumed to be tested or operational. The interface must show unverified, loading, empty and failure states honestly. A screen or local interaction must not imply that a server-side transaction succeeded unless the API confirms it.
 
-A separate source-only Flutter scanner POC now exists at `poc/flutter-client/`. It uses a Windows USB HID keyboard-wedge input field and Android camera scanning. Corrected Flutter 3.50.3 CI run #3 passed both platform widget-test suites (2 tests each), the Windows debug build and the Android debug APK build. This does not constitute a production Flutter application or approval of production dependencies. Physical USB scanner, phone camera, printer, encrypted offline cache, and install/upgrade checks remain open.
+## Current scaffold
+
+- Responsive dark workspace shell for desktop and narrow layouts.
+- Department workspace navigation and overview cards.
+- Explicit “Backend connection not verified” status and module placeholder state.
+- Minimal Flutter-only dependency manifest; no production API, persistence, scanner or printing package has been selected or added yet.
+
+## Verification status
+
+- Automated widget tests are present in `test/app_shell_test.dart`.
+- Tests and Windows/Android builds have **not** been run in this environment because the Flutter/Dart SDK is unavailable here.
+- Backend endpoints, authentication, permissions, offline behaviour, QR scanning, printing, encrypted local storage and physical-device behaviour remain unverified.
+- The existing POC hardware verification items remain release gates; creating this separate frontend workspace does not mark those gates as passed.
+- Do not merge, deploy, connect to production endpoints or apply database migrations as part of this scaffold.
+
+## Next implementation slices
+
+1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
+2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
+3. Implement department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions.
+4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
