@@ -90,5 +90,26 @@ public class WarehouseSalesOrderCancellationAdapter implements WarehouseSalesOrd
         return new WarehouseHoldSnapshot(boxes, reservations);
     }
 
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void resolveCancellation(UUID cancellationId, String reason, UUID actorId) {
+        int boxesReleased = jdbc.update("""
+                UPDATE warehouse_finished_boxes
+                SET cancellation_hold_id = NULL
+                WHERE cancellation_hold_id = ?
+                """, cancellationId);
+        int reservationsReleased = jdbc.update("""
+                UPDATE warehouse_stock_reservations
+                SET status = CASE WHEN status = 'ACTIVE' THEN 'RELEASED' ELSE status END,
+                    resolved_at = CASE WHEN status = 'ACTIVE' THEN CURRENT_TIMESTAMP ELSE resolved_at END,
+                    cancellation_hold_id = NULL
+                WHERE cancellation_hold_id = ?
+                """, cancellationId);
+        audit.record(actorId, "WAREHOUSE_CANCELLATION_STOCK_TRANSFERRED_TO_BUFFER",
+                "SALES_ORDER_CANCELLATION", cancellationId, reason, null,
+                Map.of("finishedBoxIdentitiesReleased", boxesReleased,
+                        "reservationsReleased", reservationsReleased));
+    }
+
     private record HeldBox(UUID id, UUID itemId, UUID locationId) {}
 }
