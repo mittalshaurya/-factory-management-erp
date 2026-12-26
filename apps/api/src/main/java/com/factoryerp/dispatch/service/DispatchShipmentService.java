@@ -599,6 +599,8 @@ public class DispatchShipmentService {
                 s.getTransporterDeliveryStatus().name(), s.getCancellationHoldId(), s.getCreatedAt(), s.getUpdatedAt(), s.getVersion());
     }
 
+    private static boolean canApproveDispatch(String roleCode) { return "ADMIN".equals(roleCode) || "DISPATCH_APPROVER".equals(roleCode); }
+
     private static void requireText(String value, String label) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(label + " is required");
     }

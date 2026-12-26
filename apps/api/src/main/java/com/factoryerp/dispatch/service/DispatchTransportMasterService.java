@@ -39,7 +39,12 @@ public class DispatchTransportMasterService {
         return vehicle(id);
     }
     @Transactional(readOnly=true)
-    public List<VehicleView> listVehicles(UUID transporterId){return jdbc.query("SELECT id,registration_number,vehicle_type,capacity_boxes,transporter_id,active FROM dispatch_vehicles WHERE (? IS NULL OR transporter_id = ?) ORDER BY registration_number",(rs,n)->new VehicleView(rs.getObject("id",UUID.class),rs.getString("registration_number"),rs.getString("vehicle_type"),(Integer)rs.getObject("capacity_boxes"),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")),transporterId,transporterId);}
+    public List<VehicleView> listVehicles(UUID transporterId){
+        String sql = "SELECT id,registration_number,vehicle_type,capacity_boxes,transporter_id,active FROM dispatch_vehicles "
+                + (transporterId == null ? "" : "WHERE transporter_id = ? ") + "ORDER BY registration_number";
+        return transporterId == null ? jdbc.query(sql,(rs,n)->new VehicleView(rs.getObject("id",UUID.class),rs.getString("registration_number"),rs.getString("vehicle_type"),rs.getObject("capacity_boxes",Integer.class),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")))
+                : jdbc.query(sql,(rs,n)->new VehicleView(rs.getObject("id",UUID.class),rs.getString("registration_number"),rs.getString("vehicle_type"),rs.getObject("capacity_boxes",Integer.class),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")),transporterId);
+    }
     @Transactional
     public DriverView createDriver(String name,String phone,UUID transporterId,UUID actor){
         String fullName=required(name,"Driver name",160);
@@ -50,7 +55,12 @@ public class DispatchTransportMasterService {
         return driver(id);
     }
     @Transactional(readOnly=true)
-    public List<DriverView> listDrivers(UUID transporterId){return jdbc.query("SELECT id,full_name,phone,transporter_id,active FROM dispatch_drivers WHERE (? IS NULL OR transporter_id = ?) ORDER BY full_name,id",(rs,n)->new DriverView(rs.getObject("id",UUID.class),rs.getString("full_name"),rs.getString("phone"),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")),transporterId,transporterId);}
+    public List<DriverView> listDrivers(UUID transporterId){
+        String sql = "SELECT id,full_name,phone,transporter_id,active FROM dispatch_drivers "
+                + (transporterId == null ? "" : "WHERE transporter_id = ? ") + "ORDER BY full_name,id";
+        return transporterId == null ? jdbc.query(sql,(rs,n)->new DriverView(rs.getObject("id",UUID.class),rs.getString("full_name"),rs.getString("phone"),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")))
+                : jdbc.query(sql,(rs,n)->new DriverView(rs.getObject("id",UUID.class),rs.getString("full_name"),rs.getString("phone"),rs.getObject("transporter_id",UUID.class),rs.getBoolean("active")),transporterId);
+    }
 
     @Transactional
     public void deactivate(String type,UUID id,UUID actor){
