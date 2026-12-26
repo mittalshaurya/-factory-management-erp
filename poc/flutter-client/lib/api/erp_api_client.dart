@@ -6,6 +6,69 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
 import 'warehouse_models.dart';
+  Future<List<MachineView>> listMachines() async {
+    final Object? result = await _send('GET', '/api/masters/machines');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The machine list response was invalid.');
+    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<MachineView> createMachine({
+    required String machineCode,
+    required String name,
+    required String machineType,
+    String? manufacturer,
+    String? modelNumber,
+    String? serialNumber,
+    String? specificationNotes,
+    DateTime? installationDate,
+    String? locationDescription,
+  }) async {
+    final Object? result = await _send('POST', '/api/masters/machines',
+      body: <String, Object?>{
+        'machineCode': machineCode.trim(),
+        'name': name.trim(),
+        'machineType': machineType.trim(),
+        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
+        if (modelNumber != null && modelNumber.trim().isNotEmpty) 'modelNumber': modelNumber.trim(),
+        if (serialNumber != null && serialNumber.trim().isNotEmpty) 'serialNumber': serialNumber.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+        if (installationDate != null) 'installationDate': _dateOnly(installationDate),
+        if (locationDescription != null && locationDescription.trim().isNotEmpty)
+          'locationDescription': locationDescription.trim(),
+      }, includeCsrf: true);
+    return MachineView.fromJson(_asObject(result));
+  }
+
+  Future<MachineView> updateMachine({
+    required String id,
+    required String name,
+    required String machineType,
+    required bool active,
+    String? manufacturer,
+    String? modelNumber,
+    String? serialNumber,
+    String? specificationNotes,
+    DateTime? installationDate,
+    String? locationDescription,
+  }) async {
+    final Object? result = await _send('PUT', '/api/masters/machines/${Uri.encodeComponent(id)}',
+      body: <String, Object?>{
+        'name': name.trim(),
+        'machineType': machineType.trim(),
+        'active': active,
+        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
+        if (modelNumber != null && modelNumber.trim().isNotEmpty) 'modelNumber': modelNumber.trim(),
+        if (serialNumber != null && serialNumber.trim().isNotEmpty) 'serialNumber': serialNumber.trim(),
+        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
+          'specificationNotes': specificationNotes.trim(),
+        if (installationDate != null) 'installationDate': _dateOnly(installationDate),
+        if (locationDescription != null && locationDescription.trim().isNotEmpty)
+          'locationDescription': locationDescription.trim(),
+      }, includeCsrf: true);
+    return MachineView.fromJson(_asObject(result));
+  }
+
   Future<List<UnitOfMeasure>> listUnits() async {
     final Object? result = await _send('GET', '/api/masters/units');
     if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
@@ -1913,6 +1976,83 @@ class ErpApiClient {
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
 
+  Future<List<MachineView>> listMaintenanceMachines() async {
+    final Object? result = await _send('GET', '/api/maintenance/machines');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The Maintenance machine list response was invalid.');
+    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<MaintenanceMachineRecordView> getMaintenanceMachine(String machineId) async {
+    final Object? result = await _send('GET', '/api/maintenance/machines/${Uri.encodeComponent(machineId)}');
+    return MaintenanceMachineRecordView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenanceMachineRecordView> resolveMaintenanceMachineQr(String payload) async {
+    final Object? result = await _send('GET',
+      '/api/maintenance/machines/qr/${Uri.encodeComponent(payload)}');
+    return MaintenanceMachineRecordView.fromJson(_asObject(result));
+  }
+
+  Future<List<MaintenancePreventiveScheduleView>> listMaintenanceMachineSchedules(String machineId) async {
+    final Object? result = await _send('GET',
+      '/api/maintenance/machines/${Uri.encodeComponent(machineId)}/schedules');
+    if (result is! List<dynamic>) throw const ApiException(null, 'The preventive schedule response was invalid.');
+    return result.map((value) => MaintenancePreventiveScheduleView.fromJson(
+      Map<String, dynamic>.from(value as Map))).toList(growable: false);
+  }
+
+  Future<MaintenancePreventiveScheduleView> createMaintenanceSchedule({
+    required String machineId,
+    required String title,
+    required int intervalDays,
+    required DateTime nextDueDate,
+    String? instructions,
+  }) async {
+    final Object? result = await _send('POST',
+      '/api/maintenance/machines/${Uri.encodeComponent(machineId)}/schedules',
+      body: <String, Object?>{
+        'title': title.trim(),
+        'intervalDays': intervalDays,
+        'nextDueDate': _dateOnly(nextDueDate),
+        if (instructions != null && instructions.trim().isNotEmpty) 'instructions': instructions.trim(),
+      }, includeCsrf: true);
+    return MaintenancePreventiveScheduleView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenancePreventiveScheduleView> updateMaintenanceSchedule({
+    required String scheduleId,
+    required String title,
+    required int intervalDays,
+    required DateTime nextDueDate,
+    required bool active,
+    String? instructions,
+  }) async {
+    final Object? result = await _send('PUT',
+      '/api/maintenance/schedules/${Uri.encodeComponent(scheduleId)}',
+      body: <String, Object?>{
+        'title': title.trim(),
+        'intervalDays': intervalDays,
+        'nextDueDate': _dateOnly(nextDueDate),
+        'active': active,
+        if (instructions != null && instructions.trim().isNotEmpty) 'instructions': instructions.trim(),
+      }, includeCsrf: true);
+    return MaintenancePreventiveScheduleView.fromJson(_asObject(result));
+  }
+
+  Future<MaintenancePreventiveInspectionView> recordMaintenanceInspection({
+    required String scheduleId,
+    required String result,
+    String? notes,
+  }) async {
+    final Object? response = await _send('POST',
+      '/api/maintenance/schedules/${Uri.encodeComponent(scheduleId)}/inspections',
+      body: <String, Object?>{
+        'result': result,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      }, includeCsrf: true);
+    return MaintenancePreventiveInspectionView.fromJson(_asObject(response));
+  }
+
   Future<List<MaintenanceBreakdownView>> listMaintenanceBreakdowns({
     String? status,
     String? machineReference,
@@ -1930,12 +2070,15 @@ class ErpApiClient {
   }
 
   Future<MaintenanceBreakdownView> reportMaintenanceBreakdown({
-    required String machineReference,
+    String? machineReference,
+    String? machineId,
     required String problemDescription,
   }) async {
     final Object? result = await _send('POST', '/api/maintenance/breakdowns',
       body: <String, Object?>{
-        'machineReference': machineReference.trim(),
+        if (machineId != null) 'machineId': machineId,
+        if (machineReference != null && machineReference.trim().isNotEmpty)
+          'machineReference': machineReference.trim(),
         'problemDescription': problemDescription.trim(),
       }, includeCsrf: true);
     return MaintenanceBreakdownView.fromJson(_asObject(result));
