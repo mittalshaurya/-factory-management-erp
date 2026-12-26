@@ -116,7 +116,7 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 - Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
 - The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
 
-**Remaining integration gates:** the approved Admin/delegate authority for partial dispatch is not fully implemented (current check is Admin-only), and post-allocation quantity-change approval remains open. Run the backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
+**Remaining integration gates:** partial-dispatch and post-allocation quantity approval currently support Admin only; delegated approval remains blocked until named personnel and scopes are approved. Post-allocation quantity change is now implemented in the 2026-12-26 section below. Run backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
 
 
 ## Customer return receipt and Quality disposition — V23, 2026-12-25
