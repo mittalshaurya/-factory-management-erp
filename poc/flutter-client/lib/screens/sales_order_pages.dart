@@ -965,7 +965,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                     OutlinedButton.icon(onPressed: () => _createDispatchRequest(order),
                       icon: const Icon(Icons.assignment_turned_in_outlined),
                       label: Text(tr(context, 'Create Dispatch Request'))),
-                  if (widget.canWrite && order.status == 'DRAFT')
+                  if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
                     OutlinedButton.icon(onPressed: () => _amendOrder(order),
                       icon: const Icon(Icons.edit_outlined), label: Text(tr(context, 'Amend'))),
                   if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
