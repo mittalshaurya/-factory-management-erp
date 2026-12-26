@@ -74,7 +74,7 @@
 - Modify: apps/api/src/main/java/com/factoryerp/maintenance/integration/MaintenanceMachineAvailabilityAdapter.java
 - Modify: apps/api/src/main/java/com/factoryerp/production/service/ProductionService.java
 - Test: apps/api/src/test/java/com/factoryerp/maintenance/application/MaintenanceMachineRegistryServiceTest.java
-- Test: apps/api/src/test/java/com/factoryerp/maintenance/integration/MaintenanceMachineAvailabilityAdapterTest.java
+- Test: Production availability scenarios in apps/api/src/test/java/com/factoryerp/masterdata/integration/MachineRegistryIntegrationTest.java
 
 **Interfaces:**
 - Consumes Task 1 MachineRegistryLookup.
