@@ -1,6 +1,7 @@
 package com.factoryerp.masterdata.controller;
 
 import com.factoryerp.masterdata.service.MasterDataService;
+import com.factoryerp.masterdata.service.MachineRegistryService;
 import com.factoryerp.masterdata.domain.ItemType;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
@@ -19,9 +20,11 @@ import java.util.UUID;
 @RequestMapping("/api/masters")
 public class MasterDataController {
     private final MasterDataService service;
+    private final MachineRegistryService machines;
 
-    public MasterDataController(MasterDataService service) {
+    public MasterDataController(MasterDataService service, MachineRegistryService machines) {
         this.service = service;
+        this.machines = machines;
     }
 
     @GetMapping("/units")
@@ -72,6 +75,30 @@ public class MasterDataController {
         return service.updateItem(id, input.toRequest(), actor.getAccountId());
     }
 
+    @GetMapping("/machines")
+    @PreAuthorize("hasAuthority('master:read')")
+    public List<MachineRegistryService.MachineView> listMachines() {
+        return machines.listMachines();
+    }
+
+    @PostMapping("/machines")
+    @PreAuthorize("hasAuthority('master:write')")
+    public ResponseEntity<MachineRegistryService.MachineView> createMachine(
+            @Valid @RequestBody MachineInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(machines.createMachine(input.toRequest(), actor.getAccountId()));
+    }
+
+    @PutMapping("/machines/{id}")
+    @PreAuthorize("hasAuthority('master:write')")
+    public MachineRegistryService.MachineView updateMachine(
+            @PathVariable UUID id,
+            @Valid @RequestBody MachineUpdateInput input,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return machines.updateMachine(id, input.toRequest(), actor.getAccountId());
+    }
+
     @GetMapping("/items/{id}/conversions")
     @PreAuthorize("hasAuthority('master:read')")
     public List<MasterDataService.ConversionView> listConversions(@PathVariable UUID id) {
@@ -110,6 +137,38 @@ public class MasterDataController {
             @Valid @RequestBody LocationInput input,
             @AuthenticationPrincipal ErpPrincipal actor) {
         return service.updateLocation(id, input.toRequest(), actor.getAccountId());
+    }
+
+    public record MachineInput(
+            @NotBlank @Size(max = 64) String machineCode,
+            @NotBlank @Size(max = 180) String name,
+            @NotBlank @Size(max = 60) String machineType,
+            @Size(max = 120) String manufacturer,
+            @Size(max = 120) String modelNumber,
+            @Size(max = 120) String serialNumber,
+            @Size(max = 20000) String specificationNotes,
+            java.time.LocalDate installationDate,
+            @Size(max = 200) String locationDescription) {
+        MachineRegistryService.MachineRequest toRequest() {
+            return new MachineRegistryService.MachineRequest(machineCode, name, machineType, manufacturer,
+                    modelNumber, serialNumber, specificationNotes, installationDate, locationDescription);
+        }
+    }
+
+    public record MachineUpdateInput(
+            @NotBlank @Size(max = 180) String name,
+            @NotBlank @Size(max = 60) String machineType,
+            @Size(max = 120) String manufacturer,
+            @Size(max = 120) String modelNumber,
+            @Size(max = 120) String serialNumber,
+            @Size(max = 20000) String specificationNotes,
+            java.time.LocalDate installationDate,
+            @Size(max = 200) String locationDescription,
+            Boolean active) {
+        MachineRegistryService.MachineUpdateRequest toRequest() {
+            return new MachineRegistryService.MachineUpdateRequest(name, machineType, manufacturer,
+                    modelNumber, serialNumber, specificationNotes, installationDate, locationDescription, active);
+        }
     }
 
     public record UnitInput(
