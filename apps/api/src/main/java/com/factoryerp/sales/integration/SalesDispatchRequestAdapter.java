@@ -61,6 +61,71 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<DispatchRequestSnapshot> lockRequestByReferenceForQuantityChange(String requestReference) {
+        if (requestReference == null || requestReference.isBlank()) return Optional.empty();
+        return jdbc.query("""
+                SELECT r.id, r.request_reference, r.sales_order_id, r.sales_order_number_snapshot,
+                       r.customer_reference, r.customer_name_snapshot, r.product_reference,
+                       r.box_specification_version_id, r.order_quantity, r.planned_shipment_quantity,
+                       r.quantity_unit_code, r.status, r.dispatch_shipment_id, r.dispatch_reference
+                FROM sales_dispatch_requests r
+                JOIN sales_orders so ON so.id = r.sales_order_id
+                WHERE r.request_reference = ?
+                FOR UPDATE OF r, so
+                """, (rs, row) -> map(rs.getObject("id", UUID.class), rs.getString("request_reference"),
+                rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
+                rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
+                rs.getBigDecimal("order_quantity"), rs.getBigDecimal("planned_shipment_quantity"),
+                rs.getString("quantity_unit_code"), rs.getString("status"),
+                rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference")),
+                requestReference).stream().findFirst();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void recordDispatchQuantityAmended(UUID requestId, UUID dispatchShipmentId,
+            java.math.BigDecimal previousQuantity, java.math.BigDecimal revisedQuantity,
+            String reason, UUID actorId) {
+        record SalesOrderQuantity(UUID salesOrderId, java.math.BigDecimal orderQuantity) {}
+        SalesOrderQuantity order = jdbc.query("""
+                SELECT r.sales_order_id, so.order_quantity
+                FROM sales_dispatch_requests r
+                JOIN sales_orders so ON so.id = r.sales_order_id
+                WHERE r.id = ? AND r.dispatch_shipment_id = ?
+                  AND r.status = 'DISPATCH_CREATED' AND r.planned_shipment_quantity = ?
+                FOR UPDATE OF r, so
+                """, (rs, row) -> new SalesOrderQuantity(rs.getObject("sales_order_id", UUID.class),
+                rs.getBigDecimal("order_quantity")), requestId, dispatchShipmentId, previousQuantity)
+                .stream().findFirst()
+                .orElseThrow(() -> new ConflictException("Sales Dispatch Request no longer matches the Dispatch shipment quantity snapshot."));
+        java.math.BigDecimal otherPlanned = jdbc.queryForObject("""
+                SELECT COALESCE(SUM(planned_shipment_quantity), 0)
+                FROM sales_dispatch_requests
+                WHERE sales_order_id = ? AND id <> ? AND status <> 'CANCELLED'
+                """, java.math.BigDecimal.class, order.salesOrderId(), requestId);
+        if (otherPlanned.add(revisedQuantity).compareTo(order.orderQuantity()) > 0) {
+            throw new ConflictException("Revised shipment quantity would make Sales Dispatch Requests exceed the Sales Order quantity.");
+        }
+        int updated = jdbc.update("""
+                UPDATE sales_dispatch_requests
+                SET planned_shipment_quantity = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP,
+                    version = version + 1
+                WHERE id = ? AND dispatch_shipment_id = ? AND status = 'DISPATCH_CREATED'
+                  AND planned_shipment_quantity = ?
+                """, revisedQuantity, actorId, requestId, dispatchShipmentId, previousQuantity);
+        if (updated != 1) {
+            throw new ConflictException("Sales Dispatch Request changed in another session; refresh and retry.");
+        }
+        audit.record(actorId, "SALES_DISPATCH_REQUEST_QUANTITY_AMENDED", "SALES_DISPATCH_REQUEST",
+                requestId, reason, java.util.Map.of("plannedShipmentQuantity", previousQuantity.toPlainString()),
+                java.util.Map.of("plannedShipmentQuantity", revisedQuantity.toPlainString(),
+                        "dispatchShipmentId", dispatchShipmentId.toString(),
+                        "approvalAuthority", "ADMIN"));
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recordDispatchCreated(UUID requestId, UUID dispatchShipmentId, String dispatchReference, UUID actorId) {
         int updated = jdbc.update("""
                 UPDATE sales_dispatch_requests
