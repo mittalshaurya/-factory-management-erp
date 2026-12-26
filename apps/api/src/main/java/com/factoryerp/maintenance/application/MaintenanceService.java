@@ -78,12 +78,12 @@ public class MaintenanceService {
         }
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
         Instant now = Instant.now();
-        var record = new MaintenanceBreakdownRecord(machineReference, machineId, description, account, now);
+        var record = new MaintenanceBreakdownRecord(normalizedMachineReference, machineId, description, account, now);
         record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.REPORTED.name(),
                 account, description, now));
         breakdowns.save(record);
         audit.record(actor.getAccountId(), "MAINTENANCE_BREAKDOWN_REPORTED", "MAINTENANCE_BREAKDOWN",
-                record.getId(), null, null, Map.of("machineReference", machineReference, "status", "REPORTED"));
+                record.getId(), null, null, Map.of("machineReference", normalizedMachineReference, "status", "REPORTED"));
         return view(record);
     }
 
