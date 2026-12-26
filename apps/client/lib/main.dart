@@ -525,10 +525,26 @@ class _WorkspacePage extends StatefulWidget {
 class _WorkspacePageState extends State<_WorkspacePage> {
   int _selected = 0;
 
+  List<MapEntry<int, _Module>> get _visibleModules {
+    final policy = widget.accountSummary == null
+        ? const WorkspaceAccessPolicy.preview()
+        : WorkspaceAccessPolicy.authenticated(widget.accountSummary!);
+    return [
+      for (var index = 0; index < _modules.length; index++)
+        if (policy.canViewModule(_modules[index])) MapEntry(index, _modules[index]),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 850;
+    final visibleModules = _visibleModules;
+    final workspaceModules = visibleModules.where((entry) => entry.key != 0).toList();
     final selected = _modules[_selected];
+    final quickModules = visibleModules.where((entry) => const [0, 4, 3].contains(entry.key)).toList();
+    final bottomModules = [...quickModules, MapEntry(-1, _Module('Modules', Icons.menu_rounded, 'Browse authorised workspaces.'))];
+    final bottomSelectedIndex = bottomModules.indexWhere((entry) => entry.key == _selected);
+
 
     return Scaffold(
       appBar: AppBar(
@@ -615,16 +631,16 @@ class _WorkspacePageState extends State<_WorkspacePage> {
         children: [
           if (wide)
             NavigationRail(
-              selectedIndex: _selected,
-              onDestinationSelected: (value) => setState(() => _selected = value),
+              selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1),
+              onDestinationSelected: (value) => setState(() => _selected = visibleModules[value].key),
               labelType: NavigationRailLabelType.all,
               backgroundColor: const Color(0xFF171F1C),
               destinations: [
-                for (final module in _modules)
+                for (final entry in visibleModules)
                   NavigationRailDestination(
-                    icon: Icon(module.icon),
-                    selectedIcon: Icon(module.icon, color: const Color(0xFFC3D2BC)),
-                    label: Text(module.name),
+                    icon: Icon(entry.value.icon),
+                    selectedIcon: Icon(entry.value.icon, color: const Color(0xFFC3D2BC)),
+                    label: Text(entry.value.name),
                   ),
               ],
             ),
@@ -632,7 +648,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             child: SafeArea(
               top: false,
               child: _selected == 0
-                  ? _Overview(onOpen: (index) => setState(() => _selected = index))
+                  ? _Overview(visibleModules: workspaceModules, onOpen: (index) => setState(() => _selected = index))
                   : _selected == 4
                       ? const _ProductionWorkspace()
                       : _selected == 1
@@ -659,9 +675,10 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: const [0, 4, 3].contains(_selected) ? const [0, 4, 3].indexOf(_selected) : 3,
+              selectedIndex: bottomSelectedIndex < 0 ? bottomModules.length - 1 : bottomSelectedIndex,
               onDestinationSelected: (value) {
-                if (value == 3) {
+                final entry = bottomModules[value];
+                if (entry.key == -1) {
                   showModalBottomSheet<void>(
                     context: context,
                     showDragHandle: true,
@@ -669,14 +686,14 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                       child: ListView(
                         shrinkWrap: true,
                         children: [
-                          for (var index = 1; index < _modules.length; index++)
+                          for (final moduleEntry in workspaceModules)
                             ListTile(
-                              leading: Icon(_modules[index].icon),
-                              title: Text(_modules[index].name),
-                              subtitle: Text(_modules[index].description),
+                              leading: Icon(moduleEntry.value.icon),
+                              title: Text(moduleEntry.value.name),
+                              subtitle: Text(moduleEntry.value.description),
                               onTap: () {
                                 Navigator.pop(sheetContext);
-                                setState(() => _selected = index);
+                                setState(() => _selected = moduleEntry.key);
                               },
                             ),
                         ],
@@ -684,14 +701,13 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                     ),
                   );
                 } else {
-                  setState(() => _selected = const [0, 4, 3][value]);
+                  setState(() => _selected = entry.key);
                 }
               },
-              destinations: const [
-                NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Home'),
-                NavigationDestination(icon: Icon(Icons.precision_manufacturing_outlined), label: 'Production'),
-                NavigationDestination(icon: Icon(Icons.warehouse_outlined), label: 'Warehouse'),
-                NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Modules'),
+              destinations: [
+                for (final entry in quickModules)
+                  NavigationDestination(icon: Icon(entry.value.icon), label: entry.key == 0 ? 'Home' : entry.value.name),
+                const NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Modules'),
               ],
             ),
     );
@@ -724,7 +740,8 @@ class _ConnectionBadge extends StatelessWidget {
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.onOpen});
+  const _Overview({required this.visibleModules, required this.onOpen});
+  final List<MapEntry<int, _Module>> visibleModules;
   final ValueChanged<int> onOpen;
 
   @override
@@ -781,7 +798,7 @@ class _Overview extends StatelessWidget {
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: _modules.length - 1,
+          itemCount: visibleModules.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
             mainAxisExtent: 150,
@@ -789,8 +806,8 @@ class _Overview extends StatelessWidget {
             mainAxisSpacing: 14,
           ),
           itemBuilder: (context, index) {
-            final moduleIndex = index + 1;
-            final module = _modules[moduleIndex];
+            final moduleIndex = visibleModules[index].key;
+            final module = visibleModules[index].value;
             return _ModuleCard(module: module, onTap: () => onOpen(moduleIndex));
           },
         ),
