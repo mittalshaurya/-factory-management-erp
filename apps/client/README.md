@@ -23,7 +23,7 @@
 - Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), WIP & Output and Rework.
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Purchases pages for Overview, Suppliers, Purchase Orders with repeatable material lines, and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
-- Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts, Transfers, Reservations and Finished Box Allocation.
+- Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts with local draft/review previews, Transfers, Reservations and Finished Box Allocation.
 - Quality pages for Overview, a dedicated Inspection Reports workspace with draft review, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
 - Maintenance pages for Overview, a dedicated Breakdown response workflow, Repairs & Parts with repeatable spare-part lines and Operational Tests.
 - Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace with local draft review, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
@@ -35,8 +35,8 @@
 
 ## Verification status
 
-- Automated widget tests are present in `test/app_shell_test.dart`, including English/Hindi switching and Hindi form-label coverage.
-- Tests and Windows/Android builds have **not** been run in this environment because the Flutter/Dart SDK is unavailable here.
+- Automated widget tests are present in `test/app_shell_test.dart`, covering the department shell, English/Hindi switching and form labels, permission-filtered workspace/page visibility, write-gated draft controls, forced password-change locking, repeatable lines and Warehouse inward/issue review previews.
+- Tests and Windows/Android builds have **not** been run. The current container has no Flutter/Dart SDK, and the configured GitHub Actions workflow repeatedly ends with `startup_failure` before creating any jobs; no analyzer, test or build step has executed.
 - The permission-aware UI consumes a validated account summary but the sign-in/session adapter is not connected yet. Cookie persistence, CSRF handling, `/api/auth/login`, forced `/api/auth/change-password`, `/api/auth/logout` and session-expiry handling remain integration work.
 - Backend transactions, offline behaviour, QR scanning, printing, encrypted local storage and physical-device behaviour remain unverified.
 - The existing POC hardware verification items remain release gates; creating this separate frontend workspace does not mark those gates as passed.
