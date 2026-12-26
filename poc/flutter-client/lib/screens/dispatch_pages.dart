@@ -537,7 +537,9 @@ class _DispatchHomePageState extends State<DispatchHomePage> {
                     onPressed: () => _assignTransport(shipment), child: Text(tr(context, 'Assign transport'))),
                   if (widget.canApprove && shipment.status == 'ASSIGNED'
                       && shipment.warehouseAllocationReference != null
-                      && shipment.salesDispatchRequestReference.isNotEmpty)
+                      && shipment.salesDispatchRequestReference.isNotEmpty
+                      && shipment.finalBoxQualityReference == null
+                      && shipment.deliveryChallanReference == null)
                     OutlinedButton(
                       onPressed: () => _changeAllocatedQuantity(shipment),
                       child: Text(tr(context, 'Approve quantity change'))),
