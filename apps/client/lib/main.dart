@@ -1341,6 +1341,58 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
     ]);
   }
 }
+class _InwardIssuePage extends StatefulWidget {
+  const _InwardIssuePage();
+  @override
+  State<_InwardIssuePage> createState() => _InwardIssuePageState();
+}
+
+class _InwardIssuePageState extends State<_InwardIssuePage> {
+  String _movement = 'Inward';
+  @override
+  Widget build(BuildContext context) {
+    final inward = _movement == 'Inward';
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Warehouse movement service not connected', message: 'The separate inward and issue workspaces are ready. Stock will change only after a verified server transaction.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Text('Inward & issue', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Choose the movement type to view its dedicated entry layout.'),
+      const SizedBox(height: 16),
+      SegmentedButton<String>(segments: const [
+        ButtonSegment(value: 'Inward', label: Text('Inward'), icon: Icon(Icons.move_to_inbox_outlined)),
+        ButtonSegment(value: 'Issue', label: Text('Issue'), icon: Icon(Icons.outbox_outlined)),
+      ], selected: {_movement}, onSelectionChanged: (value) => setState(() => _movement = value.first)),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(inward ? 'Material inward entry' : 'Material issue entry', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          _LoadingFieldPlaceholder(label: inward ? 'Receipt reference' : 'Issue reference'),
+          const _LoadingFieldPlaceholder(label: 'Item / material'),
+          const _LoadingFieldPlaceholder(label: 'Quantity'),
+          const _LoadingFieldPlaceholder(label: 'Unit'),
+          const _LoadingFieldPlaceholder(label: 'Warehouse location'),
+          _LoadingFieldPlaceholder(label: inward ? 'Source / supplier reference' : 'Issue destination / department'),
+        ]),
+        const SizedBox(height: 14),
+        _IntegrationStatusPanel(title: inward ? 'Inward record' : 'Issue record', message: inward ? 'Receipt details and source references will be shown here.' : 'Issue purpose and authorised reference will be shown here.', icon: inward ? Icons.move_to_inbox_outlined : Icons.outbox_outlined),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(inward ? 'Recent inward records' : 'Recent issue records', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Recorded date'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Center(child: Text(inward ? 'No inward records loaded' : 'No issue records loaded', style: const TextStyle(color: Color(0xFFAFBCB5)))),
+        const SizedBox(height: 18),
+      ]))),
+    ]);
+  }
+}
 class _WarehouseWorkspace extends StatefulWidget {
   const _WarehouseWorkspace();
   @override
@@ -1375,6 +1427,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 2 ? const _StockLedgerPage()
+      : _page == 3 ? const _InwardIssuePage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
