@@ -223,6 +223,7 @@ class HomePage extends StatelessWidget {
                   onTap: () => _open(context, ProductionHomePage(
                     api: auth.api, canManage: canManageProduction, canReadQuality: canReadQuality,
                     canDecideCancellations: account.hasPermission('production:sales-order-cancellation:decide'),
+                    canTransferWip: account.hasPermission('production:wip:issue'),
                   )),
                 ),
               ],
