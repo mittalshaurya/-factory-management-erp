@@ -156,6 +156,8 @@ void main() {
     await tester.tap(find.text('Stock Overview').first);
     await tester.pumpAndSettle();
     expect(find.text('No warehouse records to display'), findsOneWidget);
+    expect(find.text('Read only'), findsOneWidget);
+    expect(find.text('New draft'), findsNothing);
   });
 
   testWidgets('quality workspace separates inspection reports from dispositions', (tester) async {
