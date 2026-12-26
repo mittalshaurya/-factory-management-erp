@@ -108,3 +108,12 @@ Original classification branch: `feature/masterdata-item-classification`, based 
 - Backend and Flutter test source has been updated. No tests were manually started. Opening/updating draft PR #19 automatically triggered eight workflow runs across two PR head commits (four workflows per commit); all eight completed with failure. Job logs were unavailable through the connected GitHub interface, so the cause is not diagnosed and these results do not establish a code-level failure. No further CI reruns are planned until usage is available. No merge or deployment occurred.
 
 Resume: classify actual legacy item records using factory-approved data, then run PostgreSQL/Flyway, backend tests, Flutter analyze/widget tests and platform builds when CI capacity is available. Do not infer classifications from the old free-text category.
+
+## Machine Registry — 2026-12-26
+
+- V28 adds Master Data-owned master_machines with a unique case-insensitive immutable machine code and an opaque random UUID QR payload. QR payload and machine code cannot be edited or rotated; machines are deactivated, never deleted.
+- Admin uses existing master:read/master:write permissions to create, update and deactivate machine master fields: name/type, manufacturer/model/serial, installation date, location and specification notes. No permission grants were broadened.
+- Maintenance and Production consume the read-only MachineRegistryLookup contract. Maintenance technicians resolve a machine through maintenance:read; Production can list active machines through production:read.
+- Warehouse remains the authority for spare-part stock and movements. Maintenance displays spare-part usage through the existing Warehouse read port; it does not create a duplicate spare-parts ledger.
+- Binary machine photo/document storage is not yet implemented. The repository has no file storage subsystem; choose DB binary storage versus a local file store only after considering database size, backup and off-site synchronisation.
+- V28 has not been applied to any database; no machine rows are seeded or inferred from legacy references.
