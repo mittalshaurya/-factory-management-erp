@@ -502,7 +502,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
     final fields = _pageFields[widget.title] ?? const ['Reference', 'Description', 'Date', 'Notes'];
     final controllers = {for (final field in fields) field: TextEditingController()};
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text('New ${widget.title} draft'),
+      title: Text('New ${widget.title == 'Customer Orders' ? 'customer order' : widget.title.toLowerCase()} draft'),
       content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
         const _IntegrationStatusPanel(title: 'Local draft only', message: 'This page works as a frontend draft. No data is sent to or saved in the ERP yet.', icon: Icons.edit_note_outlined),
         const SizedBox(height: 16),
