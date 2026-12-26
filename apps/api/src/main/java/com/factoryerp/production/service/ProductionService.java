@@ -46,6 +46,7 @@ public class ProductionService {
    throw new ConflictException("Production quantity must use BOX because the mapped Finished Good item and BOM are defined per finished box.");
   if(order.finishedGoodItemId()==null)
    throw new ConflictException("The Box Specification must be mapped to a controlled Finished Good item before a Production Job Card can be created.");
+  materialPlans.validateFinishedGood(order.finishedGoodItemId());
   if(!order.billOfMaterialsConfigured())
    throw new ConflictException("The Box Specification must have a validated Bill of Materials before a Production Job Card can be created.");
   String specificationVersion=order.specificationCode()+"-v"+order.specificationVersionNumber();
