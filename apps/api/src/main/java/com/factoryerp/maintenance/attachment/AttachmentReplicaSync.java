@@ -152,6 +152,11 @@ public final class AttachmentReplicaSync {
             try {
                 Files.move(temporary, target);
             } catch (java.nio.file.FileAlreadyExistsException exception) {
+                if (Files.isSymbolicLink(target)
+                        || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new IllegalStateException("Replica target was concurrently created unsafely.", exception);
+                }
+                verifyOwnerOnlyFile(target);
                 if (!sha256(source).equals(sha256(target))) {
                     throw new IllegalStateException("Replica target was concurrently created with different content.", exception);
                 }

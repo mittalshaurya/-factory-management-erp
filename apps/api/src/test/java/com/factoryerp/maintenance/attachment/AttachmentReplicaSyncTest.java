@@ -21,7 +21,8 @@ class AttachmentReplicaSyncTest {
         setPrivate(source);
         setPrivate(replica);
         String filename = UUID.randomUUID() + ".enc";
-        byte[] encryptedBytes = new byte[]{9, 8, 7, 6, 5, 4};
+        byte[] encryptedBytes = new byte[32];
+        java.util.Arrays.fill(encryptedBytes, (byte) 9);
         Files.write(source.resolve(filename), encryptedBytes);
         setPrivateFile(source.resolve(filename));
 
@@ -43,13 +44,17 @@ class AttachmentReplicaSyncTest {
         setPrivate(source);
         setPrivate(replica);
         String filename = UUID.randomUUID() + ".enc";
-        Files.write(source.resolve(filename), new byte[]{1, 2, 3});
-        Files.write(replica.resolve(filename), new byte[]{3, 2, 1});
+        byte[] sourceBytes = new byte[32];
+        byte[] replicaBytes = new byte[32];
+        java.util.Arrays.fill(sourceBytes, (byte) 1);
+        java.util.Arrays.fill(replicaBytes, (byte) 2);
+        Files.write(source.resolve(filename), sourceBytes);
+        Files.write(replica.resolve(filename), replicaBytes);
         setPrivateFile(source.resolve(filename));
         setPrivateFile(replica.resolve(filename));
 
         assertThrows(IllegalStateException.class, () -> AttachmentReplicaSync.replicate(source, replica));
-        assertArrayEquals(new byte[]{3, 2, 1}, Files.readAllBytes(replica.resolve(filename)));
+        assertArrayEquals(replicaBytes, Files.readAllBytes(replica.resolve(filename)));
     }
 
     @Test
