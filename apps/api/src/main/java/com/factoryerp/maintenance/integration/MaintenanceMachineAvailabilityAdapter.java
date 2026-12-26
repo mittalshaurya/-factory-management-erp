@@ -67,8 +67,7 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
         return jdbc.query("""
                 SELECT id, machine_reference, status, reported_at
                 FROM maintenance_breakdowns
-                WHERE (lower(btrim(machine_reference)) = lower(btrim(?))
-                       OR (? IS NOT NULL AND machine_id = ?))
+                WHERE (machine_id = ? OR lower(btrim(machine_reference)) = lower(btrim(?)))
                   AND status <> 'CLOSED'
                 ORDER BY reported_at, id
                 LIMIT 1
@@ -78,8 +77,8 @@ public class MaintenanceMachineAvailabilityAdapter implements MaintenanceMachine
                 "OPEN_BREAKDOWN",
                 rs.getString("status"),
                 "Open Maintenance breakdown: " + rs.getString("status"),
-                rs.getTimestamp("reported_at").toInstant()), normalized,
-                machine == null ? null : machine.id(), machine == null ? null : machine.id())
+                rs.getTimestamp("reported_at").toInstant()),
+                machine == null ? null : machine.id(), normalized)
                 .stream().findFirst();
     }
 }
