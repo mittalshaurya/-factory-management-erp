@@ -122,6 +122,10 @@ public class MaintenanceMachineRegistryService {
         // Serialize inspection outcomes with Production's stage availability check for this machine.
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, machine.machineCode());
+        var currentMachine = requireMachine(schedule.getMachineId());
+        if (!currentMachine.active()) {
+            throw new ConflictException("An inspection cannot be recorded against an inactive machine.");
+        }
 
         Instant performedAt = Instant.now();
         LocalDate dueDateSnapshot = schedule.getNextDueDate();
