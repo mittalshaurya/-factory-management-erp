@@ -1112,13 +1112,55 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
   );
 }
 
-class _LoadingChallanPage extends StatelessWidget {
+class _LoadingChallanPage extends StatefulWidget {
   const _LoadingChallanPage();
+  @override
+  State<_LoadingChallanPage> createState() => _LoadingChallanPageState();
+}
+
+class _LoadingChallanPageState extends State<_LoadingChallanPage> {
+  void _newDraft() {
+    const fields = ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity', 'Challan reference', 'Challan date', 'Transporter details'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New loading & challan draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This preview does not update stock or submit a dispatch transaction.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(
+          controller: controllers[field],
+          readOnly: field.toLowerCase().contains('date'),
+          keyboardType: field.toLowerCase().contains('quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          onTap: field.toLowerCase().contains('date') ? () async {
+            final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+            if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+          } : null,
+          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null),
+        )),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review loading draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No loading or challan record has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+  }
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Shipment and loading data not connected', message: 'Loading records and challan details will be available after Dispatch APIs are connected. This screen does not allocate stock.', icon: Icons.cloud_off_outlined),
     const SizedBox(height: 20),
-    Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    Row(children: [Expanded(child: Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New loading draft'))]),
     const SizedBox(height: 5),
     const Text('Record physical loading and the corresponding shipment challan.'),
     const SizedBox(height: 16),
