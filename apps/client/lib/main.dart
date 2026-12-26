@@ -349,6 +349,8 @@ const _hindiUi = <String, String>{
   'Warehouse location': 'गोदाम स्थान',
   'Source / supplier reference': 'स्रोत / आपूर्तिकर्ता संदर्भ',
   'Issue destination / department': 'जारी करने का गंतव्य / विभाग',
+  'Access not available': 'पहुँच उपलब्ध नहीं',
+  'This page is hidden because the authenticated account does not have the required permission. Ask an administrator to review the account access.': 'यह पृष्ठ छिपा है क्योंकि प्रमाणित खाते के पास आवश्यक अनुमति नहीं है। खाते की पहुँच की समीक्षा के लिए प्रशासक से संपर्क करें।',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
