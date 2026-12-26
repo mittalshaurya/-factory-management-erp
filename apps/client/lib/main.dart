@@ -119,8 +119,8 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: const [0, 3, 1, 8].indexOf(_selected),
-              onDestinationSelected: (value) => setState(() => _selected = const [0, 3, 1, 8][value]),
+              selectedIndex: const [0, 4, 3, 8].indexOf(_selected),
+              onDestinationSelected: (value) => setState(() => _selected = const [0, 4, 3, 8][value]),
               destinations: const [
                 NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Home'),
                 NavigationDestination(icon: Icon(Icons.precision_manufacturing_outlined), label: 'Production'),
