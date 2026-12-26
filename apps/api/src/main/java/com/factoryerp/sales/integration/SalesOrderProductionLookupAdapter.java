@@ -58,6 +58,14 @@ public class SalesOrderProductionLookupAdapter implements SalesOrderProductionLo
                 .stream().findFirst();
     }
 
+    @Override
+    @Transactional
+    public Optional<ProductionOrderSnapshot> findOrderForUpdate(UUID salesOrderId) {
+        if (salesOrderId == null) return Optional.empty();
+        return jdbc.query(SELECT + " WHERE so.id = ? FOR UPDATE OF so",
+                (rs, row) -> map(rs), salesOrderId).stream().findFirst();
+    }
+
     private ProductionOrderSnapshot map(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new ProductionOrderSnapshot(
                 rs.getObject("id", UUID.class),
