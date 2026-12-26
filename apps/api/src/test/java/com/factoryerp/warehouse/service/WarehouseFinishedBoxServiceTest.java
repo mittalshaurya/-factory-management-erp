@@ -166,7 +166,7 @@ class WarehouseFinishedBoxServiceTest {
         UnitOfMeasure unit = mock(UnitOfMeasure.class);
         when(productionOutputs.findByJobCardNumberForUpdate(jobCardNumber)).thenReturn(Optional.of(
                 new ProductionFinishedBoxOutputLookup.FinishedBoxOutputSnapshot(
-                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L)));
+                        UUID.randomUUID(), jobCardNumber, "IN_PROGRESS", 25L, itemId)));
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(0L);
         when(items.findById(itemId)).thenReturn(Optional.of(item));
         when(item.isActive()).thenReturn(true);
