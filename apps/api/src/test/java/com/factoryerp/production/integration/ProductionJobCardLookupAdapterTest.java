@@ -3,6 +3,7 @@ package com.factoryerp.production.integration;
 import com.factoryerp.production.domain.ProductionJobCard;
 import com.factoryerp.production.repository.ProductionJobCardRepository;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -15,6 +16,7 @@ class ProductionJobCardLookupAdapterTest {
     @Test
     void findsJobCardByItsExactNumberForOtherModules() {
         ProductionJobCardRepository jobs = mock(ProductionJobCardRepository.class);
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
         ProductionJobCard job = mock(ProductionJobCard.class);
         UUID id = UUID.randomUUID();
         when(jobs.findByJobCardNumber("JOB-100")).thenReturn(Optional.of(job));
@@ -22,7 +24,7 @@ class ProductionJobCardLookupAdapterTest {
         when(job.getJobCardNumber()).thenReturn("JOB-100");
         when(job.getStatus()).thenReturn("IN_PROGRESS");
 
-        var result = new ProductionJobCardLookupAdapter(jobs)
+        var result = new ProductionJobCardLookupAdapter(jobs, jdbc)
                 .findJobCardByNumber("JOB-100").orElseThrow();
 
         assertEquals(id, result.id());
@@ -36,6 +38,6 @@ class ProductionJobCardLookupAdapterTest {
 
         assertTrue(new ProductionJobCardLookupAdapter(jobs)
                 .findJobCardByNumber("  ").isEmpty());
-        verifyNoInteractions(jobs);
+        verifyNoInteractions(jobs, jdbc);
     }
 }
