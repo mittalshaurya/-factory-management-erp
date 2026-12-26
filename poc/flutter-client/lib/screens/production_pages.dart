@@ -283,7 +283,9 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
               validator: (value) {
                 final text = (value ?? '').trim();
                 final amount = num.tryParse(text);
-                return amount == null || amount <= 0 || !RegExp(r'^\\d+(\\.\\d{1,3})?
+                final decimals = text.contains('.') ? text.split('.').last.length : 0;
+                return amount == null || amount <= 0 || decimals > 3 || text.contains('e') || text.contains('E')
+                  ? tr(dialogContext, 'Enter a positive quantity with at most three decimal places.') : null;
               }),
             const SizedBox(height: 12),
             TextFormField(controller: reason, minLines: 2, maxLines: 3,
