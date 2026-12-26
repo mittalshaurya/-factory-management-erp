@@ -37,6 +37,7 @@ Configuration:
 - `ERP_ATTACHMENT_STORAGE_DIRECTORY` — existing owner-only directory for encrypted UUID-named objects.
 - `ERP_ATTACHMENT_ACTIVE_KEY_VERSION` — active version used for new uploads (default `v1`).
 - `ERP_ATTACHMENT_MAX_BYTES` — maximum plaintext size (default 15728640 bytes / 15 MiB).
+- `ERP_ATTACHMENT_MULTIPART_MAX_FILE_SIZE` and `ERP_ATTACHMENT_MULTIPART_MAX_REQUEST_SIZE` — Spring multipart parser ceilings (defaults 16 MiB and 17 MiB). If increasing the plaintext ceiling above the default, increase both parser limits accordingly; keep request size above file size.
 
 The initial detected content allow-list is JPEG, PNG and PDF. Client MIME headers are not trusted. On POSIX systems, key and object directories and their files must deny group/other access; object/key files are created owner-only. Non-POSIX deployments must enforce equivalent OS ACLs before enabling the service. Never expose either directory through static web serving. Keep the key directory and storage directory outside the repository and PostgreSQL.
 

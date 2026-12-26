@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 /**
  * One-time provisioning utility. Run explicitly by a server administrator:
- * java ...AttachmentKeyProvisioner <existing-owner-only-directory> <key-version>
+ * Run with the existing protected key directory and a key-version argument.
  * It never prints or exports key bytes and refuses to overwrite an existing version.
  */
 public final class AttachmentKeyProvisioner {
