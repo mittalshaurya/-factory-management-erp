@@ -515,24 +515,65 @@ class WorkspaceAccessPolicy {
     return account!.permissions.any((permission) => permission.startsWith(required));
   }
 
+  List<String> _draftPermissionsForPage(String pageTitle) {
+    switch (pageTitle) {
+      case 'Customer Orders':
+      case 'Dispatch Requests':
+        return const ['sales:orders:write', 'sales:write'];
+      case 'Suppliers':
+      case 'Purchase Orders':
+      case 'Goods Receipts':
+        return const ['purchases:write'];
+      case 'Inward & Issue':
+      case 'Transfers':
+      case 'Reservations':
+      case 'Finished Box Allocation':
+        return const ['warehouse:write'];
+      case 'Job Cards':
+        return const ['production:job-cards:manage'];
+      case 'Stage Board':
+        return const ['production:stage:record'];
+      case 'WIP & Output':
+        return const ['production:wip:issue'];
+      case 'Rework':
+        return const ['production:rework:record'];
+      case 'Inspection Reports':
+      case 'Findings':
+      case 'Dispositions':
+        return const ['quality:report'];
+      case 'Special Attention':
+        return const ['quality:special-attention:review'];
+      case 'Breakdowns':
+        return const ['maintenance:report', 'maintenance:assign'];
+      case 'Repairs & Parts':
+      case 'Operational Tests':
+        return const ['maintenance:work'];
+      case 'Shipment Queue':
+      case 'Loading & Challan':
+      case 'Transport Updates':
+        return const ['dispatch:write'];
+      case 'Delivery Confirmation':
+        return const ['dispatch:complete', 'dispatch:write'];
+      case 'Pre-dispatch Inspection':
+        return const ['dispatch:approve', 'dispatch:write'];
+      case 'Employee Register':
+        return const ['employee:write'];
+      case 'User Accounts':
+        return const ['accounts:manage'];
+      case 'Attendance':
+        return const ['attendance:write'];
+      case 'QR & Documents':
+        return const ['qr:manage'];
+      default:
+        return const [];
+    }
+  }
+
   bool canCreateDraftFor(String pageTitle) {
     if (isPreviewOnly) return true;
     if (account!.passwordChangeRequired) return false;
-    final required = _permissionPrefixForPage(pageTitle);
-    if (required == null) return false;
-    final writePrefix = required == 'employee:read'
-        ? 'employee:'
-        : required == 'attendance:read'
-            ? 'attendance:'
-            : required;
-    return account!.permissions.any((permission) =>
-        permission.startsWith(writePrefix) &&
-        (permission.endsWith(':write') ||
-            permission == 'maintenance:work' ||
-            permission == 'quality:report' ||
-            permission == 'accounts:manage' ||
-            permission == 'attendance:write' ||
-            permission == 'qr:manage'));
+    return _draftPermissionsForPage(pageTitle)
+        .any((permission) => account!.permissions.contains(permission));
   }
 }
 
