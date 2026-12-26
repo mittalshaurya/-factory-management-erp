@@ -20,6 +20,10 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.nio.file.attribute.FileAttribute;
+import java.util.Set;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
@@ -105,7 +109,11 @@ public class MaintenanceMachineAttachmentService {
             java.util.Arrays.fill(plaintext, (byte) 0);
         }
 
-        writeEncryptedObject(objectPath, encrypted.payload());
+        try {
+            writeEncryptedObject(objectPath, encrypted.payload());
+        } finally {
+            encrypted.destroy();
+        }
         registerRollbackCleanup(objectPath);
         try {
             MaintenanceMachineAttachment saved = attachments.saveAndFlush(new MaintenanceMachineAttachment(
@@ -129,6 +137,23 @@ public class MaintenanceMachineAttachmentService {
         }
     }
 
+    @Transactional
+    public AttachmentView archive(UUID machineId, UUID attachmentId, UUID actorId) {
+        if (actorId == null) throw new IllegalArgumentException("Authenticated archiving user is required.");
+        MaintenanceMachineAttachment attachment = attachments
+                .findByIdAndMachineIdAndArchivedAtIsNull(attachmentId, machineId)
+                .orElseThrow(() -> new NotFoundException("Machine attachment not found."));
+        attachment.archive(actorId, java.time.Instant.now());
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("machineId", machineId.toString());
+        after.put("storageObjectKey", attachment.getStorageObjectKey());
+        after.put("archivedAt", attachment.getArchivedAt().toString());
+        audit.record(actorId, "MAINTENANCE_MACHINE_ATTACHMENT_ARCHIVED",
+                "MAINTENANCE_MACHINE_ATTACHMENT", attachment.getId(),
+                "Machine attachment archived; encrypted object retained", null, after);
+        return view(attachment);
+    }
+
     @Transactional(readOnly = true)
     public List<AttachmentView> list(UUID machineId) {
         machines.findById(machineId).orElseThrow(() -> new NotFoundException("Machine not found."));
@@ -149,11 +174,13 @@ public class MaintenanceMachineAttachmentService {
             }
             byte[] encryptedBytes = Files.readAllBytes(path);
             byte[] plaintext;
+            AttachmentEncryptionService.EncryptedAttachment envelope =
+                    new AttachmentEncryptionService.EncryptedAttachment(
+                            attachment.getEncryptionKeyVersion(), encryptedBytes);
             try {
-                plaintext = encryption.decrypt(machineId, attachment.getStorageObjectKey(),
-                        new AttachmentEncryptionService.EncryptedAttachment(
-                                attachment.getEncryptionKeyVersion(), encryptedBytes));
+                plaintext = encryption.decrypt(machineId, attachment.getStorageObjectKey(), envelope);
             } finally {
+                envelope.destroy();
                 java.util.Arrays.fill(encryptedBytes, (byte) 0);
             }
             if (plaintext.length != attachment.getSizeBytes()
@@ -212,16 +239,32 @@ public class MaintenanceMachineAttachmentService {
     }
 
     private static void writeEncryptedObject(Path path, byte[] bytes) {
-        try (FileChannel channel = FileChannel.open(path,
-                StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
-            ByteBuffer buffer = ByteBuffer.wrap(bytes);
-            while (buffer.hasRemaining()) channel.write(buffer);
-            channel.force(true);
+        boolean created = false;
+        try {
+            createOwnerOnlyObjectFile(path);
+            created = true;
+            try (FileChannel channel = FileChannel.open(path, StandardOpenOption.WRITE)) {
+                ByteBuffer buffer = ByteBuffer.wrap(bytes);
+                while (buffer.hasRemaining()) channel.write(buffer);
+                channel.force(true);
+            }
         } catch (IOException exception) {
-            deleteQuietly(path);
+            if (created) deleteQuietly(path);
             throw new IllegalStateException("Encrypted attachment could not be stored.", exception);
         } finally {
             java.util.Arrays.fill(bytes, (byte) 0);
+        }
+    }
+
+    private static void createOwnerOnlyObjectFile(Path path) throws IOException {
+        Set<PosixFilePermission> permissions = Set.of(
+                PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE);
+        try {
+            FileAttribute<Set<PosixFilePermission>> attribute = PosixFilePermissions.asFileAttribute(permissions);
+            Files.createFile(path, attribute);
+        } catch (UnsupportedOperationException exception) {
+            // Non-POSIX deployments must enforce equivalent restrictive ACLs on the storage directory.
+            Files.createFile(path);
         }
     }
 
@@ -258,7 +301,7 @@ public class MaintenanceMachineAttachmentService {
         return new AttachmentView(attachment.getId(), attachment.getMachineId(), attachment.getBreakdownId(),
                 attachment.getOriginalFilename(), attachment.getDetectedMediaType(), attachment.getSizeBytes(),
                 attachment.getSha256Checksum(), attachment.getUploaderAccountId(), attachment.getUploadedAt(),
-                attachment.getEncryptionKeyVersion());
+                attachment.getEncryptionKeyVersion(), attachment.getArchivedAt(), attachment.getArchivedByAccountId());
     }
 
     private static final class MessageDigestHolder {
@@ -271,9 +314,11 @@ public class MaintenanceMachineAttachmentService {
     public record AttachmentView(UUID id, UUID machineId, UUID breakdownId, String originalFilename,
                                  String detectedMediaType, long sizeBytes, String sha256Checksum,
                                  UUID uploaderAccountId, java.time.Instant uploadedAt,
-                                 String encryptionKeyVersion) {}
+                                 String encryptionKeyVersion, java.time.Instant archivedAt,
+                                 UUID archivedByAccountId) {}
     public record DownloadedAttachment(AttachmentView metadata, byte[] content) {
         public DownloadedAttachment { content = content.clone(); }
         @Override public byte[] content() { return content.clone(); }
+        public void destroy() { java.util.Arrays.fill(content, (byte) 0); }
     }
 }

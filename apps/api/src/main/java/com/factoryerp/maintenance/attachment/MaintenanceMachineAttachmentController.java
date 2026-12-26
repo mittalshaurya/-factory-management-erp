@@ -33,6 +33,14 @@ public class MaintenanceMachineAttachmentController {
         return ResponseEntity.status(201).body(service.upload(machineId, breakdownId, file, actor.getAccountId()));
     }
 
+    @PostMapping("/{attachmentId}/archive")
+    @PreAuthorize("hasAuthority('maintenance:work')")
+    public MaintenanceMachineAttachmentService.AttachmentView archive(
+            @PathVariable UUID machineId, @PathVariable UUID attachmentId,
+            @AuthenticationPrincipal ErpPrincipal actor) {
+        return service.archive(machineId, attachmentId, actor.getAccountId());
+    }
+
     @GetMapping
     @PreAuthorize("hasAuthority('maintenance:read')")
     public List<MaintenanceMachineAttachmentService.AttachmentView> list(@PathVariable UUID machineId) {
@@ -44,6 +52,8 @@ public class MaintenanceMachineAttachmentController {
     public ResponseEntity<byte[]> download(@PathVariable UUID machineId, @PathVariable UUID attachmentId) {
         var downloaded = service.download(machineId, attachmentId);
         var metadata = downloaded.metadata();
+        byte[] body = downloaded.content();
+        downloaded.destroy();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(metadata.detectedMediaType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -51,6 +61,6 @@ public class MaintenanceMachineAttachmentController {
                 .header("X-Content-Type-Options", "nosniff")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store, max-age=0")
                 .header(HttpHeaders.PRAGMA, "no-cache")
-                .body(downloaded.content());
+                .body(body);
     }
 }

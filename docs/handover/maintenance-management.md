@@ -15,18 +15,20 @@
 
 ## Machine attachments
 - Approved direction is factory-server local file storage, with encrypted files and encrypted asynchronous backup/synchronisation to Gurgaon. V29 adds metadata-only schema: each attachment belongs to a machine and may optionally link to a breakdown belonging to that same machine. Binary content stays outside PostgreSQL.
-- Implemented in source: AES-256-GCM encryption/decryption with versioned factory-local key files; content signature detection for JPEG, PNG and PDF; 15 MiB default configurable upload ceiling; local encrypted file storage; SHA-256 integrity verification; metadata persistence; and upload/list/download endpoints.
-- Upload requires existing maintenance:work; list/download require maintenance:read. Uploads are linked to a registered machine and, if supplied, a breakdown belonging to that same machine. Uploads are audited. Filenames are reduced to safe basenames; storage keys are server-generated UUIDs. No static file serving is used.
-- Set ERP_ATTACHMENT_KEY_DIRECTORY to a protected key directory containing pre-provisioned 32-byte raw key files named VERSION.key. Set ERP_ATTACHMENT_STORAGE_DIRECTORY to an existing protected object directory. On POSIX systems both directories must deny group/other access; on other operating systems equivalent restrictive ACLs must be configured. The app never creates or rotates key material.
-- Unsupported types are rejected; the initial allow-list is JPEG, PNG and PDF. The upload ceiling defaults to 15 MiB and can be changed with ERP_ATTACHMENT_MAX_BYTES. Spring multipart request limits are configured slightly above this ceiling.
-- Not yet delivered: archive endpoint/workflow, key provisioning/rotation/recovery tooling, asynchronous Gurgaon replication worker and restore procedure. Key recovery, off-site escrow/backup, rotation cadence, retention, replication cadence, RPO/RTO and disaster recovery remain open operational decisions. Do not enable production attachment storage until recovery controls are defined and tested.
+- Implemented in source: AES-256-GCM encryption/decryption with versioned factory-local key files; content signature detection for JPEG, PNG and PDF; configurable 15 MiB default upload ceiling; local encrypted file storage; SHA-256 integrity verification; metadata persistence; and authenticated upload/list/download/archive endpoints.
+- Upload and archive require existing maintenance:work; list/download require maintenance:read. Uploads are linked to a registered machine and, if supplied, a breakdown belonging to that same machine. Upload and archive actions are audited.
+- Archive is a soft archive: it records actor/time, removes the attachment from normal listing/download and retains the encrypted object. No automatic deletion or retention policy is implemented.
+- Set ERP_ATTACHMENT_KEY_DIRECTORY to a protected key directory containing pre-provisioned 32-byte raw key files named VERSION.key. Set ERP_ATTACHMENT_STORAGE_DIRECTORY to an existing protected object directory. The AttachmentKeyProvisioner utility generates a new key version explicitly and refuses to overwrite an existing version. Secure off-site escrow/recovery and rotation remain operator responsibilities.
+- The AttachmentReplicaSync utility can manually copy already-encrypted UUID-named objects to an existing mounted replica directory. It verifies SHA-256, refuses conflicting destination files, preserves local files, and does not schedule itself or replicate PostgreSQL metadata. Transport/mount security and database backup/replication remain separate operational responsibilities.
+- Initial content allow-list is JPEG, PNG and PDF; unsupported types are rejected. Upload ceiling defaults to 15 MiB and can be changed with ERP_ATTACHMENT_MAX_BYTES. POSIX directories/files are created/rejected with owner-only permissions; non-POSIX deployments require equivalent restrictive OS ACLs.
+- Not yet delivered: automated replication worker/schedule, metadata replication coordination, key rotation/re-encryption workflow, escrow/restore tooling, and retention deletion. Replication cadence, retention, RPO/RTO, off-site key recovery and disaster recovery remain open operational decisions. Do not enable production attachment storage until recovery controls are defined and tested.
 
 ## Remaining decision-dependent work
 - Machine QR registration, Android camera/Windows USB QR lookup, permanent QR printing and preventive schedules/inspection history are implemented in source.
 - Machine criticality, downtime KPI definitions and notification thresholds remain open.
 
 ## Verification boundary
-- V28 and V29 are source-only and unapplied to any database. Attachment crypto/content-type unit-test source has been added, but tests/builds/CI have not been run under the current CI-credit deferral. No production deployment occurred.
+- V28 and V29 are source-only and unapplied to any database. Attachment crypto/content-type/key-provider/replication/archive test source has been added, but tests/builds/CI have not been run under the current CI-credit deferral. No production deployment occurred.
 - Consolidated source branch: integration/full-erp-source-consolidation.
 
 ## Master Data machine registry and preventive maintenance — 2026-12-26

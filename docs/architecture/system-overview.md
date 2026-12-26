@@ -24,17 +24,16 @@ All clients use the backend API. The database is not directly reachable from emp
 
 ## Gurgaon copy and recovery
 - Factory is the default write primary.
-- Gurgaon receives an encrypted asynchronous standby/replica or synchronised copy; machine-attachment file objects are intended to be included in the encrypted asynchronous copy.
-- File replication must be idempotent, checksum-verifiable and retryable; local operation must continue if Gurgaon is unreachable.
-- Failover is deliberate, logged and designed to prevent split-brain.
+- Gurgaon receives an encrypted asynchronous standby/replica or synchronised copy; encrypted attachment objects can be copied to a secured mounted replica directory using the explicit one-shot sync utility.
+- The one-shot utility verifies object checksums, does not overwrite conflicting remote objects, and never deletes local files. It copies object bytes only; PostgreSQL metadata backup/replication is separate.
+- No schedule, transport/mount configuration, retention, replica lag, RPO/RTO or failover behaviour has been selected or enabled. These remain operational decisions requiring approval.
 - Replication does not replace independent encrypted local and off-site backups.
-- RPO/RTO, retention, replica lag, file-copy cadence and key custody/rotation operations require approval before production design is final.
 
 ## Security boundaries
 - Individual accounts, least-privilege role/department permissions and explicit delegated actions.
 - Admin edits/overrides require audit events and reason; MFA for Admin/CEO remote access.
-- Attachment upload uses existing maintenance:work permission; listing/downloading uses maintenance:read. Files are never statically served. Storage uses opaque server-generated UUID keys and rejects symlinks/path traversal at the object boundary.
-- Attachment encryption uses AES-256-GCM with a fresh 96-bit nonce per object and authenticated machine/object/key-version context. Versioned 32-byte keys are read from a factory-local protected key directory; the application does not generate or rotate keys. POSIX deployments reject group/other access on the key directory/files. Non-POSIX deployments must apply equivalent OS ACL protection.
+- Attachment upload and archive use existing maintenance:work permission; listing/downloading uses maintenance:read. Files are never statically served. Storage uses opaque server-generated UUID keys and rejects symlinks/path traversal at the object boundary.
+- Attachment encryption uses AES-256-GCM with a fresh 96-bit nonce per object and authenticated machine/object/key-version context. Versioned 32-byte keys are read from a factory-local protected key directory. A provisioning utility generates keys explicitly and refuses overwrites; the application does not generate or rotate keys during normal operation.
 - Key files are provisioned outside the application and must never be committed or stored in PostgreSQL or Notion. Production recovery, off-site escrow/backup, rotation cadence and disaster-recovery procedures remain open and must be defined and tested before production use.
 - Secure password hashing, input validation, rate limiting, TLS, backup encryption and monitored updates.
 
@@ -44,10 +43,11 @@ Identity/roles; customers; Sales Orders; specifications; suppliers; Purchase Ord
 The Miro draft's 15-table proposal is not an approved schema. Design the actual relational model from the workflows and test cases before creating production migrations.
 
 ## Machine attachment delivery boundary
-- Approved first increment: additive V29 metadata schema and migration-test source; file bytes remain outside PostgreSQL.
-- Implemented in source: versioned local-file key provider, AES-256-GCM encrypt/decrypt, signature-based JPEG/PNG/PDF detection, bounded multipart upload, local encrypted object write/read, checksum verification, metadata persistence, machine/breakdown association checks, audit event on upload, and authenticated upload/list/download endpoints.
-- Initial upload ceiling is configurable (default 15 MiB). The initial signature allow-list is JPEG, PNG and PDF; unsupported formats are rejected. Expand only with deliberate content-detection and validation work.
-- Key files are pre-provisioned as exactly 32 raw bytes named VERSION.key in the configured key directory. The object-storage directory must exist and be owner-only on POSIX systems; non-POSIX deployments require equivalent restrictive OS ACLs. Set ERP_ATTACHMENT_KEY_DIRECTORY and ERP_ATTACHMENT_STORAGE_DIRECTORY before enabling the API.
-- Not yet delivered: archive endpoint/workflow, key provisioning/rotation/recovery tooling, asynchronous Gurgaon replication worker and restore procedure.
+- Approved V29 is additive metadata only; file bytes remain outside PostgreSQL.
+- Implemented in source: versioned local-file key provider, AES-256-GCM encrypt/decrypt, signature-based JPEG/PNG/PDF detection, bounded multipart upload, local encrypted object write/read, checksum verification, metadata persistence, machine/breakdown association checks, upload/archive audit events, and authenticated upload/list/download/archive endpoints.
+- Upload ceiling defaults to 15 MiB and is configurable. Archived files are hidden from ordinary listing/download but their encrypted bytes are retained; no retention deletion is implemented.
+- Key provisioning is an explicit utility that creates one new 32-byte versioned key in an existing protected directory, with no overwrite. Secure escrow and recovery remain operator responsibilities.
+- AttachmentReplicaSync is an explicit one-shot copy of encrypted object files to an existing mounted replica directory. It does not schedule itself, delete local objects, replicate database metadata, or define remote retention.
+- Required deployment configuration: ERP_ATTACHMENT_KEY_DIRECTORY and ERP_ATTACHMENT_STORAGE_DIRECTORY, with optional ERP_ATTACHMENT_ACTIVE_KEY_VERSION (default v1) and ERP_ATTACHMENT_MAX_BYTES (default 15728640). Key and storage directories must be pre-provisioned and owner-only on POSIX; non-POSIX deployments require equivalent restrictive OS ACLs.
 - V29 is committed in source but is not applied to any database. Tests/builds/CI remain deferred; no deployment occurred.
-- Replication cadence, retention, RPO/RTO and key recovery/rotation remain operational decisions requiring approval before production enablement.
+- Replication cadence, retention, RPO/RTO, remote mount/transport, key recovery/escrow and rotation remain operational decisions requiring approval before production enablement.

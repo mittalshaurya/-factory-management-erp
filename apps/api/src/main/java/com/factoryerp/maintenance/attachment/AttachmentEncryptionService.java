@@ -116,5 +116,8 @@ public final class AttachmentEncryptionService {
         @Override public byte[] payload() {
             return payload == null ? null : payload.clone();
         }
+        public void destroy() {
+            if (payload != null) Arrays.fill(payload, (byte) 0);
+        }
     }
 }

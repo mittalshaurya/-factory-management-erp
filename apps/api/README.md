@@ -24,6 +24,30 @@ Safe local defaults:
 
 Migrations are deliberately disabled by default. Redgate's current compatibility matrix lists PostgreSQL 12–18, and its PostgreSQL driver page identifies 18 as the verified version; PostgreSQL 19 is not listed. Verify Flyway/PostgreSQL 19 compatibility before enabling migrations or applying them to a database. Do not use Hibernate `update` or `create`.
 
+## Machine attachment storage
+
+The Maintenance API exposes these routes:
+- `POST /api/maintenance/machines/{machineId}/attachments` — multipart field `file`, optional `breakdownId`; requires `maintenance:work`.
+- `GET /api/maintenance/machines/{machineId}/attachments` — list active metadata; requires `maintenance:read`.
+- `GET /api/maintenance/machines/{machineId}/attachments/{attachmentId}/content` — authenticated download; requires `maintenance:read`.
+- `POST /api/maintenance/machines/{machineId}/attachments/{attachmentId}/archive` — soft archive and audit; requires `maintenance:work`. The encrypted object is retained; archive does not delete bytes.
+
+Configuration:
+- `ERP_ATTACHMENT_KEY_DIRECTORY` — existing owner-only directory containing versioned raw 32-byte AES keys named `VERSION.key`.
+- `ERP_ATTACHMENT_STORAGE_DIRECTORY` — existing owner-only directory for encrypted UUID-named objects.
+- `ERP_ATTACHMENT_ACTIVE_KEY_VERSION` — active version used for new uploads (default `v1`).
+- `ERP_ATTACHMENT_MAX_BYTES` — maximum plaintext size (default 15728640 bytes / 15 MiB).
+
+The initial detected content allow-list is JPEG, PNG and PDF. Client MIME headers are not trusted. On POSIX systems, key and object directories and their files must deny group/other access; object/key files are created owner-only. Non-POSIX deployments must enforce equivalent OS ACLs before enabling the service. Never expose either directory through static web serving. Keep the key directory and storage directory outside the repository and PostgreSQL.
+
+### Key provisioning
+
+`AttachmentKeyProvisioner` is an explicit one-time utility. It requires an existing owner-only key directory and a version identifier; it creates a fresh 32-byte key file with owner-only POSIX permissions, refuses to overwrite a version, and never prints key material. The server administrator must securely escrow and back up each key outside the factory server before production use. Loss of a key makes its dependent encrypted objects unrecoverable. The utility does not implement escrow, rotation scheduling or recovery.
+
+### Gurgaon encrypted object copy
+
+`AttachmentReplicaSync` is an explicit one-shot utility for copying already-encrypted `.enc` objects from the local object directory to an existing mounted replica directory. It validates UUID object names, directory/file permissions, checks SHA-256, refuses conflicting existing objects, and never deletes local objects or remote files. It does not schedule itself and does not replicate PostgreSQL metadata; database backup/replication must be handled separately. The mounted destination and its transport must be secured by deployment operations. No cadence, retention, RPO/RTO or failover behaviour is configured by this utility.
+
 ## Build
 
 From this folder, with JDK 25 and Maven installed:
