@@ -27,12 +27,15 @@ public class SecurityConfig {
  }
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,SecurityContextRepository repository,UserAccountRepository accounts) throws Exception {
   http
-   .csrf(csrf->csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+   .csrf(csrf->csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+     .ignoringRequestMatchers("/internal/sync/**"))
    .securityContext(context->context.securityContextRepository(repository))
    .sessionManagement(session->session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
    .authorizeHttpRequests(auth->auth
     .requestMatchers(HttpMethod.GET,"/api/health","/api/auth/csrf").permitAll()
     .requestMatchers(HttpMethod.POST,"/api/auth/login").permitAll()
+    // Internal sync endpoints validate their own constant-time shared bearer token.
+    .requestMatchers("/internal/sync/**").permitAll()
     .anyRequest().authenticated())
    .formLogin(form->form.disable())
    .httpBasic(basic->basic.disable())

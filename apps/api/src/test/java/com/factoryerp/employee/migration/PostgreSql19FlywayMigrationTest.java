@@ -31,8 +31,8 @@ class PostgreSql19FlywayMigrationTest {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(33, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(33, scalarInt(connection,
+            assertEquals(34, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
+            assertEquals(34, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
@@ -86,7 +86,7 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(13, flyway.info().applied().length, "The thirteen integrated migrations should be applied once.");
+        assertEquals(29, flyway.info().applied().length, "The twenty-nine integrated migrations should be applied once.");
         assertEquals(0, flyway.info().pending().length);
     }
 

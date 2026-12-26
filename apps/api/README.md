@@ -105,3 +105,55 @@ The application creates the first ADMIN only if no admin account exists. It does
 - Admin-only endpoints are protected by server-side permissions, not hidden UI controls.
 - QR payloads are opaque random identifiers and contain no personal details.
 - Wage preview uses decimal arithmetic and is not payroll posting or payment processing.
+
+## Near-real-time factory-to-Gurgaon synchronisation
+
+V30 adds a transactional outbox and idempotent inbound event ledger. PostgreSQL row triggers capture committed INSERT/UPDATE/DELETE changes for every registered public application table with a primary key. The outbox row is written in the same database transaction as the business change, so a failed business transaction does not publish a partial event.
+
+The factory is the only write-primary. Gurgaon is a one-way synchronised standby/read copy; do not enable outbound replication from Gurgaon. The receiver applies row snapshots using a strict table/primary-key registry, a per-event inbox ledger and a transaction-local trigger-suppression flag so inbound writes do not echo back into the outbox. Replayed events are idempotent. Outbound delivery polls every 1 second by default, batches up to 50 events, and retries failures with exponential backoff capped at 5 minutes. This is an intended near-real-time target, not a guaranteed latency SLA.
+
+### Factory primary configuration
+
+- `ERP_SYNC_NODE_ID` — stable unique UUID for the factory node.
+- `ERP_SYNC_SHARED_TOKEN` — high-entropy shared bearer token; keep it in the server's secret store/environment, never in Git or Notion.
+- `ERP_SYNC_OUTBOUND_ENABLED=true` — enables the scheduled sender.
+- `ERP_SYNC_REMOTE_BASE_URL=https://gurgaon.example.com` — HTTPS origin for the Gurgaon ERP API; certificate validation remains enabled.
+- `ERP_SYNC_POLL_INTERVAL_MS=1000` — default polling delay.
+- `ERP_SYNC_BATCH_SIZE=50` — maximum batch size (hard-capped at 100).
+- `ERP_ATTACHMENT_STORAGE_DIRECTORY` — local encrypted attachment directory; encrypted objects are transferred before their metadata events are applied remotely.
+- `ERP_SYNC_STATUS_ENABLED=true` — exposes the authenticated internal status endpoint.
+
+### Gurgaon receiver configuration
+
+- `ERP_SYNC_INBOUND_ENABLED=true` — enables the internal event and encrypted-attachment receiver routes.
+- `ERP_SYNC_REPLICA_READ_ONLY=true` — enables database-level protection that rejects all local business-table writes on Gurgaon while allowing authenticated inbound replication events. Do not set this on the factory primary.
+- `ERP_SYNC_SHARED_TOKEN` — same high-entropy token as the factory sender.
+- `ERP_SYNC_ALLOWED_SOURCE_NODE_ID` — the exact stable factory `ERP_SYNC_NODE_ID`; other source node IDs are rejected.
+- `ERP_SYNC_INBOUND_ATTACHMENT_STORAGE_DIRECTORY` — existing protected directory for received encrypted attachment objects.
+- `ERP_SYNC_STATUS_ENABLED=true` — enables authenticated sync status.
+
+Both nodes must have the same reviewed schema migrations before enabling sync; the initial full database restore copies the factory's V30 schema to Gurgaon. The factory must be the only node with outbound sync enabled. For later migrations, apply the migration to Gurgaon first while outbound is disabled and Gurgaon read-only mode is temporarily lifted by an approved DBA procedure; then apply it to the factory and restore Gurgaon read-only mode before resuming normal delivery. Future table migrations must register new public tables with `erp_sync_register_table`. Protect the Gurgaon database as sensitive ERP data: user password hashes are replicated as hashes (never plaintext passwords), while access/session tokens and secret/key fields are excluded from row snapshots. Use a trusted TLS certificate and network firewall/VPN restrictions around the internal endpoints. The shared token is not a substitute for TLS.
+
+### Initial seed and recovery
+
+Before enabling the sender, apply V30 to the factory database through the approved migration process and keep outbound sync disabled. Stop the Gurgaon API and restore a full, consistent PostgreSQL dump (schema and data, including Flyway history and V30 objects) into a new/empty Gurgaon database. The full dump itself provides the matching schema on Gurgaon; do not pre-create the same schema before a full restore. Copy the factory encrypted attachment directory to the Gurgaon replica directory and provision every required attachment key version securely on Gurgaon; key files are never transferred by the sync worker. After restore, seed the Gurgaon inbox with the source events already represented in the snapshot, replacing the placeholder with the factory's configured node UUID:
+
+```sql
+INSERT INTO erp_sync_inbox (event_id, source_node_id, received_at, applied_at)
+SELECT event_id, '<factory-node-uuid>'::uuid, created_at, clock_timestamp()
+FROM erp_sync_outbox
+ON CONFLICT (event_id) DO NOTHING;
+```
+
+This makes pre-snapshot outbox events idempotent against the restored data. Events committed after the dump are not in the restored outbox and remain pending on the factory, so they are delivered after the sender is enabled. Set `ERP_SYNC_REPLICA_READ_ONLY=true` and `ERP_SYNC_INBOUND_ENABLED=true` on Gurgaon, then start its API. The startup initializer enables a database trigger guard: local business-table writes are rejected while the authenticated inbound replication transaction is allowed. Verify row counts, attachment checksums and the latest sync status before enabling the factory sender. Keep the Gurgaon API stopped during restore so the read-only initializer runs after restore. For normal remote access, clients continue to use the factory API through the approved secure remote-access path; Gurgaon remains a passive read-only recovery copy. Do not treat an empty replica as current.
+
+The authenticated status endpoint is `GET /internal/sync/v1/status`; it reports outbound pending/delivered counts, oldest pending event, last delivery, and inbound received/applied counts. Keep an eye on pending age and repeated retry attempts. Delivered outbox events are retained; no automatic purge/retention policy is configured. Failed events retry indefinitely with capped backoff rather than being discarded.
+
+### Important boundaries
+
+- V30 captures row-level INSERT/UPDATE/DELETE events; it does not replicate DDL or TRUNCATE. Install schema migrations on both nodes before enabling event delivery. Every future migration that adds a public application table with a primary key must call `SELECT erp_sync_register_table('public.new_table'::regclass);`.
+- The table registry rejects inbound events for unregistered tables. Event application uses registered primary-key columns and actual destination column metadata; client-supplied identifiers are not used as SQL identifiers.
+- The receiver is designed for one-way factory-to-Gurgaon replication. Set ERP_SYNC_REPLICA_READ_ONLY=true on Gurgaon; database triggers reject local business writes while allowing the inbound sync transaction. Do not enable outbound sync on Gurgaon without a separately designed conflict-resolution/failover protocol. Redact Authorization headers from reverse-proxy and application logs.
+- Attachment metadata is part of the row stream. For each attachment insert/update event, the sender first transfers the already-encrypted object to Gurgaon and verifies its SHA-256 checksum; only then is the metadata event sent. Old objects are retained; no automatic orphan or retention deletion is configured.
+- A consistent database seed/restore, TLS ingress, firewall/VPN, shared-token provisioning, monitoring, backup retention, key escrow and failover rehearsal are deployment tasks. The application defaults keep inbound/outbound sync disabled until explicitly configured.
+- This code increment is source-only. V30 has not been applied to either database; sync has not been enabled or deployed; tests/builds/CI have not been run.
