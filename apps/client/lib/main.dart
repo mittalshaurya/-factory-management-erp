@@ -1018,6 +1018,63 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
   );
 }
 
+class _LoadingChallanPage extends StatelessWidget {
+  const _LoadingChallanPage();
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Shipment and loading data not connected', message: 'Loading records and challan details will be available after Dispatch APIs are connected. This screen does not allocate stock.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 20),
+    Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Record physical loading and the corresponding shipment challan.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Loading record', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const Wrap(spacing: 10, runSpacing: 10, children: [
+        _LoadingFieldPlaceholder(label: 'Shipment reference'),
+        _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
+        _LoadingFieldPlaceholder(label: 'Loading date'),
+        _LoadingFieldPlaceholder(label: 'Loaded quantity'),
+      ]),
+      const SizedBox(height: 18),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 8),
+      Text('Challan details', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const Wrap(spacing: 10, runSpacing: 10, children: [
+        _LoadingFieldPlaceholder(label: 'Challan reference'),
+        _LoadingFieldPlaceholder(label: 'Challan date'),
+        _LoadingFieldPlaceholder(label: 'Transporter details'),
+      ]),
+      const SizedBox(height: 18),
+      const _IntegrationStatusPanel(title: 'Dispatch execution only', message: 'Stock allocation remains a Warehouse responsibility. This page records shipment loading and challan information after the required hand-offs.', icon: Icons.local_shipping_outlined),
+    ]))),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Loading manifest', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Allocated item'), _AttendanceColumnLabel('Allocated quantity'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Balance'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Manifest lines will be populated from the verified shipment allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+      const SizedBox(height: 18),
+    ]))),
+  ]);
+}
+
+class _LoadingFieldPlaceholder extends StatelessWidget {
+  const _LoadingFieldPlaceholder({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
+}
 class _DispatchWorkspace extends StatefulWidget {
   const _DispatchWorkspace();
   @override
@@ -1051,6 +1108,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
           ]
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 3 ? const _LoadingChallanPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
           emptyMessage: 'Verified shipment data is required before dispatch records appear.',
