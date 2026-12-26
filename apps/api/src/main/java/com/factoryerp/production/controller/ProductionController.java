@@ -2,6 +2,7 @@ package com.factoryerp.production.controller;
 import com.factoryerp.production.domain.*;
 import com.factoryerp.production.repository.ProductionJobCardRepository;
 import com.factoryerp.production.service.ProductionService;
+import com.factoryerp.production.service.ProductionMaterialPlanService;
 import com.factoryerp.security.ErpPrincipal;
 import com.factoryerp.sales.service.SalesOrderCancellationService;
 import jakarta.validation.Valid;
@@ -15,8 +16,8 @@ import java.util.List;
 import java.util.UUID;
 @RestController @RequestMapping("/api/production")
 public class ProductionController {
- private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations;
- public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations){this.service=service;this.jobs=jobs;this.cancellations=cancellations;}
+ private final ProductionService service; private final ProductionJobCardRepository jobs; private final SalesOrderCancellationService cancellations; private final ProductionMaterialPlanService materialPlans;
+ public ProductionController(ProductionService service,ProductionJobCardRepository jobs,SalesOrderCancellationService cancellations,ProductionMaterialPlanService materialPlans){this.service=service;this.jobs=jobs;this.cancellations=cancellations;this.materialPlans=materialPlans;}
  private UUID actor(Authentication auth,String permission){
   if(auth==null||auth.getPrincipal()==null||!(auth.getPrincipal() instanceof ErpPrincipal p))throw new org.springframework.security.access.AccessDeniedException("Authenticated ERP account required");
   if(p.getAuthorities().stream().noneMatch(a->a.getAuthority().equals(permission)))throw new org.springframework.security.access.AccessDeniedException("Missing permission: "+permission);
@@ -39,6 +40,11 @@ public class ProductionController {
  @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
   actor(auth,"production:job-cards:manage");
   return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
+ }
+ @GetMapping("/job-cards/{id}/material-plan")
+ public ProductionMaterialPlanService.MaterialPlanView materialPlan(@PathVariable UUID id,Authentication auth){
+  actor(auth,"production:read");
+  return materialPlans.getPlan(id);
  }
  @GetMapping("/job-cards/{id}/material-issues")
  public List<com.factoryerp.integration.warehouse.ProductionWarehouseMaterialIssueLookup.MaterialIssueSnapshot> materialIssues(@PathVariable UUID id,Authentication auth){
