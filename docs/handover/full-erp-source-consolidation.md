@@ -127,3 +127,11 @@
 - Job Card completion now checks that every active material issue is reconciled. Reversed issues are excluded; cancellation holds, Sales amendment review and non-IN_PROGRESS states block new reconciliation.
 - Added a dedicated permission for ADMIN and PRODUCTION_MANAGER, API record/list endpoints, an append-only V31 table and replication registration for Gurgaon.
 - No migration applied; tests/builds/CI remain deferred; no merge or deployment occurred.
+
+
+## Dispatch scanned-box return before factory exit (2026-12-26)
+
+- In-progress LOADING cancellation now requires Admin approval/reason and an exact unique list of scanned QR boxes physically returned to Warehouse.
+- Dispatch compares the submitted QR set with its immutable scan events and validates every code against the shipment's Warehouse allocation before releasing the allocation.
+- Warehouse releases reservations through its existing owner port; no stock movement is posted because factory exit has not occurred. Scan history and approval evidence are retained.
+- Source-only change; tests/builds/CI not run; no migration or deployment occurred.

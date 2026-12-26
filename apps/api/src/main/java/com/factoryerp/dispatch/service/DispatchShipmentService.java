@@ -399,11 +399,30 @@ public class DispatchShipmentService {
             if (!"ADMIN".equals(actorRole)) throw new org.springframework.security.access.AccessDeniedException("In-progress cancellation currently requires an authenticated Admin approval");
             requireText(command.approvalReason(), "Admin cancellation approval reason");
             if (command.approvalReason().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters");
-            if (shipment.getActualLoadedQuantity() != null && shipment.getActualLoadedQuantity().signum() > 0) {
-                throw new IllegalStateException("Scanned boxes must be returned to Warehouse before an in-progress shipment can be cancelled");
+            List<String> scannedBoxCodes = jdbc.queryForList("""
+                    SELECT note FROM dispatch_loading_events
+                    WHERE dispatch_id = ? AND event_type = 'QUANTITY_RECORDED' AND note LIKE 'BOX:%'
+                    ORDER BY event_at ASC, id ASC
+                    """, String.class, shipmentId).stream().map(note -> note.substring(4)).toList();
+            List<String> returnedBoxCodes = command.returnedScannedBoxCodes() == null ? List.of()
+                    : command.returnedScannedBoxCodes().stream().map(String::trim).toList();
+            if (returnedBoxCodes.size() != new java.util.HashSet<>(returnedBoxCodes).size()
+                    || !new java.util.HashSet<>(returnedBoxCodes).equals(new java.util.HashSet<>(scannedBoxCodes))
+                    || returnedBoxCodes.size() != scannedBoxCodes.size()) {
+                throw new ConflictException("Before cancelling a shipment in LOADING, physically returned QR box codes must exactly match every scanned box. Scanned boxes: " + scannedBoxCodes.size() + ".");
+            }
+            if (shipment.getWarehouseAllocationReference() == null) {
+                throw new ConflictException("A Warehouse allocation is required to return scanned boxes.");
+            }
+            var allocated = warehouse.listAllocatedBoxes(shipmentId, shipment.getWarehouseAllocationReference());
+            java.util.Set<String> allocatedCodes = allocated.stream().map(WarehouseDispatchAllocationPort.AllocatedBox::boxCode)
+                    .collect(java.util.stream.Collectors.toSet());
+            if (!allocatedCodes.containsAll(returnedBoxCodes)) {
+                throw new ConflictException("A returned QR box is not part of this shipment's active Warehouse allocation.");
             }
             approval = Map.of("authority", "ADMIN", "approverAccountId", actorId.toString(),
-                    "reason", command.approvalReason(), "scopeReference", shipment.getDispatchReference());
+                    "reason", command.approvalReason(), "scopeReference", shipment.getDispatchReference(),
+                    "returnedScannedBoxCodes", returnedBoxCodes);
         } else {
             throw new IllegalStateException("A completed or already-cancelled shipment cannot be cancelled");
         }
@@ -429,7 +448,8 @@ public class DispatchShipmentService {
                         "salesCancellationReference", command.salesCancellationReference() == null ? "" : command.salesCancellationReference(),
                         "warehouseReservationReleaseReference", release.releaseReference(),
                         "releasedBoxCount", release.releasedBoxCount(),
-                        "approvalAuthority", approval == null ? "NONE" : "ADMIN"));
+                        "approvalAuthority", approval == null ? "NONE" : "ADMIN",
+                        "returnedScannedBoxCodes", approval == null ? List.of() : approval.getOrDefault("returnedScannedBoxCodes", List.of())));
         if (salesRequest != null && "DISPATCH_CREATED".equals(salesRequest.status())) {
             requireText(command.salesCancellationReference(), "Sales cancellation reference");
             salesRequests.recordDispatchCancelled(salesRequest.id(), command.salesCancellationReference(),
@@ -587,7 +607,7 @@ public class DispatchShipmentService {
         if (value == null || value.signum() <= 0) throw new IllegalArgumentException(label + " must be greater than zero");
     }
 
-    public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason) {}
+    public record CancelShipment(String salesCancellationReference, String warehouseReservationReleaseReference, String approvalReason, List<String> returnedScannedBoxCodes) {}
     public record QualityOverride(String inspectionType, String reason) {}
     public record TransporterDeliveryUpdate(String status, String evidenceReference, String notes) {}
     public record AssignTransport(String transporterReference, Map<String,String> transporterSnapshot,

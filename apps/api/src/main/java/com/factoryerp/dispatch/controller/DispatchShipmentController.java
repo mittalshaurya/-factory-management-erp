@@ -125,7 +125,7 @@ public class DispatchShipmentController {
             @Valid @RequestBody CancelShipment body,
             @AuthenticationPrincipal ErpPrincipal actor) {
         return service.cancel(id, new DispatchShipmentService.CancelShipment(
-                body.salesCancellationReference(), body.warehouseReservationReleaseReference(), body.approvalReason()),
+                body.salesCancellationReference(), body.warehouseReservationReleaseReference(), body.approvalReason(), body.returnedScannedBoxCodes()),
                 actor.getAccountId(), actor.getRoleCode());
     }
 
@@ -162,6 +162,7 @@ public class DispatchShipmentController {
         @NotNull Map<String,String> driverSnapshot) {}
     public record DeliveryChallan(@NotBlank @Size(max=120) String challanReference) {}
     public record CancelShipment(@Size(max=120) String salesCancellationReference,
-            @Size(max=120) String warehouseReservationReleaseReference, @Size(max=500) String approvalReason) {}
+            @Size(max=120) String warehouseReservationReleaseReference, @Size(max=500) String approvalReason,
+            @Size(max=500) List<@NotBlank @Size(max=80) String> returnedScannedBoxCodes) {}
     public record CreateFromSalesRequest(@Size(max=500) String approvalReason) {}
 }

@@ -349,3 +349,8 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - The unused balance is returned to the same original reel and source location by a Warehouse-owned immutable INWARD movement, with its own idempotency key and audit event. Production cannot edit stock balances or post Warehouse movements directly.
 - Job Card final completion is blocked until every active Warehouse material ISSUE has an immutable consumption/wastage/unused-return reconciliation. Fully reversed issues are excluded.
 - V31 adds production_material_consumptions, an append-only table, a dedicated production:material:consume permission for ADMIN and PRODUCTION_MANAGER, and registers the new table for factory-to-Gurgaon replication. V31 is source-only until a separately authorised database migration.
+
+
+### Dispatch cancellation after QR scanning — Admin-confirmed physical return
+- An in-progress shipment can be cancelled only by Admin with a reason. If boxes were scanned, the cancellation request must include the exact unique set of scanned QR codes physically returned to Warehouse; missing, extra, duplicate or foreign-allocation codes are rejected.
+- Warehouse validates that every returned QR belongs to the shipment's current allocation. The existing Warehouse allocation-release transaction then releases the reservation set; no factory-exit ISSUE movement is created because factory exit has not occurred. The scan history remains immutable and the cancellation approval snapshots the returned QR list.
