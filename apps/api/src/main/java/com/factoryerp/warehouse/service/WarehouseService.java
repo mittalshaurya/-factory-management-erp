@@ -480,6 +480,11 @@ public class WarehouseService {
                 || original.getReel() == null || original.getSourceLocation() == null) {
             throw new ConflictException("Only an original reel issue to a Production Job Card can be reversed.");
         }
+        var job = productionJobs.findJobCardForUpdate(original.getSourceRecordId())
+                .orElseThrow(() -> new NotFoundException("Production Job Card was not found."));
+        if (job.cancellationHoldId() != null || "CANCELLED".equals(job.status()) || "COMPLETED".equals(job.status())) {
+            throw new ConflictException("Material issues cannot be reversed while the Job Card is cancellation-held, cancelled or completed.");
+        }
         String note = clean(reason);
         if (note == null) throw new IllegalArgumentException("A reversal reason is required.");
         var existing = movements.findByReversalOf_Id(original.getId());
