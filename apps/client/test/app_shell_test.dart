@@ -166,4 +166,17 @@ void main() {
     expect(find.text('QR & Documents'), findsOneWidget);
     expect(find.text('No employee records are being displayed.'), findsOneWidget);
   });
+
+  testWidgets('sign-in entry explains that authentication is unavailable and does not submit credentials', (tester) async {
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sign-in integration pending verification'), findsOneWidget);
+    expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+  });
 }
