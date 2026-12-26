@@ -42,6 +42,8 @@ public class ProductionService {
    throw new ConflictException("The Sales Order unit code is not supported by Production");
   if(order.specificationSnapshot()==null||order.specificationSnapshot().isBlank())
    throw new ConflictException("The Sales Order has no immutable Box Specification snapshot");
+  if(!"BOX".equalsIgnoreCase(order.quantityUnitCode()))
+   throw new ConflictException("Production quantity must use BOX because the mapped Finished Good item and BOM are defined per finished box.");
   if(order.finishedGoodItemId()==null)
    throw new ConflictException("The Box Specification must be mapped to a controlled Finished Good item before a Production Job Card can be created.");
   if(!order.billOfMaterialsConfigured())
