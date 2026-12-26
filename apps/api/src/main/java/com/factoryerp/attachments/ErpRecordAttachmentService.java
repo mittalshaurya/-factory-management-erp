@@ -156,7 +156,10 @@ public class ErpRecordAttachmentService {
         }catch(IOException ex){throw new IllegalStateException("Encrypted attachment could not be stored.",ex);}
     }
     private byte[] readObject(Path path){
-        try{if(Files.isSymbolicLink(path)||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||Files.size(path)<=28||Files.size(path)>maxBytes+28)throw new NotFoundException("Encrypted attachment object is unavailable.");verifyOwnerOnlyFile(path);return Files.readAllBytes(path);}
+        try{if(root==null||Files.isSymbolicLink(root)||!Files.isDirectory(root,LinkOption.NOFOLLOW_LINKS)
+                ||Files.isSymbolicLink(path)||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)
+                ||Files.size(path)<=28||Files.size(path)>maxBytes+28)throw new NotFoundException("Encrypted attachment object is unavailable.");
+            verifyOwnerOnlyDirectory(root);verifyOwnerOnlyFile(path);return Files.readAllBytes(path);}
         catch(IOException ex){throw new NotFoundException("Encrypted attachment object is unavailable.");}
     }
     private void registerRollbackCleanup(Path path){if(!TransactionSynchronizationManager.isSynchronizationActive())return;TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCompletion(int status){if(status!=STATUS_COMMITTED)deleteQuietly(path);}});}
