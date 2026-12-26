@@ -851,8 +851,8 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               },
               destinations: [
                 for (final entry in quickModules)
-                  NavigationDestination(icon: Icon(entry.value.icon), label: entry.key == 0 ? 'Home' : entry.value.name),
-                const NavigationDestination(icon: Icon(Icons.menu_rounded), label: 'Modules'),
+                  NavigationDestination(icon: Icon(entry.value.icon), label: _translateUi(entry.key == 0 ? 'Home' : entry.value.name, widget.locale)),
+                NavigationDestination(icon: Icon(Icons.menu_rounded), label: _translateUi('Modules', widget.locale)),
               ],
             ),
       ),
