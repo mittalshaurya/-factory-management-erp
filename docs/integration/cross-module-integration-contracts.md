@@ -322,3 +322,10 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Stock quantities are grouped by item type and base unit; unlike units are never added together. Financial totals are marked unavailable until approved selling-price and costing data exists.
 - V27 adds the CEO role with only dedicated summary, metadata-only activity and operations dashboard read permissions. CEO receives no Employee or full Audit module access. Admin assigns an existing account through the audited role workflow; no account is automatically reassigned.
 - Transporter/vehicle/driver references are visible from shipment snapshots, but a reusable canonical Transport Master registry still requires an ownership/field/numbering decision.
+
+### Dispatch post-allocation quantity approval — 2026-12-26
+
+- An Admin may change an allocated shipment's planned whole-box quantity only while it is ASSIGNED and before READY_TO_LOAD/loading/factory exit.
+- The existing Warehouse reservation set is released in full, then Warehouse creates a replacement allocation from the same batch/item/location for the revised quantity. Dispatch cannot directly edit Warehouse reservations.
+- Approval evidence binds Admin account, reason, approved quantity and shipment reference; the operation is audited. A failed reallocation rolls back the quantity change and prior reservation release.
+- The existing `dispatch:approve` permission is currently Admin-only. Delegated approval remains a proposal until named personnel and scopes are confirmed.
