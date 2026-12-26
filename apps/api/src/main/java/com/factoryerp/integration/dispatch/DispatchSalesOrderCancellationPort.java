@@ -8,5 +8,7 @@ public interface DispatchSalesOrderCancellationPort {
     DispatchHoldSnapshot placeCancellationHold(List<UUID> shipmentIds, List<String> salesOrderNumbers,
             UUID cancellationId, String reason, UUID actorId);
 
+    void resolveCancellation(UUID cancellationId, String reason, UUID actorId);
+
     record DispatchHoldSnapshot(List<UUID> shipmentIds, int shipmentCount) {}
 }
