@@ -19,6 +19,25 @@ void main() {
     expect(() => ErpAccountSummary.fromJson({'username': 'incomplete'}), throwsFormatException);
   });
 
+  testWidgets('mandatory password change locks department workspaces', (tester) async {
+    final account = ErpAccountSummary.fromJson({
+      'accountId': 'account-3',
+      'employeeId': null,
+      'username': 'new.user',
+      'role': 'EMPLOYEE',
+      'permissions': ['sales:read', 'warehouse:read'],
+      'passwordChangeRequired': true,
+    });
+    await tester.pumpWidget(FactoryErpApp(accountSummary: account));
+    await tester.pumpAndSettle();
+
+    expect(find.text('new.user'), findsOneWidget);
+    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Warehouse'), findsNothing);
+    expect(find.textContaining('must change its password'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('authenticated workspace and page visibility follow returned permissions', (tester) async {
     await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
