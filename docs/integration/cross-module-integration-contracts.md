@@ -220,7 +220,7 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production exposes `GET /api/production/sales-orders` to Job Card managers and accepts only a Sales Order ID plus planned quantity on new Job Card creation. It does not accept client-authored specification snapshots, order numbers or quantity units.
 - Production stores `sales_order_id` and `sales_box_specification_version_id` as nullable scalar references in V19. No cross-module foreign keys or duplicate Sales records are created. Existing string references remain intact and null scalar IDs are left unbackfilled.
 - One Sales Order can have multiple Job Cards. Each Job Card snapshots the exact specification version selected at creation; later Sales amendments do not mutate existing Job Cards.
-- No aggregate planned-quantity cap or order release gate is enforced: no approved allocation/overproduction rule exists and the current Sales API exposes only DRAFT.
+- Production now locks the Sales Order row while creating a Job Card and caps cumulative non-cancelled planned finished-box quantity at the Sales Order quantity. Sales amendments are rejected if the new quantity is below already planned linked or legacy Job Cards. Sales Orders with a controlled Finished Good/BOM mapping must use BOX as the order unit.
 - Flutter Production POC selects a Sales Order and derives the displayed specification/unit from that record. Tests are added but not run; no migration or deployment was performed.
 
 ### Sales Order amendments → Production review
@@ -291,17 +291,34 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 
 ### Decision-dependent work deliberately left open
 
-- BOM/specification-to-raw-material requirement mapping, automatic material reservation at Job Card release, and actual reel-level consumption/wastage capture remain open because no approved BOM and consumption rules exist.
-- Mapping a Sales Box Specification/product reference to a particular Master Data finished-good item remains open; no SKU mapping is guessed.
+- Controlled BOM mapping is implemented in immutable Box Specification versions: one active Finished Good item (base unit BOX) and 1–100 active Raw Material lines with per-finished-box quantities and exact base units. Production validates the mapping against current Master Data, Warehouse issues only BOM materials and caps each issue at remaining planned requirement, and Material Ready requires full issue reconciliation. Automatic material reservation at Job Card release, actual reel-level consumption/wastage capture and unused raw-material disposition remain open.
+- Mapping a Sales Box Specification to a controlled Master Data Finished Good is implemented through an explicit authorised Production Mapping action; no SKU is guessed. Existing orders keep their immutable version until Sales explicitly amends them to a newly mapped version.
 - Transporter, vehicle and driver master records are required by the approved Dispatch workflow, but their master-data ownership, fields and numbering rules remain undefined. Dispatch currently stores opaque references and immutable shipment snapshots only; no duplicate master tables are created.
-- CEO dashboard KPIs, action thresholds, refresh behaviour and exact action permissions remain open. The existing Admin audit/activity view is not represented as the complete dashboard.
-- Sales Order cancellation after Production starts now uses V25 and a Sales-owned immutable cancellation record. Production places linked Job Cards/WIP on hold; Warehouse marks linked finished-box QR identities and active Dispatch reservations with the cancellation reference and creates hold reservations for otherwise-unreserved finished boxes; Dispatch preserves shipment/loading state while blocking further execution. The Sales Order and its active Dispatch Requests become CANCELLED. Factory-exited shipments, open customer returns, closed orders, missing linked Job Cards and pre-start Job Cards block this post-start cancellation command. No stock movement is rewritten and no held stock is released, scrapped or reassigned. Admin disposition/release mapping, pre-production cancellation policy and cost accounting remain open.
-- Detailed Sales role/delegate permissions remain Admin-only until the role matrix is approved.
+- A consolidated read-only Admin/CEO operations dashboard is implemented across Sales, Purchase, Production, Warehouse, Quality, Maintenance, Dispatch and audit aggregates. V27 adds a CEO read-only role; no account is automatically assigned. Financial metrics remain explicitly unavailable until approved price/cost data exists. Additional KPI thresholds and action permissions remain open.
+- Sales Order cancellation before or after Production starts uses V25/V26 and an immutable Sales cancellation record. If no Job Card exists, pre-exit Dispatch shipments are cancelled and Warehouse reservations released immediately. If Job Cards exist, Production places them and their WIP on hold pending the Production Manager's STOP_AND_TRANSFER_TO_BUFFER or CONTINUE_AS_BUFFER_STOCK decision. Both outcomes mark eligible WIP/finished output as general buffer stock; Warehouse clears cancellation holds and releases active reservations; Dispatch cancels held pre-exit shipments while preserving loading history. Factory-exited shipments, open customer returns and closed orders still block cancellation. No stock movement is rewritten; raw material already issued is not automatically returned because actual consumption/unused quantity is not reconciled. Cost accounting remains open.
+- Detailed Sales role/delegate permissions remain Admin-only until the exact delegated personnel and scopes are approved. The Production Manager cancellation decision and buffer-WIP transfer use a dedicated least-privilege role; no other delegate is inferred.
 - The current partial-dispatch approval check is Admin-only. The approved decision also permits explicitly authorised delegates, but the delegate list/role assignment remains undefined and must not be guessed.
 - A post-Warehouse-allocation Dispatch quantity-change request/approval workflow is not yet implemented. It must retain Warehouse ownership of the allocation and use the approved Admin/delegate authority once that mapping is defined.
 
 ### Verification boundary
 
-- This is a source-consolidation branch assembled from the Sales delivery/returns, Master Data classification, Maintenance machine-availability and Production Quality-completion feature branches. It is not merged into `integration/full-erp` and no production deployment occurred.
+- This is a source-consolidation branch assembled from the Sales delivery/returns, Master Data classification, Maintenance machine-availability, Production Quality-completion and subsequent integration work. It is not merged into `integration/full-erp` and no production deployment occurred.
 - Tests, builds, Flyway migrations and CI were not run, per the current CI-credit deferral. Source integration must not be described as verified or production-ready.
 - V23 Quality-approved customer returns create a fresh QR and a separate return batch linked to the original Job Card for traceability. Production completion and Warehouse original-output reconciliation explicitly exclude these return-created QR boxes/batches, so a return cannot inflate the original Production bundle count or block later completion.
+
+
+### Finished Good / BOM / Warehouse material integration — 2026-12-26
+
+- Sales owns the immutable Box Specification version and the controlled Production Mapping action. The mapping stores a Finished Good item ID and BOM lines in the existing version attributes; no second product/BOM master is created.
+- The Finished Good must be active, classified as FINISHED_GOOD and use BOX. Each BOM line must reference a distinct active RAW_MATERIAL and use its exact Master Data base unit.
+- Planned Job Card output is measured in BOX. Corrugated WIP balances, stage records and buffer WIP transfers remain measured in SHEETS; these units are deliberately separate.
+- Production locks the Sales Order while creating a Job Card and prevents cumulative non-cancelled planned boxes from exceeding the Sales Order quantity. Sales amendments cannot reduce the order below already planned linked/legacy Job Cards.
+- Warehouse material issues are limited to the Job Card's immutable BOM and remaining planned requirement. Production Material Ready requires all BOM lines fully issued without over-issue. Net issued is not actual consumption.
+- Warehouse finished-box receipt derives its item from the immutable Job Card specification snapshot; the client cannot choose an unrelated Finished Good item.
+
+### Consolidated Admin / CEO oversight — 2026-12-26
+
+- The read-only operations endpoint aggregates Sales, Purchasing, Production/WIP, Dispatch, Warehouse stock/reservations, Quality dispositions, Maintenance breakdowns and recent audit activity.
+- Stock quantities are grouped by item type and base unit; unlike units are never added together. Financial totals are marked unavailable until approved selling-price and costing data exists.
+- V27 adds the CEO role with employee/dashboard/audit read access only. Admin assigns an existing account through the audited role workflow; no account is automatically reassigned.
+- Transporter/vehicle/driver references are visible from shipment snapshots, but a reusable canonical Transport Master registry still requires an ownership/field/numbering decision.
