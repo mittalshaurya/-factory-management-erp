@@ -323,6 +323,15 @@ const _hindiUi = <String, String>{
   'An authenticated account summary was loaded from the ERP API.': 'ERP API से प्रमाणित खाते का सारांश प्राप्त हुआ।',
   'No live backend health check has been run by this client yet.': 'इस क्लाइंट ने अभी तक बैकएंड की लाइव स्थिति जाँच नहीं की है।',
   'Stock balances are derived from the movement ledger.': 'स्टॉक शेष आवागमन लेजर से निकाला जाता है।',
+  'ADMIN': 'प्रशासक',
+  'EMPLOYEE': 'कर्मचारी',
+  'CEO': 'मुख्य कार्यकारी अधिकारी',
+  'SALES_MANAGER': 'बिक्री प्रबंधक',
+  'PURCHASE_MANAGER': 'खरीद प्रबंधक',
+  'WAREHOUSE_MANAGER': 'गोदाम प्रबंधक',
+  'QUALITY_MANAGER': 'गुणवत्ता प्रबंधक',
+  'MAINTENANCE_TECHNICIAN': 'रखरखाव तकनीशियन',
+  'DISPATCH_APPROVER': 'डिस्पैच अनुमोदक',
 };
 
 InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
@@ -352,6 +361,16 @@ String _translateUi(String value, Locale locale) {
   }
   if (value.startsWith('Charts and breakdowns will appear')) {
     return 'अधिकृत रिपोर्ट डेटा जुड़ने पर चार्ट और विवरण दिखाई देंगे।';
+  }
+  if (value.startsWith('Account ') && value.contains(' must change its password')) {
+    final username = value.substring(8, value.indexOf(' must change its password'));
+    return 'खाते $username को विभागीय कार्यस्थल उपयोग करने से पहले पासवर्ड बदलना होगा। इस पूर्वावलोकन में पासवर्ड-बदलाव API जुड़ी नहीं है।';
+  }
+  if (value.startsWith('Account ') && value.contains(' is authenticated as ')) {
+    final separator = value.indexOf(' is authenticated as ');
+    final username = value.substring(8, separator);
+    final role = value.substring(separator + ' is authenticated as '.length, value.indexOf('. Workspaces'));
+    return 'खाता $username प्रमाणित है। भूमिका: ${_translateUi(role, locale)}। कार्यस्थल और ड्राफ्ट नियंत्रण /api/auth/me से मिली अनुमतियों के अनुसार दिखते हैं। प्रत्येक अनुरोध पर API ही सुरक्षा लागू करती है।';
   }
   return value;
 }
