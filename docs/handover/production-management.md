@@ -125,6 +125,7 @@
 ## 2026-12-26 — BOM planning, material issue control and buffer WIP reuse
 
 - Production Job Card creation now requires an active mapped Finished Good item (base unit BOX) and a non-empty BOM in the selected immutable Box Specification version.
+- Planned Job Card quantity is finished boxes (BOX); corrugated-sheet WIP, stage movements and buffer transfers remain in SHEETS. These are separate units in the existing model: `planned_quantity` is the finished-box count and `quantity_unit` is the corrugated WIP unit. No schema change is used to conflate them.
 - `GET /api/production/job-cards/{id}/material-plan` calculates planned Raw Material quantities from BOM quantity-per-finished-box × planned Job Card box quantity. It compares planned quantities with net Warehouse issues after linked reversals and revalidates active Raw Material classification/base unit.
 - Warehouse rejects issue of any Raw Material not in the Job Card BOM and rejects issue quantities above the remaining BOM requirement. Production cannot confirm Material Ready until each BOM line is fully issued and no line is over-issued.
 - Net issued quantity is not represented as actual consumption. Actual per-item consumption and unused-material reconciliation are not implemented yet.
