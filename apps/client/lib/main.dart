@@ -843,7 +843,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                 refreshDialog(() {});
               }
             } : null,
-            decoration: InputDecoration(labelText: field, hintText: field.toLowerCase().contains('date') ? 'Select date' : null, suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined, size: 18) : null, border: const OutlineInputBorder(), alignLabelWithHint: true),
+            decoration: _localizedDecoration(context, InputDecoration(labelText: field, hintText: field.toLowerCase().contains('date') ? 'Select date' : null, suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined, size: 18) : null, border: const OutlineInputBorder(), alignLabelWithHint: true)),
           )),
           if (hasRepeatableLines) ...[
             const SizedBox(height: 8),
@@ -856,16 +856,16 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                   final compact = constraints.maxWidth < 460;
                   final itemField = TextFormField(
                     controller: purchaseLines[lineIndex][lineItemLabel],
-                    decoration: InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true),
+                    decoration: _localizedDecoration(context, InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true)),
                   );
                   final quantityField = TextFormField(
                     controller: purchaseLines[lineIndex]['Quantity'],
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true),
+                    decoration: _localizedDecoration(context, InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true)),
                   );
                   final unitField = TextFormField(
                     controller: purchaseLines[lineIndex]['Unit'],
-                    decoration: const InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true),
+                    decoration: _localizedDecoration(context, InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true)),
                   );
                   final removeButton = IconButton(
                     tooltip: 'Remove line',
@@ -966,8 +966,8 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
       LayoutBuilder(builder: (context, constraints) {
-        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true));
-        final status = TextField(onChanged: (value) => setState(() => _status = value), decoration: const InputDecoration(labelText: 'Status filter', hintText: 'Enter status', border: OutlineInputBorder(), isDense: true));
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ${widget.title}', border: const OutlineInputBorder(), isDense: true)));
+        final status = TextField(onChanged: (value) => setState(() => _status = value), decoration: _localizedDecoration(context, InputDecoration(labelText: 'Status filter', hintText: 'Enter status', border: OutlineInputBorder(), isDense: true)));
         if (constraints.maxWidth < 520) return Column(children: [search, const SizedBox(height: 10), status]);
         return Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
       }),
@@ -1244,8 +1244,8 @@ class _AttendancePageState extends State<_AttendancePage> {
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         LayoutBuilder(builder: (context, constraints) {
-          final search = TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true));
-          final status = DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+          final search = TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true)));
+          final status = DropdownButtonFormField<String>(value: _status, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
           return constraints.maxWidth < 560
               ? Column(children: [search, const SizedBox(height: 10), status])
               : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
@@ -1448,7 +1448,7 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
             final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
             if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
           } : null,
-          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null),
+          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
         )),
       ]))),
       actions: [
@@ -1522,7 +1522,7 @@ class _LoadingFieldPlaceholder extends StatelessWidget {
   const _LoadingFieldPlaceholder({required this.label});
   final String label;
   @override
-  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: const InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
+  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true)).copyWith(labelText: label), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
 }
 class _DispatchWorkspace extends StatefulWidget {
   const _DispatchWorkspace();
@@ -1595,7 +1595,7 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
             final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
             if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
           } : null,
-          decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null),
+          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
         )),
       ]))),
       actions: [
@@ -1632,10 +1632,10 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
       LayoutBuilder(builder: (context, constraints) {
-        final search = TextField(decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true));
-        const inspectionType = SizedBox(width: 210, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true)));
+        final search = TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true)));
+        const inspectionType = SizedBox(width: 210, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))));
         return constraints.maxWidth < 560
-            ? Column(children: [search, const SizedBox(height: 10), const SizedBox(width: double.infinity, child: TextField(decoration: InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true)))])
+            ? Column(children: [search, const SizedBox(height: 10), const SizedBox(width: double.infinity, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))))])
             : Row(children: [Expanded(child: search), const SizedBox(width: 10), inspectionType]);
       }),
       const SizedBox(height: 14),
@@ -1724,7 +1724,7 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         Wrap(spacing: 10, runSpacing: 10, children: [
-          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, decoration: const InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
+          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true)), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
           OutlinedButton.icon(onPressed: () async {
             final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
             if (picked != null) setState(() => _range = picked);
@@ -1732,7 +1732,7 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
           OutlinedButton.icon(onPressed: () => setState(() { _movement = 'All movements'; _range = null; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
         ]),
         const SizedBox(height: 14),
-        TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true)),
+        TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true))),
         const SizedBox(height: 16),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Date / time'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Source reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'),
