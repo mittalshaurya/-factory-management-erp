@@ -68,6 +68,14 @@ public class MaintenanceService {
         String normalizedMachineReference = machineReference.trim();
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, normalizedMachineReference);
+        if (machineId != null) {
+            var currentMachine = machineRegistry.findById(machineId)
+                    .orElseThrow(() -> new NotFoundException("Machine not found."));
+            if (!currentMachine.active()) {
+                throw new ConflictException("A breakdown cannot be reported against an inactive machine.");
+            }
+            normalizedMachineReference = currentMachine.machineCode();
+        }
         UserAccount account = accounts.getReferenceById(actor.getAccountId());
         Instant now = Instant.now();
         var record = new MaintenanceBreakdownRecord(machineReference, machineId, description, account, now);
