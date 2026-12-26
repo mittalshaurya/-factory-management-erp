@@ -201,6 +201,15 @@ const _hindiUi = <String, String>{
   'Recorded date': 'रिकॉर्ड तारीख',
 };
 
+InputDecoration _localizedDecoration(BuildContext context, InputDecoration decoration) {
+  final locale = Localizations.localeOf(context);
+  return decoration.copyWith(
+    labelText: decoration.labelText == null ? null : _translateUi(decoration.labelText!, locale),
+    hintText: decoration.hintText == null ? null : _translateUi(decoration.hintText!, locale),
+    helperText: decoration.helperText == null ? null : _translateUi(decoration.helperText!, locale),
+  );
+}
+
 String _translateUi(String value, Locale locale) =>
     locale.languageCode == 'hi' ? (_hindiUi[value] ?? value) : value;
 
@@ -350,21 +359,21 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                     SizedBox(height: 18),
                     TextField(
                       enabled: false,
-                      decoration: InputDecoration(
+                      decoration: _localizedDecoration(context, InputDecoration(
                         labelText: 'Employee ID or username',
                         helperText: 'Available after authentication is connected.',
                         border: OutlineInputBorder(),
-                      ),
+                      )),
                     ),
                     SizedBox(height: 12),
                     TextField(
                       enabled: false,
                       obscureText: true,
-                      decoration: InputDecoration(
+                      decoration: _localizedDecoration(context, InputDecoration(
                         labelText: 'Password',
                         helperText: 'Credentials cannot be entered in this preview.',
                         border: OutlineInputBorder(),
-                      ),
+                      )),
                     ),
                   ]),
                 ),
