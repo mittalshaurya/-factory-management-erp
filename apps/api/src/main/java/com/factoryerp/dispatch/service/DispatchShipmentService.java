@@ -129,7 +129,11 @@ public class DispatchShipmentService {
         UserAccount actor = accounts.getReferenceById(actorId);
         BigDecimal previousPlannedQuantity = shipment.getPlannedShipmentQuantity();
         BigDecimal previousAllocatedQuantity = shipment.getWarehouseAllocatedQuantity();
-        warehouse.releaseAllocation(shipmentId, previousAllocationReference, actorId);
+        var released = warehouse.releaseAllocation(shipmentId, previousAllocationReference, actorId);
+        int expectedReleased = previousAllocation.allocatedQuantity().intValueExact();
+        if (released.releasedBoxCount() != expectedReleased) {
+            throw new ConflictException("Warehouse did not release the complete previous box allocation; no quantity change was committed.");
+        }
         shipment.changePlannedShipmentQuantity(revisedQuantity, actor);
         shipment.setQuantityApproval(Map.of(
                 "authority", "ADMIN",
