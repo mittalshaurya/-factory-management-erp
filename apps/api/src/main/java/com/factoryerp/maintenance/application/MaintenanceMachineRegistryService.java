@@ -78,7 +78,7 @@ public class MaintenanceMachineRegistryService {
         if (!machine.active()) {
             throw new ConflictException("A preventive schedule cannot be added to an inactive machine.");
         }
-        MaintenancePreventiveSchedule schedule = schedules.save(new MaintenancePreventiveSchedule(
+        MaintenancePreventiveSchedule schedule = schedules.saveAndFlush(new MaintenancePreventiveSchedule(
                 machineId, requiredText(request.title(), 180, "Schedule title"),
                 optionalText(request.instructions(), 20000),
                 intervalDays(request.intervalDays()), requiredDate(request.nextDueDate()), actorId));
