@@ -93,6 +93,10 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
             _field(plannedQuantity, tr(dialogContext, 'Planned quantity'),
               isRequired: true, numeric: true),
             Align(alignment: Alignment.centerLeft, child: Text(
+              tr(dialogContext, 'Planned quantity is in BOX. Corrugated WIP is tracked separately in SHEETS.'),
+              style: Theme.of(dialogContext).textTheme.bodySmall,
+            )),
+            Align(alignment: Alignment.centerLeft, child: Text(
               tr(dialogContext, 'One Sales Order can have multiple Production Job Cards. The selected specification version is snapshotted automatically.'),
               style: Theme.of(dialogContext).textTheme.bodySmall,
             )),
