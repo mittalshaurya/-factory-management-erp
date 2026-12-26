@@ -3,6 +3,7 @@ package com.factoryerp.production.integration;
 import com.factoryerp.integration.production.ProductionJobCardLookup;
 import com.factoryerp.production.repository.ProductionJobCardRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
@@ -12,9 +13,11 @@ import java.util.UUID;
 @Service
 public class ProductionJobCardLookupAdapter implements ProductionJobCardLookup {
     private final ProductionJobCardRepository jobs;
+    private final JdbcTemplate jdbc;
 
-    public ProductionJobCardLookupAdapter(ProductionJobCardRepository jobs) {
+    public ProductionJobCardLookupAdapter(ProductionJobCardRepository jobs, JdbcTemplate jdbc) {
         this.jobs = jobs;
+        this.jdbc = jdbc;
     }
 
     @Override
@@ -37,6 +40,23 @@ public class ProductionJobCardLookupAdapter implements ProductionJobCardLookup {
         if (jobCardNumber == null || jobCardNumber.isBlank()) return Optional.empty();
         return jobs.findByJobCardNumber(jobCardNumber.trim()).map(job ->
                 new JobCardReference(job.getId(), job.getJobCardNumber(), job.getStatus(), job.getCancellationHoldId()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<MaterialRequirement> findMaterialRequirement(UUID jobCardId, UUID rawMaterialItemId) {
+        return jdbc.query("""
+                SELECT (line ->> 'rawMaterialItemId')::uuid AS item_id,
+                       ((line ->> 'quantityPerFinishedBox')::numeric * jc.planned_quantity) AS planned_quantity,
+                       line ->> 'unitCode' AS unit_code
+                FROM production_job_cards jc
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    COALESCE(jc.specification_snapshot::jsonb #> '{attributes,billOfMaterials}', '[]'::jsonb)
+                ) AS line
+                WHERE jc.id = ? AND line ->> 'rawMaterialItemId' = ?
+                """, (rs, row) -> new MaterialRequirement(
+                rs.getObject("item_id", UUID.class), rs.getBigDecimal("planned_quantity"),
+                rs.getString("unit_code")), jobCardId, rawMaterialItemId.toString()).stream().findFirst();
     }
 
     @Override
