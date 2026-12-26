@@ -1,0 +1,104 @@
+name: Production Flutter client CI
+
+on:
+  push:
+    branches:
+      - feature/production-flutter-client
+    paths:
+      - "apps/client/**"
+      - ".github/workflows/production-flutter-client.yml"
+  pull_request:
+    paths:
+      - "apps/client/**"
+      - ".github/workflows/production-flutter-client.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze-test-android:
+    name: Analyze, widget tests and Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform scaffolding
+        working-directory: apps/client
+        run: flutter create --platforms=android .
+
+      - name: Resolve dependencies
+        working-directory: apps/client
+        run: flutter pub get
+
+      - name: Analyze source
+        working-directory: apps/client
+        run: flutter analyze --no-pub
+
+      - name: Run widget tests
+        working-directory: apps/client
+        run: flutter test --no-pub --reporter expanded
+
+      - name: Build Android debug APK
+        working-directory: apps/client
+        run: flutter build apk --debug --no-pub
+
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-erp-production-client-android-debug
+          path: apps/client/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+
+  windows-build:
+    name: Windows desktop debug build
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Generate Windows platform scaffolding
+        working-directory: apps/client
+        run: flutter create --platforms=windows .
+
+      - name: Resolve dependencies
+        working-directory: apps/client
+        run: flutter pub get
+
+      - name: Analyze source
+        working-directory: apps/client
+        run: flutter analyze --no-pub
+
+      - name: Build Windows debug app
+        working-directory: apps/client
+        run: flutter build windows --debug --no-pub
+
+      - name: Upload Windows debug app
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-erp-production-client-windows-debug
+          path: apps/client/build/windows/x64/runner/Debug/
+          if-no-files-found: error
+          retention-days: 7
