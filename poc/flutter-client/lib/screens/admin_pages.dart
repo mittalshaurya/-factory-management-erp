@@ -218,6 +218,7 @@ class AccountAdministrationPage extends StatefulWidget {
 class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
   List<AccountView> _accounts = [];
   List<EmployeeProfile> _employees = [];
+  List<AccountRoleOption> _roles = [];
   bool _loading = true;
   String? _error;
 
@@ -227,11 +228,12 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final values = await Future.wait<Object>([widget.api.listAccounts(), widget.api.listEmployees()]);
+      final values = await Future.wait<Object>([widget.api.listAccounts(), widget.api.listEmployees(), widget.api.listAssignableAccountRoles()]);
       if (!mounted) return;
       setState(() {
         _accounts = values[0] as List<AccountView>;
         _employees = (values[1] as List<EmployeeProfile>).where((e) => e.employmentStatus == 'ACTIVE').toList();
+        _roles = values[2] as List<AccountRoleOption>;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -267,6 +269,36 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
     if (yes != true) return;
     try { await widget.api.setAccountEnabled(account.id, next); await _load(); }
     on ApiException catch (e) { if (mounted) _message(e.message); }
+  }
+
+  Future<void> _changeRole(AccountView account) async {
+    if (account.roleCode == 'ADMIN' || _roles.isEmpty) return;
+    String selected = account.roleCode;
+    final role = await showDialog<String>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Change account role')),
+        content: DropdownButtonFormField<String>(
+          value: selected,
+          isExpanded: true,
+          decoration: InputDecoration(labelText: tr(dialogContext, 'Role')),
+          items: _roles.map((item) => DropdownMenuItem<String>(
+            value: item.code, child: Text(item.name))).toList(growable: false),
+          onChanged: (value) { if (value != null) setDialogState(() => selected = value); },
+        ),
+        actions: <Widget>[
+          TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, selected),
+            child: Text(tr(dialogContext, 'Save role'))),
+        ],
+      )),
+    );
+    if (role == null || role == account.roleCode) return;
+    try {
+      await widget.api.setAccountRole(accountId: account.id, roleCode: role);
+      await _load();
+      if (mounted) _message('Account role updated. The user must sign in again.');
+    } on ApiException catch (e) { if (mounted) _message(e.message); }
   }
 
   Future<void> _reset(AccountView account) async {
@@ -307,10 +339,11 @@ class _AccountAdministrationPageState extends State<AccountAdministrationPage> {
                         title: Text(account.username),
                         subtitle: Text((account.employeeCode ?? tr(context, 'No employee')) + ' · ' + account.roleCode + ' · ' + (account.enabled ? tr(context, 'Enabled') : tr(context, 'Disabled'))),
                         trailing: PopupMenuButton<String>(
-                          onSelected: (v) { if (v == 'toggle') _toggle(account); if (v == 'reset') _reset(account); },
+                          onSelected: (v) { if (v == 'toggle') _toggle(account); if (v == 'reset') _reset(account); if (v == 'role') _changeRole(account); },
                           itemBuilder: (_) => [
                             PopupMenuItem(value: 'toggle', child: Text(account.enabled ? tr(context, 'Disable account') : tr(context, 'Enable account'))),
                             PopupMenuItem(value: 'reset', child: Text(tr(context, 'Reset password'))),
+                            if (account.roleCode != 'ADMIN') PopupMenuItem(value: 'role', child: Text(tr(context, 'Change account role'))),
                           ],
                         ),
                       );
