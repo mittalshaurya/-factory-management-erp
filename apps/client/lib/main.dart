@@ -346,7 +346,7 @@ class _BackendNotice extends StatelessWidget {
               const Text('Backend connection not verified',
                 style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
-              Text('This is the frontend workspace shell. Live data, sign-in and write actions will remain unavailable until the API integration is connected and verified.',
+              Text('This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
             ]),
           ),
