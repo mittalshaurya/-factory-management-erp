@@ -100,7 +100,20 @@ public class DispatchShipmentService {
         }
         requireText(reason, "Quantity-change approval reason");
         if (reason.trim().length() > 500) throw new IllegalArgumentException("Approval reason cannot exceed 500 characters.");
+        DispatchShipment initial = shipments.findById(shipmentId)
+                .orElseThrow(() -> new NotFoundException("Dispatch shipment not found."));
+        var salesRequest = salesRequests.lockRequestByReferenceForQuantityChange(
+                initial.getSalesDispatchRequestReference())
+                .orElseThrow(() -> new ConflictException("Post-allocation quantity changes require a linked Sales Dispatch Request."));
+        if (!"DISPATCH_CREATED".equals(salesRequest.status())
+                || !shipmentId.equals(salesRequest.dispatchShipmentId())) {
+            throw new ConflictException("Sales Dispatch Request is not linked to this active Dispatch shipment.");
+        }
         DispatchShipment shipment = lockShipment(shipmentId);
+        if (!salesRequest.requestReference().equals(shipment.getSalesDispatchRequestReference())
+                || salesRequest.plannedShipmentQuantity().compareTo(shipment.getPlannedShipmentQuantity()) != 0) {
+            throw new ConflictException("Sales Dispatch Request and Dispatch shipment quantity snapshots do not match. Refresh and retry.");
+        }
         if (shipment.getStatus() != DispatchShipment.Status.ASSIGNED
                 || shipment.getLoadingStartedAt() != null || shipment.getActualLoadedQuantity() != null
                 || shipment.getFactoryExitAt() != null) {
@@ -149,6 +162,8 @@ public class DispatchShipmentService {
                 || replacement.allocatedQuantity().compareTo(revisedQuantity) != 0) {
             throw new ConflictException("Warehouse did not confirm an allocation matching the revised approved shipment quantity.");
         }
+        salesRequests.recordDispatchQuantityAmended(salesRequest.id(), shipmentId,
+                previousPlannedQuantity, revisedQuantity, reason.trim(), actorId);
 
         audit.record(actorId, "DISPATCH_POST_ALLOCATION_QUANTITY_APPROVED", "DISPATCH_SHIPMENT",
                 shipmentId, reason.trim(),
