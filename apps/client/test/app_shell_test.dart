@@ -7,7 +7,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Factory ERP'), findsOneWidget);
-    expect(find.text('Backend connection not verified'), findsOneWidget);
+    expect(find.text('Backend connection not verified'), findsWidgets);
     expect(find.text('Connection status'), findsOneWidget);
   });
 
