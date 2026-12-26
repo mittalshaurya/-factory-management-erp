@@ -588,7 +588,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
             const SizedBox(height: 8),
             for (var lineIndex = 0; lineIndex < purchaseLines.length; lineIndex++)
               Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex][lineItemLabel], decoration: const InputDecoration(labelText: lineItemLabel, border: OutlineInputBorder(), isDense: true))),
+                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex][lineItemLabel], decoration: InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true))),
                 const SizedBox(width: 8),
                 Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Quantity'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
                 const SizedBox(width: 8),
