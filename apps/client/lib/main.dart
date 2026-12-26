@@ -426,18 +426,20 @@ class _DepartmentLayout extends StatelessWidget {
               SizedBox(
                 width: 220,
                 child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      for (var i = 0; i < pages.length; i++)
-                        ListTile(
-                          selected: selectedPage == i,
-                          leading: Icon(pages[i].icon),
-                          title: Text(pages[i].label),
-                          subtitle: Text(pages[i].description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          onTap: () => onSelectPage(i),
-                        ),
-                    ]),
+                  child: SingleChildScrollView(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        for (var i = 0; i < pages.length; i++)
+                          ListTile(
+                            selected: selectedPage == i,
+                            leading: Icon(pages[i].icon),
+                            title: Text(pages[i].label),
+                            subtitle: Text(pages[i].description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            onTap: () => onSelectPage(i),
+                          ),
+                      ]),
+                    ),
                   ),
                 ),
               ),
@@ -511,8 +513,21 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
           const SizedBox(height: 16),
           for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
             controller: controllers[field],
+            readOnly: field.toLowerCase().contains('date'),
+            keyboardType: field.toLowerCase().contains('quantity') || field.toLowerCase().contains('qty')
+              ? const TextInputType.numberWithOptions(decimal: true)
+              : field.toLowerCase().contains('phone') ? TextInputType.phone
+              : field.toLowerCase().contains('email') ? TextInputType.emailAddress
+              : TextInputType.text,
             maxLines: field.toLowerCase().contains('note') || field.toLowerCase().contains('description') || field.toLowerCase().contains('address') ? 3 : 1,
-            decoration: InputDecoration(labelText: field, border: const OutlineInputBorder(), alignLabelWithHint: true),
+            onTap: field.toLowerCase().contains('date') ? () async {
+              final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
+              if (picked != null) {
+                controllers[field]!.text = picked.year.toString().padLeft(4, '0') + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+                refreshDialog(() {});
+              }
+            } : null,
+            decoration: InputDecoration(labelText: field, hintText: field.toLowerCase().contains('date') ? 'Select date' : null, suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined, size: 18) : null, border: const OutlineInputBorder(), alignLabelWithHint: true),
           )),
         ]),
       ))),
