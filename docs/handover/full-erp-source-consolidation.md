@@ -50,3 +50,9 @@
 
 - Widened V35 base-unit cost and material-cost numeric precision to accommodate item conversion factors and high-volume quantity multiplication without avoidable overflow.
 - Widened V36 order value precision for large order quantities and unit rates. No existing data is changed; migrations remain unapplied.
+
+
+## V37 — Sales Order number generation (2026-12-26)
+
+- Added a database sequence and default generated Sales Order format SO-YYYY-NNNNNN when the caller does not supply a number. Explicit factory-provided numbers remain supported; uniqueness conflicts remain rejected.
+- Source-only V37; no tests/builds/CI, migration application, merge or deployment.

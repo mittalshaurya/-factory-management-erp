@@ -1,0 +1,1 @@
+CREATE SEQUENCE sales_order_number_seq START WITH 1 INCREMENT BY 1;

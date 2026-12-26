@@ -39,3 +39,7 @@
 ### Cost/value precision hardening
 - V35 stores base-unit procurement cost at six decimal places with sufficient precision for approved item conversions; material-cost values use a wider numeric precision to avoid overflow when multiplying high-volume quantities by converted unit costs.
 - V36 Sales Order pre-tax order values use wider numeric precision for large order quantities and unit rates.
+
+
+### Sales Order numbering default — V37
+- Sales Order number is now optional on create. When omitted, the API generates SO-YYYY-NNNNNN using a database sequence; explicit manually supplied order numbers remain supported and retain the existing uniqueness check.

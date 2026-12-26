@@ -163,7 +163,7 @@ public class SalesOrderController {
     }
 
     public record CreateOrderInput(
-            @NotBlank @Size(max = 60) String salesOrderNumber,
+            @Size(max = 60) String salesOrderNumber,
             @NotNull UUID customerId,
             @NotNull CustomerCategory salesGroup,
             @NotNull UUID boxSpecificationVersionId,

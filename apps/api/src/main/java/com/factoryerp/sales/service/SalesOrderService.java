@@ -1040,7 +1040,8 @@ public class SalesOrderService {
 
     @Transactional
     public SalesOrderView createOrder(CreateOrderCommand command, UUID actorId) {
-        String number = required(command.salesOrderNumber(), 60, "Sales Order number");
+        String number = command.salesOrderNumber() == null || command.salesOrderNumber().isBlank()
+                ? nextSalesOrderNumber() : required(command.salesOrderNumber(), 60, "Sales Order number");
         if (command.salesGroup() == null) throw new IllegalArgumentException("Sales group is required.");
         if (command.quantity() == null || command.quantity().signum() <= 0) {
             throw new IllegalArgumentException("Order quantity must be greater than zero.");
