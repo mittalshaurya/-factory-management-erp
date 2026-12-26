@@ -16,7 +16,7 @@
 - Responsive dark workspace shell for desktop and narrow layouts.
 - Department workspace navigation and overview cards.
 - Layered department navigation for Sales, Purchases, Warehouse, Production, Quality, Maintenance, Dispatch, Employees & Users and Management Insights. Each has a department overview and distinct sub-pages/registers rather than one all-in-one screen.
-- Distinct page layouts for every listed module area, with contextual register columns, page guides, local search/status filter controls, and page-specific draft forms. These are frontend-only interactions: no record is persisted and no transaction is submitted until backend integration is implemented.
+- Distinct page layouts for every listed module area, with contextual register columns, expandable page-detail sections, local search/status filter controls, page-specific draft forms and a review-preview step. These are frontend-only interactions: no record is persisted and no transaction is submitted until backend integration is implemented.
 - A sign-in entry dialog with disabled credential fields and an unavailable authentication state; no credentials are submitted or stored.
 - Production pages for Overview, Job Cards, Stage Board, WIP & Output and Rework.
 - Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
@@ -41,5 +41,5 @@
 
 1. Add the approved bilingual app shell and sign-in UI without assuming the auth endpoint works.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, page-specific form layouts, page guides and local filter controls. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
+3. Continue implementing department screens incrementally, keeping UI presentation separate from API adapters and server-authoritative permissions. All listed department areas now have dedicated page surfaces, expandable detail sections, page-specific form layouts, page guides, local filter controls and draft review previews. Backend-connected record detail, server validation, permission enforcement and workflow submissions remain a later integration phase.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
