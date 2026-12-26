@@ -87,7 +87,7 @@ Flutter API contract tests were added for stock balance parsing, CSRF-protected 
 - Added Warehouse-owned hold references to finished-box QR identities and stock reservations. Every finished box linked to the cancelled Sales Order's Production Job Cards becomes non-allocatable and is excluded from Quality queues and normal Dispatch allocation/QR validation.
 - Existing active Dispatch reservations are marked with the cancellation reference and remain active, so they continue reducing available stock. Finished boxes without an active Dispatch reservation receive a dedicated active hold reservation, reducing aggregate available stock without changing the immutable movement ledger.
 - Finished-box batch and QR views expose cancellation hold status. Quality cannot approve/release a cancellation-held box.
-- No stock movement is edited, reversed, scrapped or reassigned. Admin disposition and hold release are not implemented pending approval of the operational mapping.
+- No stock movement is edited, reversed, scrapped or reassigned. V26 Production Manager disposition clears module-owned cancellation holds and releases active reservations; Quality status remains authoritative. Raw-material actual-consumption/unused-material disposition and cost treatment remain open.
 - Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
 
 ## 2026-12-26 — Resolve Sales cancellation holds into buffer availability (V26)
