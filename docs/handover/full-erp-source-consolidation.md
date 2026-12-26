@@ -37,7 +37,7 @@
 ## Remaining integration gates
 
 - Controlled Box Specification Finished Good/BOM mapping and Warehouse issue enforcement are implemented. Automatic material reservation at Job Card release, actual reel-level consumption/wastage capture and unused raw-material disposition remain open.
-- Sales Box Specification/product reference to a specific finished-good item code remains undefined. Classification validates item type/base unit but does not infer SKU mapping.
+- Sales Box Specification to Finished Good item mapping is implemented through an explicit authorised Production Mapping action; Warehouse derives the item from the immutable Job Card snapshot. No SKU mapping is inferred.
 - Transporter, vehicle and driver master records are required by the approved Dispatch workflow, but their master-data ownership, fields and numbering rules remain undefined. Dispatch currently stores opaque references and immutable shipment snapshots only; no duplicate master tables are created.
 - CEO KPI definitions, thresholds, refresh behaviour, detail visibility and action permissions remain open. Existing Admin audit/activity is not the complete CEO dashboard.
 - Sales Order cancellation has a source-level vertical slice (V25/V26): immutable Sales cancellation evidence, Production Job Card/WIP holds, Warehouse finished-box QR and reservation holds, Dispatch shipment execution holds, and Production Manager stop-or-buffer disposition. It applies before and after Production starts; no-Job-Card cancellations resolve pre-exit Dispatch and Warehouse reservations immediately. Factory-exited shipments and unresolved customer returns block cancellation. Raw-material consumption/unused-material disposition and cost accounting remain open.
