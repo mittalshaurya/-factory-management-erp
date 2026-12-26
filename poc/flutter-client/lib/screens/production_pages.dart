@@ -241,6 +241,50 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
     }
   }
 
+  Future<void> _showMaterialPlan(ProductionJobCardView jobCard) async {
+    try {
+      final plan = await widget.api.getProductionMaterialPlan(jobCard.id);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text(tr(dialogContext, 'Bill of Materials') + ' · ' + jobCard.jobCardNumber),
+        content: SizedBox(width: 620, height: 460, child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(tr(dialogContext, 'Planned finished boxes') + ': '
+              + plan.plannedFinishedBoxQuantity + ' ' + plan.finishedBoxUnit),
+            if (plan.bufferStock) Text(tr(dialogContext, 'Buffer stock production')),
+            if (!plan.masterDataValid) Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(tr(dialogContext, 'One or more BOM items no longer match active Raw Material Master Data.'),
+                style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+            const SizedBox(height: 8),
+            Expanded(child: ListView.separated(
+              itemCount: plan.requirements.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final line = plan.requirements[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(line.itemCode + ' · ' + line.itemName),
+                  subtitle: Text(tr(context, 'Per finished box') + ': ' + line.quantityPerFinishedBox + ' ' + line.unitCode
+                    + '\n' + tr(context, 'Planned requirement') + ': ' + line.plannedQuantity + ' ' + line.unitCode
+                    + '\n' + tr(context, 'Net issued') + ': ' + line.netIssuedQuantity + ' ' + line.unitCode
+                    + '\n' + tr(context, 'Remaining to issue') + ': ' + line.remainingToIssue + ' ' + line.unitCode
+                    + '\n' + tr(context, 'Master Data') + ': ' + tr(context, line.masterDataStatus)),
+                );
+              },
+            )),
+            Text(plan.issuedQuantityNote, style: Theme.of(dialogContext).textTheme.bodySmall),
+          ],
+        )),
+        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext),
+          child: Text(tr(dialogContext, 'Close')))],
+      ));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+    }
+  }
+
   Future<void> _showMaterialIssues(ProductionJobCardView jobCard) async {
     try {
       final issues = await widget.api.listProductionMaterialIssues(jobCard.id);
@@ -418,6 +462,8 @@ class _ProductionHomePageState extends State<ProductionHomePage> {
                       icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Mark reviewed'))),
                   OutlinedButton.icon(onPressed: () => _showMaterialIssues(job),
                     icon: const Icon(Icons.inventory_2_outlined), label: Text(tr(context, 'Warehouse material issues'))),
+                  OutlinedButton.icon(onPressed: () => _showMaterialPlan(job),
+                    icon: const Icon(Icons.list_alt_outlined), label: Text(tr(context, 'Bill of Materials'))),
                   if (widget.canReadQuality) OutlinedButton.icon(
                     onPressed: () => _showQualityReports(job),
                     icon: const Icon(Icons.fact_check_outlined), label: Text(tr(context, 'Quality reports'))),
