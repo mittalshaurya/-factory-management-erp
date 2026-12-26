@@ -332,7 +332,6 @@ const _hindiUi = <String, String>{
   'QUALITY_MANAGER': 'गुणवत्ता प्रबंधक',
   'MAINTENANCE_TECHNICIAN': 'रखरखाव तकनीशियन',
   'DISPATCH_APPROVER': 'डिस्पैच अनुमोदक',
-  'Inward & issue': 'आवक और जारी',
   'New material inward draft': 'नई सामग्री आवक ड्राफ्ट',
   'New material issue draft': 'नई सामग्री जारी ड्राफ्ट',
   'Review inward draft': 'आवक ड्राफ्ट की समीक्षा करें',
