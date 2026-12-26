@@ -2159,13 +2159,110 @@ class _InwardIssuePage extends StatefulWidget {
 
 class _InwardIssuePageState extends State<_InwardIssuePage> {
   String _movement = 'Inward';
+
+  void _newDraft() {
+    final inward = _movement == 'Inward';
+    final fields = inward
+        ? const ['Receipt reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Source / supplier reference', 'Remarks']
+        : const ['Issue reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Issue destination / department', 'Remarks'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(inward ? 'New material inward draft' : 'New material issue draft'),
+        content: SizedBox(
+          width: 540,
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const _IntegrationStatusPanel(
+                  title: 'Local draft only',
+                  message: 'Review the movement details here. This draft does not change stock or create a Warehouse transaction.',
+                  icon: Icons.edit_note_outlined,
+                ),
+                const SizedBox(height: 14),
+                for (final field in fields)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextFormField(
+                      controller: controllers[field],
+                      keyboardType: field == 'Quantity'
+                          ? const TextInputType.numberWithOptions(decimal: true)
+                          : TextInputType.text,
+                      maxLines: field == 'Remarks' ? 3 : 1,
+                      decoration: _localizedDecoration(context, InputDecoration(
+                        labelText: field,
+                        border: const OutlineInputBorder(),
+                        alignLabelWithHint: true,
+                      )),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+          FilledButton.icon(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+              Navigator.pop(dialogContext);
+              showDialog<void>(
+                context: this.context,
+                builder: (previewContext) => AlertDialog(
+                  title: Text(inward ? 'Review inward draft' : 'Review issue draft'),
+                  content: SizedBox(
+                    width: 500,
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        const _IntegrationStatusPanel(
+                          title: 'Not submitted',
+                          message: 'No stock movement has been recorded.',
+                          icon: Icons.visibility_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        for (final field in fields)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 9),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
+                              const SizedBox(height: 3),
+                              Text(values[field]!.isEmpty ? '—' : values[field]!),
+                            ]),
+                          ),
+                      ]),
+                    ),
+                  ),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+                ),
+              );
+            },
+            icon: const Icon(Icons.preview_outlined),
+            label: const Text('Review draft'),
+          ),
+        ],
+      ),
+    ).whenComplete(() {
+      for (final controller in controllers.values) {
+        controller.dispose();
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final inward = _movement == 'Inward';
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Inward & Issue');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const _IntegrationStatusPanel(title: 'Warehouse movement service not connected', message: 'The separate inward and issue workspaces are ready. Stock will change only after a verified server transaction.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 20),
-      Text('Inward & issue', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      Row(children: [
+        Expanded(child: Text('Inward & issue', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft')),
+      ]),
       const SizedBox(height: 5),
       const Text('Choose the movement type to view its dedicated entry layout.'),
       const SizedBox(height: 16),
