@@ -81,6 +81,8 @@ public class ErpRecordAttachmentController {
             permission="quality:special-attention:review";
         if("QUALITY".equals(key)&&"INWARD_INSPECTION".equals(type))
             permission="quality:inward:inspect";
+        if("QUALITY".equals(key)&&"FINISHED_BOX_INSPECTION".equals(type))
+            permission="quality:finished-box:inspect";
         if("PRODUCTION".equals(key)){
             if("STAGE_RECORD".equals(type))permission="production:stage:record";
             else if("REWORK_RECORD".equals(type))permission="production:rework:record";
