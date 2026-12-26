@@ -130,7 +130,7 @@ class MachineRegistryIntegrationTest {
 
         mockMvc.perform(put("/api/masters/machines/" + id).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"Inactive machine\",\"machineType\":\"PRODUCTION\",\"active\":false}"))
+                        .content("{\"name\":\"Inactive machine\",\"machineType\":\"PRODUCTION\",\"active\":false,\"machineCode\":\"CHANGED\",\"qrPayload\":\"00000000-0000-4000-8000-000000000000\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.qrPayload").value(qrPayload))
                 .andExpect(jsonPath("$.active").value(false));
