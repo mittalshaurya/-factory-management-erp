@@ -102,3 +102,10 @@ Before enabling CEO access, ask the user to define the permitted actions separat
 ### Integration boundary
 
 The Admin foundation must not implement operational overrides through direct table updates. The owning module validates/commits its own command and records the central audit event. The Employee module owns post-window correction requests; the Admin surface owns the review decision once that source contract is stable. Notification inbox/daily-report persistence and delegated authority require an approved schema before implementation. CEO visibility/actions remain open; do not create CEO permissions or accounts.
+
+## 2026-12-26 — Production Manager account role assignment
+
+- Added an Admin-only account role catalogue and role-change endpoint. Admin can assign an existing employee login to the new `PRODUCTION_MANAGER` role without creating a duplicate account.
+- Role changes are audited and increment the account authentication version, invalidating existing sessions so the new permissions take effect on the next sign-in.
+- Administrator accounts cannot be changed through this ordinary role-assignment path; the ADMIN role is excluded from assignable role choices.
+- The Production Manager role receives Production read access and the dedicated Sales Order cancellation decision permission only; it does not inherit Production job-card management or other permissions.
