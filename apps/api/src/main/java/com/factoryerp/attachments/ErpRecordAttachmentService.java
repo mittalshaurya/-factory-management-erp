@@ -53,28 +53,30 @@ public class ErpRecordAttachmentService {
         if(actor==null)throw new IllegalArgumentException("Authenticated uploader is required.");
         if(file==null||file.isEmpty())throw new IllegalArgumentException("Attachment file is required.");
         if(root==null||activeKeyVersion.isBlank())throw new IllegalStateException("Shared attachment storage and active key version must be configured.");
-        if(file.getSize()>maxBytes)throw new IllegalArgumentException("Attachment exceeds the configured size limit.");
+        if(maxBytes<1||file.getSize()>maxBytes)throw new IllegalArgumentException("Attachment exceeds the configured size limit.");
         byte[] plain;
         try{plain=file.getBytes();}catch(IOException ex){throw new IllegalArgumentException("Attachment file could not be read.",ex);}
-        if(plain.length==0||plain.length>maxBytes)throw new IllegalArgumentException("Attachment is empty or exceeds the configured size limit.");
-        String media=detector.detect(plain),filename=safeFilename(file.getOriginalFilename());
-        UUID id=UUID.randomUUID(),objectKey=UUID.randomUUID();Path path=objectPath(objectKey.toString());
-        AttachmentEncryptionService.EncryptedAttachment envelope=encryption.encrypt(recordId,objectKey.toString(),activeKeyVersion,plain);
-        byte[] cipher=envelope.payload();
-        try{
-            writeObject(path,cipher);registerRollbackCleanup(path);
-            String checksum=HexFormat.of().formatHex(sha256(plain));
-            jdbc.update("""
-                INSERT INTO erp_record_attachments
-                (id,module_code,record_type,record_id,storage_object_key,original_filename,detected_media_type,
-                 size_bytes,sha256_checksum,encryption_key_version,uploaded_by)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?)
-                """,id,owner,type,recordId,objectKey,filename,media,plain.length,checksum,activeKeyVersion,actor);
-            audit.record(actor,"ERP_RECORD_ATTACHMENT_UPLOADED","ERP_RECORD_ATTACHMENT",id,"Encrypted attachment uploaded",null,
-                    Map.of("module",owner,"recordType",type,"recordId",recordId.toString(),"mediaType",media,"sizeBytes",plain.length,"sha256",checksum));
-            return view(find(id));
-        }catch(RuntimeException ex){deleteQuietly(path);throw ex;}
-        finally{Arrays.fill(plain,(byte)0);Arrays.fill(cipher,(byte)0);envelope.destroy();}
+        try {
+            if(plain.length==0||plain.length>maxBytes)throw new IllegalArgumentException("Attachment is empty or exceeds the configured size limit.");
+            String media=detector.detect(plain),filename=safeFilename(file.getOriginalFilename());
+            UUID id=UUID.randomUUID(),objectKey=UUID.randomUUID();Path path=objectPath(objectKey.toString());
+            AttachmentEncryptionService.EncryptedAttachment envelope=encryption.encrypt(recordId,objectKey.toString(),activeKeyVersion,plain);
+            byte[] cipher=envelope.payload();
+            try{
+                writeObject(path,cipher);registerRollbackCleanup(path);
+                String checksum=HexFormat.of().formatHex(sha256(plain));
+                jdbc.update("""
+                    INSERT INTO erp_record_attachments
+                    (id,module_code,record_type,record_id,storage_object_key,original_filename,detected_media_type,
+                     size_bytes,sha256_checksum,encryption_key_version,uploaded_by)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                    """,id,owner,type,recordId,objectKey,filename,media,plain.length,checksum,activeKeyVersion,actor);
+                audit.record(actor,"ERP_RECORD_ATTACHMENT_UPLOADED","ERP_RECORD_ATTACHMENT",id,"Encrypted attachment uploaded",null,
+                        Map.of("module",owner,"recordType",type,"recordId",recordId.toString(),"mediaType",media,"sizeBytes",plain.length,"sha256",checksum));
+                return view(find(id));
+            }catch(RuntimeException ex){deleteQuietly(path);throw ex;}
+            finally{Arrays.fill(cipher,(byte)0);envelope.destroy();}
+        } finally { Arrays.fill(plain,(byte)0); }
     }
 
     @Transactional(readOnly=true)
@@ -91,9 +93,12 @@ public class ErpRecordAttachmentService {
         AttachmentEncryptionService.EncryptedAttachment envelope=new AttachmentEncryptionService.EncryptedAttachment(m.encryptionKeyVersion(),cipher);
         try{
             byte[] plain=encryption.decrypt(m.recordId(),m.storageObjectKey(),envelope);
-            if(plain.length!=m.sizeBytes()||!MessageDigest.isEqual(HexFormat.of().parseHex(m.sha256Checksum()),sha256(plain))
-                    ||!m.detectedMediaType().equals(detector.detect(plain))){Arrays.fill(plain,(byte)0);throw new IllegalStateException("Attachment integrity check failed.");}
-            return new DownloadedAttachment(view(m),plain);
+            try {
+                if(plain.length!=m.sizeBytes()||!MessageDigest.isEqual(HexFormat.of().parseHex(m.sha256Checksum()),sha256(plain))
+                        ||!m.detectedMediaType().equals(detector.detect(plain)))
+                    throw new IllegalStateException("Attachment integrity check failed.");
+                return new DownloadedAttachment(view(m),plain);
+            } catch(RuntimeException ex) { Arrays.fill(plain,(byte)0); throw ex; }
         }finally{Arrays.fill(cipher,(byte)0);envelope.destroy();}
     }
 
