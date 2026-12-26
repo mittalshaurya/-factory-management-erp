@@ -156,7 +156,7 @@ Do not edit other module branches, do not mutate the user's database, do not inv
 ## 2026-12-26 — Admin-approved post-allocation quantity changes
 
 - Added `PUT /api/dispatch/shipments/{id}/allocated-quantity`, protected by the existing `dispatch:approve` permission and restricted to Admin accounts. Delegated approvers remain disabled until exact personnel and scopes are approved.
-- The change is allowed only while the shipment is ASSIGNED, after an active Warehouse allocation exists, and before READY_TO_LOAD/loading/factory exit. The revised quantity must be a positive whole-box count no greater than the Sales Order.
+- The change is allowed only while the shipment is ASSIGNED, after an active Warehouse allocation exists, and before final box PDI, Delivery Challan, READY_TO_LOAD, loading or factory exit. The revised quantity must be a positive whole-box count no greater than the Sales Order.
 - Dispatch records the Admin approver, reason, exact approved quantity and shipment scope in the existing quantity-approval snapshot and audit trail. The Sales-owned Dispatch Request planned quantity is updated and audited in the same transaction, so Sales and Dispatch retain matching planned shipment quantities.
 - Warehouse releases the entire previous reservation set and creates a new allocation for the revised quantity from the same batch/item/location. If the new quantity cannot be allocated in full, the transaction rolls back and the previous allocation remains active.
 - Old allocation reservation rows remain RELEASED; no stock movement is rewritten. The shipment remains ASSIGNED and must pass readiness again before loading.
