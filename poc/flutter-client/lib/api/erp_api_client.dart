@@ -1840,6 +1840,11 @@ class ErpApiClient {
     return WagePreview.fromJson(_asObject(result));
   }
 
+  Future<Map<String, dynamic>> getAdminDashboardOperations() async {
+    final Object? result = await _send('GET', '/api/admin/dashboard/operations');
+    return _asObject(result);
+  }
+
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
