@@ -66,6 +66,12 @@ public class MaintenanceService {
             throw new IllegalArgumentException("Select a registered machine or provide a machine reference.");
         }
         String normalizedMachineReference = machineReference.trim();
+        if (machineId == null) {
+            var registeredByCode = machineRegistry.findByMachineCode(normalizedMachineReference);
+            if (registeredByCode.isPresent() && !registeredByCode.get().active()) {
+                throw new ConflictException("A breakdown cannot be reported against an inactive registered machine.");
+            }
+        }
         jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(lower(btrim(?)), 0))",
                 rs -> { rs.next(); return null; }, normalizedMachineReference);
         if (machineId != null) {
