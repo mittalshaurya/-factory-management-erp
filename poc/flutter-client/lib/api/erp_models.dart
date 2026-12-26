@@ -1046,16 +1046,34 @@ class MaintenanceBreakdownView {
   );
 }
 
+class MaintenanceBreakdownHistoryEventView {
+  const MaintenanceBreakdownHistoryEventView({
+    required this.eventType, required this.actorAccountId, required this.occurredAt, this.note,
+  });
+  final String eventType, actorAccountId;
+  final String? note;
+  final DateTime occurredAt;
+
+  factory MaintenanceBreakdownHistoryEventView.fromJson(Map<String, dynamic> json) =>
+      MaintenanceBreakdownHistoryEventView(
+        eventType: _requiredString(json, 'eventType'),
+        actorAccountId: _requiredString(json, 'actorAccountId'),
+        note: json['note'] as String?,
+        occurredAt: DateTime.parse(_requiredString(json, 'occurredAt')),
+      );
+}
+
 class MaintenanceBreakdownHistoryView {
   const MaintenanceBreakdownHistoryView({
     required this.id, required this.machineReference, required this.problemDescription,
-    required this.status, required this.reportedAt, this.repairStartedAt, this.closedAt,
-    this.assignedTechnicianEmployeeId,
+    required this.status, required this.reportedAt, required this.events,
+    this.repairStartedAt, this.closedAt, this.assignedTechnicianEmployeeId,
   });
   final String id, machineReference, problemDescription, status;
   final DateTime reportedAt;
   final DateTime? repairStartedAt, closedAt;
   final String? assignedTechnicianEmployeeId;
+  final List<MaintenanceBreakdownHistoryEventView> events;
 
   factory MaintenanceBreakdownHistoryView.fromJson(Map<String, dynamic> json) =>
       MaintenanceBreakdownHistoryView(
@@ -1067,6 +1085,9 @@ class MaintenanceBreakdownHistoryView {
         repairStartedAt: _dispatchDateTime(json['repairStartedAt']),
         closedAt: _dispatchDateTime(json['closedAt']),
         assignedTechnicianEmployeeId: json['assignedTechnicianEmployeeId'] as String?,
+        events: (json['events'] as List<dynamic>? ?? const <dynamic>[])
+          .map((value) => MaintenanceBreakdownHistoryEventView.fromJson(
+            Map<String, dynamic>.from(value as Map))).toList(growable: false),
       );
 }
 
