@@ -501,7 +501,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               context: context,
               builder: (dialogContext) => AlertDialog(
                 title: const Text('Sign in'),
-                content: const SizedBox(
+                content: SizedBox(
                   width: 420,
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     _IntegrationStatusPanel(
