@@ -82,7 +82,7 @@ public class DispatchShipmentService {
                 command.salesDispatchRequestReference(), command.salesOrderReference(),
                 command.customerReference(), command.productReference(), command.orderQuantity(),
                 command.plannedShipmentQuantity(), actor);
-        if (partial) shipment.setQuantityApproval(Map.of("authority", actorRole, "approverAccountId", actorId.toString(),
+        if (partial) shipment.setQuantityApproval(Map.of("authority", approvalAuthority(actorRole), "approverAccountId", actorId.toString(),
                 "reason", command.approvalReason(), "approvedQuantity", command.plannedShipmentQuantity().toPlainString(),
                 "scopeReference", reference));
         DispatchShipment saved = shipments.save(shipment);
@@ -600,6 +600,9 @@ public class DispatchShipmentService {
     }
 
     private static boolean canApproveDispatch(String roleCode) { return "ADMIN".equals(roleCode) || "DISPATCH_APPROVER".equals(roleCode); }
+    private static String approvalAuthority(String roleCode) {
+        return "DISPATCH_APPROVER".equals(roleCode) ? "AUTHORISED_DELEGATE" : "ADMIN";
+    }
 
     private static void requireText(String value, String label) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(label + " is required");
