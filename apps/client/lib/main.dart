@@ -549,9 +549,13 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
     final fields = _pageFields[widget.title] ?? const ['Reference', 'Description', 'Date', 'Notes'];
     final controllers = {for (final field in fields) field: TextEditingController()};
     final formKey = GlobalKey<FormState>();
+    final lineItemLabel = widget.title == 'Repairs & Parts' ? 'Part / material' : 'Material / item';
+    final lineSectionTitle = widget.title == 'Repairs & Parts' ? 'Parts used' : 'Order lines';
+    final addLineLabel = widget.title == 'Repairs & Parts' ? 'Add part' : 'Add material line';
+    final hasRepeatableLines = widget.title == 'Purchase Orders' || widget.title == 'Repairs & Parts';
     final purchaseLines = <Map<String, TextEditingController>>[];
-    if (widget.title == 'Purchase Orders') {
-      purchaseLines.add({'Material / item': TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
+    if (hasRepeatableLines) {
+      purchaseLines.add({lineItemLabel: TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
     }
     showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (context, refreshDialog) => AlertDialog(
       title: Text('New ${widget.title == 'Customer Orders' ? 'customer order' : widget.title.toLowerCase()} draft'),
@@ -578,13 +582,13 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
             } : null,
             decoration: InputDecoration(labelText: field, hintText: field.toLowerCase().contains('date') ? 'Select date' : null, suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined, size: 18) : null, border: const OutlineInputBorder(), alignLabelWithHint: true),
           )),
-          if (widget.title == 'Purchase Orders') ...[
+          if (hasRepeatableLines) ...[
             const SizedBox(height: 8),
-            Align(alignment: Alignment.centerLeft, child: Text('Order lines', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            Align(alignment: Alignment.centerLeft, child: Text(lineSectionTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
             const SizedBox(height: 8),
             for (var lineIndex = 0; lineIndex < purchaseLines.length; lineIndex++)
               Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex]['Material / item'], decoration: const InputDecoration(labelText: 'Material / item', border: OutlineInputBorder(), isDense: true))),
+                Expanded(flex: 3, child: TextFormField(controller: purchaseLines[lineIndex][lineItemLabel], decoration: const InputDecoration(labelText: lineItemLabel, border: OutlineInputBorder(), isDense: true))),
                 const SizedBox(width: 8),
                 Expanded(child: TextFormField(controller: purchaseLines[lineIndex]['Quantity'], keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true))),
                 const SizedBox(width: 8),
@@ -596,9 +600,9 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                 }, icon: const Icon(Icons.remove_circle_outline)),
               ])),
             Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () {
-              purchaseLines.add({'Material / item': TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
+              purchaseLines.add({lineItemLabel: TextEditingController(), 'Quantity': TextEditingController(), 'Unit': TextEditingController()});
               refreshDialog(() {});
-            }, icon: const Icon(Icons.add), label: const Text('Add material line'))),
+            }, icon: const Icon(Icons.add), label: Text(addLineLabel))),
           ],
         ]),
       ))),
@@ -614,9 +618,9 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
             content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               const _IntegrationStatusPanel(title: 'Not submitted', message: 'This is a preview only. No ERP record has been created.', icon: Icons.visibility_outlined),
               const SizedBox(height: 14),
-              if (widget.title == 'Purchase Orders') ...[
-                const Text('Order lines', style: TextStyle(fontWeight: FontWeight.w700)),
-                for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i]['Material / item']!.isEmpty ? '—' : lineValues[i]['Material / item']!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
+              if (hasRepeatableLines) ...[
+                Text(lineSectionTitle, style: const TextStyle(fontWeight: FontWeight.w700)),
+                for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i][lineItemLabel]!.isEmpty ? '—' : lineValues[i]['Material / item']!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
               ],
                             for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
@@ -741,7 +745,7 @@ const _pageFields = <String, List<String>>{
  'Dispositions':['Finding reference','Disposition decision','Decision notes','Recorded by','Decision date'],
  'Special Attention':['Job card reference','Inspection reference','Reason for attention','Reviewer','Review notes'],
  'Breakdowns':['Machine / asset','Reported date','Breakdown description','Reported by','Priority'],
- 'Repairs & Parts':['Breakdown reference','Repair activity','Part / material','Quantity','Technician','Repair notes'],
+ 'Repairs & Parts':['Breakdown reference','Repair activity','Technician','Repair notes'],
  'Operational Tests':['Machine / asset','Test date','Test performed','Outcome','Tested by','Remarks'],
  'Shipment Queue':['Dispatch request','Sales order','Allocated quantity','Planned dispatch date','Shipment notes'],
  'Pre-dispatch Inspection':['Shipment reference','Inspection date','Inspection outcome','Inspector','Findings'],
