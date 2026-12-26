@@ -812,7 +812,7 @@ class _AttendancePageState extends State<_AttendancePage> {
         return GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: count, crossAxisSpacing: 10, mainAxisSpacing: 10, childAspectRatio: count == 1 ? 4.0 : 2.2, children: const [
           _AttendanceMetric(label: 'Present', value: '—'),
           _AttendanceMetric(label: 'Absent', value: '—'),
-          _AttendanceMetric(label: 'Leave / other', value: '—'),
+          _AttendanceMetric(label: 'Not marked', value: '—'),
           _AttendanceMetric(label: 'Awaiting sync', value: '—'),
         ]);
       }),
@@ -821,7 +821,7 @@ class _AttendancePageState extends State<_AttendancePage> {
         Row(children: [
           Expanded(child: TextField(decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search employee', border: const OutlineInputBorder(), isDense: true))),
           const SizedBox(width: 10),
-          SizedBox(width: 180, child: DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent', 'Leave', 'Other'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(value: _status, decoration: const InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'))),
         ]),
         const SizedBox(height: 14),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
