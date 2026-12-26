@@ -108,7 +108,7 @@
 - Added the Production-owned cancellation adapter. It locks all linked Job Cards, detects whether Production has started from Job Card status/stage/WIP history, records each cancellation hold reference and sets non-completed Job Cards to CANCELLED.
 - Completed Job Cards retain their historical COMPLETED state but receive the hold reference. Existing corrugated WIP balance is marked with the same cancellation reference; WIP receive, issue and reversal are blocked while held.
 - Warehouse material issue now takes the Production Job Card row lock and checks the cancellation reference, preventing a material issue racing with Sales cancellation. Stage, bundle, material-ready and rework paths retain their existing Job Card state guards.
-- WIP quantity and historical movements are preserved; no reversal or stock adjustment is fabricated. Admin disposition/release rules remain open, so no hold-clear action exists.
+- WIP quantity and historical movements are preserved. V26 adds Production Manager disposition and module-owned hold resolution; explicit buffer WIP transfers between Job Cards use paired ADJUSTMENT movements. Raw-material consumption and unused-material reconciliation remain open.
 - Source and integration-test updates are unverified; no tests, builds, migration application or deployment occurred.
 
 ## 2026-12-26 — Sales Order cancellation requires Production Manager decision
