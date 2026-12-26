@@ -46,7 +46,7 @@ void main() {
           'salesOrderReviewedRevision': 1, 'salesOrderRevisionPending': null,
           'salesOrderReviewRequired': false, 'salesOrderReviewedAt': null,
           'salesOrderReviewedBy': null, 'salesOrderReviewNote': null,
-          'plannedQuantity': 100, 'plannedQuantityUnit': 'BOX', 'quantityUnit': 'SHEETS', 'materialReady': true,
+          'plannedQuantity': 100, 'plannedQuantityUnit': 'BOX', 'quantityUnit': 'BOX', 'materialReady': true,
           'status': 'COMPLETED',
         }));
       } else {
