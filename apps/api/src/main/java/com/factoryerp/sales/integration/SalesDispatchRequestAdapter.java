@@ -63,23 +63,26 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<DispatchRequestSnapshot> lockRequestByReferenceForQuantityChange(String requestReference) {
         if (requestReference == null || requestReference.isBlank()) return Optional.empty();
-        return jdbc.query("""
-                SELECT r.id, r.request_reference, r.sales_order_id, r.sales_order_number_snapshot,
-                       r.customer_reference, r.customer_name_snapshot, r.product_reference,
-                       r.box_specification_version_id, r.order_quantity, r.planned_shipment_quantity,
-                       r.quantity_unit_code, r.status, r.dispatch_shipment_id, r.dispatch_reference
-                FROM sales_dispatch_requests r
-                JOIN sales_orders so ON so.id = r.sales_order_id
-                WHERE r.request_reference = ?
-                FOR UPDATE OF r, so
-                """, (rs, row) -> map(rs.getObject("id", UUID.class), rs.getString("request_reference"),
-                rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
-                rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
-                rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
-                rs.getBigDecimal("order_quantity"), rs.getBigDecimal("planned_shipment_quantity"),
-                rs.getString("quantity_unit_code"), rs.getString("status"),
-                rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference")),
-                requestReference).stream().findFirst();
+        record RequestLockRef(UUID requestId, UUID salesOrderId) {}
+        RequestLockRef reference = jdbc.query("""
+                SELECT id, sales_order_id FROM sales_dispatch_requests WHERE request_reference = ?
+                """, (rs, row) -> new RequestLockRef(rs.getObject("id", UUID.class),
+                rs.getObject("sales_order_id", UUID.class)), requestReference).stream().findFirst().orElse(null);
+        if (reference == null) return Optional.empty();
+        // Match Sales cancellation/amendment lock order: Sales Order first, then its Dispatch Request.
+        if (jdbc.query("SELECT id FROM sales_orders WHERE id = ? FOR UPDATE",
+                (rs, row) -> rs.getObject(1, UUID.class), reference.salesOrderId()).isEmpty()) {
+            return Optional.empty();
+        }
+        return jdbc.query(SELECT + " WHERE id = ? FOR UPDATE",
+                (rs, row) -> map(rs.getObject("id", UUID.class), rs.getString("request_reference"),
+                        rs.getObject("sales_order_id", UUID.class), rs.getString("sales_order_number_snapshot"),
+                        rs.getString("customer_reference"), rs.getString("customer_name_snapshot"),
+                        rs.getString("product_reference"), rs.getObject("box_specification_version_id", UUID.class),
+                        rs.getBigDecimal("order_quantity"), rs.getBigDecimal("planned_shipment_quantity"),
+                        rs.getString("quantity_unit_code"), rs.getString("status"),
+                        rs.getObject("dispatch_shipment_id", UUID.class), rs.getString("dispatch_reference")),
+                reference.requestId()).stream().findFirst();
     }
 
     @Override
@@ -87,6 +90,10 @@ public class SalesDispatchRequestAdapter implements SalesDispatchRequestPort {
     public void recordDispatchQuantityAmended(UUID requestId, UUID dispatchShipmentId,
             java.math.BigDecimal previousQuantity, java.math.BigDecimal revisedQuantity,
             String reason, UUID actorId) {
+        if (previousQuantity == null || revisedQuantity == null || revisedQuantity.signum() <= 0
+                || revisedQuantity.stripTrailingZeros().scale() > 0 || reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("A positive whole-box revised quantity and reason are required.");
+        }
         record SalesOrderQuantity(UUID salesOrderId, java.math.BigDecimal orderQuantity) {}
         SalesOrderQuantity order = jdbc.query("""
                 SELECT r.sales_order_id, so.order_quantity
