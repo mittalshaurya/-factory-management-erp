@@ -129,25 +129,29 @@ public class AdminDashboardController {
 
         result.put("warehouseOnHandByItemType", jdbc.queryForList("""
                 SELECT COALESCE(i.item_type, 'UNCLASSIFIED') AS label,
+                       u.code AS unit_code,
                        COALESCE(SUM(
                            CASE WHEN m.destination_location_id IS NOT NULL THEN m.quantity ELSE 0 END
                          - CASE WHEN m.source_location_id IS NOT NULL THEN m.quantity ELSE 0 END
                        ), 0) AS value
                 FROM items i
+                JOIN units_of_measure u ON u.id = i.base_unit_id
                 LEFT JOIN warehouse_stock_movements m ON m.item_id = i.id
                 WHERE i.active = TRUE
-                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED')
-                ORDER BY label
+                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED'), u.code
+                ORDER BY label, unit_code
                 """));
         result.put("warehouseActiveReservationsByItemType", jdbc.queryForList("""
                 SELECT COALESCE(i.item_type, 'UNCLASSIFIED') AS label,
+                       u.code AS unit_code,
                        COALESCE(SUM(r.quantity), 0) AS value
                 FROM items i
+                JOIN units_of_measure u ON u.id = i.base_unit_id
                 LEFT JOIN warehouse_stock_reservations r
                   ON r.item_id = i.id AND r.status = 'ACTIVE'
                 WHERE i.active = TRUE
-                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED')
-                ORDER BY label
+                GROUP BY COALESCE(i.item_type, 'UNCLASSIFIED'), u.code
+                ORDER BY label, unit_code
                 """));
 
         result.put("qualityLatestFinishedBoxDispositions", jdbc.queryForList("""
