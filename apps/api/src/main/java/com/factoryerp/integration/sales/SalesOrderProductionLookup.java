@@ -25,6 +25,7 @@ public interface SalesOrderProductionLookup {
             int specificationVersionNumber,
             String specificationSnapshot,
             UUID finishedGoodItemId,
+            boolean billOfMaterialsConfigured,
             BigDecimal orderQuantity,
             UUID quantityUnitId,
             String quantityUnitCode,
