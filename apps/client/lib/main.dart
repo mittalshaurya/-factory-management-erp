@@ -86,6 +86,7 @@ const _hindiUi = <String, String>{
   'Suppliers': 'आपूर्तिकर्ता',
   'Purchase Orders': 'खरीद ऑर्डर',
   'Goods Receipts': 'माल प्राप्ति',
+  'Customers': 'ग्राहक',
   'Customer Orders': 'ग्राहक ऑर्डर',
   'Dispatch Requests': 'डिस्पैच अनुरोध',
   'Job Cards': 'जॉब कार्ड',
@@ -508,7 +509,7 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Transfers' ||
         pageTitle == 'Reservations' ||
         pageTitle == 'Finished Box Allocation') return 'warehouse:';
-    if (pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests') return 'sales:';
+    if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests') return 'sales:';
     if (pageTitle == 'Job Cards' ||
         pageTitle == 'Stage Board' ||
         pageTitle == 'WIP & Output' ||
@@ -546,6 +547,7 @@ class WorkspaceAccessPolicy {
 
   List<String> _draftPermissionsForPage(String pageTitle) {
     switch (pageTitle) {
+      case 'Customers':
       case 'Customer Orders':
       case 'Dispatch Requests':
         return const ['sales:orders:write', 'sales:write'];
@@ -1633,6 +1635,7 @@ String _sectionDescription(String page, String section) {
 }
 
 const _pageFields = <String, List<String>>{
+ 'Customers':['Customer name','Customer reference','Contact person','Phone','Email','Billing address','Delivery address','Notes'],
  'Customer Orders':['Customer','Order reference','Product specification','Order quantity','Unit','Order date','Required delivery date','Notes'],
  'Dispatch Requests':['Sales order reference','Customer','Requested dispatch date','Delivery destination','Requested quantity','Notes'],
  'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
@@ -1675,6 +1678,7 @@ const _pageFields = <String, List<String>>{
 };
 
 const _pageGuides = <String, List<String>>{
+ 'Customers':['Customer identity and reference','Primary contact details','Billing and delivery addresses'],
  'Customer Orders':['Customer and order identity','Product specification and quantities','Required dates','Order status and activity'],
  'Dispatch Requests':['Linked sales order','Dispatch requirement','Warehouse allocation reference','Dispatch hand-off status'],
  'Suppliers':['Supplier identity and contact','Address and communication details','Purchasing history'],
@@ -2770,6 +2774,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
 
   static const _pages = <_WorkspacePageDefinition>[
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Sales activity at a glance'),
+    _WorkspacePageDefinition('Customers', Icons.people_alt_outlined, 'Customer register and contact details'),
     _WorkspacePageDefinition('Customer Orders', Icons.receipt_long_outlined, 'Create, review and maintain customer orders'),
     _WorkspacePageDefinition('Dispatch Requests', Icons.local_shipping_outlined, 'Assign eligible orders for dispatch'),
   ];
@@ -2786,24 +2791,33 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
     child: _page == 0
       ? _DepartmentOverview(
           title: 'Sales overview',
-          description: 'Start with customer orders or review dispatch requests assigned by Sales.',
+          description: 'Maintain customer relationships, record customer orders and assign eligible orders for dispatch.',
           items: [
-            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 1),
-            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 2),
+            _OverviewLink('Customers', 'Maintain customer identity and contact details.', Icons.people_alt_outlined, 1),
+            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 2),
+            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 3),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _DepartmentRecordPage(
-          title: _page == 1 ? 'Customer Orders' : 'Dispatch Requests',
-          description: _page == 1
-            ? 'Customer order register and order details.'
-            : 'Sales-owned dispatch assignment register.',
-          emptyTitle: _page == 1 ? 'No customer orders to display' : 'No dispatch requests to display',
+          title: _pages[_page].label,
+          description: switch (_page) {
+            1 => 'Customer register and contact details.',
+            2 => 'Customer order register and order details.',
+            _ => 'Sales-owned dispatch assignment register.',
+          },
+          emptyTitle: switch (_page) {
+            1 => 'No customers to display',
+            2 => 'No customer orders to display',
+            _ => 'No dispatch requests to display',
+          },
           emptyMessage: 'Records will appear when the verified Sales API is connected.',
-          icon: _page == 1 ? Icons.receipt_long_outlined : Icons.local_shipping_outlined,
-          columns: _page == 1
-            ? const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status']
-            : const ['Request', 'Sales order', 'Customer', 'Requested date', 'Status'],
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Customer', 'Customer reference', 'Contact person', 'Phone', 'Email', 'Status'],
+            2 => const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status'],
+            _ => const ['Request', 'Sales order', 'Customer', 'Requested date', 'Status'],
+          },
         ),
   );
 }
