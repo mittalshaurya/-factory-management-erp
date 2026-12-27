@@ -2060,7 +2060,7 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
             _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined, 1),
             _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined, 2),
             _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 3),
-          ]
+          ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 1 ? _BreakdownsPage(page: _pages[_page])
@@ -2216,7 +2216,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined, 3),
             _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 4),
             _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 5),
-          ]
+          ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 3 ? const _LoadingChallanPage()
@@ -2410,7 +2410,7 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
             _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 2),
             _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 3),
             _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 4),
-          ]
+          ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 1 ? const _InspectionReportsPage()
@@ -2695,7 +2695,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
             _OverviewLink('Transfers', 'Move stock between warehouse locations with traceability.', Icons.swap_horiz_outlined, 5),
             _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 6),
             _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 7),
-          ]
+          ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 2 ? const _StockLedgerPage()
@@ -2743,7 +2743,7 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
             _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined, 1),
             _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined, 2),
             _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined, 3),
-          ]
+          ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
