@@ -1843,10 +1843,26 @@ class _AttendancePageState extends State<_AttendancePage> {
               : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
         }),
         const SizedBox(height: 10),
-        if (_query.isNotEmpty || _status != 'All statuses') Align(alignment: Alignment.centerRight, child: TextButton.icon(
-          onPressed: () => setState(() { _query = ''; _status = 'All statuses'; }),
-          icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters'),
-        )),
+        if (_query.isNotEmpty || _status != 'All statuses') ...[
+          Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 7, runSpacing: 7, children: [
+            if (_query.trim().isNotEmpty)
+              Chip(
+                avatar: const Icon(Icons.search, size: 15),
+                label: Text('Employee: ' + _query.trim()),
+                onDeleted: () => setState(() => _query = ''),
+              ),
+            if (_status != 'All statuses')
+              Chip(
+                avatar: const Icon(Icons.flag_outlined, size: 15),
+                label: Text(_status),
+                onDeleted: () => setState(() => _status = 'All statuses'),
+              ),
+          ])),
+          Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            onPressed: () => setState(() { _query = ''; _status = 'All statuses'; }),
+            icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters'),
+          )),
+        ],
         const SizedBox(height: 14),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Check-in'), _AttendanceColumnLabel('Check-out'), _AttendanceColumnLabel('Recorded by'),
