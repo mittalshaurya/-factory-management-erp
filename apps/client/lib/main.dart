@@ -3233,6 +3233,163 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
   );
 }
 
+class _CorrugatedWipPage extends StatefulWidget {
+  const _CorrugatedWipPage();
+  @override
+  State<_CorrugatedWipPage> createState() => _CorrugatedWipPageState();
+}
+
+class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
+  final _jobCardId = TextEditingController();
+  String _movementFilter = 'All movements';
+  String _lookupMessage = 'Enter a job-card ID to prepare a WIP lookup.';
+
+  @override
+  void dispose() {
+    _jobCardId.dispose();
+    super.dispose();
+  }
+
+  void _openTransferDraft() {
+    final fields = {
+      'Destination job-card ID': TextEditingController(),
+      'Quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Buffer WIP transfer draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local preview only', message: 'The transfer will not reserve or move WIP until the Production API validates both job cards and records the transaction.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Reason' ? 3 : 1,
+            keyboardType: entry.key == 'Quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Work in Progress');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
 class _ProductionOutputPage extends StatefulWidget {
   const _ProductionOutputPage();
   @override
@@ -3471,7 +3628,7 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
     _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
     _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
-    _WorkspacePageDefinition('Work in Progress', Icons.pending_actions_outlined, 'Current work held between production stages'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
     _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
     _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
   ];
@@ -3492,7 +3649,7 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           items: [
             _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
             _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
-            _OverviewLink('Work in Progress', 'Review quantities held between production stages.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
             _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
             _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
           ],
@@ -3500,7 +3657,9 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
         )
       : _page == 2
           ? const _StageBoardPage()
-          : _page == 4
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 4
               ? const _ProductionOutputPage()
               : _DepartmentRecordPage(
               title: _pages[_page].label,
@@ -3510,7 +3669,7 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
               icon: _pages[_page].icon,
               columns: switch (_page) {
                 1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
-                3 => const ['Job card', 'Current stage', 'WIP quantity', 'Unit', 'Last movement'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
                 4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
                 _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
               },
