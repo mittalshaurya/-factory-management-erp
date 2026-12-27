@@ -1448,13 +1448,50 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         for (final col in widget.columns) Container(width: 142, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12), child: Text(col, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))),
       ])),
       const Divider(color: Color(0xFF35423D)),
-      const SizedBox(height: 20),
-      Icon(widget.icon, size: 38, color: const Color(0xFF89968E)),
-      const SizedBox(height: 10),
-      Text(widget.emptyTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 5),
-      Text(_query.isNotEmpty || _status != 'All' ? 'No local records match these filters. Live records are not connected.' : widget.emptyMessage, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
-      const SizedBox(height: 22),
+      const SizedBox(height: 18),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        decoration: BoxDecoration(
+          color: const Color(0xFF18211E),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFF35423D)),
+        ),
+        child: Column(children: [
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: const Color(0xFF293630),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Icon(widget.icon, size: 27, color: const Color(0xFFB7C8B2)),
+          ),
+          const SizedBox(height: 14),
+          Text(widget.emptyTitle, textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Text(
+              _query.isNotEmpty || _status.isNotEmpty
+                  ? 'No local records match these filters. Live records are not connected.'
+                  : widget.emptyMessage,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5)),
+            ),
+          ),
+          if (_query.isNotEmpty || _status.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            TextButton.icon(
+              onPressed: () => setState(() { _query = ''; _status = ''; }),
+              icon: const Icon(Icons.filter_alt_off_outlined),
+              label: const Text('Clear filters'),
+            ),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 18),
     ]))),
     const SizedBox(height: 18),
     Text('Page details', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
