@@ -6,6 +6,8 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Challan date': 'चालान तारीख',
+
   'Customer name': 'ग्राहक का नाम',
   'Customer reference': 'ग्राहक संदर्भ',
   'Billing address': 'बिलिंग पता',
@@ -1684,6 +1686,8 @@ const _pageFields = <String, List<String>>{
  'Operational Tests':['Machine / asset','Test date','Test performed','Outcome','Tested by','Remarks'],
  'Shipment Queue':['Dispatch request','Sales order','Allocated quantity','Planned dispatch date','Shipment notes'],
  'Pre-dispatch Inspection':['Shipment reference','Inspection date','Inspection outcome','Inspector','Findings'],
+ 'Loading Manifest':['Shipment reference','Vehicle / transport reference','Loading date','Loaded quantity'],
+ 'Challan Register':['Shipment reference','Challan reference','Challan date','Vehicle / transport reference','Transporter details'],
  'Loading & Challan':['Shipment reference','Vehicle / transport reference','Loading date','Loaded quantity','Challan reference'],
  'Transport Updates':['Shipment reference','Transport status','Update date','Remarks'],
  'Delivery Confirmation':['Shipment reference','Delivery date','Received by','Confirmation notes'],
@@ -1728,6 +1732,8 @@ const _pageGuides = <String, List<String>>{
  'Operational Tests':['Test definition','Observed outcome','Machine readiness follow-up'],
  'Shipment Queue':['Dispatch request and order','Warehouse allocation status','Shipment preparation'],
  'Pre-dispatch Inspection':['Shipment linkage','Inspection result','Findings and clearance'],
+ 'Loading Manifest':['Warehouse allocation reference','Physical loaded quantity','Difference from allocated quantity'],
+ 'Challan Register':['Shipment and challan references','Document date and transporter','Document traceability'],
  'Loading & Challan':['Shipment and vehicle','Loaded quantity','Challan details'],
  'Transport Updates':['Shipment reference','Transport status history','Update notes'],
  'Delivery Confirmation':['Delivery reference','Receiver confirmation','Delivery date and notes'],
