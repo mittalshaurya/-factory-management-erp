@@ -177,6 +177,8 @@ const _hindiUi = <String, String>{
   'User Accounts': 'उपयोगकर्ता खाते',
   'Attendance': 'उपस्थिति',
   'QR & Documents': 'QR और दस्तावेज़',
+  'Employee QR Codes': 'कर्मचारी QR कोड',
+  'Employee Documents': 'कर्मचारी दस्तावेज़',
   'Production Summary': 'उत्पादन सारांश',
   'No records to display': 'दिखाने के लिए कोई रिकॉर्ड नहीं',
   'No customer orders to display': 'दिखाने के लिए कोई ग्राहक ऑर्डर नहीं',
@@ -558,7 +560,8 @@ class WorkspaceAccessPolicy {
     if (pageTitle == 'Employee Register') return 'employee:read';
     if (pageTitle == 'User Accounts') return 'accounts:manage';
     if (pageTitle == 'Attendance') return 'attendance:read';
-    if (pageTitle == 'QR & Documents') return 'qr:manage';
+    if (pageTitle == 'Employee QR Codes') return 'qr:manage';
+    if (pageTitle == 'Employee Documents') return 'employee:read';
     if (pageTitle == 'Management Insights' ||
         pageTitle == 'Production Summary' ||
         pageTitle == 'Inventory Summary' ||
@@ -2050,49 +2053,93 @@ class _AttendanceColumnLabel extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
 }
 class _EmployeeDocumentsPage extends StatelessWidget {
-  const _EmployeeDocumentsPage();
+  const _EmployeeDocumentsPage({required this.showQr});
+  final bool showQr;
+
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _IntegrationStatusPanel(title: 'Employee identity data not connected', message: 'QR identity cards and employee document records will be populated after employee APIs and secure document access are connected.', icon: Icons.cloud_off_outlined),
-    const SizedBox(height: 20),
-    Text('QR & documents', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-    const SizedBox(height: 5),
-    const Text('Employee identity reference and document register.'),
-    const SizedBox(height: 16),
-    LayoutBuilder(builder: (context, constraints) {
-      final stacked = constraints.maxWidth < 720;
-      final qrCard = Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Employee QR identity', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 14),
-        Center(child: Container(width: 150, height: 150, decoration: BoxDecoration(border: Border.all(color: const Color(0xFF46564C)), borderRadius: BorderRadius.circular(14)), child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.qr_code_2_outlined, size: 72, color: Color(0xFF89968E)),
-          SizedBox(height: 8),
-          Text('QR unavailable', style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12)),
-        ]))),
-        const SizedBox(height: 14),
-        const Text('Select an employee after the employee register is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
-      ])));
-      final docCard = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Employee document register', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        const Text('Document references, issue dates and expiry review.'),
-        const SizedBox(height: 14),
-        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-          _AttendanceColumnLabel('Document type'), _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Issue date'), _AttendanceColumnLabel('Expiry date'), _AttendanceColumnLabel('Status'),
-        ])),
-        const Divider(color: Color(0xFF35423D)),
-        const SizedBox(height: 20),
-        const Center(child: Icon(Icons.folder_open_outlined, size: 34, color: Color(0xFF89968E))),
-        const SizedBox(height: 10),
-        const Center(child: Text('No employee documents loaded', style: TextStyle(fontWeight: FontWeight.w700))),
-        const SizedBox(height: 5),
-        const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-      ])));
-      return stacked ? Column(children: [qrCard, docCard]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [SizedBox(width: 260, child: qrCard), const SizedBox(width: 14), Expanded(child: docCard)]);
-    }),
-    const SizedBox(height: 14),
-    const _IntegrationStatusPanel(title: 'Secure document handling', message: 'This client will display only documents the signed-in user is authorised to access. File retrieval and printing are not enabled in this frontend-only phase.', icon: Icons.lock_outline),
-  ]);
+  Widget build(BuildContext context) {
+    final title = showQr ? 'Employee QR codes' : 'Employee documents';
+    final qrCard = Card(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202C26), Color(0xFF151D19)]),
+        ),
+        padding: const EdgeInsets.all(18),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.qr_code_2_outlined, color: Color(0xFFD0DEC9)),
+            const SizedBox(width: 9),
+            Expanded(child: Text('Employee QR identity', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 16),
+          Center(child: Container(
+            width: 170,
+            height: 170,
+            decoration: BoxDecoration(color: const Color(0xFF18211E), border: Border.all(color: const Color(0xFF46564C)), borderRadius: BorderRadius.circular(16)),
+            child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.qr_code_2_outlined, size: 84, color: Color(0xFF89968E)),
+              SizedBox(height: 8),
+              Text('QR unavailable', style: TextStyle(color: Color(0xFFAFBCB5,))),
+            ]),
+          )),
+          const SizedBox(height: 14),
+          const Center(child: Text('Select an employee after the employee register is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        ]),
+      ),
+    );
+    final documentCard = Card(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202C26), Color(0xFF151D19)])),
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.folder_open_outlined, color: Color(0xFFD0DEC9)),
+            const SizedBox(width: 9),
+            Expanded(child: Text('Employee document register', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          ]),
+          const SizedBox(height: 8),
+          const Text('Document references, issue dates and expiry review.'),
+          const SizedBox(height: 14),
+          const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            _AttendanceColumnLabel('Document type'), _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Issue date'), _AttendanceColumnLabel('Expiry date'), _AttendanceColumnLabel('Status'),
+          ])),
+          const Divider(color: Color(0xFF35423D)),
+          const SizedBox(height: 20),
+          const Center(child: Icon(Icons.folder_open_outlined, size: 34, color: Color(0xFF89968E))),
+          const SizedBox(height: 10),
+          const Center(child: Text('No employee documents loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+          const SizedBox(height: 5),
+          const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        ]),
+      ),
+    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _IntegrationStatusPanel(
+        title: showQr ? 'Employee QR service not connected' : 'Employee document service not connected',
+        message: showQr
+            ? 'QR identity and revocation state will appear after employee APIs are connected.'
+            : 'Only authorised document metadata will appear after secure document access is connected.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      Text(showQr ? 'Employee identity QR codes and their current status.' : 'Employee document references, issue dates and expiry review.'),
+      const SizedBox(height: 16),
+      if (showQr) qrCard else documentCard,
+      const SizedBox(height: 14),
+      _IntegrationStatusPanel(
+        title: showQr ? 'Identity and access boundary' : 'Secure document handling',
+        message: showQr
+            ? 'QR payloads are issued and revoked by the server. This preview does not generate a usable employee credential.'
+            : 'File retrieval and printing remain disabled in this frontend-only phase. Document access will follow server permissions.',
+        icon: Icons.lock_outline,
+      ),
+    ]);
+  }
 }
 class _EmployeeWorkspace extends StatefulWidget {
   const _EmployeeWorkspace();
@@ -2106,7 +2153,8 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
     _WorkspacePageDefinition('Employee Register', Icons.badge_outlined, 'Employee profiles and employment status'),
     _WorkspacePageDefinition('User Accounts', Icons.manage_accounts_outlined, 'Individual accounts and role access'),
     _WorkspacePageDefinition('Attendance', Icons.calendar_month_outlined, 'Daily attendance and history'),
-    _WorkspacePageDefinition('QR & Documents', Icons.qr_code_2_outlined, 'Employee QR and printable documents'),
+    _WorkspacePageDefinition('Employee QR Codes', Icons.qr_code_2_outlined, 'Employee identity QR issuance and revocation'),
+    _WorkspacePageDefinition('Employee Documents', Icons.folder_open_outlined, 'Employee document references and expiry review'),
   ];
   @override
   Widget build(BuildContext context) => _DepartmentLayout(
@@ -2121,10 +2169,12 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
             _OverviewLink('Employee Register', 'Create, search, update, archive and restore employee records.', Icons.badge_outlined, 1),
             _OverviewLink('User Accounts', 'Manage individual accounts and role/department access.', Icons.manage_accounts_outlined, 2),
             _OverviewLink('Attendance', 'Review daily attendance and attendance history.', Icons.calendar_month_outlined, 3),
-            _OverviewLink('QR & Documents', 'Review employee QR and printable document capabilities.', Icons.qr_code_2_outlined, 4),
+            _OverviewLink('Employee QR Codes', 'Review employee identity QR issuance and revocation.', Icons.qr_code_2_outlined, 4),
+            _OverviewLink('Employee Documents', 'Review document references and expiry dates.', Icons.folder_open_outlined, 5),
           ], onOpen: (value) => setState(() => _page = value))
       : _page == 3 ? const _AttendancePage()
-      : _page == 4 ? const _EmployeeDocumentsPage()
+      : _page == 4 ? const _EmployeeDocumentsPage(showQr: true)
+      : _page == 5 ? const _EmployeeDocumentsPage(showQr: false)
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No records to display',
           emptyMessage: 'Verified employee-management API integration is required before records appear.',
