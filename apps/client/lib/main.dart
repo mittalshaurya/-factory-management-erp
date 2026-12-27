@@ -2921,6 +2921,110 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
     ]);
   }
 }
+class _FinishedBoxStoragePage extends StatefulWidget {
+  const _FinishedBoxStoragePage();
+  @override
+  State<_FinishedBoxStoragePage> createState() => _FinishedBoxStoragePageState();
+}
+
+class _FinishedBoxStoragePageState extends State<_FinishedBoxStoragePage> {
+  String _boxCode = '';
+
+  void _newBatchDraft() {
+    const fields = ['Batch reference', 'Production job card reference', 'Finished good item ID', 'Warehouse location ID', 'Box count'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New finished-box batch draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This preview does not receive stock or generate box identities.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+          controller: controllers[field],
+          keyboardType: field == 'Box count' ? TextInputType.number : TextInputType.text,
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) return 'Required';
+            if (field == 'Box count') {
+              final count = int.tryParse(text);
+              if (count == null || count < 1 || count > 5000) return 'Enter a whole number from 1 to 5000';
+            }
+            return null;
+          },
+          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder())),
+        )),
+      ])))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!formKey.currentState!.validate()) return;
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review finished-box batch'),
+            content: SizedBox(width: 480, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not received', message: 'No finished-box batch or stock movement has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + values[field]!)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final controller in controllers.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Finished Box Storage');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Finished-box storage service not connected', message: 'Warehouse receives production finished-box batches, maintains storage identity and exposes individual box lookup. Quality approval remains a separate Quality workflow.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Finished box storage', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newBatchDraft, icon: const Icon(Icons.add), label: const Text('Receive batch draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Receive finished-box batches from Production and trace individual stored boxes.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Individual box lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        TextField(
+          onChanged: (value) => setState(() => _boxCode = value),
+          decoration: _localizedDecoration(context, InputDecoration(
+            labelText: 'Scan or enter box code',
+            hintText: 'Box code',
+            prefixIcon: const Icon(Icons.qr_code_scanner_outlined),
+            suffixIcon: _boxCode.isEmpty ? null : IconButton(onPressed: () => setState(() => _boxCode = ''), icon: const Icon(Icons.clear)),
+            border: const OutlineInputBorder(),
+          )),
+        ),
+        const SizedBox(height: 10),
+        Text(_boxCode.trim().isEmpty ? 'Enter a box code to prepare a lookup.' : 'Lookup prepared for: ' + _boxCode.trim(),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 8),
+        const Text('Live box status and quality disposition will appear after the Warehouse API is connected.', style: TextStyle(color: Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Received finished-box batches', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Batch reference'), _AttendanceColumnLabel('Production job card'), _AttendanceColumnLabel('Box count'), _AttendanceColumnLabel('Warehouse location'), _AttendanceColumnLabel('Received date'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No finished-box batches loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Batch history will appear after verified Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const SizedBox(height: 18),
+      ]))),
+    ]);
+  }
+}
+
 class _WarehouseWorkspace extends StatefulWidget {
   const _WarehouseWorkspace();
   @override
@@ -2965,6 +3069,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
       : _page == 2 ? const _StockLedgerPage()
       : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
       : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
+      : _page == 7 ? const _FinishedBoxStoragePage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
