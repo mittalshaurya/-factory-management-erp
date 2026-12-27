@@ -499,6 +499,8 @@ class WorkspaceAccessPolicy {
     if (pageTitle == 'Stock Overview' ||
         pageTitle == 'Stock Ledger' ||
         pageTitle == 'Inward & Issue' ||
+        pageTitle == 'Material Inward' ||
+        pageTitle == 'Material Issue' ||
         pageTitle == 'Transfers' ||
         pageTitle == 'Reservations' ||
         pageTitle == 'Finished Box Allocation') return 'warehouse:';
@@ -506,6 +508,8 @@ class WorkspaceAccessPolicy {
     if (pageTitle == 'Job Cards' ||
         pageTitle == 'Stage Board' ||
         pageTitle == 'WIP & Output' ||
+        pageTitle == 'Work in Progress' ||
+        pageTitle == 'Production Output' ||
         pageTitle == 'Rework') return 'production:';
     if (pageTitle == 'Inspection Reports' ||
         pageTitle == 'Findings' ||
@@ -546,6 +550,8 @@ class WorkspaceAccessPolicy {
       case 'Goods Receipts':
         return const ['purchases:write'];
       case 'Inward & Issue':
+      case 'Material Inward':
+      case 'Material Issue':
       case 'Transfers':
       case 'Reservations':
       case 'Finished Box Allocation':
@@ -555,6 +561,8 @@ class WorkspaceAccessPolicy {
       case 'Stage Board':
         return const ['production:stage:record'];
       case 'WIP & Output':
+      case 'Work in Progress':
+      case 'Production Output':
         return const ['production:wip:issue'];
       case 'Rework':
         return const ['production:rework:record'];
