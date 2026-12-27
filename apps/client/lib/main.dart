@@ -2416,15 +2416,106 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
   );
 }
 
-class _BreakdownsPage extends StatelessWidget {
+class _BreakdownsPage extends StatefulWidget {
   const _BreakdownsPage({required this.page});
   final _WorkspacePageDefinition page;
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _ProcessFlowPanel(title: 'Maintenance response flow', steps: ['Breakdown reported', 'Repair and parts', 'Operational test'], note: 'The maintenance register tracks the issue through repair and the technician test. Server workflow rules will govern state changes after integration.'),
-    const SizedBox(height: 16),
-    _DepartmentRecordPage(title: page.label, description: page.description, emptyTitle: 'No breakdown records to display', emptyMessage: 'Reported machine breakdowns will appear after the Maintenance API is connected.', icon: page.icon, columns: const ['Breakdown reference', 'Machine / asset', 'Reported date', 'Issue summary', 'Assigned technician', 'Status']),
-  ]);
+  State<_BreakdownsPage> createState() => _BreakdownsPageState();
+}
+
+class _BreakdownsPageState extends State<_BreakdownsPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newBreakdownDraft() {
+    final fields = <String, TextEditingController>{
+      'Registered machine ID (optional)': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Problem description': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Report machine breakdown draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local breakdown report draft only', message: 'Select a registered active machine by ID or provide its machine reference. The API will resolve a registered code, reject inactive machines and prevent duplicate open breakdowns for the same machine.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Problem description' ? 4 : 1,
+            maxLength: entry.key == 'Problem description' ? 2000 : 120,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Registered machine ID (optional)') {
+                if (text.isNotEmpty && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid machine UUID';
+                return null;
+              }
+              if (entry.key == 'Machine reference' && text.length > 120) return 'Maximum 120 characters';
+              if (entry.key == 'Problem description' && (text.isEmpty || text.length > 2000)) return 'Required (maximum 2000 characters)';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          if (fields['Registered machine ID (optional)']!.text.trim().isEmpty && fields['Machine reference']!.text.trim().isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Provide a registered machine ID or machine reference.')));
+            return;
+          }
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review breakdown report'),
+            content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not reported', message: 'No breakdown record has been created and no technician has been assigned.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review report')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Breakdowns');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Maintenance response flow', steps: ['Breakdown reported', 'Repair and parts', 'Operational test'], note: 'An open breakdown is reported once per machine. Technician assignment, repair start, spare-part issues and machine testing are separate controlled actions.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Breakdown register service not connected', message: 'The API supports registered machine ID or machine reference plus problem description. A breakdown begins as REPORTED; assignment, repair and operational testing advance it through the maintenance workflow.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text(widget.page.label, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newBreakdownDraft, icon: const Icon(Icons.add), label: const Text('Report breakdown draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search machine reference or issue', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Breakdown status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'REPORTED', 'ASSIGNED', 'IN_PROGRESS', 'CLOSED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Machine reference'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Problem description'), _AttendanceColumnLabel('Assigned technician'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Closed at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : widget.page.icon, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No breakdowns match these filters' : 'No breakdown records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Machine breakdown history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 class _MaintenanceWorkspace extends StatefulWidget {
   const _MaintenanceWorkspace();
