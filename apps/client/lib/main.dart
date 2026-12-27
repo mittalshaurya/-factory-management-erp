@@ -759,6 +759,8 @@ class WorkspaceAccessPolicy {
         return const ['maintenance:work'];
       case 'Preventive Schedules':
         return const ['maintenance:schedule:manage'];
+      case 'Transport Masters':
+        return const ['dispatch:transport:manage'];
       case 'Shipment Queue':
       case 'Loading & Challan':
       case 'Loading Manifest':
@@ -2633,6 +2635,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
     _WorkspacePageDefinition('Challan Register', Icons.receipt_long_outlined, 'Shipment challan references and issue details'),
     _WorkspacePageDefinition('Transport Updates', Icons.route_outlined, 'Transporter and shipment progress'),
     _WorkspacePageDefinition('Delivery Confirmation', Icons.task_alt_outlined, 'Customer delivery status'),
+    _WorkspacePageDefinition('Transport Masters', Icons.directions_bus_outlined, 'Transporters, vehicles and drivers'),
   ];
   @override
   Widget build(BuildContext context) => _DepartmentLayout(
@@ -2650,12 +2653,14 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _OverviewLink('Challan Register', 'Maintain shipment challan references and issue details.', Icons.receipt_long_outlined, 4),
             _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 5),
             _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 6),
+            _OverviewLink('Transport Masters', 'Maintain transporter, vehicle and driver references.', Icons.directions_bus_outlined, 7),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 3 ? const _DispatchExecutionPage(challan: false)
       : _page == 4 ? const _DispatchExecutionPage(challan: true)
       : _page == 5 ? const _TransportUpdatesPage()
+      : _page == 7 ? const _TransportMastersPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
           emptyMessage: 'Verified shipment data is required before dispatch records appear.',
@@ -2667,6 +2672,127 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
           }),
   );
+}
+
+class _TransportMastersPage extends StatefulWidget {
+  const _TransportMastersPage();
+  @override
+  State<_TransportMastersPage> createState() => _TransportMastersPageState();
+}
+
+class _TransportMastersPageState extends State<_TransportMastersPage> {
+  String _kind = 'Transporters';
+  String _query = '';
+
+  void _newMasterDraft() {
+    final fields = <String, TextEditingController>{
+      if (_kind == 'Transporters') 'Name': TextEditingController(),
+      if (_kind == 'Transporters') 'Contact name': TextEditingController(),
+      if (_kind == 'Transporters') 'Phone': TextEditingController(),
+      if (_kind == 'Transporters') 'Email': TextEditingController(),
+      if (_kind == 'Vehicles') 'Registration number': TextEditingController(),
+      if (_kind == 'Vehicles') 'Vehicle type': TextEditingController(),
+      if (_kind == 'Vehicles') 'Capacity (boxes)': TextEditingController(),
+      if (_kind == 'Vehicles') 'Transporter ID (optional)': TextEditingController(),
+      if (_kind == 'Drivers') 'Name': TextEditingController(),
+      if (_kind == 'Drivers') 'Phone': TextEditingController(),
+      if (_kind == 'Drivers') 'Transporter ID (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('New ' + _kind.toLowerCase().substring(0, _kind.length - 1) + ' draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local master draft only', message: 'This preview does not create or deactivate a transport master record. Active master data is maintained by authorised Dispatch users.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            keyboardType: entry.key == 'Capacity (boxes)' ? TextInputType.number : entry.key == 'Email' ? TextInputType.emailAddress : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) {
+                if (entry.key == 'Transporter ID (optional)' && text.isNotEmpty && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid transporter UUID';
+                return null;
+              }
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Email' && !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(text)) return 'Enter a valid email address';
+              if (entry.key == 'Capacity (boxes)') {
+                final n = int.tryParse(text);
+                if (n == null || n < 1 || n > 100000) return 'Enter a whole number from 1 to 100000';
+              }
+              if (entry.key == 'Registration number' && text.length > 40) return 'Maximum 40 characters';
+              if (entry.key == 'Vehicle type' && text.length > 80) return 'Maximum 80 characters';
+              if (entry.key == 'Name' && text.length > 160) return 'Maximum 160 characters';
+              if (entry.key == 'Contact name' && text.length > 120) return 'Maximum 120 characters';
+              if (entry.key == 'Phone' && text.length > 40) return 'Maximum 40 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: Text('Review ' + _kind.toLowerCase() + ' draft'),
+            content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No transport master record has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = WorkspaceAccessScope.of(context).canCreateDraftFor('Transport Masters');
+    final columns = switch (_kind) {
+      'Transporters' => const ['Name', 'Contact', 'Phone', 'Email', 'Active'],
+      'Vehicles' => const ['Registration', 'Vehicle type', 'Capacity (boxes)', 'Transporter', 'Active'],
+      _ => const ['Name', 'Phone', 'Transporter', 'Active'],
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Transport master service not connected', message: 'Transporter, vehicle and driver records are maintained separately from shipment assignment. Shipment assignment snapshots the selected master records.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Transport masters', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canManage) FilledButton.icon(onPressed: _newMasterDraft, icon: const Icon(Icons.add), label: const Text('New master draft')),
+      ]),
+      const SizedBox(height: 14),
+      SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(value: 'Transporters', label: Text('Transporters'), icon: Icon(Icons.business_outlined)),
+          ButtonSegment(value: 'Vehicles', label: Text('Vehicles'), icon: Icon(Icons.local_shipping_outlined)),
+          ButtonSegment(value: 'Drivers', label: Text('Drivers'), icon: Icon(Icons.person_outline)),
+        ],
+        selected: {_kind},
+        onSelectionChanged: (value) => setState(() { _kind = value.first; _query = ''; }),
+      ),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ' + _kind.toLowerCase(), border: const OutlineInputBorder(), isDense: true)))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final column in columns) _AttendanceColumnLabel(column)])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.directions_bus_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty ? 'No ' + _kind.toLowerCase() + ' match this search' : 'No ' + _kind.toLowerCase() + ' loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        Center(child: Text(_kind + ' will appear after Dispatch transport-master APIs are connected.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Master-data control', message: 'Vehicle capacity is recorded in boxes. Shipment assignment is checked against the selected vehicle capacity; transport master deactivation is a separate authorised operation.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _TransportUpdatesPage extends StatefulWidget {
