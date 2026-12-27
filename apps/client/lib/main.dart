@@ -1485,12 +1485,23 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
           for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 12), child: TextFormField(
             controller: controllers[field],
             readOnly: field.toLowerCase().contains('date'),
-            keyboardType: field.toLowerCase().contains('quantity') || field.toLowerCase().contains('qty')
+            keyboardType: field.toLowerCase().contains('quantity') ||
+                    field.toLowerCase().contains('qty') ||
+                    field.toLowerCase().contains('count') ||
+                    field.toLowerCase().contains('interval days')
               ? const TextInputType.numberWithOptions(decimal: true)
               : field.toLowerCase().contains('phone') ? TextInputType.phone
               : field.toLowerCase().contains('email') ? TextInputType.emailAddress
               : TextInputType.text,
-            maxLines: field.toLowerCase().contains('note') || field.toLowerCase().contains('description') || field.toLowerCase().contains('address') ? 3 : 1,
+            maxLines: field.toLowerCase().contains('note') ||
+                    field.toLowerCase().contains('description') ||
+                    field.toLowerCase().contains('address') ||
+                    field.toLowerCase().contains('json') ||
+                    field.toLowerCase().contains('one per line') ||
+                    field.toLowerCase().contains('instructions') ||
+                    field.toLowerCase().contains('findings') ||
+                    field.toLowerCase().contains('reason')
+                ? 4 : 1,
             onTap: field.toLowerCase().contains('date') ? () async {
               final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
               if (picked != null) {
