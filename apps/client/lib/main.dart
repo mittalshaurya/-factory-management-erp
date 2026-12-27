@@ -2641,6 +2641,154 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
   );
 }
 
+enum _QualityInspectionKind { inward, finishedBox, customerReturn }
+
+class _QualityInspectionEntryPage extends StatefulWidget {
+  const _QualityInspectionEntryPage({required this.kind});
+  final _QualityInspectionKind kind;
+  @override
+  State<_QualityInspectionEntryPage> createState() => _QualityInspectionEntryPageState();
+}
+
+class _QualityInspectionEntryPageState extends State<_QualityInspectionEntryPage> {
+  String _lookupReference = '';
+  String _lookupMessage = 'Enter the source record ID to prepare a lookup.';
+
+  String get _pageTitle => switch (widget.kind) {
+    _QualityInspectionKind.inward => 'Inward material inspection',
+    _QualityInspectionKind.finishedBox => 'Finished box inspection',
+    _QualityInspectionKind.customerReturn => 'Customer return inspection',
+  };
+  String get _sourceLabel => switch (widget.kind) {
+    _QualityInspectionKind.inward => 'Warehouse inward ID',
+    _QualityInspectionKind.finishedBox => 'Warehouse finished-box ID',
+    _QualityInspectionKind.customerReturn => 'Warehouse customer-return receipt ID',
+  };
+  String get _permissionPage => switch (widget.kind) {
+    _QualityInspectionKind.inward => 'Inward Inspections',
+    _QualityInspectionKind.finishedBox => 'Finished Box Inspections',
+    _QualityInspectionKind.customerReturn => 'Customer Return Inspections',
+  };
+  List<String> get _dispositions => widget.kind == _QualityInspectionKind.inward
+      ? const ['ACCEPT', 'HOLD', 'REJECT']
+      : const ['APPROVED', 'HELD', 'REJECTED'];
+
+  void _newDraft() {
+    final isInward = widget.kind == _QualityInspectionKind.inward;
+    final isReturn = widget.kind == _QualityInspectionKind.customerReturn;
+    final fields = <String, TextEditingController>{
+      if (!isInward) 'Idempotency key': TextEditingController(),
+      _sourceLabel: TextEditingController(),
+      if (isInward) 'Accepted quantity': TextEditingController(),
+      'Inspection notes': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    String disposition = _dispositions.first;
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: Text('New ' + _pageTitle.toLowerCase() + ' draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local inspection draft only', message: 'This preview mirrors the selected Quality submission contract. It does not update Warehouse status, release stock or record an inspection.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Inspection notes' ? 4 : 1,
+            keyboardType: entry.key == 'Accepted quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Accepted quantity') {
+                final quantity = double.tryParse(text);
+                if (quantity == null || quantity < 0) return 'Enter zero or a positive accepted quantity';
+              }
+              if (entry.key == 'Idempotency key' && text.length > 120) return 'Maximum 120 characters';
+              if (entry.key == _sourceLabel && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid source record UUID';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+          Align(alignment: Alignment.centerLeft, child: Text('Disposition', style: Theme.of(context).textTheme.labelLarge)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: disposition,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(border: OutlineInputBorder())),
+            items: _dispositions.map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => refresh(() => disposition = value ?? _dispositions.first),
+          ),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: Text('Review ' + _pageTitle.toLowerCase()),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No Quality inspection, Warehouse disposition or stock release has occurred.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Disposition: ' + disposition)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review inspection')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor(_permissionPage);
+    final title = _pageTitle;
+    final guidance = switch (widget.kind) {
+      _QualityInspectionKind.inward => 'Record the accepted quantity and an ACCEPT, HOLD or REJECT disposition against a Warehouse inward receipt.',
+      _QualityInspectionKind.finishedBox => 'Inspect an individually identified finished box and record APPROVED, HELD or REJECTED with notes.',
+      _QualityInspectionKind.customerReturn => 'Inspect a physically received customer-return box and record APPROVED, HELD or REJECTED with notes.',
+    };
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _IntegrationStatusPanel(title: title + ' service not connected', message: guidance + ' Quality owns the decision; Warehouse applies the resulting stock status.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New inspection draft')),
+      ]),
+      const SizedBox(height: 5),
+      Text(guidance),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Source record lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            onChanged: (value) => setState(() { _lookupReference = value; _lookupMessage = 'Lookup not submitted.'; }),
+            decoration: _localizedDecoration(context, InputDecoration(labelText: _sourceLabel, hintText: 'UUID', prefixIcon: Icon(widget.kind == _QualityInspectionKind.finishedBox ? Icons.qr_code_scanner_outlined : Icons.search), border: const OutlineInputBorder())),
+          );
+          final action = OutlinedButton.icon(onPressed: () => setState(() => _lookupMessage = _lookupReference.trim().isEmpty ? 'Enter a source record ID first.' : 'Lookup prepared. Connect Quality APIs to retrieve the source record.'), icon: const Icon(Icons.search), label: const Text('Prepare lookup'));
+          return constraints.maxWidth < 560 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action]) : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 8),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Source record'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Notes'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        const Center(child: Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No inspection records loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Inspection history will appear after the relevant Quality API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _InspectionReportsPage extends StatefulWidget {
   const _InspectionReportsPage();
   @override
@@ -2826,6 +2974,9 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.inward)
+      : _page == 2 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.finishedBox)
+      : _page == 3 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.customerReturn)
       : _page == 4 ? const _InspectionReportsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
