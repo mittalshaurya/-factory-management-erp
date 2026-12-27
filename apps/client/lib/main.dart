@@ -2423,6 +2423,92 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
   );
 }
 
+class _MaintenanceOperationalTestsPage extends StatefulWidget {
+  const _MaintenanceOperationalTestsPage();
+  @override
+  State<_MaintenanceOperationalTestsPage> createState() => _MaintenanceOperationalTestsPageState();
+}
+
+class _MaintenanceOperationalTestsPageState extends State<_MaintenanceOperationalTestsPage> {
+  String _query = '';
+  String _resultFilter = 'All results';
+
+  void _newTestDraft() {
+    final breakdown = TextEditingController();
+    final note = TextEditingController();
+    final key = GlobalKey<FormState>();
+    bool operational = true;
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Record machine operational test draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local operational test draft only', message: 'A test references an existing breakdown. The assigned technician records whether the machine is operational; a failed test keeps the repair workflow open.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: breakdown, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Maintenance breakdown ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid breakdown UUID' : null),
+          const SizedBox(height: 12),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Machine is operational'), subtitle: Text(operational ? 'Operational test passed' : 'Operational test failed'), value: operational, onChanged: (v) => refresh(() => operational = v)),
+          const SizedBox(height: 8),
+          TextFormField(controller: note, maxLines: 4, maxLength: 2000, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Test note (optional)', border: OutlineInputBorder())), validator: (v) => (v?.length ?? 0) > 2000 ? 'Maximum 2000 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final id = breakdown.text.trim(), details = note.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review operational test'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No machine test or breakdown status transition has occurred.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Breakdown ID: ' + id)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Result: ' + (operational ? 'OPERATIONAL' : 'NOT_OPERATIONAL'))),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Note: ' + (details.isEmpty ? '—' : details))),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review test')),
+      ],
+    ))).whenComplete(() { breakdown.dispose(); note.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Operational Tests');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Operational verification', steps: ['Technician assigned', 'Repair started', 'Machine tested'], note: 'A passed test closes the breakdown. A failed test leaves the breakdown open for further repair; only the assigned technician can record the machine test.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Machine test service not connected', message: 'The API records an operational Boolean and an optional note against a breakdown. Server permissions and technician assignment govern who can submit the result.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Operational tests', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newTestDraft, icon: const Icon(Icons.add), label: const Text('New test draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search breakdown or technician', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _resultFilter, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Test result', border: OutlineInputBorder(), isDense: true)), items: const ['All results', 'Passed', 'Failed'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _resultFilter = v ?? 'All results'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _resultFilter == 'All results' ? null : () => setState(() { _query = ''; _resultFilter = 'All results'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Technician'), _AttendanceColumnLabel('Operational result'), _AttendanceColumnLabel('Test note'), _AttendanceColumnLabel('Recorded at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _resultFilter != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _resultFilter != 'All results' ? 'No operational tests match these filters' : 'No operational tests loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Machine test history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _BreakdownsPage extends StatefulWidget {
   const _BreakdownsPage({required this.page});
   final _WorkspacePageDefinition page;
@@ -2560,6 +2646,7 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 1 ? _BreakdownsPage(page: _pages[_page])
+      : _page == 4 ? const _MaintenanceOperationalTestsPage()
       : _page == 5 ? const _PreventiveSchedulesPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
