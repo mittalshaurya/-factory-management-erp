@@ -3779,6 +3779,7 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 2 ? const _PurchaseOrdersPage()
+      : _page == 3 ? const _GoodsReceiptsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No purchasing records to display',
           emptyMessage: 'Purchasing records will appear after verified API integration.',
@@ -3789,6 +3790,129 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
             _ => const ['Receipt number', 'Purchase order', 'Supplier', 'Received date', 'Status'],
           }),
   );
+}
+
+class _GoodsReceiptDraftLine {
+  _GoodsReceiptDraftLine()
+      : purchaseOrderLineId = TextEditingController(),
+        receivedQuantity = TextEditingController();
+  final TextEditingController purchaseOrderLineId;
+  final TextEditingController receivedQuantity;
+  void dispose() { purchaseOrderLineId.dispose(); receivedQuantity.dispose(); }
+}
+
+class _GoodsReceiptsPage extends StatefulWidget {
+  const _GoodsReceiptsPage();
+  @override
+  State<_GoodsReceiptsPage> createState() => _GoodsReceiptsPageState();
+}
+
+class _GoodsReceiptsPageState extends State<_GoodsReceiptsPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newReceiptDraft() {
+    final purchaseOrder = TextEditingController();
+    final receiptDate = TextEditingController();
+    final supplierDocument = TextEditingController();
+    final notes = TextEditingController();
+    final lines = <_GoodsReceiptDraftLine>[_GoodsReceiptDraftLine()];
+    final key = GlobalKey<FormState>();
+    Future<void> pickDate() async {
+      final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+      if (picked != null) receiptDate.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+    }
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New goods receipt draft'),
+      content: SizedBox(width: 680, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _IntegrationStatusPanel(title: 'Local receipt draft only', message: 'A receipt references an existing purchase order and its exact line IDs. This preview does not increase stock; Warehouse and Quality receipt/inspection workflows remain separate.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: purchaseOrder, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Purchase Order ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid purchase order UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: receiptDate, readOnly: true, onTap: pickDate, validator: (v) => v == null || v.isEmpty ? 'Required' : null, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Receipt date', suffixIcon: Icon(Icons.calendar_today_outlined), border: OutlineInputBorder()))),
+          const SizedBox(height: 10),
+          TextFormField(controller: supplierDocument, maxLength: 80, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Supplier document number (optional)', border: OutlineInputBorder())), validator: (v) => (v?.length ?? 0) > 80 ? 'Maximum 80 characters' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: notes, maxLines: 2, maxLength: 20000, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Receipt notes (optional)', border: OutlineInputBorder()))),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: Text('Received purchase-order lines (' + lines.length.toString() + ')', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            TextButton.icon(onPressed: () => refresh(() => lines.add(_GoodsReceiptDraftLine())), icon: const Icon(Icons.add), label: const Text('Add line')),
+          ]),
+          for (var i = 0; i < lines.length; i++) Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [Expanded(child: Text('Receipt line ' + (i + 1).toString(), style: const TextStyle(fontWeight: FontWeight.w700))), if (lines.length > 1) IconButton(onPressed: () => refresh(() { final removed = lines.removeAt(i); removed.dispose(); }), icon: const Icon(Icons.delete_outline), tooltip: 'Remove line')]),
+            TextFormField(controller: lines[i].purchaseOrderLineId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Purchase order line ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid purchase order line UUID' : null),
+            const SizedBox(height: 10),
+            TextFormField(controller: lines[i].receivedQuantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Received quantity', border: OutlineInputBorder())), validator: (v) { final text = v?.trim() ?? ''; final q = double.tryParse(text); if (q == null || q <= 0) return 'Must be greater than zero'; if (text.contains('.') && text.split('.').last.length > 6) return 'Maximum 6 decimal places'; return null; }),
+          ]))),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final data = <String, Object?>{
+            'Purchase Order ID': purchaseOrder.text.trim(),
+            'Receipt date': receiptDate.text.trim(),
+            'Supplier document number': supplierDocument.text.trim().isEmpty ? '—' : supplierDocument.text.trim(),
+            'Notes': notes.text.trim().isEmpty ? '—' : notes.text.trim(),
+            'Lines': lines.map((line) => <String, String>{'Purchase order line ID': line.purchaseOrderLineId.text.trim(), 'Received quantity': line.receivedQuantity.text.trim()}).toList(),
+          };
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review goods receipt'),
+            content: SizedBox(width: 500, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No purchase receipt or stock movement has been recorded.', icon: Icons.visibility_outlined),
+              for (final entry in data.entries) if (entry.key != 'Lines') Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value.toString())),
+              const Padding(padding: EdgeInsets.only(top: 12), child: Text('Received lines', style: TextStyle(fontWeight: FontWeight.w700))),
+              for (var i = 0; i < (data['Lines'] as List).length; i++) Padding(padding: const EdgeInsets.only(top: 7), child: Text('Line ' + (i + 1).toString() + ': ' + ((data['Lines'] as List)[i] as Map<String, String>)['Received quantity']! + ' — PO line ' + ((data['Lines'] as List)[i] as Map<String, String>)['Purchase order line ID']!)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review receipt')),
+      ],
+    ))).whenComplete(() {
+      purchaseOrder.dispose(); receiptDate.dispose(); supplierDocument.dispose(); notes.dispose();
+      for (final line in lines) { line.dispose(); }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Goods Receipts');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Goods receipt service not connected', message: 'Receipt lines reference purchase-order line IDs and received quantities. A purchase receipt is not a Warehouse stock inward or Quality acceptance.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Goods receipts', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newReceiptDraft, icon: const Icon(Icons.add), label: const Text('New receipt draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Record supplier delivery against the original purchase-order lines; Warehouse inward remains a separate stock workflow.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search receipt, PO or supplier document', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Receipt status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Recorded', 'Pending Warehouse inward'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Receipt ID'), _AttendanceColumnLabel('Purchase order'), _AttendanceColumnLabel('Supplier document'), _AttendanceColumnLabel('Receipt date'), _AttendanceColumnLabel('Line count'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.move_to_inbox_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No goods receipts match these filters' : 'No goods receipts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Goods receipt history will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _PurchaseOrderDraftLine {
