@@ -1372,15 +1372,22 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                   final compact = constraints.maxWidth < 460;
                   final itemField = TextFormField(
                     controller: purchaseLines[lineIndex][lineItemLabel],
+                    validator: (value) => (value?.trim().isNotEmpty ?? false) ? null : 'Required',
                     decoration: _localizedDecoration(context, InputDecoration(labelText: lineItemLabel, border: const OutlineInputBorder(), isDense: true)),
                   );
                   final quantityField = TextFormField(
                     controller: purchaseLines[lineIndex]['Quantity'],
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    validator: (value) {
+                      final quantity = double.tryParse(value?.trim() ?? '');
+                      if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
+                      return null;
+                    },
                     decoration: _localizedDecoration(context, InputDecoration(labelText: 'Quantity', border: OutlineInputBorder(), isDense: true)),
                   );
                   final unitField = TextFormField(
                     controller: purchaseLines[lineIndex]['Unit'],
+                    validator: (value) => (value?.trim().isNotEmpty ?? false) ? null : 'Required',
                     decoration: _localizedDecoration(context, InputDecoration(labelText: 'Unit', border: OutlineInputBorder(), isDense: true)),
                   );
                   final removeButton = IconButton(
