@@ -2892,7 +2892,8 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
   Widget build(BuildContext context) {
     final inward = widget.movement == 'Inward';
     final pageTitle = inward ? 'Material inward' : 'Material issue';
-    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Inward & Issue');
+    final permissionPage = inward ? 'Material Inward' : 'Material Issue';
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor(permissionPage);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       _IntegrationStatusPanel(title: inward ? 'Material receipt service not connected' : 'Material issue service not connected', message: inward ? 'Record supplier or source receipts here. Stock changes only after a verified Warehouse transaction.' : 'Record authorised material issues to departments here. Stock changes only after a verified Warehouse transaction.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 20),
