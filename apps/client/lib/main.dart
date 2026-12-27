@@ -3789,6 +3789,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
+      : _page == 8 ? const _SalesCustomerReturnResolutionPage()
       : _DepartmentRecordPage(
           title: _pages[_page].label,
           description: switch (_page) {
@@ -3825,6 +3826,137 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesCustomerReturnResolutionPage extends StatefulWidget {
+  const _SalesCustomerReturnResolutionPage();
+  @override
+  State<_SalesCustomerReturnResolutionPage> createState() => _SalesCustomerReturnResolutionPageState();
+}
+
+class _SalesCustomerReturnResolutionPageState extends State<_SalesCustomerReturnResolutionPage> {
+  String _query = '';
+  String _dispositionFilter = 'All dispositions';
+
+  void _newResolutionDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales Order ID': TextEditingController(),
+      'Customer Return ID': TextEditingController(),
+      'Accounted quantity': TextEditingController(),
+      'Resolution reason': TextEditingController(),
+      'Reviewed evidence reference (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    String disposition = 'CREDIT';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New customer return resolution draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Admin-only local draft', message: 'The server requires an authenticated Admin. Warehouse must receive every reported box and Quality must finish every inspection before this resolution can be submitted.', icon: Icons.admin_panel_settings_outlined),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: disposition,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Final disposition', border: OutlineInputBorder())),
+            items: const ['CREDIT', 'REDELIVER'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (value) => refresh(() { disposition = value ?? 'CREDIT'; fields['Accounted quantity']!.clear(); }),
+          ),
+          const SizedBox(height: 10),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Resolution reason' ? 3 : 1,
+            maxLength: entry.key == 'Resolution reason' ? 1000 : entry.key.startsWith('Reviewed evidence') ? 240 : null,
+            keyboardType: entry.key == 'Accounted quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return text.length > 240 ? 'Maximum 240 characters' : null;
+              if (text.isEmpty) return 'Required';
+              if ((entry.key == 'Sales Order ID' || entry.key == 'Customer Return ID') &&
+                  !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Accounted quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q < 0 || q > 99999999999.999) return 'Enter a non-negative quantity';
+                if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places';
+                if (disposition == 'REDELIVER' && q != 0) return 'REDELIVER must account for zero quantity';
+              }
+              if (entry.key == 'Resolution reason' && text.length > 1000) return 'Maximum 1000 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+          if (disposition == 'CREDIT') const Align(alignment: Alignment.centerLeft, child: Text('CREDIT must account for the full requested return quantity; the server validates the exact amount.')),
+          if (disposition == 'REDELIVER') const Align(alignment: Alignment.centerLeft, child: Text('REDELIVER requires every returned box to pass Quality and accounted quantity to be zero.')),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review return resolution'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No commercial disposition has been recorded and no stock or accounting transaction has occurred.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Final disposition: ' + disposition)),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review resolution')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = WorkspaceAccessScope.of(context);
+    final isAdminPreviewOrAdmin = access.isPreviewOnly || access.account?.role == 'ADMIN';
+    final canDraft = isAdminPreviewOrAdmin && access.canCreateDraftFor('Customer Return Resolutions');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Customer return resolution service not connected', message: 'Final commercial disposition is Admin-only. The API blocks resolution until Warehouse has received all reported boxes and Quality has completed every inspection.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Customer return resolutions', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newResolutionDraft, icon: const Icon(Icons.add), label: const Text('New resolution draft')),
+      ]),
+      if (!isAdminPreviewOrAdmin && !access.isPreviewOnly) ...[
+        const SizedBox(height: 10),
+        const _IntegrationStatusPanel(title: 'Admin access required', message: 'Only an authenticated Admin can issue the final customer return commercial disposition.', icon: Icons.lock_outline),
+      ],
+      const SizedBox(height: 5),
+      const Text('Review Warehouse receipt and Quality inspection completion before the final Sales disposition.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order, return ID or reason', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(
+          value: _dispositionFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Disposition', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All dispositions', 'CREDIT', 'REDELIVER', 'Pending Admin review'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _dispositionFilter = value ?? 'All dispositions'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _dispositionFilter == 'All dispositions' ? null : () => setState(() { _query = ''; _dispositionFilter = 'All dispositions'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer return'), _AttendanceColumnLabel('Warehouse received'), _AttendanceColumnLabel('Quality complete'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Accounted quantity'), _AttendanceColumnLabel('Reviewed at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _dispositionFilter != 'All dispositions' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _dispositionFilter != 'All dispositions' ? 'No return resolutions match these filters' : 'No customer return resolutions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, inspection and final disposition history will appear after Sales, Warehouse and Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Cross-department release gate', message: 'Warehouse confirms physical receipt. Quality confirms each returned box inspection. Admin then records CREDIT for the full returned quantity or REDELIVER only after all boxes pass Quality; neither decision is made by the Dispatch transporter update.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _SalesDeliveryConfirmationPage extends StatefulWidget {
