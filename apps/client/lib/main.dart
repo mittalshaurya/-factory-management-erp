@@ -3790,6 +3790,7 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _SuppliersPage()
       : _page == 2 ? const _PurchaseOrdersPage()
       : _page == 3 ? const _GoodsReceiptsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
@@ -3802,6 +3803,118 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
             _ => const ['Receipt number', 'Purchase order', 'Supplier', 'Received date', 'Status'],
           }),
   );
+}
+
+class _SuppliersPage extends StatefulWidget {
+  const _SuppliersPage();
+  @override
+  State<_SuppliersPage> createState() => _SuppliersPageState();
+}
+
+class _SuppliersPageState extends State<_SuppliersPage> {
+  String _query = '';
+  String _status = 'All suppliers';
+  void _newSupplierDraft() {
+    final fields = <String, TextEditingController>{
+      'Supplier code': TextEditingController(),
+      'Supplier name': TextEditingController(),
+      'Contact person (optional)': TextEditingController(),
+      'Phone (optional)': TextEditingController(),
+      'Email (optional)': TextEditingController(),
+      'Address (optional)': TextEditingController(),
+      'Notes (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    bool active = true;
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New supplier draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local supplier draft only', message: 'Supplier code and name are required. The draft does not create or activate a supplier record.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key.startsWith('Address') || entry.key.startsWith('Notes') ? 3 : 1,
+            maxLength: switch (entry.key) {
+              'Supplier code' => 40,
+              'Supplier name' => 180,
+              'Contact person (optional)' => 150,
+              'Phone (optional)' => 30,
+              'Email (optional)' => 254,
+              'Address (optional)' => 4000,
+              _ => 20000,
+            },
+            keyboardType: entry.key.startsWith('Email') ? TextInputType.emailAddress : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Supplier code' || entry.key == 'Supplier name') return text.isEmpty ? 'Required' : text.length > (entry.key == 'Supplier code' ? 40 : 180) ? 'Text is too long' : null;
+              if (entry.key.startsWith('Contact') && text.length > 150) return 'Maximum 150 characters';
+              if (entry.key.startsWith('Phone') && text.length > 30) return 'Maximum 30 characters';
+              if (entry.key.startsWith('Email') && text.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email address';
+              if (entry.key.startsWith('Address') && text.length > 4000) return 'Maximum 4000 characters';
+              if (entry.key.startsWith('Notes') && text.length > 20000) return 'Maximum 20000 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Supplier active'), value: active, onChanged: (value) => refresh(() => active = value)),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review supplier'),
+            content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No supplier master record has been created or activated.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+              Padding(padding: const EdgeInsets.only(top: 7), child: Text('Active: ' + (active ? 'Yes' : 'No'))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review supplier')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Suppliers');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Supplier master service not connected', message: 'Supplier records are maintained in Purchases and referenced by purchase orders. Supplier activation is a separate master-data decision.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Suppliers', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newSupplierDraft, icon: const Icon(Icons.add), label: const Text('New supplier draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Maintain supplier identity and contact details separately from purchase orders and receipts.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search supplier code, name or contact', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Supplier status', border: OutlineInputBorder(), isDense: true)), items: const ['All suppliers', 'Active', 'Inactive'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All suppliers'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All suppliers' ? null : () => setState(() { _query = ''; _status = 'All suppliers'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Supplier code'), _AttendanceColumnLabel('Supplier name'), _AttendanceColumnLabel('Contact'), _AttendanceColumnLabel('Phone'), _AttendanceColumnLabel('Email'), _AttendanceColumnLabel('Active'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All suppliers' ? Icons.filter_alt_off : Icons.business_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All suppliers' ? 'No suppliers match these filters' : 'No suppliers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Supplier records will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _GoodsReceiptDraftLine {
