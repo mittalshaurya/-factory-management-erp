@@ -1930,14 +1930,24 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
   void _newDraft() {
     const fields = ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity', 'Challan reference', 'Challan date', 'Transporter details'];
     final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
       title: const Text('New loading & challan draft'),
-      content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         const _IntegrationStatusPanel(title: 'Local draft only', message: 'This preview does not update stock or submit a dispatch transaction.', icon: Icons.edit_note_outlined),
         const SizedBox(height: 14),
         for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(
           controller: controllers[field],
           readOnly: field.toLowerCase().contains('date'),
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) return 'Required';
+            if (field == 'Loaded quantity') {
+              final quantity = double.tryParse(text);
+              if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
+            }
+            return null;
+          },
           keyboardType: field.toLowerCase().contains('quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
           onTap: field.toLowerCase().contains('date') ? () async {
             final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
@@ -1945,10 +1955,11 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
           } : null,
           decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
         )),
-      ]))),
+      ])))),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
         FilledButton(onPressed: () {
+          if (!formKey.currentState!.validate()) return;
           final values = {for (final field in fields) field: controllers[field]!.text.trim()};
           Navigator.pop(dialogContext);
           showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
