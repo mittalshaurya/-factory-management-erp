@@ -2641,6 +2641,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
         )
       : _page == 3 ? const _DispatchExecutionPage(challan: false)
       : _page == 4 ? const _DispatchExecutionPage(challan: true)
+      : _page == 5 ? const _TransportUpdatesPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
           emptyMessage: 'Verified shipment data is required before dispatch records appear.',
@@ -2652,6 +2653,132 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
           }),
   );
+}
+
+class _TransportUpdatesPage extends StatefulWidget {
+  const _TransportUpdatesPage();
+  @override
+  State<_TransportUpdatesPage> createState() => _TransportUpdatesPageState();
+}
+
+class _TransportUpdatesPageState extends State<_TransportUpdatesPage> {
+  String _query = '';
+  String _typeFilter = 'All update types';
+
+  void _newUpdateDraft() {
+    final fields = <String, TextEditingController>{
+      'Shipment ID': TextEditingController(),
+      'Reported status': TextEditingController(),
+      'Reported location': TextEditingController(),
+      'Reported at (ISO 8601)': TextEditingController(),
+      'Discrepancy quantity (optional)': TextEditingController(),
+      'Discrepancy note': TextEditingController(),
+      'Evidence reference': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    String type = 'STATUS_UPDATE';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New transporter update draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'Transporter updates are appended to a shipment history. This preview does not alter the shipment delivery state or confirm customer receipt.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: type,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Update type', border: OutlineInputBorder())),
+            items: const ['STATUS_UPDATE', 'DELIVERY_REPORTED', 'DISCREPANCY_REPORTED', 'DELIVERY_FAILED', 'RETURN_REPORTED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (value) => refresh(() => type = value ?? 'STATUS_UPDATE'),
+          ),
+          const SizedBox(height: 10),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Discrepancy note' ? 3 : 1,
+            keyboardType: entry.key.startsWith('Discrepancy quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Discrepancy quantity (optional)' || entry.key == 'Discrepancy note') {
+                if (entry.key == 'Discrepancy quantity (optional)' && text.isNotEmpty) {
+                  final q = double.tryParse(text);
+                  if (q == null || q < 0) return 'Enter zero or a positive quantity';
+                }
+                return null;
+              }
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Shipment ID' && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid shipment UUID';
+              if (entry.key == 'Reported at (ISO 8601)' && DateTime.tryParse(text) == null) return 'Enter an ISO 8601 date and time';
+              if (entry.key == 'Evidence reference' && text.length > 240) return 'Maximum 240 characters';
+              if (entry.key == 'Reported status' && text.length > 80) return 'Maximum 80 characters';
+              if (entry.key == 'Reported location' && text.length > 160) return 'Maximum 160 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review transporter update'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No transporter update has been added to the shipment.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Update type: ' + type)),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review update')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Transport Updates');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Transporter update service not connected', message: 'Updates are stored against a Dispatch shipment with a typed event, reported status/location/time and optional discrepancy/evidence. A delivery report is not customer delivery confirmation.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Transport updates', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newUpdateDraft, icon: const Icon(Icons.add), label: const Text('New update draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Review shipment progress updates received from transporters.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shipment, location or evidence', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(
+          value: _typeFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Update type', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All update types', 'STATUS_UPDATE', 'DELIVERY_REPORTED', 'DISCREPANCY_REPORTED', 'DELIVERY_FAILED', 'RETURN_REPORTED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _typeFilter = value ?? 'All update types'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _typeFilter == 'All update types' ? null : () => setState(() { _query = ''; _typeFilter = 'All update types'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Shipment'), _AttendanceColumnLabel('Update type'), _AttendanceColumnLabel('Reported status'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Discrepancy'), _AttendanceColumnLabel('Evidence'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _typeFilter != 'All update types' ? Icons.filter_alt_off : Icons.route_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _typeFilter != 'All update types' ? 'No transporter updates match these filters' : 'No transporter updates loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Shipment update history will appear after the Dispatch API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Delivery status boundary', message: 'Transporter delivery-reported updates are evidence for follow-up. Sales-owned customer delivery confirmation remains a separate workflow.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 enum _QualityInspectionKind { inward, finishedBox, customerReturn }
