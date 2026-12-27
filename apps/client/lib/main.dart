@@ -3243,6 +3243,129 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
   );
 }
 
+class _ProductionReworkPage extends StatefulWidget {
+  const _ProductionReworkPage();
+  @override
+  State<_ProductionReworkPage> createState() => _ProductionReworkPageState();
+}
+
+class _ProductionReworkPageState extends State<_ProductionReworkPage> {
+  String _query = '';
+  String _passFilter = 'All passes';
+
+  void _prepareRework() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Defect reference': TextEditingController(),
+      'Quality hold reference (optional)': TextEditingController(),
+      'Affected quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Pass number': TextEditingController(text: '1'),
+      'Quality disposition reference (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New production rework draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'Rework must reference the recorded defect and applicable Quality hold or disposition. This preview does not change job-card quantities or release held goods.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            keyboardType: entry.key == 'Affected quantity' || entry.key == 'Pass number'
+                ? TextInputType.numberWithOptions(decimal: entry.key == 'Affected quantity')
+                : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return null;
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Affected quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              if (entry.key == 'Pass number') {
+                final n = int.tryParse(text);
+                if (n == null || n < 1) return 'Enter a whole pass number from 1 onward';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review rework draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No rework record has been created. Quality disposition remains independently controlled.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review rework')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Rework');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production rework service not connected', message: 'Rework records are linked to job cards, defect references and Quality hold/disposition references. Quality owns the acceptance or rejection decision.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Production rework', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareRework, icon: const Icon(Icons.add), label: const Text('New rework draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Track affected quantities and successive rework passes without replacing the Quality disposition.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or defect reference', border: OutlineInputBorder(), isDense: true)),
+        );
+        final filter = DropdownButtonFormField<String>(
+          value: _passFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Rework pass', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All passes', 'Pass 1', 'Pass 2', 'Pass 3+'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _passFilter = value ?? 'All passes'),
+        );
+        final clear = OutlinedButton.icon(
+          onPressed: _query.isEmpty && _passFilter == 'All passes' ? null : () => setState(() { _query = ''; _passFilter = 'All passes'; }),
+          icon: const Icon(Icons.filter_alt_off),
+          label: const Text('Clear'),
+        );
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Defect reference'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Pass'), _AttendanceColumnLabel('Quality disposition'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _passFilter != 'All passes' ? 'No rework records match these filters' : 'No rework records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Production and Quality boundary', message: 'Production records affected quantity and pass number against a defect. Quality independently records the quality disposition; a rework entry is not an approval or release.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
 class _CorrugatedWipPage extends StatefulWidget {
   const _CorrugatedWipPage();
   @override
@@ -3698,7 +3821,9 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           ? const _StageBoardPage()
           : _page == 3
               ? const _CorrugatedWipPage()
-              : _page == 4
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
               ? const _ProductionOutputPage()
               : _DepartmentRecordPage(
               title: _pages[_page].label,
