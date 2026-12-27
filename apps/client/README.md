@@ -20,13 +20,13 @@
 - A sign-in entry dialog with disabled credential fields and an unavailable authentication state; no credentials are submitted or stored.
 - A typed `ErpAccountSummary` parser for the documented `GET /api/auth/me` response (`accountId`, `employeeId`, `username`, `role`, `permissions`, `passwordChangeRequired`). When a validated summary is supplied to the app, workspace cards, department pages and local draft controls are filtered by the returned permission codes rather than hard-coded role names. A mandatory password change locks department access. The server remains authoritative for every API request.
 - Bilingual English/Hindi plain-text UI, translated department/page navigation, common status messages, form labels, search hints, tooltips and draft actions. Unknown server-supplied or future labels safely fall back to their original text until translated.
-- Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), WIP & Output and Rework.
-- Sales pages for Overview, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
+- Production pages for Overview, Job Cards, a dedicated four-stage board (Corrugation, Printing, Slotting and Gluing), separate Work in Progress and Production Output pages, and Rework.
+- Sales pages for Overview, a separate Customers register, Customer Orders and Dispatch Requests, preserving Sales, Warehouse and Dispatch ownership boundaries.
 - Purchases pages for Overview, Suppliers, Purchase Orders with repeatable material lines, and Goods Receipts, preserving Warehouse ownership of stock balances and movements.
 - Warehouse pages for Overview, Stock Overview, a dedicated filterable Stock Ledger, separate Inward and Issue entry layouts with local draft/review previews, Transfers, Reservations and Finished Box Allocation.
 - Quality pages for Overview, a dedicated Inspection Reports workspace with draft review, Findings, Dispositions and Special Attention; no universal checklist or numerical tolerance is invented.
-- Maintenance pages for Overview, a dedicated Breakdown response workflow, Repairs & Parts with repeatable spare-part lines and Operational Tests.
-- Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, a dedicated Loading & Challan workspace with local draft review, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
+- Maintenance pages for Overview, a dedicated Breakdown response workflow, separate Repair Jobs and Parts Usage registers, and Operational Tests.
+- Dispatch pages for Overview, Shipment Queue, Pre-dispatch Inspection, separate Loading Manifest and Challan Register workspaces with independent local draft/review layouts, Transport Updates and Delivery Confirmation, explicitly distinct from Warehouse stock allocation.
 - Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
 - Employee pages for Overview, Employee Register, User Accounts, a dedicated monthly Attendance register and an Employee QR & Documents workspace.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
@@ -35,8 +35,8 @@
 
 ## Verification status
 
-- Automated widget tests are present in `test/app_shell_test.dart`, covering the department shell, English/Hindi switching and form labels, permission-filtered workspace/page visibility, write-gated draft controls, forced password-change locking, repeatable lines and Warehouse inward/issue review previews.
-- Tests and Windows/Android builds have **not** been run. The current container has no Flutter/Dart SDK, and the configured GitHub Actions workflow repeatedly ends with `startup_failure` before creating any jobs; no analyzer, test or build step has executed.
+- Automated widget tests are present in `test/app_shell_test.dart`, covering the department shell, English/Hindi switching and form labels, permission-filtered workspace/page visibility, write-gated draft controls, forced password-change locking, repeatable lines, Warehouse inward/issue review previews, and the separation of warehouse and production sub-pages.
+- Tests and Windows/Android builds have **not** been run. The current container has no Flutter/Dart SDK. Recent GitHub Actions attempts have failed before exposing executable step results or usable job logs; no analyzer, test or build success is claimed. Testing is intentionally deferred until the project's final verification phase.
 - The permission-aware UI consumes a validated account summary but the sign-in/session adapter is not connected yet. Cookie persistence, CSRF handling, `/api/auth/login`, forced `/api/auth/change-password`, `/api/auth/logout` and session-expiry handling remain integration work.
 - Backend transactions, offline behaviour, QR scanning, printing, encrypted local storage and physical-device behaviour remain unverified.
 - The existing POC hardware verification items remain release gates; creating this separate frontend workspace does not mark those gates as passed.
@@ -46,5 +46,5 @@
 
 1. Bilingual shell, translated common form labels and permission-aware presentation are implemented. Review domain-specific Hindi terminology with factory users before treating it as approved terminology.
 2. Define a typed API boundary from the documented contracts, with explicit timeout, malformed-response, unauthorised and unavailable states.
-3. Department pages, local draft previews and responsive layouts are implemented as frontend-only surfaces. A validated `/api/auth/me` account summary now drives workspace and subpage visibility, and local draft controls require matching write/work permissions. This is presentation filtering only; server-side authorization, authenticated API calls, record detail, validation and workflow submissions remain mandatory integration work.
+3. Department pages, local draft previews and responsive layouts are implemented as frontend-only surfaces. Sales Customers, Maintenance Repair Jobs/Parts Usage, and Dispatch Loading Manifest/Challan Register are separate sub-pages; Production WIP and Output and Warehouse Inward and Issue remain separate as well. A validated `/api/auth/me` account summary now drives workspace and subpage visibility, and local draft controls require matching write/work permissions. This is presentation filtering only; server-side authorization, authenticated API calls, record detail, validation and workflow submissions remain mandatory integration work.
 4. Add contract/widget tests and verify Windows and Android builds when a Flutter SDK/CI runner is available.
