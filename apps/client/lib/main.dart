@@ -3759,6 +3759,7 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 2 ? const _PurchaseOrdersPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No purchasing records to display',
           emptyMessage: 'Purchasing records will appear after verified API integration.',
@@ -3769,6 +3770,174 @@ class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
             _ => const ['Receipt number', 'Purchase order', 'Supplier', 'Received date', 'Status'],
           }),
   );
+}
+
+class _PurchaseOrderDraftLine {
+  _PurchaseOrderDraftLine()
+      : category = 'STANDARD_GOODS',
+        itemId = TextEditingController(),
+        description = TextEditingController(),
+        unitId = TextEditingController(),
+        quantity = TextEditingController(),
+        rate = TextEditingController(),
+        currency = TextEditingController(text: 'INR');
+  String category;
+  final TextEditingController itemId;
+  final TextEditingController description;
+  final TextEditingController unitId;
+  final TextEditingController quantity;
+  final TextEditingController rate;
+  final TextEditingController currency;
+  void dispose() {
+    itemId.dispose(); description.dispose(); unitId.dispose();
+    quantity.dispose(); rate.dispose(); currency.dispose();
+  }
+}
+
+class _PurchaseOrdersPage extends StatefulWidget {
+  const _PurchaseOrdersPage();
+  @override
+  State<_PurchaseOrdersPage> createState() => _PurchaseOrdersPageState();
+}
+
+class _PurchaseOrdersPageState extends State<_PurchaseOrdersPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newOrderDraft() {
+    final supplier = TextEditingController();
+    final orderDate = TextEditingController();
+    final expectedDate = TextEditingController();
+    final notes = TextEditingController();
+    final lines = <_PurchaseOrderDraftLine>[_PurchaseOrderDraftLine()];
+    final key = GlobalKey<FormState>();
+    Future<void> pickDate(TextEditingController controller) async {
+      final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+      if (picked != null) controller.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+    }
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New purchase order draft'),
+      content: SizedBox(width: 760, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const _IntegrationStatusPanel(title: 'Local purchase order draft only', message: 'A purchase order records the supplier, dates and one or more ordered lines. This review does not create a PO or reserve stock.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: supplier, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Supplier ID', border: OutlineInputBorder())), validator: (value) => value == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(value.trim()) ? 'Enter a valid supplier UUID' : null),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: TextFormField(controller: orderDate, readOnly: true, onTap: () => pickDate(orderDate), validator: (v) => v == null || v.isEmpty ? 'Required' : null, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Order date', suffixIcon: Icon(Icons.calendar_today_outlined), border: OutlineInputBorder())))),
+            const SizedBox(width: 10),
+            Expanded(child: TextFormField(controller: expectedDate, readOnly: true, onTap: () => pickDate(expectedDate), decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Expected delivery date (optional)', suffixIcon: Icon(Icons.calendar_today_outlined), border: OutlineInputBorder())))),
+          ]),
+          const SizedBox(height: 10),
+          TextFormField(controller: notes, maxLines: 2, maxLength: 20000, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Purchase order notes (optional)', border: OutlineInputBorder()))),
+          const SizedBox(height: 16),
+          Row(children: [
+            Expanded(child: Text('Purchase order lines (' + lines.length.toString() + ')', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+            TextButton.icon(onPressed: () => refresh(() => lines.add(_PurchaseOrderDraftLine())), icon: const Icon(Icons.add), label: const Text('Add line')),
+          ]),
+          for (var i = 0; i < lines.length; i++) Card(
+            child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [Expanded(child: Text('Line ' + (i + 1).toString(), style: const TextStyle(fontWeight: FontWeight.w700))), if (lines.length > 1) IconButton(onPressed: () => refresh(() { final removed = lines.removeAt(i); removed.dispose(); }), icon: const Icon(Icons.delete_outline), tooltip: 'Remove line')]),
+              DropdownButtonFormField<String>(
+                value: lines[i].category,
+                isExpanded: true,
+                decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Line category', border: OutlineInputBorder())),
+                items: const [
+                  DropdownMenuItem(value: 'STANDARD_GOODS', child: Text('Standard goods')),
+                  DropdownMenuItem(value: 'PAPER_OR_OTHER_DIRECT_COST', child: Text('Paper or other direct cost')),
+                ],
+                onChanged: (value) => refresh(() => lines[i].category = value ?? 'STANDARD_GOODS'),
+              ),
+              const SizedBox(height: 9),
+              TextFormField(controller: lines[i].itemId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Item ID (optional)', border: OutlineInputBorder())), validator: (v) { final text = v?.trim() ?? ''; return text.isNotEmpty && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text) ? 'Enter a valid item UUID' : null; }),
+              const SizedBox(height: 9),
+              TextFormField(controller: lines[i].description, maxLength: 300, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Line description', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty || v.length > 300 ? 'Required (maximum 300 characters)' : null),
+              const SizedBox(height: 9),
+              TextFormField(controller: lines[i].unitId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Unit ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid unit UUID' : null),
+              const SizedBox(height: 9),
+              LayoutBuilder(builder: (context, constraints) {
+                final quantity = TextFormField(controller: lines[i].quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Ordered quantity', border: OutlineInputBorder())), validator: (v) { final text = v?.trim() ?? ''; final q = double.tryParse(text); if (q == null || q <= 0) return 'Must be greater than zero'; if (text.contains('.') && text.split('.').last.length > 6) return 'Maximum 6 decimal places'; return null; });
+                final rate = TextFormField(controller: lines[i].rate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Unit rate (optional)', border: OutlineInputBorder())), validator: (v) { final text = v?.trim() ?? ''; if (text.isEmpty) return null; final n = double.tryParse(text); if (n == null || n < 0 || (text.contains('.') && text.split('.').last.length > 6)) return 'Enter a non-negative rate (max 6 decimals)'; return null; });
+                final currency = TextFormField(controller: lines[i].currency, maxLength: 3, textCapitalization: TextCapitalization.characters, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Currency code', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[A-Z]{3}$').hasMatch(v.trim()) ? 'Use 3 uppercase letters' : null);
+                return constraints.maxWidth < 560 ? Column(children: [quantity, const SizedBox(height: 9), rate, const SizedBox(height: 9), currency]) : Row(children: [Expanded(child: quantity), const SizedBox(width: 9), Expanded(child: rate), const SizedBox(width: 9), SizedBox(width: 130, child: currency)]);
+              }),
+            ])),
+          ),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final data = <String, Object?>{
+            'Supplier ID': supplier.text.trim(),
+            'Order date': orderDate.text.trim(),
+            'Expected delivery date': expectedDate.text.trim().isEmpty ? '—' : expectedDate.text.trim(),
+            'Notes': notes.text.trim().isEmpty ? '—' : notes.text.trim(),
+            'Lines': lines.map((line) => <String, String>{
+              'Category': line.category,
+              'Item ID': line.itemId.text.trim().isEmpty ? '—' : line.itemId.text.trim(),
+              'Description': line.description.text.trim(),
+              'Unit ID': line.unitId.text.trim(),
+              'Ordered quantity': line.quantity.text.trim(),
+              'Unit rate': line.rate.text.trim().isEmpty ? '—' : line.rate.text.trim(),
+              'Currency': line.currency.text.trim(),
+            }).toList(),
+          };
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review purchase order'),
+            content: SizedBox(width: 560, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No purchase order or supplier commitment has been created.', icon: Icons.visibility_outlined),
+              for (final entry in data.entries) if (entry.key != 'Lines') Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value.toString())),
+              const Padding(padding: EdgeInsets.only(top: 12), child: Text('Order lines', style: TextStyle(fontWeight: FontWeight.w700))),
+              for (var i = 0; i < (data['Lines'] as List).length; i++) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Line ' + (i + 1).toString() + ': ' + ((data['Lines'] as List)[i] as Map<String, String>)['Description']! + ' — ' + ((data['Lines'] as List)[i] as Map<String, String>)['Ordered quantity']! + ' ' + ((data['Lines'] as List)[i] as Map<String, String>)['Currency']!)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review purchase order')),
+      ],
+    ))).whenComplete(() {
+      supplier.dispose(); orderDate.dispose(); expectedDate.dispose(); notes.dispose();
+      for (final line in lines) { line.dispose(); }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Purchase Orders');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Purchase order service not connected', message: 'Purchase orders contain a supplier, order/expected dates, notes and one or more categorised lines. A Goods Receipt is a separate later workflow.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Purchase orders', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newOrderDraft, icon: const Icon(Icons.add), label: const Text('New PO draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Review supplier commitments and line-level quantities independently from physical goods receipt.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search PO or supplier', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'PO status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Open', 'Partially received', 'Received', 'Cancelled'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('PO ID'), _AttendanceColumnLabel('Supplier'), _AttendanceColumnLabel('Order date'), _AttendanceColumnLabel('Expected date'), _AttendanceColumnLabel('Line count'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.shopping_bag_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No purchase orders match these filters' : 'No purchase orders loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Purchase orders will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _SalesWorkspace extends StatefulWidget {
