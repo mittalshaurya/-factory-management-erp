@@ -706,9 +706,10 @@ class WorkspaceAccessPolicy {
         return const ['production:stage:record'];
       case 'WIP & Output':
       case 'Work in Progress':
-      case 'Corrugated WIP':
       case 'Production Output':
         return const ['production:wip:issue'];
+      case 'Corrugated WIP':
+        return const ['production:wip:buffer-transfer'];
       case 'Rework':
         return const ['production:rework:record'];
       case 'Inward Inspections':
