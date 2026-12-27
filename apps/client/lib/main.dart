@@ -1868,11 +1868,29 @@ class _AttendanceMetric extends StatelessWidget {
   const _AttendanceMetric({required this.label, required this.value});
   final String label, value;
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-    Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
-    const SizedBox(height: 5),
-    Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-  ])));
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Container(
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF293630), Color(0xFF1A241F)],
+        ),
+        border: Border.all(color: const Color(0xFF46564C)),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 5))],
+      ),
+      child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+        Row(children: [
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5)))),
+          const Icon(Icons.stacked_bar_chart_outlined, size: 16, color: Color(0xFF829486)),
+        ]),
+        const SizedBox(height: 7),
+        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      ])),
+    ),
+  );
 }
 
 class _AttendanceColumnLabel extends StatelessWidget {
