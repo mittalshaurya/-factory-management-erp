@@ -2670,8 +2670,11 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           items: [
             _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined, 1),
             _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined, 2),
-            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 5),
-            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 6),
+            _OverviewLink('Material Inward', 'Receive materials and record supplier or source references.', Icons.move_to_inbox_outlined, 3),
+            _OverviewLink('Material Issue', 'Record authorised issues to production and other destinations.', Icons.outbox_outlined, 4),
+            _OverviewLink('Transfers', 'Move stock between warehouse locations with traceability.', Icons.swap_horiz_outlined, 5),
+            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 6),
+            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 7),
           ]
           onOpen: (value) => setState(() => _page = value),
         )
