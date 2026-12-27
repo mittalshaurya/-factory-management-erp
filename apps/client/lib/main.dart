@@ -6,6 +6,11 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Production job-card ID': 'उत्पादन जॉब कार्ड ID',
+  'Destination job-card ID': 'गंतव्य जॉब कार्ड ID',
+  'Transfer quantity': 'स्थानांतरण मात्रा',
+  'Unit': 'इकाई',
+  'Reason': 'कारण',
   'Supplier code': 'आपूर्तिकर्ता कोड',
   'Supplier ID': 'आपूर्तिकर्ता ID',
   'Purchase order lines (one per line: category | item ID | description | unit ID | ordered quantity | unit rate | currency code)': 'खरीद ऑर्डर लाइनें (प्रति पंक्ति: श्रेणी | आइटम ID | विवरण | इकाई ID | ऑर्डर मात्रा | दर | मुद्रा कोड)',
@@ -181,6 +186,7 @@ const _hindiUi = <String, String>{
   'Stage Board': 'उत्पादन चरण बोर्ड',
   'WIP & Output': 'प्रगतिरत कार्य और उत्पादन',
   'Work in Progress': 'प्रगतिरत कार्य',
+  'Corrugated WIP': 'नालीदार बोर्ड WIP',
   'Production Output': 'उत्पादन मात्रा',
   'Rework': 'पुनःकार्य',
   'Inward Inspections': 'आवक निरीक्षण',
@@ -618,6 +624,7 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Stage Board' ||
         pageTitle == 'WIP & Output' ||
         pageTitle == 'Work in Progress' ||
+        pageTitle == 'Corrugated WIP' ||
         pageTitle == 'Production Output' ||
         pageTitle == 'Rework') return 'production:';
     if (pageTitle == 'Inward Inspections' ||
@@ -689,6 +696,7 @@ class WorkspaceAccessPolicy {
         return const ['production:stage:record'];
       case 'WIP & Output':
       case 'Work in Progress':
+      case 'Corrugated WIP':
       case 'Production Output':
         return const ['production:wip:issue'];
       case 'Rework':
@@ -1803,6 +1811,7 @@ const _pageFields = <String, List<String>>{
  'Stage Board':['Job card reference','Production stage','Planned quantity','Assigned line / machine','Stage notes'],
  'WIP & Output':['Job card reference','Production stage','Output quantity','WIP quantity','Recorded date','Remarks'],
  'Work in Progress':['Job card reference','Current production stage','WIP quantity','Unit','Last movement date','Remarks'],
+ 'Corrugated WIP':['Production job-card ID','Destination job-card ID','Transfer quantity','Unit','Reason'],
  'Production Output':['Job card reference','Completed production stage','Output quantity','Unit','Recorded date','Production notes'],
  'Rework':['Job card reference','Stage','Rework quantity','Reason','Disposition / follow-up'],
  'Inward Inspections':['Warehouse inward ID','Inward disposition (ACCEPT / HOLD / REJECT)','Accepted quantity','Inspection notes'],
@@ -1861,6 +1870,7 @@ const _pageGuides = <String, List<String>>{
  'Stage Board':['Corrugation','Printing','Slotting','Gluing','Stage progress and queue'],
  'WIP & Output':['Work in progress','Recorded output','Production stage history'],
  'Work in Progress':['Job card and current stage','Quantity held between stages','Last movement and traceability'],
+ 'Corrugated WIP':['Production job-card ID for the corrugated buffer lookup','Movement history: receipt, issue and reversal','Buffer transfer requires destination job-card ID, positive quantity, unit and reason'],
  'Production Output':['Completed job-card quantity','Production stage and unit','Recorded output date and reference'],
  'Rework':['Affected job and stage','Rework reason and quantity','Follow-up disposition'],
  'Inward Inspections':['Warehouse inward receipt reference','Accept, hold or reject disposition','Accepted quantity and inspection notes'],
@@ -3303,7 +3313,7 @@ class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
 
   @override
   Widget build(BuildContext context) {
-    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Work in Progress');
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const _IntegrationStatusPanel(
         title: 'Corrugated WIP service not connected',
