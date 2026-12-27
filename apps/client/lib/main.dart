@@ -6,6 +6,19 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Customer delivery confirmations': 'ग्राहक डिलीवरी पुष्टियाँ',
+  'New customer delivery confirmation': 'नई ग्राहक डिलीवरी पुष्टि',
+  'Sales Order ID': 'सेल्स ऑर्डर ID',
+  'Dispatch Request ID': 'डिस्पैच अनुरोध ID',
+  'Evidence reference (optional)': 'साक्ष्य संदर्भ (वैकल्पिक)',
+  'Customer findings (optional)': 'ग्राहक निष्कर्ष (वैकल्पिक)',
+  'Review delivery confirmation': 'डिलीवरी पुष्टि की समीक्षा',
+  'All outcomes': 'सभी परिणाम',
+  'No customer delivery confirmations loaded': 'कोई ग्राहक डिलीवरी पुष्टि लोड नहीं हुई',
+  'No confirmations match these filters': 'इन फ़िल्टर से कोई पुष्टि मेल नहीं खाती',
+  'Confirmed at': 'पुष्टि का समय',
+  'Enter a non-negative quantity (up to 11 digits and 3 decimals)': 'गैर-ऋणात्मक मात्रा दर्ज करें (अधिकतम 11 अंक और 3 दशमलव)',
+  'Maximum 3 decimal places': 'अधिकतम 3 दशमलव स्थान',
   'Transport Masters': 'परिवहन मास्टर',
   'Transporters': 'ट्रांसपोर्टर',
   'Vehicles': 'वाहन',
