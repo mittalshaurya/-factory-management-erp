@@ -4280,6 +4280,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 4 ? const _SalesCustomerOrdersPage()
+      : _page == 5 ? const _SalesDispatchRequestsPage()
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
       : _page == 7 ? const _SalesCustomerReturnPage()
       : _page == 8 ? const _SalesCustomerReturnResolutionPage()
@@ -4323,6 +4324,130 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesDispatchRequestsPage extends StatefulWidget {
+  const _SalesDispatchRequestsPage();
+  @override
+  State<_SalesDispatchRequestsPage> createState() => _SalesDispatchRequestsPageState();
+}
+
+class _SalesDispatchRequestsPageState extends State<_SalesDispatchRequestsPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newDispatchRequestDraft() {
+    final orderId = TextEditingController();
+    final quantity = TextEditingController();
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New dispatch request draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local dispatch request draft only', message: 'Sales assigns a planned shipment quantity to an eligible customer order. Warehouse separately allocates finished boxes; Dispatch executes the shipment.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: orderId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Sales Order ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid Sales Order UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: quantity, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Planned shipment quantity', border: OutlineInputBorder())), validator: (v) { final text = v?.trim() ?? ''; final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999.999) return 'Enter a positive planned quantity'; if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places'; return null; }),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final order = orderId.text.trim(), amount = quantity.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review dispatch request'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No dispatch request has been assigned and no stock has been allocated.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Sales Order ID: ' + order)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Planned shipment quantity: ' + amount)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review request')),
+      ],
+    )).whenComplete(() { orderId.dispose(); quantity.dispose(); });
+  }
+
+  void _cancelRequestDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales Order ID': TextEditingController(),
+      'Dispatch Request ID': TextEditingController(),
+      'Cancellation reference': TextEditingController(),
+      'Cancellation reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Cancel dispatch request draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Cancellation draft only', message: 'Cancellation is a separate Sales action and requires a reference and reason. The server checks downstream shipment state and applies the authorised cancellation workflow.', icon: Icons.warning_amber_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(controller: entry.value, maxLength: entry.key == 'Cancellation reason' ? 500 : 120, maxLines: entry.key == 'Cancellation reason' ? 3 : 1, validator: (v) { final text = v?.trim() ?? ''; if (text.isEmpty) return 'Required'; if (entry.key.contains('ID') && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID'; if (text.length > (entry.key == 'Cancellation reason' ? 500 : 120)) return 'Text is too long'; return null; }, decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())))),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review cancellation'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not cancelled', message: 'No dispatch request has been cancelled.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review cancellation')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Dispatch Requests');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Sales dispatch assignment service not connected', message: 'Sales creates and cancels dispatch requests against customer orders. Warehouse owns finished-box allocation; Dispatch owns shipment execution and transport.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Dispatch requests', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: _cancelRequestDraft, icon: const Icon(Icons.cancel_outlined), label: const Text('Cancel request')),
+          FilledButton.icon(onPressed: _newDispatchRequestDraft, icon: const Icon(Icons.add), label: const Text('New request draft')),
+        ]),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Assign eligible customer orders for shipment without performing Warehouse allocation or Dispatch loading.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order, customer or request', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Request status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Requested', 'Dispatch created', 'Cancelled'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Request reference'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Dispatch shipment'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No dispatch requests match these filters' : 'No dispatch requests loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Dispatch request history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Department ownership boundary', message: 'Sales assigns planned shipment quantity. Warehouse reserves and allocates finished boxes. Dispatch creates and executes the shipment. Cancelling a request is not the same as cancelling a Sales Order.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _SalesCustomerOrdersPage extends StatefulWidget {
