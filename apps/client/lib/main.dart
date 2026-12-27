@@ -2103,23 +2103,32 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
   );
 }
 
-class _LoadingChallanPage extends StatefulWidget {
-  const _LoadingChallanPage();
+class _DispatchExecutionPage extends StatefulWidget {
+  const _DispatchExecutionPage({required this.challan});
+  final bool challan;
   @override
-  State<_LoadingChallanPage> createState() => _LoadingChallanPageState();
+  State<_DispatchExecutionPage> createState() => _DispatchExecutionPageState();
 }
 
-class _LoadingChallanPageState extends State<_LoadingChallanPage> {
+class _DispatchExecutionPageState extends State<_DispatchExecutionPage> {
   void _newDraft() {
-    const fields = ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity', 'Challan reference', 'Challan date', 'Transporter details'];
+    final fields = widget.challan
+        ? const ['Shipment reference', 'Challan reference', 'Challan date', 'Vehicle / transport reference', 'Transporter details']
+        : const ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity'];
     final controllers = {for (final field in fields) field: TextEditingController()};
     final formKey = GlobalKey<FormState>();
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      title: const Text('New loading & challan draft'),
+      title: Text(widget.challan ? 'New challan draft' : 'New loading draft'),
       content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This preview does not update stock or submit a dispatch transaction.', icon: Icons.edit_note_outlined),
+        _IntegrationStatusPanel(
+          title: 'Local draft only',
+          message: widget.challan
+              ? 'This preview does not issue or submit a challan.'
+              : 'This preview does not update stock or submit a loading transaction.',
+          icon: Icons.edit_note_outlined,
+        ),
         const SizedBox(height: 14),
-        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
           controller: controllers[field],
           readOnly: field.toLowerCase().contains('date'),
           validator: (value) {
@@ -2136,7 +2145,11 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
             final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
             if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
           } : null,
-          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
+          decoration: _localizedDecoration(context, InputDecoration(
+            labelText: field,
+            border: const OutlineInputBorder(),
+            suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null,
+          )),
         )),
       ])))),
       actions: [
@@ -2146,65 +2159,87 @@ class _LoadingChallanPageState extends State<_LoadingChallanPage> {
           final values = {for (final field in fields) field: controllers[field]!.text.trim()};
           Navigator.pop(dialogContext);
           showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
-            title: const Text('Review loading draft'),
+            title: Text(widget.challan ? 'Review challan draft' : 'Review loading draft'),
             content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No loading or challan record has been created.', icon: Icons.visibility_outlined),
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No dispatch record has been created.', icon: Icons.visibility_outlined),
               for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
             ]))),
             actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
           ));
         }, child: const Text('Review draft')),
       ],
-    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+    )).whenComplete(() { for (final controller in controllers.values) { controller.dispose(); } });
   }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _IntegrationStatusPanel(title: 'Shipment and loading data not connected', message: 'Loading records and challan details will be available after Dispatch APIs are connected. This screen does not allocate stock.', icon: Icons.cloud_off_outlined),
-    const SizedBox(height: 20),
-    Row(children: [Expanded(child: Text('Loading & challan', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))), if (WorkspaceAccessScope.of(context).canCreateDraftFor('Loading & Challan')) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New loading draft'))]),
-    const SizedBox(height: 5),
-    const Text('Record physical loading and the corresponding shipment challan.'),
-    const SizedBox(height: 16),
-    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Loading record', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
-      const Wrap(spacing: 10, runSpacing: 10, children: [
-        _LoadingFieldPlaceholder(label: 'Shipment reference'),
-        _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
-        _LoadingFieldPlaceholder(label: 'Loading date'),
-        _LoadingFieldPlaceholder(label: 'Loaded quantity'),
-      ]),
-      const SizedBox(height: 18),
-      const Divider(color: Color(0xFF35423D)),
-      const SizedBox(height: 8),
-      Text('Challan details', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
-      const Wrap(spacing: 10, runSpacing: 10, children: [
-        _LoadingFieldPlaceholder(label: 'Challan reference'),
-        _LoadingFieldPlaceholder(label: 'Challan date'),
-        _LoadingFieldPlaceholder(label: 'Transporter details'),
-      ]),
-      const SizedBox(height: 18),
-      const _IntegrationStatusPanel(title: 'Dispatch execution only', message: 'Stock allocation remains a Warehouse responsibility. This page records shipment loading and challan information after the required hand-offs.', icon: Icons.local_shipping_outlined),
-    ]))),
-    const SizedBox(height: 14),
-    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Loading manifest', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 12),
-      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-        _AttendanceColumnLabel('Allocated item'), _AttendanceColumnLabel('Allocated quantity'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Balance'),
-      ])),
-      const Divider(color: Color(0xFF35423D)),
+  Widget build(BuildContext context) {
+    final challan = widget.challan;
+    final pageTitle = challan ? 'Challan Register' : 'Loading Manifest';
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor(pageTitle);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _IntegrationStatusPanel(
+        title: challan ? 'Challan service not connected' : 'Loading service not connected',
+        message: challan
+            ? 'Challan references and issue details will appear after Dispatch APIs are connected.'
+            : 'Loading records will appear after Dispatch APIs are connected. This page does not allocate or deduct stock.',
+        icon: Icons.cloud_off_outlined,
+      ),
       const SizedBox(height: 20),
-      const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
-      const SizedBox(height: 10),
-      const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+      Row(children: [
+        Expanded(child: Text(challan ? 'Challan register' : 'Loading manifest', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: Text(challan ? 'New challan draft' : 'New loading draft')),
+      ]),
       const SizedBox(height: 5),
-      const Center(child: Text('Manifest lines will be populated from the verified shipment allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
-      const SizedBox(height: 18),
-    ]))),
-  ]);
+      Text(challan
+          ? 'Maintain the document reference associated with a shipment after loading details are recorded.'
+          : 'Record physical loading against quantities already allocated by Warehouse.'),
+      const SizedBox(height: 16),
+      if (!challan) ...[
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Loading record', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Wrap(spacing: 10, runSpacing: 10, children: [
+            _LoadingFieldPlaceholder(label: 'Shipment reference'),
+            _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
+            _LoadingFieldPlaceholder(label: 'Loading date'),
+            _LoadingFieldPlaceholder(label: 'Loaded quantity'),
+          ]),
+        ]))),
+        const SizedBox(height: 14),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Allocated loading lines', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            _AttendanceColumnLabel('Allocated item'), _AttendanceColumnLabel('Allocated quantity'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Balance'),
+          ])),
+          const Divider(color: Color(0xFF35423D)),
+          const SizedBox(height: 20),
+          const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+          const SizedBox(height: 10),
+          const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+          const SizedBox(height: 5),
+          const Center(child: Text('Manifest lines will be populated from verified Warehouse allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+          const SizedBox(height: 18),
+        ]))),
+        const SizedBox(height: 12),
+        const _IntegrationStatusPanel(title: 'Warehouse allocation remains authoritative', message: 'Dispatch records physical loading only. It cannot allocate, reserve or deduct warehouse stock.', icon: Icons.inventory_outlined),
+      ] else ...[
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Challan details', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Wrap(spacing: 10, runSpacing: 10, children: [
+            _LoadingFieldPlaceholder(label: 'Shipment reference'),
+            _LoadingFieldPlaceholder(label: 'Challan reference'),
+            _LoadingFieldPlaceholder(label: 'Challan date'),
+            _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
+            _LoadingFieldPlaceholder(label: 'Transporter details'),
+          ]),
+          const SizedBox(height: 16),
+          const _IntegrationStatusPanel(title: 'Document register only', message: 'This page records challan details. It does not confirm delivery or alter inventory.', icon: Icons.receipt_long_outlined),
+        ]))),
+      ],
+    ]);
+  }
 }
 
 class _LoadingFieldPlaceholder extends StatelessWidget {
