@@ -6,6 +6,17 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Transport Masters': 'परिवहन मास्टर',
+  'Transporters': 'ट्रांसपोर्टर',
+  'Vehicles': 'वाहन',
+  'Drivers': 'चालक',
+  'New master draft': 'नया मास्टर प्रारूप',
+  'Registration number': 'पंजीकरण संख्या',
+  'Vehicle type': 'वाहन प्रकार',
+  'Capacity (boxes)': 'क्षमता (बॉक्स)',
+  'Transporter ID (optional)': 'ट्रांसपोर्टर ID (वैकल्पिक)',
+  'Contact name': 'संपर्क व्यक्ति',
+  'Enter a valid transporter UUID': 'मान्य ट्रांसपोर्टर UUID दर्ज करें',
   'Transport updates': 'परिवहन अपडेट',
   'New transporter update draft': 'नया ट्रांसपोर्टर अपडेट प्रारूप',
   'Update type': 'अपडेट प्रकार',
@@ -2716,7 +2727,7 @@ class _TransportMastersPageState extends State<_TransportMastersPage> {
                 return null;
               }
               if (text.isEmpty) return 'Required';
-              if (entry.key == 'Email' && !RegExp(r'^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$').hasMatch(text)) return 'Enter a valid email address';
+              if (entry.key == 'Email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email address';
               if (entry.key == 'Capacity (boxes)') {
                 final n = int.tryParse(text);
                 if (n == null || n < 1 || n > 100000) return 'Enter a whole number from 1 to 100000';
