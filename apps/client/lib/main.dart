@@ -6,6 +6,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Warehouse inward ID': 'गोदाम आवक ID',
+  'Inward disposition (ACCEPT / HOLD / REJECT)': 'आवक निस्तारण (ACCEPT / HOLD / REJECT)',
+  'Accepted quantity': 'स्वीकृत मात्रा',
+  'Warehouse finished box ID': 'गोदाम तैयार बॉक्स ID',
+  'Finished box disposition (APPROVED / HELD / REJECTED)': 'तैयार बॉक्स निस्तारण (APPROVED / HELD / REJECTED)',
+  'Warehouse customer return receipt ID': 'गोदाम ग्राहक वापसी प्राप्ति ID',
+  'Customer return disposition (APPROVED / HELD / REJECTED)': 'ग्राहक वापसी निस्तारण (APPROVED / HELD / REJECTED)',
+
   'Machine ID': 'मशीन ID',
   'Schedule ID': 'अनुसूची ID',
   'Schedule title': 'अनुसूची शीर्षक',
@@ -135,6 +143,9 @@ const _hindiUi = <String, String>{
   'Work in Progress': 'प्रगतिरत कार्य',
   'Production Output': 'उत्पादन मात्रा',
   'Rework': 'पुनःकार्य',
+  'Inward Inspections': 'आवक निरीक्षण',
+  'Finished Box Inspections': 'तैयार बॉक्स निरीक्षण',
+  'Customer Return Inspections': 'ग्राहक वापसी निरीक्षण',
   'Inspection Reports': 'निरीक्षण रिपोर्ट',
   'Findings': 'निष्कर्ष',
   'Dispositions': 'निस्तारण',
@@ -561,7 +572,10 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Work in Progress' ||
         pageTitle == 'Production Output' ||
         pageTitle == 'Rework') return 'production:';
-    if (pageTitle == 'Inspection Reports' ||
+    if (pageTitle == 'Inward Inspections' ||
+        pageTitle == 'Finished Box Inspections' ||
+        pageTitle == 'Customer Return Inspections' ||
+        pageTitle == 'Inspection Reports' ||
         pageTitle == 'Findings' ||
         pageTitle == 'Dispositions' ||
         pageTitle == 'Special Attention') return 'quality:';
@@ -622,6 +636,11 @@ class WorkspaceAccessPolicy {
         return const ['production:wip:issue'];
       case 'Rework':
         return const ['production:rework:record'];
+      case 'Inward Inspections':
+        return const ['quality:inward:inspect'];
+      case 'Finished Box Inspections':
+      case 'Customer Return Inspections':
+        return const ['quality:finished-box:inspect'];
       case 'Inspection Reports':
       case 'Findings':
       case 'Dispositions':
@@ -1711,6 +1730,9 @@ const _pageFields = <String, List<String>>{
  'Work in Progress':['Job card reference','Current production stage','WIP quantity','Unit','Last movement date','Remarks'],
  'Production Output':['Job card reference','Completed production stage','Output quantity','Unit','Recorded date','Production notes'],
  'Rework':['Job card reference','Stage','Rework quantity','Reason','Disposition / follow-up'],
+ 'Inward Inspections':['Warehouse inward ID','Inward disposition (ACCEPT / HOLD / REJECT)','Accepted quantity','Inspection notes'],
+ 'Finished Box Inspections':['Warehouse finished box ID','Finished box disposition (APPROVED / HELD / REJECTED)','Inspection notes'],
+ 'Customer Return Inspections':['Warehouse customer return receipt ID','Customer return disposition (APPROVED / HELD / REJECTED)','Inspection notes'],
  'Inspection Reports':['Job card reference','Inspection type','Inspection date','Inspector','Result summary','Remarks'],
  'Findings':['Inspection report reference','Finding description','Severity / priority','Observed date','Remarks'],
  'Dispositions':['Finding reference','Disposition decision','Decision notes','Recorded by','Decision date'],
@@ -1759,6 +1781,9 @@ const _pageGuides = <String, List<String>>{
  'Work in Progress':['Job card and current stage','Quantity held between stages','Last movement and traceability'],
  'Production Output':['Completed job-card quantity','Production stage and unit','Recorded output date and reference'],
  'Rework':['Affected job and stage','Rework reason and quantity','Follow-up disposition'],
+ 'Inward Inspections':['Warehouse inward receipt reference','Accept, hold or reject disposition','Accepted quantity and inspection notes'],
+ 'Finished Box Inspections':['Individually identified Warehouse finished box','Approved, held or rejected disposition','Inspection notes; Warehouse applies stock disposition'],
+ 'Customer Return Inspections':['Warehouse customer-return receipt reference','Approved, held or rejected disposition','Inspection notes; distinct from dispatch delivery confirmation'],
  'Inspection Reports':['Inspection context','Inspector and date','Report result and references'],
  'Findings':['Finding description','Source inspection','Severity and follow-up'],
  'Dispositions':['Finding linkage','Disposition decision','Decision notes and ownership'],
@@ -2506,6 +2531,9 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
   int _page = 0;
   static const _pages = <_WorkspacePageDefinition>[
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Quality overview'),
+    _WorkspacePageDefinition('Inward Inspections', Icons.move_to_inbox_outlined, 'Quality disposition of received materials'),
+    _WorkspacePageDefinition('Finished Box Inspections', Icons.inventory_2_outlined, 'Quality approval of individually identified finished boxes'),
+    _WorkspacePageDefinition('Customer Return Inspections', Icons.assignment_return_outlined, 'Quality disposition of physically received customer returns'),
     _WorkspacePageDefinition('Inspection Reports', Icons.fact_check_outlined, 'Distinct factory inspection reports'),
     _WorkspacePageDefinition('Findings', Icons.search_outlined, 'Inspection findings and observations'),
     _WorkspacePageDefinition('Dispositions', Icons.rule_outlined, 'Quality disposition records'),
@@ -2521,22 +2549,28 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
       ? _DepartmentOverview(title: 'Quality overview',
           description: 'Keep each approved inspection form and report type distinct.',
           items: [
-            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined, 1),
-            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 2),
-            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 3),
-            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 4),
+            _OverviewLink('Inward Inspections', 'Inspect received materials and record accept, hold or reject disposition.', Icons.move_to_inbox_outlined, 1),
+            _OverviewLink('Finished Box Inspections', 'Record quality approval for individually identified finished boxes.', Icons.inventory_2_outlined, 2),
+            _OverviewLink('Customer Return Inspections', 'Inspect physically received customer returns separately.', Icons.assignment_return_outlined, 3),
+            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined, 4),
+            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 5),
+            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 6),
+            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 7),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
-      : _page == 1 ? const _InspectionReportsPage()
+      : _page == 4 ? const _InspectionReportsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
           emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
           icon: _pages[_page].icon,
           columns: switch (_page) {
-            1 => const ['Report', 'Job card', 'Inspection date', 'Inspector', 'Status'],
-            2 => const ['Finding', 'Report', 'Observation', 'Severity', 'Date'],
-            3 => const ['Disposition', 'Finding', 'Decision', 'Recorded by', 'Date'],
+            1 => const ['Inward receipt', 'Disposition', 'Accepted quantity', 'Inspector', 'Date'],
+            2 => const ['Finished box', 'Disposition', 'Inspection notes', 'Inspector', 'Date'],
+            3 => const ['Customer return receipt', 'Disposition', 'Inspection notes', 'Inspector', 'Date'],
+            4 => const ['Report', 'Job card', 'Inspection date', 'Inspector', 'Status'],
+            5 => const ['Finding', 'Report', 'Observation', 'Severity', 'Date'],
+            6 => const ['Disposition', 'Finding', 'Decision', 'Recorded by', 'Date'],
             _ => const ['Review', 'Job card', 'Inspection type', 'Decision', 'Reviewer'],
           }),
   );
