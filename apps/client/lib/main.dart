@@ -2277,9 +2277,15 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
               child: const Icon(Icons.receipt_long_outlined, size: 26, color: Color(0xFFB7C8B2)),
             ),
             const SizedBox(height: 12),
-            const Text('No stock movements loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(
+              _query.isNotEmpty || _movement != 'All movements' || _range != null
+                  ? 'No movements match the selected filters yet'
+                  : 'No stock movements loaded',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 5),
-            const Text('The ledger will show verified Warehouse movements once connected.',
+            const Text('The ledger will show verified Warehouse movements once connected. Filters will apply to the live movement history.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFFAFBCB5))),
             const SizedBox(height: 12),
