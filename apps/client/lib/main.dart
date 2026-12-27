@@ -6,6 +6,15 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Machine ID': 'मशीन ID',
+  'Schedule ID': 'अनुसूची ID',
+  'Schedule title': 'अनुसूची शीर्षक',
+  'Instructions': 'निर्देश',
+  'Interval days': 'अंतराल (दिन)',
+  'Next due date': 'अगली नियत तारीख',
+  'Inspection result (PASS / FAIL)': 'निरीक्षण परिणाम (PASS / FAIL)',
+  'Inspection notes': 'निरीक्षण टिप्पणी',
+
   'Sales order number': 'बिक्री ऑर्डर संख्या',
   'Sales group': 'बिक्री समूह',
   'Box specification version reference': 'बॉक्स विनिर्देश संस्करण संदर्भ',
@@ -134,6 +143,8 @@ const _hindiUi = <String, String>{
   'Repair Jobs': 'मरम्मत कार्य',
   'Parts Usage': 'पुर्जों का उपयोग',
   'Operational Tests': 'संचालन परीक्षण',
+  'Preventive Schedules': 'निवारक रखरखाव अनुसूची',
+  'Preventive Inspections': 'निवारक निरीक्षण',
   'Shipment Queue': 'शिपमेंट कतार',
   'Pre-dispatch Inspection': 'डिस्पैच-पूर्व निरीक्षण',
   'Loading & Challan': 'लोडिंग और चालान',
@@ -557,7 +568,9 @@ class WorkspaceAccessPolicy {
     if (pageTitle == 'Breakdowns' ||
         pageTitle == 'Repair Jobs' ||
         pageTitle == 'Parts Usage' ||
-        pageTitle == 'Operational Tests') return 'maintenance:';
+        pageTitle == 'Operational Tests' ||
+        pageTitle == 'Preventive Schedules' ||
+        pageTitle == 'Preventive Inspections') return 'maintenance:';
     if (pageTitle == 'Shipment Queue' ||
         pageTitle == 'Pre-dispatch Inspection' ||
         pageTitle == 'Loading & Challan' ||
@@ -620,7 +633,10 @@ class WorkspaceAccessPolicy {
       case 'Repair Jobs':
       case 'Parts Usage':
       case 'Operational Tests':
+      case 'Preventive Inspections':
         return const ['maintenance:work'];
+      case 'Preventive Schedules':
+        return const ['maintenance:schedule:manage'];
       case 'Shipment Queue':
       case 'Loading & Challan':
       case 'Loading Manifest':
@@ -1703,6 +1719,8 @@ const _pageFields = <String, List<String>>{
  'Repair Jobs':['Breakdown reference','Technician employee reference'],
  'Parts Usage':['Breakdown reference','Spare part reel reference','Warehouse location reference','Quantity','Reason','FIFO override reason'],
  'Operational Tests':['Breakdown reference','Operational result (PASS / FAIL)','Test note'],
+ 'Preventive Schedules':['Machine ID','Schedule title','Instructions','Interval days','Next due date','Active'],
+ 'Preventive Inspections':['Schedule ID','Inspection result (PASS / FAIL)','Inspection notes'],
  'Shipment Queue':['Dispatch request','Sales order','Allocated quantity','Planned dispatch date','Shipment notes'],
  'Pre-dispatch Inspection':['Shipment reference','Inspection date','Inspection outcome','Inspector','Findings'],
  'Loading Manifest':['Shipment reference','Vehicle / transport reference','Loading date','Loaded quantity'],
@@ -1749,6 +1767,8 @@ const _pageGuides = <String, List<String>>{
  'Repair Jobs':['Linked breakdown','Assign an active Maintenance technician','Start repair against the assigned breakdown'],
  'Parts Usage':['Linked breakdown in repair progress','Warehouse spare-part reel and location','Quantity, reason and FIFO override reason where applicable'],
  'Operational Tests':['Linked breakdown','Operational pass / fail result','Technician test note'],
+ 'Preventive Schedules':['Registered machine reference','Schedule title and instructions','Interval from 1 to 3650 days','Next due date and active state'],
+ 'Preventive Inspections':['Linked preventive schedule','PASS / FAIL result','Inspection notes and history'],
  'Shipment Queue':['Dispatch request and order','Warehouse allocation status','Shipment preparation'],
  'Pre-dispatch Inspection':['Shipment linkage','Inspection result','Findings and clearance'],
  'Loading Manifest':['Warehouse allocation reference','Physical loaded quantity','Difference from allocated quantity'],
@@ -2097,6 +2117,8 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
     _WorkspacePageDefinition('Repair Jobs', Icons.handyman_outlined, 'Repair work orders and technician activity'),
     _WorkspacePageDefinition('Parts Usage', Icons.build_outlined, 'Spare parts consumed during maintenance work'),
     _WorkspacePageDefinition('Operational Tests', Icons.fact_check_outlined, 'Technician verification and machine readiness'),
+    _WorkspacePageDefinition('Preventive Schedules', Icons.event_repeat_outlined, 'Recurring machine maintenance schedules'),
+    _WorkspacePageDefinition('Preventive Inspections', Icons.fact_check_outlined, 'Recorded outcomes of scheduled maintenance inspections'),
   ];
   @override
   Widget build(BuildContext context) => _DepartmentLayout(
@@ -2112,6 +2134,8 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
             _OverviewLink('Repair Jobs', 'Review repair work orders and technician activity.', Icons.handyman_outlined, 2),
             _OverviewLink('Parts Usage', 'Review spare parts consumed during maintenance work.', Icons.build_outlined, 3),
             _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 4),
+            _OverviewLink('Preventive Schedules', 'Maintain recurring machine maintenance schedules.', Icons.event_repeat_outlined, 5),
+            _OverviewLink('Preventive Inspections', 'Record results against scheduled maintenance.', Icons.fact_check_outlined, 6),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
@@ -2123,7 +2147,9 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           columns: switch (_page) {
             2 => const ['Repair job', 'Breakdown reference', 'Repair activity', 'Technician', 'Status'],
             3 => const ['Part', 'Part reference', 'Repair job', 'Quantity used', 'Recorded date'],
-            _ => const ['Test', 'Machine', 'Technician', 'Result', 'Verified date'],
+            4 => const ['Breakdown', 'Operational result', 'Test note', 'Recorded by', 'Recorded date'],
+            5 => const ['Machine', 'Schedule title', 'Interval (days)', 'Next due date', 'Active'],
+            _ => const ['Schedule', 'Machine', 'Inspection result', 'Performed by', 'Performed date'],
           }),
   );
 }
