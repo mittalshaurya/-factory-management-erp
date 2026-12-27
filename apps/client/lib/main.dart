@@ -6,6 +6,9 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Dispatch shipment ID': 'डिस्पैच शिपमेंट ID',
+  'Box codes (one per line)': 'बॉक्स कोड (प्रति पंक्ति एक)',
+
   'Dispatch request reference': 'डिस्पैच अनुरोध संदर्भ',
   'Delivery outcome': 'डिलीवरी परिणाम',
   'Delivered quantity': 'डिलीवर की गई मात्रा',
@@ -154,6 +157,7 @@ const _hindiUi = <String, String>{
   'Reservations': 'आरक्षण',
   'Finished Box Allocation': 'तैयार बॉक्स आवंटन',
   'Finished Box Storage': 'तैयार बॉक्स भंडारण',
+  'Customer Return Receipts': 'ग्राहक वापसी प्राप्ति',
   'Overview': 'अवलोकन',
   'Suppliers': 'आपूर्तिकर्ता',
   'Purchase Orders': 'खरीद ऑर्डर',
@@ -597,7 +601,8 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Transfers' ||
         pageTitle == 'Reservations' ||
         pageTitle == 'Finished Box Storage' ||
-        pageTitle == 'Finished Box Allocation') return 'warehouse:';
+        pageTitle == 'Finished Box Allocation' ||
+        pageTitle == 'Customer Return Receipts') return 'warehouse:';
     if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests' ||
         pageTitle == 'Customer Delivery Confirmations' || pageTitle == 'Customer Returns' ||
         pageTitle == 'Customer Return Resolutions') return 'sales:';
@@ -669,6 +674,7 @@ class WorkspaceAccessPolicy {
       case 'Reservations':
       case 'Finished Box Storage':
       case 'Finished Box Allocation':
+      case 'Customer Return Receipts':
         return const ['warehouse:write'];
       case 'Job Cards':
         return const ['production:job-cards:manage'];
@@ -1774,6 +1780,7 @@ const _pageFields = <String, List<String>>{
  'Reservations':['Demand reference','Item','Quantity','Required date','Remarks'],
  'Finished Box Storage':['Batch reference','Production job card reference','Finished good item ID','Warehouse location ID','Box count'],
  'Finished Box Allocation':['Dispatch request','Sales order','Finished item','Quantity','Allocation remarks'],
+ 'Customer Return Receipts':['Customer return reference','Dispatch shipment ID','Box codes (one per line)'],
  'Job Cards':['Sales order reference','Job card reference','Product specification','Planned quantity','Required date','Production notes'],
  'Stage Board':['Job card reference','Production stage','Planned quantity','Assigned line / machine','Stage notes'],
  'WIP & Output':['Job card reference','Production stage','Output quantity','WIP quantity','Recorded date','Remarks'],
@@ -1831,6 +1838,7 @@ const _pageGuides = <String, List<String>>{
  'Reservations':['Demand reference','Reserved quantity','Reservation status'],
  'Finished Box Storage':['Production job card reference','Finished-good item and warehouse location','Received batch box count','Individual box QR lookup after receipt'],
  'Finished Box Allocation':['Dispatch request linkage','Finished goods selection','Allocated quantity and status'],
+ 'Customer Return Receipts':['Existing Sales customer-return reference','Dispatch shipment reference','Scan or enter each physical returned box code','Quality inspection remains a separate Quality workflow'],
  'Job Cards':['Sales order linkage','Product specification','Planned production quantity','Due date and job status'],
  'Stage Board':['Corrugation','Printing','Slotting','Gluing','Stage progress and queue'],
  'WIP & Output':['Work in progress','Recorded output','Production stage history'],
@@ -2930,6 +2938,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
     _WorkspacePageDefinition('Reservations', Icons.bookmark_border_outlined, 'Reserved stock against demand'),
     _WorkspacePageDefinition('Finished Box Storage', Icons.inventory_2_outlined, 'Receive and trace finished-box batches in Warehouse storage'),
     _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to approved dispatch requests'),
+    _WorkspacePageDefinition('Customer Return Receipts', Icons.assignment_return_outlined, 'Receive returned physical boxes against Sales return reports'),
   ];
   @override
   Widget build(BuildContext context) => _DepartmentLayout(
@@ -2949,6 +2958,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
             _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 6),
             _OverviewLink('Finished Box Storage', 'Receive and trace production finished-box batches.', Icons.inventory_2_outlined, 7),
             _OverviewLink('Finished Box Allocation', 'Allocate stored finished boxes to approved dispatch requests.', Icons.all_inbox_outlined, 8),
+            _OverviewLink('Customer Return Receipts', 'Receive physical returned boxes against Sales return reports.', Icons.assignment_return_outlined, 9),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
@@ -2967,7 +2977,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
             5 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
             6 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
             7 => const ['Batch reference', 'Production job card', 'Location', 'Box count', 'Received date', 'Status'],
-            _ => const ['Allocation', 'Dispatch request', 'Order', 'Finished box', 'Quantity', 'Status'],
+            8 => const ['Allocation', 'Dispatch request', 'Order', 'Finished box', 'Quantity', 'Status'],
+            _ => const ['Customer return', 'Dispatch shipment', 'Requested qty', 'Received boxes', 'Pending Quality', 'Status'],
           }),
   );
 }
