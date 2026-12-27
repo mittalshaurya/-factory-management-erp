@@ -6,6 +6,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Report machine breakdown draft': 'मशीन खराबी रिपोर्ट प्रारूप',
+  'Registered machine ID (optional)': 'पंजीकृत मशीन ID (वैकल्पिक)',
+  'Problem description': 'समस्या का विवरण',
+  'Review breakdown report': 'खराबी रिपोर्ट की समीक्षा',
+  'Breakdown status': 'खराबी स्थिति',
+  'No breakdown records loaded': 'कोई खराबी रिकॉर्ड लोड नहीं हुआ',
+  'No breakdowns match these filters': 'इन फ़िल्टर से कोई खराबी मेल नहीं खाती',
   'New dispatch request draft': 'नया डिस्पैच अनुरोध प्रारूप',
   'Review dispatch request': 'डिस्पैच अनुरोध की समीक्षा',
   'Cancel request': 'अनुरोध रद्द करें',
