@@ -6,6 +6,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Specification code': 'विनिर्देश कोड',
+  'Specification name': 'विनिर्देश नाम',
+  'Specification attributes (JSON)': 'विनिर्देश विशेषताएँ (JSON)',
+  'Change reason': 'परिवर्तन का कारण',
+  'Box specification ID': 'बॉक्स विनिर्देश ID',
+  'Finished good item ID': 'तैयार माल आइटम ID',
+  'Bill of materials (JSON)': 'सामग्री सूची (JSON)',
+
   'Warehouse inward ID': 'गोदाम आवक ID',
   'Inward disposition (ACCEPT / HOLD / REJECT)': 'आवक निस्तारण (ACCEPT / HOLD / REJECT)',
   'Accepted quantity': 'स्वीकृत मात्रा',
@@ -135,6 +143,8 @@ const _hindiUi = <String, String>{
   'Purchase Orders': 'खरीद ऑर्डर',
   'Goods Receipts': 'माल प्राप्ति',
   'Customers': 'ग्राहक',
+  'Box Specifications': 'बॉक्स विनिर्देश',
+  'Production Mappings': 'उत्पादन मैपिंग',
   'Customer Orders': 'ग्राहक ऑर्डर',
   'Dispatch Requests': 'डिस्पैच अनुरोध',
   'Job Cards': 'जॉब कार्ड',
@@ -566,6 +576,7 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Reservations' ||
         pageTitle == 'Finished Box Allocation') return 'warehouse:';
     if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests') return 'sales:';
+    if (pageTitle == 'Box Specifications' || pageTitle == 'Production Mappings') return 'sales:specifications:';
     if (pageTitle == 'Job Cards' ||
         pageTitle == 'Stage Board' ||
         pageTitle == 'WIP & Output' ||
@@ -612,9 +623,13 @@ class WorkspaceAccessPolicy {
   List<String> _draftPermissionsForPage(String pageTitle) {
     switch (pageTitle) {
       case 'Customers':
+        return const ['sales:write'];
+      case 'Box Specifications':
+      case 'Production Mappings':
+        return const ['sales:specifications:write'];
       case 'Customer Orders':
       case 'Dispatch Requests':
-        return const ['sales:orders:write', 'sales:write'];
+        return const ['sales:orders:write'];
       case 'Suppliers':
       case 'Purchase Orders':
       case 'Goods Receipts':
@@ -1711,6 +1726,8 @@ String _sectionDescription(String page, String section) {
 
 const _pageFields = <String, List<String>>{
  'Customers':['Customer name','Customer category','Active'],
+ 'Box Specifications':['Specification code','Specification name','Specification attributes (JSON)','Change reason'],
+ 'Production Mappings':['Box specification ID','Finished good item ID','Bill of materials (JSON)','Change reason'],
  'Customer Orders':['Sales order number','Customer reference','Sales group','Box specification version reference','Quantity','Quantity unit reference','Due date','Notes'],
  'Dispatch Requests':['Sales order reference','Planned shipment quantity'],
  'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
@@ -1762,6 +1779,8 @@ const _pageFields = <String, List<String>>{
 
 const _pageGuides = <String, List<String>>{
  'Customers':['Customer name (up to 150 characters)','Customer category: PARAS or OTHERS','Active / inactive status'],
+ 'Box Specifications':['Specification code and name','Versioned attributes','Change reason for each specification change'],
+ 'Production Mappings':['Box specification reference','Finished-good item reference','One or more raw-material BOM lines with quantity per finished box and unit code','Change reason; mapping changes remain controlled and audited'],
  'Customer Orders':['Optional sales order number','Customer master reference and sales group','Approved Box Specification version reference','Quantity, unit and due date','Order notes and status'],
  'Dispatch Requests':['Existing Sales order reference','Planned shipment quantity','Warehouse allocation and Dispatch hand-off status'],
  'Suppliers':['Supplier identity and contact','Address and communication details','Purchasing history'],
@@ -2919,7 +2938,9 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
 
   static const _pages = <_WorkspacePageDefinition>[
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Sales activity at a glance'),
-    _WorkspacePageDefinition('Customers', Icons.people_alt_outlined, 'Customer directory with approved customer category and active status'),
+    _WorkspacePageDefinition('Customers', Icons.people_alt_outlined, 'Customer directory, category and active status'),
+    _WorkspacePageDefinition('Box Specifications', Icons.view_in_ar_outlined, 'Versioned customer box specifications'),
+    _WorkspacePageDefinition('Production Mappings', Icons.account_tree_outlined, 'Finished-good and raw-material mapping for box specifications'),
     _WorkspacePageDefinition('Customer Orders', Icons.receipt_long_outlined, 'Create, review and maintain customer orders'),
     _WorkspacePageDefinition('Dispatch Requests', Icons.local_shipping_outlined, 'Assign eligible orders for dispatch'),
   ];
@@ -2939,29 +2960,37 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           description: 'Maintain the customer directory, record customer orders and assign eligible orders for dispatch.',
           items: [
             _OverviewLink('Customers', 'Maintain customer name, category and active status.', Icons.people_alt_outlined, 1),
-            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 2),
-            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 3),
+            _OverviewLink('Box Specifications', 'Maintain versioned box specifications and attributes.', Icons.view_in_ar_outlined, 2),
+            _OverviewLink('Production Mappings', 'Maintain approved finished-good and raw-material mappings.', Icons.account_tree_outlined, 3),
+            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 4),
+            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 5),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _DepartmentRecordPage(
           title: _pages[_page].label,
           description: switch (_page) {
-            1 => 'Customer register and contact details.',
-            2 => 'Customer order register and order details.',
+            1 => 'Customer directory with approved customer category and active status.',
+            2 => 'Versioned box specification register and specification attributes.',
+            3 => 'Production mapping from a box specification to a finished-good item and raw-material bill of materials.',
+            4 => 'Customer order register and order details.',
             _ => 'Sales-owned dispatch assignment register.',
           },
           emptyTitle: switch (_page) {
             1 => 'No customers to display',
-            2 => 'No customer orders to display',
+            2 => 'No box specifications to display',
+            3 => 'No production mappings to display',
+            4 => 'No customer orders to display',
             _ => 'No dispatch requests to display',
           },
           emptyMessage: 'Records will appear when the verified Sales API is connected.',
           icon: _pages[_page].icon,
           columns: switch (_page) {
             1 => const ['Customer name', 'Category', 'Active'],
-            2 => const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status'],
-            _ => const ['Request', 'Sales order', 'Customer', 'Requested date', 'Status'],
+            2 => const ['Specification code', 'Name', 'Latest version', 'Active'],
+            3 => const ['Specification', 'Finished good item', 'BOM lines', 'Version', 'Updated date'],
+            4 => const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status'],
+            _ => const ['Request', 'Sales order', 'Customer', 'Planned quantity', 'Status'],
           },
         ),
   );
