@@ -3226,6 +3226,111 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
   );
 }
 
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Expanded(
+    child: Card(child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: const Color(0xFFB9C9B8)),
+        const SizedBox(height: 10),
+        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 3),
+        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]),
+    )),
+  );
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), metrics[i]]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
 class _StageBoardPage extends StatelessWidget {
   const _StageBoardPage();
   static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
@@ -3388,7 +3493,9 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
         )
       : _page == 2
           ? const _StageBoardPage()
-          : _DepartmentRecordPage(
+          : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
               title: _pages[_page].label,
               description: _pages[_page].description,
               emptyTitle: 'No production records to display',
