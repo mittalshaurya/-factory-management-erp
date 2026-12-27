@@ -3677,18 +3677,16 @@ class _ProductionOutputPageState extends State<_ProductionOutputPage> {
     _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
   });
 
-  Widget _metric(String label, String value, IconData icon) => Expanded(
-    child: Card(child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(icon, color: const Color(0xFFB9C9B8)),
-        const SizedBox(height: 10),
-        Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 3),
-        Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
-      ]),
-    )),
-  );
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -3726,7 +3724,7 @@ class _ProductionOutputPageState extends State<_ProductionOutputPage> {
       ];
       return narrow
           ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
-          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), metrics[i]]]);
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
     }),
     const SizedBox(height: 8),
     Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
