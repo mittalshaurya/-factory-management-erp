@@ -6,6 +6,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Customer returns': 'ग्राहक वापसी',
+  'New customer return report draft': 'नया ग्राहक वापसी रिपोर्ट प्रारूप',
+  'Requested return quantity': 'अनुरोधित वापसी मात्रा',
+  'Review customer return report': 'ग्राहक वापसी रिपोर्ट की समीक्षा',
+  'All return statuses': 'सभी वापसी स्थितियाँ',
+  'No customer returns loaded': 'कोई ग्राहक वापसी लोड नहीं हुई',
+  'No customer returns match these filters': 'इन फ़िल्टर से कोई ग्राहक वापसी मेल नहीं खाती',
+  'Return ownership boundary': 'वापसी कार्य सीमा',
   'Delivery Discrepancy Resolutions': 'डिलीवरी विसंगति समाधान',
   'New delivery discrepancy resolution draft': 'नया डिलीवरी विसंगति समाधान प्रारूप',
   'Admin resolution reason': 'एडमिन समाधान का कारण',
