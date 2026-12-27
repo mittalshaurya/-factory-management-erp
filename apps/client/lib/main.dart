@@ -2232,6 +2232,7 @@ class _StockLedgerPage extends StatefulWidget {
 
 class _StockLedgerPageState extends State<_StockLedgerPage> {
   String _movement = 'All movements';
+  String _query = '';
   DateTimeRange? _range;
   @override
   Widget build(BuildContext context) {
@@ -2250,10 +2251,10 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
             final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
             if (picked != null) setState(() => _range = picked);
           }, icon: const Icon(Icons.date_range_outlined), label: Text(rangeLabel)),
-          OutlinedButton.icon(onPressed: () => setState(() { _movement = 'All movements'; _range = null; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
+          OutlinedButton.icon(onPressed: () => setState(() { _movement = 'All movements'; _query = ''; _range = null; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
         ]),
         const SizedBox(height: 14),
-        TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true))),
+        TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true))),
         const SizedBox(height: 16),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Date / time'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Source reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'),
