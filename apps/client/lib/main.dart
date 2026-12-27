@@ -2364,6 +2364,4247 @@ class _PreventiveSchedulesPageState extends State<_PreventiveSchedulesPage> {
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return 'Required';
+              if (entry.key == 'Machine ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final days = int.tryParse(text);
+                if (days == null || days < 1 || days > 3650) return 'Enter a whole number from 1 to 3650';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Next due date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Next due date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Schedule active'), value: active, onChanged: (value) => refresh(() => active = value)),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review preventive schedule'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No preventive schedule or due-date reminder has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Active: ' + (active ? 'Yes' : 'No'))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review schedule')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Preventive Schedules');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Preventive maintenance service not connected', message: 'Schedules belong to registered machines and include a title, instructions, interval, next due date and active state. Due-date alerts will only be shown when the service is connected.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Preventive maintenance schedules', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newScheduleDraft, icon: const Icon(Icons.add), label: const Text('New schedule draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Maintain planned maintenance cadence separately from breakdown repair work.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _machineQuery = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search machine reference', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(
+          value: _status,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Schedule status', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All schedules', 'Active', 'Inactive'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _status = value ?? 'All schedules'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _machineQuery.isEmpty && _status == 'All schedules' ? null : () => setState(() { _machineQuery = ''; _status = 'All schedules'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Schedule'), _AttendanceColumnLabel('Interval'), _AttendanceColumnLabel('Next due'), _AttendanceColumnLabel('Active'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_machineQuery.isNotEmpty || _status != 'All schedules' ? Icons.filter_alt_off : Icons.event_repeat_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_machineQuery.isNotEmpty || _status != 'All schedules' ? 'No schedules match these filters' : 'No preventive schedules loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Machine schedules and due dates will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Separate preventive workflow', message: 'A schedule defines the maintenance cadence. A preventive inspection records the actual result and notes against that schedule; neither creates a breakdown repair job.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _DispatchExecutionPage extends StatefulWidget {
+  const _DispatchExecutionPage({required this.challan});
+  final bool challan;
+  @override
+  State<_DispatchExecutionPage> createState() => _DispatchExecutionPageState();
+}
+
+class _DispatchExecutionPageState extends State<_DispatchExecutionPage> {
+  void _newDraft() {
+    final fields = widget.challan
+        ? const ['Shipment reference', 'Challan reference', 'Challan date', 'Vehicle / transport reference', 'Transporter details']
+        : const ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(widget.challan ? 'New challan draft' : 'New loading draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _IntegrationStatusPanel(
+          title: 'Local draft only',
+          message: widget.challan
+              ? 'This preview does not issue or submit a challan.'
+              : 'This preview does not update stock or submit a loading transaction.',
+          icon: Icons.edit_note_outlined,
+        ),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+          controller: controllers[field],
+          readOnly: field.toLowerCase().contains('date'),
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) return 'Required';
+            if (field == 'Loaded quantity') {
+              final quantity = double.tryParse(text);
+              if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
+            }
+            return null;
+          },
+          keyboardType: field.toLowerCase().contains('quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+          onTap: field.toLowerCase().contains('date') ? () async {
+            final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+            if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+          } : null,
+          decoration: _localizedDecoration(context, InputDecoration(
+            labelText: field,
+            border: const OutlineInputBorder(),
+            suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null,
+          )),
+        )),
+      ])))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!formKey.currentState!.validate()) return;
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: Text(widget.challan ? 'Review challan draft' : 'Review loading draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No dispatch record has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final controller in controllers.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final challan = widget.challan;
+    final pageTitle = challan ? 'Challan Register' : 'Loading Manifest';
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor(pageTitle);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _IntegrationStatusPanel(
+        title: challan ? 'Challan service not connected' : 'Loading service not connected',
+        message: challan
+            ? 'Challan references and issue details will appear after Dispatch APIs are connected.'
+            : 'Loading records will appear after Dispatch APIs are connected. This page does not allocate or deduct stock.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text(challan ? 'Challan register' : 'Loading manifest', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: Text(challan ? 'New challan draft' : 'New loading draft')),
+      ]),
+      const SizedBox(height: 5),
+      Text(challan
+          ? 'Maintain the document reference associated with a shipment after loading details are recorded.'
+          : 'Record physical loading against quantities already allocated by Warehouse.'),
+      const SizedBox(height: 16),
+      if (!challan) ...[
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Loading record', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Wrap(spacing: 10, runSpacing: 10, children: [
+            _LoadingFieldPlaceholder(label: 'Shipment reference'),
+            _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
+            _LoadingFieldPlaceholder(label: 'Loading date'),
+            _LoadingFieldPlaceholder(label: 'Loaded quantity'),
+          ]),
+        ]))),
+        const SizedBox(height: 14),
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Allocated loading lines', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+            _AttendanceColumnLabel('Allocated item'), _AttendanceColumnLabel('Allocated quantity'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Balance'),
+          ])),
+          const Divider(color: Color(0xFF35423D)),
+          const SizedBox(height: 20),
+          const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+          const SizedBox(height: 10),
+          const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+          const SizedBox(height: 5),
+          const Center(child: Text('Manifest lines will be populated from verified Warehouse allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+          const SizedBox(height: 18),
+        ]))),
+        const SizedBox(height: 12),
+        const _IntegrationStatusPanel(title: 'Warehouse allocation remains authoritative', message: 'Dispatch records physical loading only. It cannot allocate, reserve or deduct warehouse stock.', icon: Icons.inventory_outlined),
+      ] else ...[
+        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Challan details', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Wrap(spacing: 10, runSpacing: 10, children: [
+            _LoadingFieldPlaceholder(label: 'Shipment reference'),
+            _LoadingFieldPlaceholder(label: 'Challan reference'),
+            _LoadingFieldPlaceholder(label: 'Challan date'),
+            _LoadingFieldPlaceholder(label: 'Vehicle / transport reference'),
+            _LoadingFieldPlaceholder(label: 'Transporter details'),
+          ]),
+          const SizedBox(height: 16),
+          const _IntegrationStatusPanel(title: 'Document register only', message: 'This page records challan details. It does not confirm delivery or alter inventory.', icon: Icons.receipt_long_outlined),
+        ]))),
+      ],
+    ]);
+  }
+}
+
+class _LoadingFieldPlaceholder extends StatelessWidget {
+  const _LoadingFieldPlaceholder({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label)), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
+}
+class _DispatchWorkspace extends StatefulWidget {
+  const _DispatchWorkspace();
+  @override
+  State<_DispatchWorkspace> createState() => _DispatchWorkspaceState();
+}
+class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Dispatch overview'),
+    _WorkspacePageDefinition('Shipment Queue', Icons.local_shipping_outlined, 'Warehouse-allocated shipments'),
+    _WorkspacePageDefinition('Pre-dispatch Inspection', Icons.fact_check_outlined, 'Quality inspection hand-off'),
+    _WorkspacePageDefinition('Loading Manifest', Icons.inventory_2_outlined, 'Physical loading against allocated shipment quantities'),
+    _WorkspacePageDefinition('Challan Register', Icons.receipt_long_outlined, 'Shipment challan references and issue details'),
+    _WorkspacePageDefinition('Transport Updates', Icons.route_outlined, 'Transporter and shipment progress'),
+    _WorkspacePageDefinition('Delivery Confirmation', Icons.task_alt_outlined, 'Customer delivery status'),
+  ];
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'DISPATCH DEPARTMENT', title: 'Dispatch',
+    subtitle: 'Shipment execution, loading, challans and delivery progress.',
+    icon: Icons.local_shipping_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(title: 'Dispatch overview',
+          description: 'Dispatch executes shipments after Warehouse allocation and the required Quality checks.',
+          items: [
+            _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined, 1),
+            _OverviewLink('Pre-dispatch Inspection', 'Review the Quality inspection hand-off.', Icons.fact_check_outlined, 2),
+            _OverviewLink('Loading Manifest', 'Record physical loading against allocated quantities.', Icons.inventory_2_outlined, 3),
+            _OverviewLink('Challan Register', 'Maintain shipment challan references and issue details.', Icons.receipt_long_outlined, 4),
+            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 5),
+            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 6),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 3 ? const _DispatchExecutionPage(challan: false)
+      : _page == 4 ? const _DispatchExecutionPage(challan: true)
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No dispatch records to display',
+          emptyMessage: 'Verified shipment data is required before dispatch records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Shipment', 'Sales order', 'Allocation', 'Planned date', 'Status'],
+            2 => const ['Inspection', 'Shipment', 'Inspector', 'Outcome', 'Date'],
+            5 => const ['Shipment', 'Transporter', 'Update', 'Recorded date', 'Status'],
+            _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
+          }),
+  );
+}
+
+class _InspectionReportsPage extends StatefulWidget {
+  const _InspectionReportsPage();
+  @override
+  State<_InspectionReportsPage> createState() => _InspectionReportsPageState();
+}
+
+class _InspectionReportsPageState extends State<_InspectionReportsPage> {
+  String _query = '';
+  String _inspectionType = '';
+
+  void _newDraft() {
+    const fields = ['Job card reference', 'Inspection type', 'Inspection date', 'Inspector', 'Report summary', 'Evidence reference', 'Notes'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New inspection report draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Report draft only', message: 'This form captures report context only. No inspection checklist, tolerance or quality decision is prefilled.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextField(
+          controller: controllers[field],
+          readOnly: field.toLowerCase().contains('date'),
+          maxLines: field.toLowerCase().contains('summary') || field.toLowerCase().contains('notes') ? 3 : 1,
+          onTap: field.toLowerCase().contains('date') ? () async {
+            final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+            if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+          } : null,
+          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder(), suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
+        )),
+      ]))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review inspection report'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No inspection record or quality disposition has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final c in controllers.values) { c.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Inspection reports not connected', message: 'Report metadata and evidence will appear after Quality APIs are connected. No checklist or numerical tolerance is assumed in this screen.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 20),
+    LayoutBuilder(builder: (context, constraints) {
+      final heading = Text('Inspection reports', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700));
+      final action = WorkspaceAccessScope.of(context).canCreateDraftFor('Inspection Reports')
+          ? FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New report draft'))
+          : const SizedBox.shrink();
+      return constraints.maxWidth < 560
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [heading, const SizedBox(height: 10), action])
+          : Row(children: [Expanded(child: heading), action]);
+    }),
+    const SizedBox(height: 5),
+    const Text('Inspection report register, context and linked findings.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+      LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search job card or report reference', border: const OutlineInputBorder(), isDense: true)),
+        );
+        final inspectionType = TextField(
+          onChanged: (value) => setState(() => _inspectionType = value),
+          decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: const OutlineInputBorder(), isDense: true)),
+        );
+        return constraints.maxWidth < 560
+            ? Column(children: [search, const SizedBox(height: 10), inspectionType])
+            : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 210, child: inspectionType)]);
+      }),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [
+        if (_query.isNotEmpty || _inspectionType.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: () => setState(() { _query = ''; _inspectionType = ''; }),
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            label: const Text('Clear filters'),
+          ),
+        Chip(label: Text(_inspectionType.isEmpty ? 'All inspection types' : _inspectionType), visualDensity: VisualDensity.compact),
+      ])),
+      const SizedBox(height: 14),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Report reference'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Report status'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 18),
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF202C26), Color(0xFF151D19)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF46564C)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)),
+            BoxShadow(color: Color(0x223D5948), blurRadius: 2, offset: Offset(0, 1)),
+          ],
+        ),
+        child: Column(children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF40574A), Color(0xFF293630)],
+              ),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: const Color(0xFF5B705F)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: const Icon(Icons.fact_check_outlined, size: 27, color: Color(0xFFD0DEC9)),
+          ),
+          const SizedBox(height: 12),
+          Text(_query.isNotEmpty || _inspectionType.isNotEmpty ? 'No reports match the selected filters yet' : 'No inspection reports loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          const Text('Reports will appear when the Quality service is connected.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 12),
+          const Chip(
+            avatar: Icon(Icons.cloud_off_outlined, size: 15),
+            label: Text('Waiting for Quality API'),
+            visualDensity: VisualDensity.compact,
+          ),
+        ]),
+      ),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 14),
+    Text('Report structure', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 8),
+    for (final part in const ['Inspection context and reference', 'Inspector and inspection date', 'Recorded observations and evidence', 'Linked findings and follow-up'])
+      Card(child: ListTile(leading: const Icon(Icons.segment_outlined), title: Text(part), subtitle: const Text('Report information will be shown here after API integration.'))),
+  ]);
+}
+class _QualityWorkspace extends StatefulWidget {
+  const _QualityWorkspace();
+  @override
+  State<_QualityWorkspace> createState() => _QualityWorkspaceState();
+}
+class _QualityWorkspaceState extends State<_QualityWorkspace> {
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Quality overview'),
+    _WorkspacePageDefinition('Inward Inspections', Icons.move_to_inbox_outlined, 'Quality disposition of received materials'),
+    _WorkspacePageDefinition('Finished Box Inspections', Icons.inventory_2_outlined, 'Quality approval of individually identified finished boxes'),
+    _WorkspacePageDefinition('Customer Return Inspections', Icons.assignment_return_outlined, 'Quality disposition of physically received customer returns'),
+    _WorkspacePageDefinition('Inspection Reports', Icons.fact_check_outlined, 'Distinct factory inspection reports'),
+    _WorkspacePageDefinition('Findings', Icons.search_outlined, 'Inspection findings and observations'),
+    _WorkspacePageDefinition('Dispositions', Icons.rule_outlined, 'Quality disposition records'),
+    _WorkspacePageDefinition('Special Attention', Icons.priority_high_outlined, 'Secondary inspection and review'),
+  ];
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'QUALITY DEPARTMENT', title: 'Quality',
+    subtitle: 'Inspection reports, findings and quality dispositions.',
+    icon: Icons.verified_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(title: 'Quality overview',
+          description: 'Keep each approved inspection form and report type distinct.',
+          items: [
+            _OverviewLink('Inward Inspections', 'Inspect received materials and record accept, hold or reject disposition.', Icons.move_to_inbox_outlined, 1),
+            _OverviewLink('Finished Box Inspections', 'Record quality approval for individually identified finished boxes.', Icons.inventory_2_outlined, 2),
+            _OverviewLink('Customer Return Inspections', 'Inspect physically received customer returns separately.', Icons.assignment_return_outlined, 3),
+            _OverviewLink('Inspection Reports', 'Open the applicable inspection report register.', Icons.fact_check_outlined, 4),
+            _OverviewLink('Findings', 'Review recorded observations and findings.', Icons.search_outlined, 5),
+            _OverviewLink('Dispositions', 'Review recorded quality outcomes.', Icons.rule_outlined, 6),
+            _OverviewLink('Special Attention', 'Review secondary inspection decisions.', Icons.priority_high_outlined, 7),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 4 ? const _InspectionReportsPage()
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No quality records to display',
+          emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Inward receipt', 'Disposition', 'Accepted quantity', 'Inspector', 'Date'],
+            2 => const ['Finished box', 'Disposition', 'Inspection notes', 'Inspector', 'Date'],
+            3 => const ['Customer return receipt', 'Disposition', 'Inspection notes', 'Inspector', 'Date'],
+            4 => const ['Report', 'Job card', 'Inspection date', 'Inspector', 'Status'],
+            5 => const ['Finding', 'Report', 'Observation', 'Severity', 'Date'],
+            6 => const ['Disposition', 'Finding', 'Decision', 'Recorded by', 'Date'],
+            _ => const ['Review', 'Job card', 'Inspection type', 'Decision', 'Reviewer'],
+          }),
+  );
+}
+
+class _StockLedgerPage extends StatefulWidget {
+  const _StockLedgerPage();
+  @override
+  State<_StockLedgerPage> createState() => _StockLedgerPageState();
+}
+
+class _StockLedgerPageState extends State<_StockLedgerPage> {
+  String _movement = 'All movements';
+  String _query = '';
+  DateTimeRange? _range;
+  @override
+  Widget build(BuildContext context) {
+    final rangeLabel = _range == null ? 'Any date' : MaterialLocalizations.of(context).formatShortDate(_range!.start) + ' – ' + MaterialLocalizations.of(context).formatShortDate(_range!.end);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Stock ledger not connected', message: 'The authoritative movement ledger layout is ready. Balances and transaction history will load from Warehouse APIs later.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Text('Stock movement ledger', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Chronological stock movements with source-document traceability.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true)), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
+          OutlinedButton.icon(onPressed: () async {
+            final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
+            if (picked != null) setState(() => _range = picked);
+          }, icon: const Icon(Icons.date_range_outlined), label: Text(rangeLabel)),
+          OutlinedButton.icon(onPressed: () => setState(() { _movement = 'All movements'; _query = ''; _range = null; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
+        ]),
+        const SizedBox(height: 14),
+        TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search item or source reference', border: const OutlineInputBorder(), isDense: true))),
+        const SizedBox(height: 16),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date / time'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Source reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF18211E),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF35423D)),
+          ),
+          child: Column(children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(color: const Color(0xFF293630), borderRadius: BorderRadius.circular(15)),
+              child: const Icon(Icons.receipt_long_outlined, size: 26, color: Color(0xFFB7C8B2)),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _query.isNotEmpty || _movement != 'All movements' || _range != null
+                  ? 'No movements match the selected filters yet'
+                  : 'No stock movements loaded',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 5),
+            const Text('The ledger will show verified Warehouse movements once connected. Filters will apply to the live movement history.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Color(0xFFAFBCB5))),
+            const SizedBox(height: 12),
+            const Chip(
+              avatar: Icon(Icons.lock_clock_outlined, size: 15),
+              label: Text('Waiting for Warehouse API'),
+              visualDensity: VisualDensity.compact,
+            ),
+          ]),
+        ),
+        const SizedBox(height: 18),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Ledger ownership', message: 'Stock balances are derived from the movement ledger. This view is read-only; authorised inward, issue, transfer and allocation actions remain in their own Warehouse pages.', icon: Icons.verified_user_outlined),
+    ]);
+  }
+}
+class _InwardIssuePage extends StatefulWidget {
+  const _InwardIssuePage({required this.movement});
+  final String movement;
+  @override
+  State<_InwardIssuePage> createState() => _InwardIssuePageState();
+}
+
+class _InwardIssuePageState extends State<_InwardIssuePage> {
+  void _newDraft() {
+    final inward = widget.movement == 'Inward';
+    final fields = inward
+        ? const ['Receipt reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Source / supplier reference', 'Remarks']
+        : const ['Issue reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Issue destination / department', 'Remarks'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(inward ? 'New material inward draft' : 'New material issue draft'),
+        content: SizedBox(
+          width: 540,
+          child: SingleChildScrollView(
+            child: Form(
+              key: formKey,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const _IntegrationStatusPanel(
+                  title: 'Local draft only',
+                  message: 'Review the movement details here. This draft does not change stock or create a Warehouse transaction.',
+                  icon: Icons.edit_note_outlined,
+                ),
+                const SizedBox(height: 14),
+                for (final field in fields)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextFormField(
+                      controller: controllers[field],
+                      keyboardType: field == 'Quantity'
+                          ? const TextInputType.numberWithOptions(decimal: true)
+                          : TextInputType.text,
+                      maxLines: field == 'Remarks' ? 3 : 1,
+                      validator: field == 'Remarks'
+                          ? null
+                          : (value) {
+                              final text = value?.trim() ?? '';
+                              if (text.isEmpty) return 'Required';
+                              if (field == 'Quantity') {
+                                final quantity = double.tryParse(text);
+                                if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
+                              }
+                              return null;
+                            },
+                      decoration: _localizedDecoration(context, InputDecoration(
+                        labelText: field,
+                        border: const OutlineInputBorder(),
+                        alignLabelWithHint: true,
+                      )),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+          FilledButton.icon(
+            onPressed: () {
+              if (!formKey.currentState!.validate()) return;
+              final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+              Navigator.pop(dialogContext);
+              showDialog<void>(
+                context: this.context,
+                builder: (previewContext) => AlertDialog(
+                  title: Text(inward ? 'Review inward draft' : 'Review issue draft'),
+                  content: SizedBox(
+                    width: 500,
+                    child: SingleChildScrollView(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                        const _IntegrationStatusPanel(
+                          title: 'Not submitted',
+                          message: 'No stock movement has been recorded.',
+                          icon: Icons.visibility_outlined,
+                        ),
+                        const SizedBox(height: 12),
+                        for (final field in fields)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 9),
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
+                              const SizedBox(height: 3),
+                              Text(values[field]!.isEmpty ? '—' : values[field]!),
+                            ]),
+                          ),
+                      ]),
+                    ),
+                  ),
+                  actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+                ),
+              );
+            },
+            icon: const Icon(Icons.preview_outlined),
+            label: const Text('Review draft'),
+          ),
+        ],
+      ),
+    ).whenComplete(() {
+      for (final controller in controllers.values) {
+        controller.dispose();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final inward = widget.movement == 'Inward';
+    final pageTitle = inward ? 'Material inward' : 'Material issue';
+    final permissionPage = inward ? 'Material Inward' : 'Material Issue';
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor(permissionPage);
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      _IntegrationStatusPanel(title: inward ? 'Material receipt service not connected' : 'Material issue service not connected', message: inward ? 'Record supplier or source receipts here. Stock changes only after a verified Warehouse transaction.' : 'Record authorised material issues to departments here. Stock changes only after a verified Warehouse transaction.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text(pageTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: Text(inward ? 'New inward draft' : 'New issue draft')),
+      ]),
+      const SizedBox(height: 5),
+      Text(inward ? 'Receive and reference materials entering warehouse stock.' : 'Record materials issued to an authorised destination or department.'),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(inward ? 'Material inward entry' : 'Material issue entry', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          _LoadingFieldPlaceholder(label: inward ? 'Receipt reference' : 'Issue reference'),
+          const _LoadingFieldPlaceholder(label: 'Item / material'),
+          const _LoadingFieldPlaceholder(label: 'Quantity'),
+          const _LoadingFieldPlaceholder(label: 'Unit'),
+          const _LoadingFieldPlaceholder(label: 'Warehouse location'),
+          _LoadingFieldPlaceholder(label: inward ? 'Source / supplier reference' : 'Issue destination / department'),
+        ]),
+        const SizedBox(height: 14),
+        _IntegrationStatusPanel(title: inward ? 'Inward record' : 'Issue record', message: inward ? 'Receipt details and source references will be shown here.' : 'Issue purpose and authorised reference will be shown here.', icon: inward ? Icons.move_to_inbox_outlined : Icons.outbox_outlined),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(inward ? 'Receipt history' : 'Issue history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Recorded date'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Center(child: Text(inward ? 'No inward records loaded' : 'No issue records loaded', style: const TextStyle(color: Color(0xFFAFBCB5)))),
+        const SizedBox(height: 18),
+      ]))),
+    ]);
+  }
+}
+class _FinishedBoxStoragePage extends StatefulWidget {
+  const _FinishedBoxStoragePage();
+  @override
+  State<_FinishedBoxStoragePage> createState() => _FinishedBoxStoragePageState();
+}
+
+class _FinishedBoxStoragePageState extends State<_FinishedBoxStoragePage> {
+  String _boxCode = '';
+
+  void _newBatchDraft() {
+    const fields = ['Batch reference', 'Production job card reference', 'Finished good item ID', 'Warehouse location ID', 'Box count'];
+    final controllers = {for (final field in fields) field: TextEditingController()};
+    final formKey = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New finished-box batch draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const _IntegrationStatusPanel(title: 'Local draft only', message: 'This preview does not receive stock or generate box identities.', icon: Icons.edit_note_outlined),
+        const SizedBox(height: 14),
+        for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+          controller: controllers[field],
+          keyboardType: field == 'Box count' ? TextInputType.number : TextInputType.text,
+          validator: (value) {
+            final text = value?.trim() ?? '';
+            if (text.isEmpty) return 'Required';
+            if (field == 'Box count') {
+              final count = int.tryParse(text);
+              if (count == null || count < 1 || count > 5000) return 'Enter a whole number from 1 to 5000';
+            }
+            return null;
+          },
+          decoration: _localizedDecoration(context, InputDecoration(labelText: field, border: const OutlineInputBorder())),
+        )),
+      ])))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!formKey.currentState!.validate()) return;
+          final values = {for (final field in fields) field: controllers[field]!.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review finished-box batch'),
+            content: SizedBox(width: 480, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not received', message: 'No finished-box batch or stock movement has been created.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + values[field]!)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review draft')),
+      ],
+    )).whenComplete(() { for (final controller in controllers.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Finished Box Storage');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Finished-box storage service not connected', message: 'Warehouse receives production finished-box batches, maintains storage identity and exposes individual box lookup. Quality approval remains a separate Quality workflow.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Finished box storage', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newBatchDraft, icon: const Icon(Icons.add), label: const Text('Receive batch draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Receive finished-box batches from Production and trace individual stored boxes.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Individual box lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        TextField(
+          onChanged: (value) => setState(() => _boxCode = value),
+          decoration: _localizedDecoration(context, InputDecoration(
+            labelText: 'Scan or enter box code',
+            hintText: 'Box code',
+            prefixIcon: const Icon(Icons.qr_code_scanner_outlined),
+            suffixIcon: _boxCode.isEmpty ? null : IconButton(onPressed: () => setState(() => _boxCode = ''), icon: const Icon(Icons.clear)),
+            border: const OutlineInputBorder(),
+          )),
+        ),
+        const SizedBox(height: 10),
+        Text(_boxCode.trim().isEmpty ? 'Enter a box code to prepare a lookup.' : 'Lookup prepared for: ' + _boxCode.trim(),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const SizedBox(height: 8),
+        const Text('Live box status and quality disposition will appear after the Warehouse API is connected.', style: TextStyle(color: Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Received finished-box batches', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Batch reference'), _AttendanceColumnLabel('Production job card'), _AttendanceColumnLabel('Box count'), _AttendanceColumnLabel('Warehouse location'), _AttendanceColumnLabel('Received date'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No finished-box batches loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Batch history will appear after verified Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const SizedBox(height: 18),
+      ]))),
+    ]);
+  }
+}
+
+class _WarehouseWorkspace extends StatefulWidget {
+  const _WarehouseWorkspace();
+  @override
+  State<_WarehouseWorkspace> createState() => _WarehouseWorkspaceState();
+}
+class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Warehouse overview'),
+    _WorkspacePageDefinition('Stock Overview', Icons.inventory_2_outlined, 'Current stock by item and location'),
+    _WorkspacePageDefinition('Stock Ledger', Icons.receipt_long_outlined, 'Traceable stock movement history'),
+    _WorkspacePageDefinition('Material Inward', Icons.move_to_inbox_outlined, 'Receive materials into warehouse stock'),
+    _WorkspacePageDefinition('Material Issue', Icons.outbox_outlined, 'Issue authorised materials to departments'),
+    _WorkspacePageDefinition('Transfers', Icons.swap_horiz_outlined, 'Stock movement between locations'),
+    _WorkspacePageDefinition('Reservations', Icons.bookmark_border_outlined, 'Reserved stock against demand'),
+    _WorkspacePageDefinition('Finished Box Storage', Icons.inventory_2_outlined, 'Receive and trace finished-box batches in Warehouse storage'),
+    _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to approved dispatch requests'),
+    _WorkspacePageDefinition('Customer Return Receipts', Icons.assignment_return_outlined, 'Receive returned physical boxes against Sales return reports'),
+  ];
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'WAREHOUSE DEPARTMENT', title: 'Warehouse',
+    subtitle: 'Authoritative stock ledger, movements, reservations and allocation.',
+    icon: Icons.warehouse_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(title: 'Warehouse overview',
+          description: 'Stock balances are derived from the movement ledger. Warehouse owns allocation.',
+          items: [
+            _OverviewLink('Stock Overview', 'Review balances by item and location.', Icons.inventory_2_outlined, 1),
+            _OverviewLink('Stock Ledger', 'Trace inward, issue, transfer and adjustment history.', Icons.receipt_long_outlined, 2),
+            _OverviewLink('Material Inward', 'Receive materials and record supplier or source references.', Icons.move_to_inbox_outlined, 3),
+            _OverviewLink('Material Issue', 'Record authorised issues to production and other destinations.', Icons.outbox_outlined, 4),
+            _OverviewLink('Transfers', 'Move stock between warehouse locations with traceability.', Icons.swap_horiz_outlined, 5),
+            _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 6),
+            _OverviewLink('Finished Box Storage', 'Receive and trace production finished-box batches.', Icons.inventory_2_outlined, 7),
+            _OverviewLink('Finished Box Allocation', 'Allocate stored finished boxes to approved dispatch requests.', Icons.all_inbox_outlined, 8),
+            _OverviewLink('Customer Return Receipts', 'Receive physical returned boxes against Sales return reports.', Icons.assignment_return_outlined, 9),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2 ? const _StockLedgerPage()
+      : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
+      : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
+      : _page == 7 ? const _FinishedBoxStoragePage()
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No warehouse records to display',
+          emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Item', 'Location', 'On hand', 'Reserved', 'Available', 'Unit'],
+            2 => const ['Date', 'Movement', 'Reference', 'Item', 'Quantity', 'Location'],
+            3 => const ['Receipt', 'Supplier / source', 'Item', 'Quantity', 'Location', 'Date'],
+            4 => const ['Issue', 'Destination', 'Item', 'Quantity', 'Location', 'Date'],
+            5 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
+            6 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
+            7 => const ['Batch reference', 'Production job card', 'Location', 'Box count', 'Received date', 'Status'],
+            8 => const ['Allocation', 'Dispatch request', 'Order', 'Finished box', 'Quantity', 'Status'],
+            _ => const ['Customer return', 'Dispatch shipment', 'Requested qty', 'Received boxes', 'Pending Quality', 'Status'],
+          }),
+  );
+}
+
+class _PurchasesWorkspace extends StatefulWidget {
+  const _PurchasesWorkspace();
+  @override
+  State<_PurchasesWorkspace> createState() => _PurchasesWorkspaceState();
+}
+class _PurchasesWorkspaceState extends State<_PurchasesWorkspace> {
+  int _page = 0;
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Purchasing overview'),
+    _WorkspacePageDefinition('Suppliers', Icons.business_outlined, 'Supplier register and details'),
+    _WorkspacePageDefinition('Purchase Orders', Icons.shopping_bag_outlined, 'Purchase order register'),
+    _WorkspacePageDefinition('Goods Receipts', Icons.move_to_inbox_outlined, 'Goods receipt records'),
+  ];
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PURCHASES DEPARTMENT', title: 'Purchases',
+    subtitle: 'Supplier purchasing and goods-receipt records.',
+    icon: Icons.shopping_cart_outlined, pages: _pages, selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(title: 'Purchasing overview',
+          description: 'Supplier, order and receipt work are organised separately.',
+          items: [
+            _OverviewLink('Suppliers', 'Supplier records and purchasing references.', Icons.business_outlined, 1),
+            _OverviewLink('Purchase Orders', 'Review purchase orders and their status.', Icons.shopping_bag_outlined, 2),
+            _OverviewLink('Goods Receipts', 'Review receipts recorded against purchasing.', Icons.move_to_inbox_outlined, 3),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
+          emptyTitle: 'No purchasing records to display',
+          emptyMessage: 'Purchasing records will appear after verified API integration.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Supplier', 'Contact', 'Status', 'Last activity'],
+            2 => const ['PO number', 'Supplier', 'Order date', 'Expected date', 'Status'],
+            _ => const ['Receipt number', 'Purchase order', 'Supplier', 'Received date', 'Status'],
+          }),
+  );
+}
+
+class _SalesWorkspace extends StatefulWidget {
+  const _SalesWorkspace();
+
+  @override
+  State<_SalesWorkspace> createState() => _SalesWorkspaceState();
+}
+
+class _SalesWorkspaceState extends State<_SalesWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Sales activity at a glance'),
+    _WorkspacePageDefinition('Customers', Icons.people_alt_outlined, 'Customer directory, category and active status'),
+    _WorkspacePageDefinition('Box Specifications', Icons.view_in_ar_outlined, 'Versioned customer box specifications'),
+    _WorkspacePageDefinition('Production Mappings', Icons.account_tree_outlined, 'Finished-good and raw-material mapping for box specifications'),
+    _WorkspacePageDefinition('Customer Orders', Icons.receipt_long_outlined, 'Create, review and maintain customer orders'),
+    _WorkspacePageDefinition('Dispatch Requests', Icons.local_shipping_outlined, 'Assign eligible orders for dispatch'),
+    _WorkspacePageDefinition('Customer Delivery Confirmations', Icons.fact_check_outlined, 'Customer confirmation of delivered quantities and outcomes'),
+    _WorkspacePageDefinition('Customer Returns', Icons.assignment_return_outlined, 'Customer-reported returns against delivered shipments'),
+    _WorkspacePageDefinition('Customer Return Resolutions', Icons.rule_outlined, 'Sales resolution of reported customer returns'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'SALES DEPARTMENT',
+    title: 'Sales',
+    subtitle: 'Customer relationships, orders and dispatch assignment.',
+    icon: Icons.point_of_sale_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Sales overview',
+          description: 'Maintain the customer directory, record customer orders and assign eligible orders for dispatch.',
+          items: [
+            _OverviewLink('Customers', 'Maintain customer name, category and active status.', Icons.people_alt_outlined, 1),
+            _OverviewLink('Box Specifications', 'Maintain versioned box specifications and attributes.', Icons.view_in_ar_outlined, 2),
+            _OverviewLink('Production Mappings', 'Maintain approved finished-good and raw-material mappings.', Icons.account_tree_outlined, 3),
+            _OverviewLink('Customer Orders', 'Review order specifications, quantities and due dates.', Icons.receipt_long_outlined, 4),
+            _OverviewLink('Dispatch Requests', 'Review orders assigned for shipment execution.', Icons.local_shipping_outlined, 5),
+            _OverviewLink('Customer Delivery Confirmations', 'Record customer-confirmed delivery outcome and quantity.', Icons.fact_check_outlined, 6),
+            _OverviewLink('Customer Returns', 'Record customer-reported return quantities and findings.', Icons.assignment_return_outlined, 7),
+            _OverviewLink('Customer Return Resolutions', 'Resolve reported returns with an approved Sales disposition.', Icons.rule_outlined, 8),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _DepartmentRecordPage(
+          title: _pages[_page].label,
+          description: switch (_page) {
+            1 => 'Customer directory with approved customer category and active status.',
+            2 => 'Versioned box specification register and specification attributes.',
+            3 => 'Production mapping from a box specification to a finished-good item and raw-material bill of materials.',
+            4 => 'Customer order register and order details.',
+            5 => 'Sales-owned dispatch assignment register.',
+            6 => 'Customer delivery outcome, delivered quantity, confirmer and evidence reference.',
+            7 => 'Customer-reported return quantity, findings and evidence reference.',
+            _ => 'Sales review and resolution of a reported customer return.',
+          },
+          emptyTitle: switch (_page) {
+            1 => 'No customers to display',
+            2 => 'No box specifications to display',
+            3 => 'No production mappings to display',
+            4 => 'No customer orders to display',
+            5 => 'No dispatch requests to display',
+            6 => 'No customer delivery confirmations to display',
+            7 => 'No customer returns to display',
+            _ => 'No customer return resolutions to display',
+          },
+          emptyMessage: 'Records will appear when the verified Sales API is connected.',
+          icon: _pages[_page].icon,
+          columns: switch (_page) {
+            1 => const ['Customer name', 'Category', 'Active'],
+            2 => const ['Specification code', 'Name', 'Latest version', 'Active'],
+            3 => const ['Specification', 'Finished good item', 'BOM lines', 'Version', 'Updated date'],
+            4 => const ['Order number', 'Customer', 'Specification', 'Quantity', 'Due date', 'Status'],
+            5 => const ['Request', 'Sales order', 'Customer', 'Planned quantity', 'Status'],
+            6 => const ['Dispatch request', 'Outcome', 'Delivered quantity', 'Customer confirmer', 'Confirmed date'],
+            7 => const ['Return', 'Dispatch request', 'Requested quantity', 'Customer findings', 'Status'],
+            _ => const ['Return', 'Disposition', 'Accounted quantity', 'Reason', 'Reviewed date'],
+          },
+        ),
+  );
+}
+
+class _ProductionReworkPage extends StatefulWidget {
+  const _ProductionReworkPage();
+  @override
+  State<_ProductionReworkPage> createState() => _ProductionReworkPageState();
+}
+
+class _ProductionReworkPageState extends State<_ProductionReworkPage> {
+  String _query = '';
+  String _passFilter = 'All passes';
+
+  void _prepareRework() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Defect reference': TextEditingController(),
+      'Quality hold reference (optional)': TextEditingController(),
+      'Affected quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Pass number': TextEditingController(text: '1'),
+      'Quality disposition reference (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New production rework draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'Rework must reference the recorded defect and applicable Quality hold or disposition. This preview does not change job-card quantities or release held goods.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            keyboardType: entry.key == 'Affected quantity' || entry.key == 'Pass number'
+                ? TextInputType.numberWithOptions(decimal: entry.key == 'Affected quantity')
+                : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return null;
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Production job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              if (entry.key == 'Pass number') {
+                final n = int.tryParse(text);
+                if (n == null || n < 1) return 'Enter a whole pass number from 1 onward';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review rework draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No rework record has been created. Quality disposition remains independently controlled.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review rework')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Rework');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production rework service not connected', message: 'Rework records are linked to job cards, defect references and Quality hold/disposition references. Quality owns the acceptance or rejection decision.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Production rework', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareRework, icon: const Icon(Icons.add), label: const Text('New rework draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Track affected quantities and successive rework passes without replacing the Quality disposition.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or defect reference', border: OutlineInputBorder(), isDense: true)),
+        );
+        final filter = DropdownButtonFormField<String>(
+          value: _passFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Rework pass', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All passes', 'Pass 1', 'Pass 2', 'Pass 3+'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _passFilter = value ?? 'All passes'),
+        );
+        final clear = OutlinedButton.icon(
+          onPressed: _query.isEmpty && _passFilter == 'All passes' ? null : () => setState(() { _query = ''; _passFilter = 'All passes'; }),
+          icon: const Icon(Icons.filter_alt_off),
+          label: const Text('Clear'),
+        );
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Defect reference'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Pass'), _AttendanceColumnLabel('Quality disposition'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _passFilter != 'All passes' ? 'No rework records match these filters' : 'No rework records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Production and Quality boundary', message: 'Production records affected quantity and pass number against a defect. Quality independently records the quality disposition; a rework entry is not an approval or release.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _CorrugatedWipPage extends StatefulWidget {
+  const _CorrugatedWipPage();
+  @override
+  State<_CorrugatedWipPage> createState() => _CorrugatedWipPageState();
+}
+
+class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
+  final _jobCardId = TextEditingController();
+  String _movementFilter = 'All movements';
+  String _lookupMessage = 'Enter a job-card ID to prepare a WIP lookup.';
+
+  @override
+  void dispose() {
+    _jobCardId.dispose();
+    super.dispose();
+  }
+
+  void _openTransferDraft() {
+    final fields = {
+      'Destination job-card ID': TextEditingController(),
+      'Quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Buffer WIP transfer draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local preview only', message: 'The transfer will not reserve or move WIP until the Production API validates both job cards and records the transaction.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Reason' ? 3 : 1,
+            keyboardType: entry.key == 'Quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Destination job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid destination job-card UUID';
+              if (entry.key == 'Quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid job-card UUID';
+              if (entry.key == 'Affected quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              if (entry.key == 'Pass number') {
+                final n = int.tryParse(text);
+                if (n == null || n < 1) return 'Enter a whole pass number from 1 onward';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review rework draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No rework record has been created. Quality disposition remains independently controlled.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review rework')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Rework');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production rework service not connected', message: 'Rework records are linked to job cards, defect references and Quality hold/disposition references. Quality owns the acceptance or rejection decision.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Production rework', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareRework, icon: const Icon(Icons.add), label: const Text('New rework draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Track affected quantities and successive rework passes without replacing the Quality disposition.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or defect reference', border: OutlineInputBorder(), isDense: true)),
+        );
+        final filter = DropdownButtonFormField<String>(
+          value: _passFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Rework pass', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All passes', 'Pass 1', 'Pass 2', 'Pass 3+'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _passFilter = value ?? 'All passes'),
+        );
+        final clear = OutlinedButton.icon(
+          onPressed: _query.isEmpty && _passFilter == 'All passes' ? null : () => setState(() { _query = ''; _passFilter = 'All passes'; }),
+          icon: const Icon(Icons.filter_alt_off),
+          label: const Text('Clear'),
+        );
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Defect reference'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Pass'), _AttendanceColumnLabel('Quality disposition'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _passFilter != 'All passes' ? 'No rework records match these filters' : 'No rework records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Production and Quality boundary', message: 'Production records affected quantity and pass number against a defect. Quality independently records the quality disposition; a rework entry is not an approval or release.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _CorrugatedWipPage extends StatefulWidget {
+  const _CorrugatedWipPage();
+  @override
+  State<_CorrugatedWipPage> createState() => _CorrugatedWipPageState();
+}
+
+class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
+  final _jobCardId = TextEditingController();
+  String _movementFilter = 'All movements';
+  String _lookupMessage = 'Enter a job-card ID to prepare a WIP lookup.';
+
+  @override
+  void dispose() {
+    _jobCardId.dispose();
+    super.dispose();
+  }
+
+  void _openTransferDraft() {
+    final fields = {
+      'Destination job-card ID': TextEditingController(),
+      'Quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Buffer WIP transfer draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local preview only', message: 'The transfer will not reserve or move WIP until the Production API validates both job cards and records the transaction.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Reason' ? 3 : 1,
+            keyboardType: entry.key == 'Quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Destination job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid destination job-card UUID';
+              if (entry.key == 'Quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid machine UUID';
               if (entry.key.startsWith('Interval')) {
                 final days = int.tryParse(text);
                 if (days == null || days < 1 || days > 3650) return 'Enter a whole number from 1 to 3650';
@@ -3407,7 +7648,7 @@ class _ProductionReworkPageState extends State<_ProductionReworkPage> {
               final text = value?.trim() ?? '';
               if (entry.key.contains('(optional)')) return null;
               if (text.isEmpty) return 'Required';
-              if (entry.key == 'Affected quantity') {
+              if (entry.key == 'Production job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
                 final q = double.tryParse(text);
                 if (q == null || q <= 0) return 'Enter a quantity greater than zero';
               }
@@ -3532,6 +7773,743 @@ class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
             validator: (value) {
               final text = value?.trim() ?? '';
               if (text.isEmpty) return 'Required';
+              if (entry.key == 'Destination job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid destination job-card UUID';
               if (entry.key == 'Quantity') {
                 final q = double.tryParse(text);
                 if (q == null || q <= 0) return 'Enter a quantity greater than zero';
@@ -3795,7 +8773,1843 @@ class _StageBoardPageState extends State<_StageBoardPage> {
             keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
             validator: (value) {
               final text = value?.trim() ?? '';
-              if (entry.key == 'Production job-card ID' || entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid job-card UUID';
+              if (entry.key == 'Affected quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              if (entry.key == 'Pass number') {
+                final n = int.tryParse(text);
+                if (n == null || n < 1) return 'Enter a whole pass number from 1 onward';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review rework draft'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No rework record has been created. Quality disposition remains independently controlled.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review rework')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Rework');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production rework service not connected', message: 'Rework records are linked to job cards, defect references and Quality hold/disposition references. Quality owns the acceptance or rejection decision.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Production rework', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareRework, icon: const Icon(Icons.add), label: const Text('New rework draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Track affected quantities and successive rework passes without replacing the Quality disposition.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or defect reference', border: OutlineInputBorder(), isDense: true)),
+        );
+        final filter = DropdownButtonFormField<String>(
+          value: _passFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Rework pass', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All passes', 'Pass 1', 'Pass 2', 'Pass 3+'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _passFilter = value ?? 'All passes'),
+        );
+        final clear = OutlinedButton.icon(
+          onPressed: _query.isEmpty && _passFilter == 'All passes' ? null : () => setState(() { _query = ''; _passFilter = 'All passes'; }),
+          icon: const Icon(Icons.filter_alt_off),
+          label: const Text('Clear'),
+        );
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Defect reference'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Pass'), _AttendanceColumnLabel('Quality disposition'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _passFilter != 'All passes' ? 'No rework records match these filters' : 'No rework records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Production and Quality boundary', message: 'Production records affected quantity and pass number against a defect. Quality independently records the quality disposition; a rework entry is not an approval or release.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _CorrugatedWipPage extends StatefulWidget {
+  const _CorrugatedWipPage();
+  @override
+  State<_CorrugatedWipPage> createState() => _CorrugatedWipPageState();
+}
+
+class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
+  final _jobCardId = TextEditingController();
+  String _movementFilter = 'All movements';
+  String _lookupMessage = 'Enter a job-card ID to prepare a WIP lookup.';
+
+  @override
+  void dispose() {
+    _jobCardId.dispose();
+    super.dispose();
+  }
+
+  void _openTransferDraft() {
+    final fields = {
+      'Destination job-card ID': TextEditingController(),
+      'Quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+      'Reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Buffer WIP transfer draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local preview only', message: 'The transfer will not reserve or move WIP until the Production API validates both job cards and records the transaction.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Reason' ? 3 : 1,
+            keyboardType: entry.key == 'Quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Destination job-card ID' && !(RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text)) return 'Enter a valid destination job-card UUID';
+              if (entry.key == 'Quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0) return 'Enter a quantity greater than zero';
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review WIP transfer'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No buffer WIP transfer has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canTransfer = WorkspaceAccessScope.of(context).canCreateDraftFor('Corrugated WIP');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(
+        title: 'Corrugated WIP service not connected',
+        message: 'This workspace follows the corrugated buffer WIP API: per-job-card available quantity, receipt and issue movements, reversals and authorised buffer transfers. Other stage WIP is not inferred from this ledger.',
+        icon: Icons.cloud_off_outlined,
+      ),
+      const SizedBox(height: 20),
+      Text('Corrugated work in progress', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Inspect the buffer balance and movement history for one production job card.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Job-card lookup', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        LayoutBuilder(builder: (context, constraints) {
+          final field = TextField(
+            controller: _jobCardId,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Production job-card ID', hintText: 'UUID from Job Cards', prefixIcon: Icon(Icons.assignment_outlined), border: OutlineInputBorder())),
+            onChanged: (_) => setState(() => _lookupMessage = 'Lookup not submitted.'),
+          );
+          final action = FilledButton.icon(
+            onPressed: () => setState(() => _lookupMessage = _jobCardId.text.trim().isEmpty
+                ? 'Enter a job-card ID first.'
+                : 'Lookup prepared for job card: ' + _jobCardId.text.trim() + '. Connect the API to retrieve its live buffer balance.'),
+            icon: const Icon(Icons.search),
+            label: const Text('Prepare lookup'),
+          );
+          return constraints.maxWidth < 560
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action])
+              : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
+        }),
+        const SizedBox(height: 10),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      ]))),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, constraints) {
+        final narrow = constraints.maxWidth < 520;
+        final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+        ])));
+        final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const SizedBox(height: 10),
+          Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 6),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const SizedBox(height: 10),
+          if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
+        ])));
+        return narrow ? Column(children: [balance, action]) : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: balance), const SizedBox(width: 12), Expanded(child: action)]);
+      }),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('WIP movement history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          SizedBox(width: 180, child: DropdownButtonFormField<String>(
+            value: _movementFilter,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Movement', border: OutlineInputBorder(), isDense: true)),
+            items: const ['All movements', 'RECEIPT', 'ISSUE', 'REVERSAL'].map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+            onChanged: (value) => setState(() => _movementFilter = value ?? 'All movements'),
+          )),
+        ]),
+        const SizedBox(height: 12),
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 20),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 10),
+        const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionOutputPage extends StatefulWidget {
+  const _ProductionOutputPage();
+  @override
+  State<_ProductionOutputPage> createState() => _ProductionOutputPageState();
+}
+
+class _ProductionOutputPageState extends State<_ProductionOutputPage> {
+  DateTime _selectedDate = DateTime.now();
+
+  String get _dateLabel => _selectedDate.year.toString() + '-' +
+      _selectedDate.month.toString().padLeft(2, '0') + '-' +
+      _selectedDate.day.toString().padLeft(2, '0');
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _selectedDate = picked);
+  }
+
+  void _shiftDate(int days) => setState(() {
+    _selectedDate = DateTime(_selectedDate.year, _selectedDate.month, _selectedDate.day + days);
+  });
+
+  Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFB9C9B8)),
+      const SizedBox(height: 10),
+      Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 3),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+    ]),
+  ));
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(
+      title: 'Production output report not connected',
+      message: 'The daily output report will show stage-level input, completed output and wastage from verified Production records. No sample totals are displayed.',
+      icon: Icons.cloud_off_outlined,
+    ),
+    const SizedBox(height: 20),
+    Text('Daily production output', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review recorded production quantities by operation date and approved production stage.'),
+    const SizedBox(height: 16),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: 'Previous day', onPressed: () => _shiftDate(-1), icon: const Icon(Icons.chevron_left)),
+        OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today_outlined), label: Text(_dateLabel)),
+        IconButton(tooltip: 'Next day', onPressed: () => _shiftDate(1), icon: const Icon(Icons.chevron_right)),
+      ]);
+      return constraints.maxWidth < 500
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Report date', style: TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              controls,
+            ])
+          : Row(children: [const Expanded(child: Text('Report date', style: TextStyle(fontWeight: FontWeight.w700))), controls]);
+    }))),
+    const SizedBox(height: 12),
+    LayoutBuilder(builder: (context, constraints) {
+      final narrow = constraints.maxWidth < 540;
+      final metrics = [
+        _metric('Input quantity', '—', Icons.input_outlined),
+        _metric('Completed output', '—', Icons.inventory_2_outlined),
+        _metric('Recorded wastage', '—', Icons.delete_outline),
+      ];
+      return narrow
+          ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+          : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: metrics[i])]]);
+    }),
+    const SizedBox(height: 8),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text('Stage output breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 12),
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 20),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const SizedBox(height: 10),
+      const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const SizedBox(height: 18),
+    ]))),
+    const SizedBox(height: 12),
+    const _IntegrationStatusPanel(
+      title: 'Source of totals',
+      message: 'Totals are grouped by production stage and unit. Output and wastage remain separate measures; this report does not calculate finished-box stock or Warehouse balances.',
+      icon: Icons.fact_check_outlined,
+    ),
+  ]);
+}
+
+class _StageBoardPage extends StatefulWidget {
+  const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
+  static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID') return text.isEmpty ? 'Required' : (RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
+                ]),
+              ),
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
+}
+
+class _ProductionWorkspace extends StatefulWidget {
+  const _ProductionWorkspace();
+
+  @override
+  State<_ProductionWorkspace> createState() => _ProductionWorkspaceState();
+}
+
+class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
+  int _page = 0;
+
+  static const _pages = <_WorkspacePageDefinition>[
+    _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
+    _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
+    _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
+    _WorkspacePageDefinition('Corrugated WIP', Icons.pending_actions_outlined, 'Corrugated board buffer receipts, issues and movement history'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
+    _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => _DepartmentLayout(
+    eyebrow: 'PRODUCTION DEPARTMENT',
+    title: 'Production',
+    subtitle: 'Job cards, production stages, work in progress and output.',
+    icon: Icons.precision_manufacturing_outlined,
+    pages: _pages,
+    selectedPage: _page,
+    onSelectPage: (value) => setState(() => _page = value),
+    child: _page == 0
+      ? _DepartmentOverview(
+          title: 'Production overview',
+          description: 'Move between job-card control, stage queues and production tracking.',
+          items: [
+            _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
+            _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
+            _OverviewLink('Corrugated WIP', 'Review corrugated buffer receipts, issues and transfers.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
+          ],
+          onOpen: (value) => setState(() => _page = value),
+        )
+      : _page == 2
+          ? const _StageBoardPage()
+          : _page == 3
+              ? const _CorrugatedWipPage()
+              : _page == 5
+                  ? const _ProductionReworkPage()
+                  : _page == 4
+              ? const _ProductionOutputPage()
+              : _DepartmentRecordPage(
+              title: _pages[_page].label,
+              description: _pages[_page].description,
+              emptyTitle: 'No production records to display',
+              emptyMessage: 'Job card and production information will appear after verified API integration.',
+              icon: _pages[_page].icon,
+              columns: switch (_page) {
+                1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
+                3 => const ['Job card', 'Available corrugated WIP', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
+                _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
+              },
+            ),
+  );
+}
+
+class _IntegrationStatusPanel extends StatelessWidget {
+  const _IntegrationStatusPanel({
+    required this.title,
+    required this.message,
+    required this.icon,
+  });
+
+  final String title;
+  final String message;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          const SizedBox(width: 14),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: const Color(0xFFAFBCB5))),
+          ])),
+        ],
+      ),
+    ),
+  );
+}
+
+class _ModulePlaceholder extends StatelessWidget {
+  const _ModulePlaceholder({required this.module});
+  final _Module module;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              const SizedBox(height: 18),
+              Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 10),
+              Text(module.description, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              const Text('Backend integration pending verification',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
+                textAlign: TextAlign.center),
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+)).hasMatch(text) ? null : 'Enter a valid job-card UUID';
+              if (entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
               if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
               if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
                 final amount = double.tryParse(text);
