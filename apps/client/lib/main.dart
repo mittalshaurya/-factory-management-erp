@@ -3775,6 +3775,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 6 ? const _SalesDeliveryConfirmationPage()
       : _DepartmentRecordPage(
           title: _pages[_page].label,
           description: switch (_page) {
@@ -3811,6 +3812,129 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesDeliveryConfirmationPage extends StatefulWidget {
+  const _SalesDeliveryConfirmationPage();
+  @override
+  State<_SalesDeliveryConfirmationPage> createState() => _SalesDeliveryConfirmationPageState();
+}
+
+class _SalesDeliveryConfirmationPageState extends State<_SalesDeliveryConfirmationPage> {
+  String _query = '';
+  String _outcomeFilter = 'All outcomes';
+
+  void _newConfirmationDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales Order ID': TextEditingController(),
+      'Dispatch Request ID': TextEditingController(),
+      'Delivered quantity': TextEditingController(),
+      'Customer confirmer': TextEditingController(),
+      'Evidence reference (optional)': TextEditingController(),
+      'Customer findings (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    String outcome = 'DELIVERED';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New customer delivery confirmation'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local confirmation draft only', message: 'Only a Dispatch-created shipment can be confirmed. This preview does not close an order, change dispatch status or record customer receipt.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String>(
+            value: outcome,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Delivery outcome', border: OutlineInputBorder())),
+            items: const ['DELIVERED', 'PARTIAL_DELIVERY', 'DISCREPANCY_REPORTED', 'FAILED', 'REFUSED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (value) => refresh(() => outcome = value ?? 'DELIVERED'),
+          ),
+          const SizedBox(height: 10),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key.startsWith('Customer findings') ? 3 : 1,
+            maxLength: entry.key.startsWith('Customer findings') ? 1000 : entry.key.startsWith('Evidence') ? 240 : entry.key == 'Customer confirmer' ? 160 : null,
+            keyboardType: entry.key == 'Delivered quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return text.length > (entry.key.startsWith('Evidence') ? 240 : 1000) ? 'Text is too long' : null;
+              if (text.isEmpty) return 'Required';
+              if ((entry.key == 'Sales Order ID' || entry.key == 'Dispatch Request ID') &&
+                  !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Delivered quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q < 0 || q > 99999999999.999) return 'Enter a non-negative quantity (up to 11 digits and 3 decimals)';
+                if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places';
+              }
+              if (entry.key == 'Customer confirmer' && text.length > 160) return 'Maximum 160 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review delivery confirmation'),
+            content: SizedBox(width: 500, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No customer delivery confirmation or Sales Order closure has occurred.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Outcome: ' + outcome)),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review confirmation')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Customer Delivery Confirmations');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Sales delivery confirmation service not connected', message: 'Confirm against a Sales Order and its Dispatch Request after Dispatch has created the shipment. Transporter delivery reports are evidence only; Sales records the customer-confirmed outcome.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Customer delivery confirmations', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newConfirmationDraft, icon: const Icon(Icons.add), label: const Text('New confirmation draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Record the customer-confirmed delivery outcome, delivered quantity, confirmer and evidence.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order, dispatch request or confirmer', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(
+          value: _outcomeFilter,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Outcome', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All outcomes', 'DELIVERED', 'PARTIAL_DELIVERY', 'DISCREPANCY_REPORTED', 'FAILED', 'REFUSED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _outcomeFilter = value ?? 'All outcomes'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _outcomeFilter == 'All outcomes' ? null : () => setState(() { _query = ''; _outcomeFilter = 'All outcomes'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Outcome'), _AttendanceColumnLabel('Delivered quantity'), _AttendanceColumnLabel('Customer confirmer'), _AttendanceColumnLabel('Confirmed at'), _AttendanceColumnLabel('Evidence'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _outcomeFilter != 'All outcomes' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _outcomeFilter != 'All outcomes' ? 'No confirmations match these filters' : 'No customer delivery confirmations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Confirmed delivery history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Order closure and discrepancy handling', message: 'Delivery outcomes and quantities are recorded against the shipment. Discrepancy resolution, customer returns and final order closure remain separate Sales workflows.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _ProductionReworkPage extends StatefulWidget {
