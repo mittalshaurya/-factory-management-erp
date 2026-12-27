@@ -6,6 +6,11 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Batch reference': 'बैच संदर्भ',
+  'Production job card reference': 'उत्पादन जॉब कार्ड संदर्भ',
+  'Warehouse location ID': 'गोदाम स्थान ID',
+  'Box count': 'बॉक्स संख्या',
+
   'Specification code': 'विनिर्देश कोड',
   'Specification name': 'विनिर्देश नाम',
   'Specification attributes (JSON)': 'विनिर्देश विशेषताएँ (JSON)',
@@ -138,6 +143,7 @@ const _hindiUi = <String, String>{
   'Transfers': 'स्थानांतरण',
   'Reservations': 'आरक्षण',
   'Finished Box Allocation': 'तैयार बॉक्स आवंटन',
+  'Finished Box Storage': 'तैयार बॉक्स भंडारण',
   'Overview': 'अवलोकन',
   'Suppliers': 'आपूर्तिकर्ता',
   'Purchase Orders': 'खरीद ऑर्डर',
@@ -577,6 +583,7 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Material Issue' ||
         pageTitle == 'Transfers' ||
         pageTitle == 'Reservations' ||
+        pageTitle == 'Finished Box Storage' ||
         pageTitle == 'Finished Box Allocation') return 'warehouse:';
     if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests') return 'sales:';
     if (pageTitle == 'Box Specifications' || pageTitle == 'Production Mappings') return 'sales:specifications:';
@@ -642,6 +649,7 @@ class WorkspaceAccessPolicy {
       case 'Material Issue':
       case 'Transfers':
       case 'Reservations':
+      case 'Finished Box Storage':
       case 'Finished Box Allocation':
         return const ['warehouse:write'];
       case 'Job Cards':
@@ -1743,6 +1751,7 @@ const _pageFields = <String, List<String>>{
  'Material Issue':['Issue reference','Destination / department','Item / material','Quantity','Unit','Warehouse location','Remarks'],
  'Transfers':['Item','Quantity','Source location','Destination location','Transfer reference','Remarks'],
  'Reservations':['Demand reference','Item','Quantity','Required date','Remarks'],
+ 'Finished Box Storage':['Batch reference','Production job card reference','Finished good item ID','Warehouse location ID','Box count'],
  'Finished Box Allocation':['Dispatch request','Sales order','Finished item','Quantity','Allocation remarks'],
  'Job Cards':['Sales order reference','Job card reference','Product specification','Planned quantity','Required date','Production notes'],
  'Stage Board':['Job card reference','Production stage','Planned quantity','Assigned line / machine','Stage notes'],
@@ -1796,6 +1805,7 @@ const _pageGuides = <String, List<String>>{
  'Material Issue':['Authorised destination','Issued material and quantity','Warehouse location and issue notes'],
  'Transfers':['Source and destination','Transferred items and quantities','Transfer status'],
  'Reservations':['Demand reference','Reserved quantity','Reservation status'],
+ 'Finished Box Storage':['Production job card reference','Finished-good item and warehouse location','Received batch box count','Individual box QR lookup after receipt'],
  'Finished Box Allocation':['Dispatch request linkage','Finished goods selection','Allocated quantity and status'],
  'Job Cards':['Sales order linkage','Product specification','Planned production quantity','Due date and job status'],
  'Stage Board':['Corrugation','Printing','Slotting','Gluing','Stage progress and queue'],
@@ -2894,7 +2904,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
     _WorkspacePageDefinition('Material Issue', Icons.outbox_outlined, 'Issue authorised materials to departments'),
     _WorkspacePageDefinition('Transfers', Icons.swap_horiz_outlined, 'Stock movement between locations'),
     _WorkspacePageDefinition('Reservations', Icons.bookmark_border_outlined, 'Reserved stock against demand'),
-    _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to orders'),
+    _WorkspacePageDefinition('Finished Box Storage', Icons.inventory_2_outlined, 'Receive and trace finished-box batches in Warehouse storage'),
+    _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to approved dispatch requests'),
   ];
   @override
   Widget build(BuildContext context) => _DepartmentLayout(
@@ -2912,7 +2923,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
             _OverviewLink('Material Issue', 'Record authorised issues to production and other destinations.', Icons.outbox_outlined, 4),
             _OverviewLink('Transfers', 'Move stock between warehouse locations with traceability.', Icons.swap_horiz_outlined, 5),
             _OverviewLink('Reservations', 'Review stock reserved against demand.', Icons.bookmark_border_outlined, 6),
-            _OverviewLink('Finished Box Allocation', 'Allocate finished stock to approved dispatch requests.', Icons.all_inbox_outlined, 7),
+            _OverviewLink('Finished Box Storage', 'Receive and trace production finished-box batches.', Icons.inventory_2_outlined, 7),
+            _OverviewLink('Finished Box Allocation', 'Allocate stored finished boxes to approved dispatch requests.', Icons.all_inbox_outlined, 8),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
@@ -2930,7 +2942,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
             4 => const ['Issue', 'Destination', 'Item', 'Quantity', 'Location', 'Date'],
             5 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
             6 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
-            _ => const ['Allocation', 'Dispatch request', 'Order', 'Item', 'Quantity', 'Status'],
+            7 => const ['Batch reference', 'Production job card', 'Location', 'Box count', 'Received date', 'Status'],
+            _ => const ['Allocation', 'Dispatch request', 'Order', 'Finished box', 'Quantity', 'Status'],
           }),
   );
 }
