@@ -692,7 +692,8 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Customer Return Receipts') return 'warehouse:';
     if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests' ||
         pageTitle == 'Customer Delivery Confirmations' || pageTitle == 'Customer Returns' ||
-        pageTitle == 'Customer Return Resolutions') return 'sales:';
+        pageTitle == 'Customer Return Resolutions' ||
+        pageTitle == 'Delivery Discrepancy Resolutions') return 'sales:';
     if (pageTitle == 'Box Specifications' || pageTitle == 'Production Mappings') return 'sales:specifications:';
     if (pageTitle == 'Job Cards' ||
         pageTitle == 'Stage Board' ||
@@ -750,6 +751,7 @@ class WorkspaceAccessPolicy {
       case 'Customer Delivery Confirmations':
       case 'Customer Returns':
       case 'Customer Return Resolutions':
+      case 'Delivery Discrepancy Resolutions':
         return const ['sales:orders:write'];
       case 'Suppliers':
       case 'Purchase Orders':
@@ -3774,6 +3776,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
     _WorkspacePageDefinition('Customer Delivery Confirmations', Icons.fact_check_outlined, 'Customer confirmation of delivered quantities and outcomes'),
     _WorkspacePageDefinition('Customer Returns', Icons.assignment_return_outlined, 'Customer-reported returns against delivered shipments'),
     _WorkspacePageDefinition('Customer Return Resolutions', Icons.rule_outlined, 'Sales resolution of reported customer returns'),
+    _WorkspacePageDefinition('Delivery Discrepancy Resolutions', Icons.gavel_outlined, 'Admin disposition of unresolved delivery outcomes'),
   ];
 
   @override
@@ -3798,11 +3801,13 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
             _OverviewLink('Customer Delivery Confirmations', 'Record customer-confirmed delivery outcome and quantity.', Icons.fact_check_outlined, 6),
             _OverviewLink('Customer Returns', 'Record customer-reported return quantities and findings.', Icons.assignment_return_outlined, 7),
             _OverviewLink('Customer Return Resolutions', 'Resolve reported returns with an approved Sales disposition.', Icons.rule_outlined, 8),
+            _OverviewLink('Delivery Discrepancy Resolutions', 'Admin review of failed, refused or discrepant customer deliveries.', Icons.gavel_outlined, 9),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
       : _page == 8 ? const _SalesCustomerReturnResolutionPage()
+      : _page == 9 ? const _SalesDeliveryDiscrepancyResolutionPage()
       : _DepartmentRecordPage(
           title: _pages[_page].label,
           description: switch (_page) {
@@ -3813,7 +3818,8 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
             5 => 'Sales-owned dispatch assignment register.',
             6 => 'Customer delivery outcome, delivered quantity, confirmer and evidence reference.',
             7 => 'Customer-reported return quantity, findings and evidence reference.',
-            _ => 'Sales review and resolution of a reported customer return.',
+            8 => 'Sales review and resolution of a reported customer return.',
+            _ => 'Admin disposition of an unresolved customer delivery discrepancy.',
           },
           emptyTitle: switch (_page) {
             1 => 'No customers to display',
@@ -3823,7 +3829,8 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
             5 => 'No dispatch requests to display',
             6 => 'No customer delivery confirmations to display',
             7 => 'No customer returns to display',
-            _ => 'No customer return resolutions to display',
+            8 => 'No customer return resolutions to display',
+            _ => 'No delivery discrepancy resolutions to display',
           },
           emptyMessage: 'Records will appear when the verified Sales API is connected.',
           icon: _pages[_page].icon,
@@ -3835,10 +3842,131 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
             5 => const ['Request', 'Sales order', 'Customer', 'Planned quantity', 'Status'],
             6 => const ['Dispatch request', 'Outcome', 'Delivered quantity', 'Customer confirmer', 'Confirmed date'],
             7 => const ['Return', 'Dispatch request', 'Requested quantity', 'Customer findings', 'Status'],
-            _ => const ['Return', 'Disposition', 'Accounted quantity', 'Reason', 'Reviewed date'],
+            8 => const ['Return', 'Disposition', 'Accounted quantity', 'Reason', 'Reviewed date'],
+            _ => const ['Sales order', 'Dispatch request', 'Delivery outcome', 'Accounted quantity', 'Disposition', 'Reason', 'Reviewed date'],
           },
         ),
   );
+}
+
+class _SalesDeliveryDiscrepancyResolutionPage extends StatefulWidget {
+  const _SalesDeliveryDiscrepancyResolutionPage();
+  @override
+  State<_SalesDeliveryDiscrepancyResolutionPage> createState() => _SalesDeliveryDiscrepancyResolutionPageState();
+}
+
+class _SalesDeliveryDiscrepancyResolutionPageState extends State<_SalesDeliveryDiscrepancyResolutionPage> {
+  String _query = '';
+  String _status = 'All eligible outcomes';
+
+  void _newResolutionDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales Order ID': TextEditingController(),
+      'Dispatch Request ID': TextEditingController(),
+      'Accounted quantity': TextEditingController(),
+      'Disposition': TextEditingController(),
+      'Admin resolution reason': TextEditingController(),
+      'Reviewed evidence reference (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New delivery discrepancy resolution draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Admin-only local draft', message: 'The linked Dispatch shipment must be factory-exit complete. The server checks the unconfirmed loaded quantity and allows only an Admin to resolve the discrepancy.', icon: Icons.admin_panel_settings_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Admin resolution reason' ? 3 : 1,
+            maxLength: entry.key == 'Admin resolution reason' ? 1000 : entry.key == 'Disposition' ? 120 : entry.key.startsWith('Reviewed evidence') ? 240 : null,
+            keyboardType: entry.key == 'Accounted quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return text.length > 240 ? 'Maximum 240 characters' : null;
+              if (text.isEmpty) return 'Required';
+              if ((entry.key == 'Sales Order ID' || entry.key == 'Dispatch Request ID') &&
+                  !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Accounted quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q < 0 || q > 99999999999.999) return 'Enter a non-negative quantity';
+                if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places';
+              }
+              if (entry.key == 'Admin resolution reason' && text.length > 1000) return 'Maximum 1000 characters';
+              if (entry.key == 'Disposition' && text.length > 120) return 'Maximum 120 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review discrepancy resolution'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No delivery discrepancy disposition has been recorded.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review resolution')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = WorkspaceAccessScope.of(context);
+    final admin = access.isPreviewOnly || access.account?.role == 'ADMIN';
+    final canDraft = admin && access.canCreateDraftFor('Delivery Discrepancy Resolutions');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Delivery discrepancy resolution service not connected', message: 'Admin disposition is available only for PARTIAL_DELIVERY, DISCREPANCY_REPORTED, FAILED or REFUSED outcomes and requires a factory-exit-complete shipment.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Delivery discrepancy resolutions', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newResolutionDraft, icon: const Icon(Icons.add), label: const Text('New resolution draft')),
+      ]),
+      if (!admin && !access.isPreviewOnly) ...[
+        const SizedBox(height: 10),
+        const _IntegrationStatusPanel(title: 'Admin access required', message: 'Only an authenticated Admin can resolve a delivery discrepancy.', icon: Icons.lock_outline),
+      ],
+      const SizedBox(height: 5),
+      const Text('Account for an unconfirmed loaded quantity after reviewing the customer delivery evidence.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order, dispatch request or disposition', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(
+          value: _status,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Delivery outcome', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All eligible outcomes', 'PARTIAL_DELIVERY', 'DISCREPANCY_REPORTED', 'FAILED', 'REFUSED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _status = value ?? 'All eligible outcomes'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All eligible outcomes' ? null : () => setState(() { _query = ''; _status = 'All eligible outcomes'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Outcome'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Delivered quantity'), _AttendanceColumnLabel('Accounted quantity'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Reviewed at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All eligible outcomes' ? Icons.filter_alt_off : Icons.gavel_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All eligible outcomes' ? 'No discrepancies match these filters' : 'No delivery discrepancy resolutions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Discrepancy and resolution history will appear after Sales and Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Admin resolution boundary', message: 'The server rejects quantities above the loaded-but-unconfirmed shortfall and requires Dispatch to remain factory-exit complete. This local draft does not calculate or authorise the final amount.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _SalesCustomerReturnResolutionPage extends StatefulWidget {
