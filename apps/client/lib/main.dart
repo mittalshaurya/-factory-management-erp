@@ -2487,16 +2487,15 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
   }
 }
 class _InwardIssuePage extends StatefulWidget {
-  const _InwardIssuePage();
+  const _InwardIssuePage({required this.movement});
+  final String movement;
   @override
   State<_InwardIssuePage> createState() => _InwardIssuePageState();
 }
 
 class _InwardIssuePageState extends State<_InwardIssuePage> {
-  String _movement = 'Inward';
-
   void _newDraft() {
-    final inward = _movement == 'Inward';
+    final inward = widget.movement == 'Inward';
     final fields = inward
         ? const ['Receipt reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Source / supplier reference', 'Remarks']
         : const ['Issue reference', 'Item / material', 'Quantity', 'Unit', 'Warehouse location', 'Issue destination / department', 'Remarks'];
@@ -2600,22 +2599,18 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
 
   @override
   Widget build(BuildContext context) {
-    final inward = _movement == 'Inward';
+    final inward = widget.movement == 'Inward';
+    final pageTitle = inward ? 'Material inward' : 'Material issue';
     final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Inward & Issue');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const _IntegrationStatusPanel(title: 'Warehouse movement service not connected', message: 'The separate inward and issue workspaces are ready. Stock will change only after a verified server transaction.', icon: Icons.cloud_off_outlined),
+      _IntegrationStatusPanel(title: inward ? 'Material receipt service not connected' : 'Material issue service not connected', message: inward ? 'Record supplier or source receipts here. Stock changes only after a verified Warehouse transaction.' : 'Record authorised material issues to departments here. Stock changes only after a verified Warehouse transaction.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 20),
       Row(children: [
-        Expanded(child: Text('Inward & issue', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
-        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft')),
+        Expanded(child: Text(pageTitle, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: Text(inward ? 'New inward draft' : 'New issue draft')),
       ]),
       const SizedBox(height: 5),
-      const Text('Choose the movement type to view its dedicated entry layout.'),
-      const SizedBox(height: 16),
-      SegmentedButton<String>(segments: const [
-        ButtonSegment(value: 'Inward', label: Text('Inward'), icon: Icon(Icons.move_to_inbox_outlined)),
-        ButtonSegment(value: 'Issue', label: Text('Issue'), icon: Icon(Icons.outbox_outlined)),
-      ], selected: {_movement}, onSelectionChanged: (value) => setState(() => _movement = value.first)),
+      Text(inward ? 'Receive and reference materials entering warehouse stock.' : 'Record materials issued to an authorised destination or department.'),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(inward ? 'Material inward entry' : 'Material issue entry', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -2633,7 +2628,7 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
       ]))),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(inward ? 'Recent inward records' : 'Recent issue records', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(inward ? 'Receipt history' : 'Issue history', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Recorded date'),
@@ -2657,7 +2652,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Warehouse overview'),
     _WorkspacePageDefinition('Stock Overview', Icons.inventory_2_outlined, 'Current stock by item and location'),
     _WorkspacePageDefinition('Stock Ledger', Icons.receipt_long_outlined, 'Traceable stock movement history'),
-    _WorkspacePageDefinition('Inward & Issue', Icons.move_down_outlined, 'Material receipt and issue'),
+    _WorkspacePageDefinition('Material Inward', Icons.move_to_inbox_outlined, 'Receive materials into warehouse stock'),
+    _WorkspacePageDefinition('Material Issue', Icons.outbox_outlined, 'Issue authorised materials to departments'),
     _WorkspacePageDefinition('Transfers', Icons.swap_horiz_outlined, 'Stock movement between locations'),
     _WorkspacePageDefinition('Reservations', Icons.bookmark_border_outlined, 'Reserved stock against demand'),
     _WorkspacePageDefinition('Finished Box Allocation', Icons.all_inbox_outlined, 'Allocate finished boxes to orders'),
@@ -2680,7 +2676,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 2 ? const _StockLedgerPage()
-      : _page == 3 ? const _InwardIssuePage()
+      : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
+      : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
@@ -2688,9 +2685,10 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           columns: switch (_page) {
             1 => const ['Item', 'Location', 'On hand', 'Reserved', 'Available', 'Unit'],
             2 => const ['Date', 'Movement', 'Reference', 'Item', 'Quantity', 'Location'],
-            3 => const ['Date', 'Receipt / Issue', 'Reference', 'Item', 'Quantity', 'Status'],
-            4 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
-            5 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
+            3 => const ['Receipt', 'Supplier / source', 'Item', 'Quantity', 'Location', 'Date'],
+            4 => const ['Issue', 'Destination', 'Item', 'Quantity', 'Location', 'Date'],
+            5 => const ['Transfer', 'From', 'To', 'Item', 'Quantity', 'Status'],
+            6 => const ['Reservation', 'Order', 'Item', 'Quantity', 'Status'],
             _ => const ['Allocation', 'Dispatch request', 'Order', 'Item', 'Quantity', 'Status'],
           }),
   );
