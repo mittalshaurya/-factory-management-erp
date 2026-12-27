@@ -2541,6 +2541,19 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
 class _StageBoardPage extends StatelessWidget {
   const _StageBoardPage();
   static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
+  static const _stageIcons = <IconData>[
+    Icons.view_day_outlined,
+    Icons.print_outlined,
+    Icons.content_cut_outlined,
+    Icons.inventory_2_outlined,
+  ];
+  static const _stageDescriptions = <String>[
+    'Board formation and corrugation work queue.',
+    'Print jobs and approved artwork references.',
+    'Slotting and cutting work queue.',
+    'Pasting, gluing and stage completion queue.',
+  ];
+
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
     const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
@@ -2552,19 +2565,68 @@ class _StageBoardPage extends StatelessWidget {
     LayoutBuilder(builder: (context, constraints) {
       final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
       return GridView.builder(
-        shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: _stages.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 220),
-        itemBuilder: (context, index) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const Divider(height: 24),
-          const Spacer(),
-          const Center(child: Icon(Icons.inbox_outlined, size: 32, color: Color(0xFF89968E))),
-          const SizedBox(height: 10),
-          const Center(child: Text('No stage records loaded', style: TextStyle(fontWeight: FontWeight.w600))),
-          const SizedBox(height: 4),
-          const Center(child: Text('Queue data appears after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12))),
-          const Spacer(),
-        ]))),
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _stages.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          mainAxisExtent: 236,
+        ),
+        itemBuilder: (context, index) => Card(
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF293630),
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Icon(_stageIcons[index], color: const Color(0xFFC3D2BC), size: 20),
+                ),
+                const SizedBox(width: 10),
+                Expanded(child: Text(_stages[index],
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                Text((index + 1).toString().padLeft(2, '0'),
+                  style: const TextStyle(color: Color(0xFF89968E), fontWeight: FontWeight.w700)),
+              ]),
+              const SizedBox(height: 8),
+              Text(_stageDescriptions[index],
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+              const SizedBox(height: 12),
+              const Divider(height: 1, color: Color(0xFF35423D)),
+              const Spacer(),
+              const Center(child: Icon(Icons.inbox_outlined, size: 30, color: Color(0xFF89968E))),
+              const SizedBox(height: 8),
+              const Center(child: Text('Queue not loaded', style: TextStyle(fontWeight: FontWeight.w600))),
+              const SizedBox(height: 4),
+              const Center(child: Text('Connect Production API to view job cards.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12))),
+              const Spacer(),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3A3020),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFF78633A)),
+                  ),
+                  child: const Text('Awaiting connection',
+                    style: TextStyle(color: Color(0xFFE2C68C), fontSize: 11, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ]),
+          ),
+        ),
       );
     }),
     const SizedBox(height: 16),
