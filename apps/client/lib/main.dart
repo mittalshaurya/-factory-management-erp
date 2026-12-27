@@ -6,6 +6,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Delivery Discrepancy Resolutions': 'डिलीवरी विसंगति समाधान',
+  'New delivery discrepancy resolution draft': 'नया डिलीवरी विसंगति समाधान प्रारूप',
+  'Admin resolution reason': 'एडमिन समाधान का कारण',
+  'No delivery discrepancy resolutions loaded': 'कोई डिलीवरी विसंगति समाधान लोड नहीं हुआ',
+  'No discrepancies match these filters': 'इन फ़िल्टर से कोई विसंगति मेल नहीं खाती',
+  'Admin disposition is available only for PARTIAL_DELIVERY, DISCREPANCY_REPORTED, FAILED or REFUSED outcomes and requires a factory-exit-complete shipment.': 'एडमिन निस्तारण केवल निर्दिष्ट डिलीवरी विसंगति परिणामों और फैक्टरी से निकले शिपमेंट के लिए उपलब्ध है।',
+  'Admin resolution boundary': 'एडमिन समाधान सीमा',
   'Customer return resolutions': 'ग्राहक वापसी समाधान',
   'New customer return resolution draft': 'नया ग्राहक वापसी समाधान प्रारूप',
   'Final disposition': 'अंतिम निस्तारण',
