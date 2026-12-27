@@ -2311,16 +2311,33 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
         decoration: BoxDecoration(
-          color: const Color(0xFF18211E),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF35423D)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF202C26), Color(0xFF151D19)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF46564C)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)),
+            BoxShadow(color: Color(0x223D5948), blurRadius: 2, offset: Offset(0, 1)),
+          ],
         ),
         child: Column(children: [
           Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(color: const Color(0xFF293630), borderRadius: BorderRadius.circular(15)),
-            child: const Icon(Icons.fact_check_outlined, size: 26, color: Color(0xFFB7C8B2)),
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF40574A), Color(0xFF293630)],
+              ),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: const Color(0xFF5B705F)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
+            ),
+            child: const Icon(Icons.fact_check_outlined, size: 27, color: Color(0xFFD0DEC9)),
           ),
           const SizedBox(height: 12),
           Text(_query.isNotEmpty || _inspectionType.isNotEmpty ? 'No reports match the selected filters yet' : 'No inspection reports loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
