@@ -6,6 +6,18 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Machine reference': 'मशीन संदर्भ',
+  'Shift reference': 'शिफ्ट संदर्भ',
+  'Input quantity': 'इनपुट मात्रा',
+  'Wastage quantity': 'अपव्यय मात्रा',
+  'Defect reference': 'दोष संदर्भ',
+  'Quality hold reference (optional)': 'गुणवत्ता होल्ड संदर्भ (वैकल्पिक)',
+  'Affected quantity': 'प्रभावित मात्रा',
+  'Pass number': 'चरण संख्या',
+  'Quality disposition reference (optional)': 'गुणवत्ता निस्तारण संदर्भ (वैकल्पिक)',
+  'Interval days (1–3650)': 'अंतराल दिन (1–3650)',
+  'Schedule active': 'अनुसूची सक्रिय',
+
   'Production job-card ID': 'उत्पादन जॉब कार्ड ID',
   'Destination job-card ID': 'गंतव्य जॉब कार्ड ID',
   'Transfer quantity': 'स्थानांतरण मात्रा',
