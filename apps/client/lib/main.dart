@@ -1705,6 +1705,7 @@ class _AttendancePage extends StatefulWidget {
 class _AttendancePageState extends State<_AttendancePage> {
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String _status = 'All statuses';
+  String _query = '';
   @override
   Widget build(BuildContext context) {
     final monthLabel = MaterialLocalizations.of(context).formatMonthYear(_month);
@@ -1739,12 +1740,17 @@ class _AttendancePageState extends State<_AttendancePage> {
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         LayoutBuilder(builder: (context, constraints) {
-          final search = TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true)));
+          final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true)));
           final status = DropdownButtonFormField<String>(value: _status, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
           return constraints.maxWidth < 560
               ? Column(children: [search, const SizedBox(height: 10), status])
               : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
         }),
+        const SizedBox(height: 10),
+        if (_query.isNotEmpty || _status != 'All statuses') Align(alignment: Alignment.centerRight, child: TextButton.icon(
+          onPressed: () => setState(() { _query = ''; _status = 'All statuses'; }),
+          icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters'),
+        )),
         const SizedBox(height: 14),
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Check-in'), _AttendanceColumnLabel('Check-out'), _AttendanceColumnLabel('Recorded by'),
@@ -1753,9 +1759,9 @@ class _AttendancePageState extends State<_AttendancePage> {
         const SizedBox(height: 24),
         const Icon(Icons.calendar_today_outlined, size: 34, color: Color(0xFF89968E)),
         const SizedBox(height: 10),
-        const Text('No attendance records loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+        Text(_query.isNotEmpty || _status != 'All statuses' ? 'No matching attendance records' : 'No attendance records loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 5),
-        const Text('Records for the selected month will appear after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5))),
+        Text(_query.isNotEmpty || _status != 'All statuses' ? 'Clear filters or adjust the search to see records.' : 'Records for the selected month will appear after API integration.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5))),
         const SizedBox(height: 20),
       ]))),
     ]);
