@@ -6,6 +6,16 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Record machine operational test draft': 'मशीन परिचालन परीक्षण प्रारूप दर्ज करें',
+  'Machine is operational': 'मशीन चालू स्थिति में है',
+  'Operational test passed': 'परिचालन परीक्षण सफल',
+  'Operational test failed': 'परिचालन परीक्षण विफल',
+  'Test note (optional)': 'परीक्षण टिप्पणी (वैकल्पिक)',
+  'Review operational test': 'परिचालन परीक्षण की समीक्षा',
+  'All results': 'सभी परिणाम',
+  'No operational tests loaded': 'कोई परिचालन परीक्षण लोड नहीं हुआ',
+  'No operational tests match these filters': 'इन फ़िल्टर से कोई परिचालन परीक्षण मेल नहीं खाता',
+  'Operational verification': 'परिचालन सत्यापन',
   'Report machine breakdown draft': 'मशीन खराबी रिपोर्ट प्रारूप',
   'Registered machine ID (optional)': 'पंजीकृत मशीन ID (वैकल्पिक)',
   'Problem description': 'समस्या का विवरण',
