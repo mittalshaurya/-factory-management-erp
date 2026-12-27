@@ -4268,6 +4268,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 4 ? const _SalesCustomerOrdersPage()
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
       : _page == 7 ? const _SalesCustomerReturnPage()
       : _page == 8 ? const _SalesCustomerReturnResolutionPage()
@@ -4311,6 +4312,130 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesCustomerOrdersPage extends StatefulWidget {
+  const _SalesCustomerOrdersPage();
+  @override
+  State<_SalesCustomerOrdersPage> createState() => _SalesCustomerOrdersPageState();
+}
+
+class _SalesCustomerOrdersPageState extends State<_SalesCustomerOrdersPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newOrderDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales order number (optional)': TextEditingController(),
+      'Customer ID': TextEditingController(),
+      'Box specification version ID': TextEditingController(),
+      'Order quantity': TextEditingController(),
+      'Quantity unit ID': TextEditingController(),
+      'Due date': TextEditingController(),
+      'Order notes (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    String group = 'PARAS';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New customer order draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local customer order draft only', message: 'A customer order references an active customer, an approved versioned box specification and a quantity unit. Confirmation and Production hand-off remain separate server-controlled steps.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Due date',
+            maxLines: entry.key.startsWith('Order notes') ? 3 : 1,
+            maxLength: entry.key.startsWith('Sales order number') ? 60 : entry.key.startsWith('Order notes') ? 4000 : null,
+            keyboardType: entry.key == 'Order quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            onTap: entry.key == 'Due date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return text.length > (entry.key.startsWith('Sales order number') ? 60 : 4000) ? 'Text is too long' : null;
+              if (text.isEmpty) return 'Required';
+              if ((entry.key == 'Customer ID' || entry.key == 'Box specification version ID' || entry.key == 'Quantity unit ID') &&
+                  !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Order quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q < 0.001 || q > 99999999999.999) return 'Minimum quantity is 0.001';
+                if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places';
+              }
+              if (entry.key == 'Due date' && DateTime.tryParse(text) == null) return 'Enter a valid date';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Due date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+          Align(alignment: Alignment.centerLeft, child: Text('Customer group', style: Theme.of(context).textTheme.labelLarge)),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: group,
+            isExpanded: true,
+            decoration: _localizedDecoration(context, const InputDecoration(border: OutlineInputBorder())),
+            items: const ['PARAS', 'OTHERS'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+            onChanged: (value) => refresh(() => group = value ?? 'PARAS'),
+          ),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review customer order'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No customer order has been created or confirmed.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Customer group: ' + group)),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review customer order')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Customer Orders');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Customer order service not connected', message: 'Order creation references a customer, sales group, box specification version, positive quantity, unit and due date. Confirmation and dispatch assignment are separate actions.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Customer orders', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newOrderDraft, icon: const Icon(Icons.add), label: const Text('New order draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Review customer demand and its specification before confirming an order or creating a dispatch request.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order number or customer', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Order status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Draft', 'Confirmed', 'In production', 'Partially dispatched', 'Closed', 'Cancelled'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Order number'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Sales group'), _AttendanceColumnLabel('Specification version'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Due date'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.receipt_long_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No customer orders match these filters' : 'No customer orders loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Customer order history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Order lifecycle boundary', message: 'Order confirmation is separate from order creation. Production receives only confirmed orders; dispatch requests are separately assigned by Sales and executed by Dispatch.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _SalesCustomerReturnPage extends StatefulWidget {
