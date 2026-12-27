@@ -19,6 +19,36 @@ void main() {
     expect(() => ErpAccountSummary.fromJson({'username': 'incomplete'}), throwsFormatException);
   });
 
+  test('split warehouse and production pages retain their department permission gates', () {
+    final warehouseRead = ErpAccountSummary.fromJson({
+      'accountId': 'warehouse-read',
+      'employeeId': null,
+      'username': 'warehouse.viewer',
+      'role': 'WAREHOUSE_VIEWER',
+      'permissions': ['warehouse:read'],
+      'passwordChangeRequired': false,
+    });
+    final warehousePolicy = WorkspaceAccessPolicy.authenticated(warehouseRead);
+    expect(warehousePolicy.canViewPage('Material Inward'), isTrue);
+    expect(warehousePolicy.canViewPage('Material Issue'), isTrue);
+    expect(warehousePolicy.canCreateDraftFor('Material Inward'), isFalse);
+    expect(warehousePolicy.canCreateDraftFor('Material Issue'), isFalse);
+
+    final productionWriter = ErpAccountSummary.fromJson({
+      'accountId': 'production-writer',
+      'employeeId': null,
+      'username': 'production.writer',
+      'role': 'PRODUCTION_OPERATOR',
+      'permissions': ['production:read', 'production:wip:issue'],
+      'passwordChangeRequired': false,
+    });
+    final productionPolicy = WorkspaceAccessPolicy.authenticated(productionWriter);
+    expect(productionPolicy.canViewPage('Work in Progress'), isTrue);
+    expect(productionPolicy.canViewPage('Production Output'), isTrue);
+    expect(productionPolicy.canCreateDraftFor('Work in Progress'), isTrue);
+    expect(productionPolicy.canCreateDraftFor('Production Output'), isTrue);
+  });
+
   test('draft controls require the exact department write or work permission', () {
     final productionAccount = ErpAccountSummary.fromJson({
       'accountId': 'account-4',
