@@ -281,13 +281,13 @@ void main() {
 
     await tester.tap(find.text('Work in Progress').first);
     await tester.pumpAndSettle();
-    expect(find.text('Work in Progress'), findsWidgets);
-    expect(find.text('Production Output'), findsNothing);
+    expect(find.text('Current work held between production stages'), findsOneWidget);
+    expect(find.text('Completed production quantities by stage and job card'), findsNothing);
 
     await tester.tap(find.text('Production Output').first);
     await tester.pumpAndSettle();
-    expect(find.text('Production Output'), findsWidgets);
-    expect(find.text('Work in Progress'), findsNothing);
+    expect(find.text('Completed production quantities by stage and job card'), findsOneWidget);
+    expect(find.text('Current work held between production stages'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
