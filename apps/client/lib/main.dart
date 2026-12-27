@@ -100,7 +100,8 @@ const _hindiUi = <String, String>{
   'Dispositions': 'निस्तारण',
   'Special Attention': 'विशेष ध्यान',
   'Breakdowns': 'मशीन खराबी',
-  'Repairs & Parts': 'मरम्मत और पुर्जे',
+  'Repair Jobs': 'मरम्मत कार्य',
+  'Parts Usage': 'पुर्जों का उपयोग',
   'Operational Tests': 'संचालन परीक्षण',
   'Shipment Queue': 'शिपमेंट कतार',
   'Pre-dispatch Inspection': 'डिस्पैच-पूर्व निरीक्षण',
@@ -521,7 +522,8 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Dispositions' ||
         pageTitle == 'Special Attention') return 'quality:';
     if (pageTitle == 'Breakdowns' ||
-        pageTitle == 'Repairs & Parts' ||
+        pageTitle == 'Repair Jobs' ||
+        pageTitle == 'Parts Usage' ||
         pageTitle == 'Operational Tests') return 'maintenance:';
     if (pageTitle == 'Shipment Queue' ||
         pageTitle == 'Pre-dispatch Inspection' ||
@@ -580,7 +582,8 @@ class WorkspaceAccessPolicy {
         return const ['quality:special-attention:review'];
       case 'Breakdowns':
         return const ['maintenance:report', 'maintenance:assign'];
-      case 'Repairs & Parts':
+      case 'Repair Jobs':
+      case 'Parts Usage':
       case 'Operational Tests':
         return const ['maintenance:work'];
       case 'Shipment Queue':
@@ -1660,7 +1663,8 @@ const _pageFields = <String, List<String>>{
  'Dispositions':['Finding reference','Disposition decision','Decision notes','Recorded by','Decision date'],
  'Special Attention':['Job card reference','Inspection reference','Reason for attention','Reviewer','Review notes'],
  'Breakdowns':['Machine / asset','Reported date','Breakdown description','Reported by','Priority'],
- 'Repairs & Parts':['Breakdown reference','Repair activity','Technician','Repair notes'],
+ 'Repair Jobs':['Breakdown reference','Repair activity','Assigned technician','Repair start date','Repair notes'],
+ 'Parts Usage':['Repair job reference','Part / material','Part reference','Quantity used','Unit','Recorded date','Remarks'],
  'Operational Tests':['Machine / asset','Test date','Test performed','Outcome','Tested by','Remarks'],
  'Shipment Queue':['Dispatch request','Sales order','Allocated quantity','Planned dispatch date','Shipment notes'],
  'Pre-dispatch Inspection':['Shipment reference','Inspection date','Inspection outcome','Inspector','Findings'],
@@ -1703,7 +1707,8 @@ const _pageGuides = <String, List<String>>{
  'Dispositions':['Finding linkage','Disposition decision','Decision notes and ownership'],
  'Special Attention':['Reason for secondary review','Linked job / inspection','Review outcome'],
  'Breakdowns':['Machine and reported issue','Priority and report details','Repair linkage'],
- 'Repairs & Parts':['Repair activity','Parts used','Technician and repair notes'],
+ 'Repair Jobs':['Linked breakdown','Repair activity and assigned technician','Repair progress and notes'],
+ 'Parts Usage':['Linked repair job','Part identity and quantity consumed','Usage date and traceability'],
  'Operational Tests':['Test definition','Observed outcome','Machine readiness follow-up'],
  'Shipment Queue':['Dispatch request and order','Warehouse allocation status','Shipment preparation'],
  'Pre-dispatch Inspection':['Shipment linkage','Inspection result','Findings and clearance'],
@@ -2048,7 +2053,8 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
   static const _pages = <_WorkspacePageDefinition>[
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Maintenance overview'),
     _WorkspacePageDefinition('Breakdowns', Icons.warning_amber_outlined, 'Open and historical breakdowns'),
-    _WorkspacePageDefinition('Repairs & Parts', Icons.handyman_outlined, 'Repair actions and actual spare parts'),
+    _WorkspacePageDefinition('Repair Jobs', Icons.handyman_outlined, 'Repair work orders and technician activity'),
+    _WorkspacePageDefinition('Parts Usage', Icons.build_outlined, 'Spare parts consumed during maintenance work'),
     _WorkspacePageDefinition('Operational Tests', Icons.fact_check_outlined, 'Technician verification and machine readiness'),
   ];
   @override
@@ -2062,8 +2068,9 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           description: 'Track breakdowns through repair and technician verification.',
           items: [
             _OverviewLink('Breakdowns', 'Review open and historical machine breakdowns.', Icons.warning_amber_outlined, 1),
-            _OverviewLink('Repairs & Parts', 'Review repair activity and actual spare parts used.', Icons.handyman_outlined, 2),
-            _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 3),
+            _OverviewLink('Repair Jobs', 'Review repair work orders and technician activity.', Icons.handyman_outlined, 2),
+            _OverviewLink('Parts Usage', 'Review spare parts consumed during maintenance work.', Icons.build_outlined, 3),
+            _OverviewLink('Operational Tests', 'Review technician tests and readiness verification.', Icons.fact_check_outlined, 4),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
@@ -2073,8 +2080,8 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           emptyMessage: 'Verified maintenance data is required before machine records appear.',
           icon: _pages[_page].icon,
           columns: switch (_page) {
-            1 => const ['Breakdown', 'Machine', 'Reported date', 'Assigned technician', 'Status'],
-            2 => const ['Repair', 'Breakdown', 'Parts used', 'Technician', 'Date'],
+            2 => const ['Repair job', 'Breakdown reference', 'Repair activity', 'Technician', 'Status'],
+            3 => const ['Part', 'Part reference', 'Repair job', 'Quantity used', 'Recorded date'],
             _ => const ['Test', 'Machine', 'Technician', 'Result', 'Verified date'],
           }),
   );
