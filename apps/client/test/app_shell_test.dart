@@ -243,6 +243,54 @@ void main() {
     expect(find.text('No stage records loaded'), findsNWidgets(4));
   });
 
+  testWidgets('warehouse inward and issue are separate pages', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Material Inward').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Material inward'), findsOneWidget);
+    expect(find.text('Material inward entry'), findsOneWidget);
+    expect(find.text('Material issue entry'), findsNothing);
+
+    await tester.tap(find.text('Material Issue').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Material issue'), findsOneWidget);
+    expect(find.text('Material issue entry'), findsOneWidget);
+    expect(find.text('Material inward entry'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('production WIP and output have separate page responsibilities', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production').first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Work in Progress').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Work in Progress'), findsWidgets);
+    expect(find.text('Production Output'), findsNothing);
+
+    await tester.tap(find.text('Production Output').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Production Output'), findsWidgets);
+    expect(find.text('Work in Progress'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
     await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
