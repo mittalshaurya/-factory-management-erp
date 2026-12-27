@@ -3505,125 +3505,154 @@ class _ProductionOutputPageState extends State<_ProductionOutputPage> {
   ]);
 }
 
-class _StageBoardPage extends StatelessWidget {
+class _StageBoardPage extends StatefulWidget {
   const _StageBoardPage();
+  @override
+  State<_StageBoardPage> createState() => _StageBoardPageState();
+}
+
+class _StageBoardPageState extends State<_StageBoardPage> {
   static const _stages = <String>['Corrugation', 'Printing', 'Slotting', 'Gluing'];
-  static const _stageIcons = <IconData>[
-    Icons.view_day_outlined,
-    Icons.print_outlined,
-    Icons.content_cut_outlined,
-    Icons.inventory_2_outlined,
-  ];
+  static const _stageIcons = <IconData>[Icons.view_day_outlined, Icons.print_outlined, Icons.content_cut_outlined, Icons.inventory_2_outlined];
   static const _stageDescriptions = <String>[
     'Board formation and corrugation work queue.',
     'Print jobs and approved artwork references.',
     'Slotting and cutting work queue.',
     'Pasting, gluing and stage completion queue.',
   ];
+  int _selectedStage = 0;
+
+  void _prepareStageRun() {
+    final fields = {
+      'Production job-card ID': TextEditingController(),
+      'Operation date': TextEditingController(),
+      'Machine reference': TextEditingController(),
+      'Shift reference': TextEditingController(),
+      'Input quantity': TextEditingController(),
+      'Output quantity': TextEditingController(),
+      'Wastage quantity': TextEditingController(),
+      'Unit': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text('Prepare ' + _stages[_selectedStage] + ' stage record'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'This form mirrors the stage-run API fields. It does not record output, update WIP or advance a job card.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Operation date',
+            keyboardType: entry.key.contains('quantity') || entry.key.contains('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key == 'Production job-card ID' || entry.key == 'Operation date' || entry.key == 'Unit') return text.isEmpty ? 'Required' : null;
+              if (entry.key == 'Machine reference') return text.isEmpty ? 'Select a registered machine or enter its reference' : null;
+              if (entry.key.contains('quantity') || entry.key.contains('Quantity')) {
+                final amount = double.tryParse(text);
+                if (amount == null || amount < 0) return 'Enter zero or a positive quantity';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Operation date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Operation date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stage record'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No stage run or production quantity has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 10), child: Text('Stage: ' + _stages[_selectedStage], style: const TextStyle(fontWeight: FontWeight.w700))),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 7), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review stage record')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
 
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
-    const SizedBox(height: 22),
-    Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-    const SizedBox(height: 5),
-    const Text('Separate queues for each approved production stage.'),
-    const SizedBox(height: 18),
-    LayoutBuilder(builder: (context, constraints) {
-      final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: _stages.length,
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          mainAxisExtent: 236,
-        ),
-        itemBuilder: (context, index) => Card(
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xFF293A32), Color(0xFF202B26)],
-                  ),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: const Color(0xFF405148)),
-                ),
-                child: Row(children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF3B5145),
-                      borderRadius: BorderRadius.circular(11),
-                      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
-                    ),
-                    child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9), size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(_stages[index],
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF18231E),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text((index + 1).toString().padLeft(2, '0'),
-                      style: const TextStyle(color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
-                  ),
+  Widget build(BuildContext context) {
+    final canRecord = WorkspaceAccessScope.of(context).canCreateDraftFor('Stage Board');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Production queue not connected', message: 'The stage board layout is ready. Job cards and stage transitions will appear after backend integration.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 22),
+      Text('Production stage board', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Select an operation to inspect its queue and prepare a stage record.'),
+      const SizedBox(height: 18),
+      LayoutBuilder(builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1050 ? 4 : constraints.maxWidth >= 650 ? 2 : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: _stages.length,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, crossAxisSpacing: 12, mainAxisSpacing: 12, mainAxisExtent: 210),
+          itemBuilder: (context, index) {
+            final selected = index == _selectedStage;
+            return Card(clipBehavior: Clip.antiAlias, child: InkWell(
+              onTap: () => setState(() => _selectedStage = index),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.all(15),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                  ]),
+                  const SizedBox(height: 12),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  const Spacer(),
+                  Row(children: [
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const SizedBox(width: 6),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ]),
                 ]),
               ),
-              const SizedBox(height: 8),
-              Text(_stageDescriptions[index],
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFF35423D)),
-              const Spacer(),
-              const Center(child: Icon(Icons.inbox_outlined, size: 30, color: Color(0xFF89968E))),
-              const SizedBox(height: 8),
-              const Center(child: Text('Queue not loaded', style: TextStyle(fontWeight: FontWeight.w600))),
-              const SizedBox(height: 4),
-              const Center(child: Text('Connect Production API to view job cards.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFAFBCB5), fontSize: 12))),
-              const Spacer(),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF3A3020),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFF78633A)),
-                  ),
-                  child: const Text('Awaiting connection',
-                    style: TextStyle(color: Color(0xFFE2C68C), fontSize: 11, fontWeight: FontWeight.w600)),
-                ),
-              ),
-            ]),
-          ),
-        ),
-      );
-    }),
-    const SizedBox(height: 16),
-    const Card(child: Padding(padding: EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text('Stage hand-off', style: TextStyle(fontWeight: FontWeight.w700)),
-      SizedBox(height: 6),
-      Text('Job cards will move through the approved stage sequence. Completion, quantity recording and hand-off actions will be enabled when server rules are connected.'),
-    ]))),
-  ]);
+            ));
+          },
+        );
+      }),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          const SizedBox(width: 10),
+          Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
+          if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
+        ]),
+        const SizedBox(height: 8),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        const Divider(height: 24, color: Color(0xFF35423D)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
+
 class _ProductionWorkspace extends StatefulWidget {
   const _ProductionWorkspace();
 
