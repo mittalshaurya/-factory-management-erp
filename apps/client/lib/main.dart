@@ -6,6 +6,18 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Goods receipts': 'माल प्राप्तियाँ',
+  'New goods receipt draft': 'नया माल प्राप्ति प्रारूप',
+  'Purchase Order ID': 'खरीद ऑर्डर ID',
+  'Supplier document number (optional)': 'आपूर्तिकर्ता दस्तावेज़ संख्या (वैकल्पिक)',
+  'Receipt notes (optional)': 'प्राप्ति टिप्पणियाँ (वैकल्पिक)',
+  'Received purchase-order lines': 'प्राप्त खरीद ऑर्डर पंक्तियाँ',
+  'Receipt line': 'प्राप्ति पंक्ति',
+  'Purchase order line ID': 'खरीद ऑर्डर पंक्ति ID',
+  'Review goods receipt': 'माल प्राप्ति की समीक्षा',
+  'Receipt status': 'प्राप्ति स्थिति',
+  'No goods receipts loaded': 'कोई माल प्राप्ति लोड नहीं हुई',
+  'No goods receipts match these filters': 'इन फ़िल्टर से कोई माल प्राप्ति मेल नहीं खाती',
   'Purchase orders': 'खरीद ऑर्डर',
   'New purchase order draft': 'नया खरीद ऑर्डर प्रारूप',
   'Expected delivery date (optional)': 'अपेक्षित डिलीवरी तिथि (वैकल्पिक)',
