@@ -6,6 +6,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Sales order number': 'बिक्री ऑर्डर संख्या',
+  'Sales group': 'बिक्री समूह',
+  'Box specification version reference': 'बॉक्स विनिर्देश संस्करण संदर्भ',
+  'Quantity unit reference': 'मात्रा इकाई संदर्भ',
+  'Due date': 'नियत तारीख',
+  'Planned shipment quantity': 'नियोजित शिपमेंट मात्रा',
+
   'Technician employee reference': 'तकनीशियन कर्मचारी संदर्भ',
   'Spare part reel reference': 'स्पेयर पार्ट रील संदर्भ',
   'Warehouse location reference': 'गोदाम स्थान संदर्भ',
@@ -1669,8 +1676,8 @@ String _sectionDescription(String page, String section) {
 
 const _pageFields = <String, List<String>>{
  'Customers':['Customer name','Customer category','Active'],
- 'Customer Orders':['Customer','Order reference','Product specification','Order quantity','Unit','Order date','Required delivery date','Notes'],
- 'Dispatch Requests':['Sales order reference','Customer','Requested dispatch date','Delivery destination','Requested quantity','Notes'],
+ 'Customer Orders':['Sales order number','Customer reference','Sales group','Box specification version reference','Quantity','Quantity unit reference','Due date','Notes'],
+ 'Dispatch Requests':['Sales order reference','Planned shipment quantity'],
  'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
  'Purchase Orders':['Supplier','Purchase order reference','Order date','Expected delivery date','Notes'],
  'Goods Receipts':['Purchase order reference','Supplier','Receipt date','Received item','Received quantity','Unit','Remarks'],
@@ -1715,8 +1722,8 @@ const _pageFields = <String, List<String>>{
 
 const _pageGuides = <String, List<String>>{
  'Customers':['Customer name (up to 150 characters)','Customer category: PARAS or OTHERS','Active / inactive status'],
- 'Customer Orders':['Customer and order identity','Product specification and quantities','Required dates','Order status and activity'],
- 'Dispatch Requests':['Linked sales order','Dispatch requirement','Warehouse allocation reference','Dispatch hand-off status'],
+ 'Customer Orders':['Optional sales order number','Customer master reference and sales group','Approved Box Specification version reference','Quantity, unit and due date','Order notes and status'],
+ 'Dispatch Requests':['Existing Sales order reference','Planned shipment quantity','Warehouse allocation and Dispatch hand-off status'],
  'Suppliers':['Supplier identity and contact','Address and communication details','Purchasing history'],
  'Purchase Orders':['Supplier and order identity','Material lines and quantities','Expected delivery','Receipt progress'],
  'Goods Receipts':['Purchase order linkage','Received quantities','Receipt status and discrepancy notes'],
