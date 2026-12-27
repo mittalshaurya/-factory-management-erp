@@ -3813,6 +3813,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
+      : _page == 7 ? const _SalesCustomerReturnPage()
       : _page == 8 ? const _SalesCustomerReturnResolutionPage()
       : _page == 9 ? const _SalesDeliveryDiscrepancyResolutionPage()
       : _DepartmentRecordPage(
@@ -3854,6 +3855,118 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesCustomerReturnPage extends StatefulWidget {
+  const _SalesCustomerReturnPage();
+  @override
+  State<_SalesCustomerReturnPage> createState() => _SalesCustomerReturnPageState();
+}
+
+class _SalesCustomerReturnPageState extends State<_SalesCustomerReturnPage> {
+  String _query = '';
+  String _status = 'All return statuses';
+
+  void _newReturnDraft() {
+    final fields = <String, TextEditingController>{
+      'Sales Order ID': TextEditingController(),
+      'Dispatch Request ID': TextEditingController(),
+      'Requested return quantity': TextEditingController(),
+      'Customer findings': TextEditingController(),
+      'Evidence reference (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New customer return report draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local return report draft only', message: 'Report a return against the Sales Order and Dispatch Request that delivered the shipment. Warehouse separately records physical receipt and Quality separately inspects each returned box.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key == 'Customer findings' ? 4 : 1,
+            maxLength: entry.key == 'Customer findings' ? 1000 : entry.key.startsWith('Evidence') ? 240 : null,
+            keyboardType: entry.key == 'Requested return quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (entry.key.contains('(optional)')) return text.length > 240 ? 'Maximum 240 characters' : null;
+              if (text.isEmpty) return 'Required';
+              if ((entry.key == 'Sales Order ID' || entry.key == 'Dispatch Request ID') &&
+                  !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Requested return quantity') {
+                final q = double.tryParse(text);
+                if (q == null || q <= 0 || q > 99999999999.999) return 'Enter a positive return quantity';
+                if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places';
+              }
+              if (entry.key == 'Customer findings' && text.length > 1000) return 'Maximum 1000 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review customer return report'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No customer return has been reported and no Warehouse receipt has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review return report')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Customer Returns');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Customer return reporting service not connected', message: 'Sales reports the customer return against a previously delivered shipment. This does not receive returned stock, inspect boxes or approve a commercial disposition.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Customer returns', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newReturnDraft, icon: const Icon(Icons.add), label: const Text('New return report draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Record requested quantity, customer findings and supporting evidence for a delivered shipment.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search order, dispatch request or findings', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(
+          value: _status,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Return status', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All return statuses', 'Reported', 'Partially received', 'Awaiting Quality', 'Ready for Admin resolution', 'Resolved'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _status = value ?? 'All return statuses'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All return statuses' ? null : () => setState(() { _query = ''; _status = 'All return statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Requested quantity'), _AttendanceColumnLabel('Customer findings'), _AttendanceColumnLabel('Evidence'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All return statuses' ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All return statuses' ? 'No customer returns match these filters' : 'No customer returns loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Customer return reports and receipt progress will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Return ownership boundary', message: 'Sales reports the return. Warehouse receives every physical box. Quality inspects each box. Only after receipt and inspection completion can Admin issue the final CREDIT or REDELIVER disposition.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _SalesDeliveryDiscrepancyResolutionPage extends StatefulWidget {
