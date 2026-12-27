@@ -6,6 +6,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Supplier code': 'आपूर्तिकर्ता कोड',
+  'Supplier ID': 'आपूर्तिकर्ता ID',
+  'Purchase order lines (one per line: category | item ID | description | unit ID | ordered quantity | unit rate | currency code)': 'खरीद ऑर्डर लाइनें (प्रति पंक्ति: श्रेणी | आइटम ID | विवरण | इकाई ID | ऑर्डर मात्रा | दर | मुद्रा कोड)',
+  'Purchase order ID': 'खरीद ऑर्डर ID',
+  'Supplier document number': 'आपूर्तिकर्ता दस्तावेज़ संख्या',
+  'Receipt lines (one per line: purchase order line ID | received quantity)': 'प्राप्ति लाइनें (प्रति पंक्ति: खरीद ऑर्डर लाइन ID | प्राप्त मात्रा)',
+
   'Dispatch shipment ID': 'डिस्पैच शिपमेंट ID',
   'Box codes (one per line)': 'बॉक्स कोड (प्रति पंक्ति एक)',
 
@@ -1779,9 +1786,9 @@ const _pageFields = <String, List<String>>{
  'Customer Delivery Confirmations':['Sales order reference','Dispatch request reference','Delivery outcome','Delivered quantity','Customer confirmer','Evidence reference','Customer findings'],
  'Customer Returns':['Sales order reference','Dispatch request reference','Requested quantity','Customer findings','Evidence reference'],
  'Customer Return Resolutions':['Customer return reference','Disposition (REDELIVER / CREDIT)','Accounted quantity','Reason','Reviewed evidence reference'],
- 'Suppliers':['Supplier name','Contact person','Phone','Email','Address','Notes'],
- 'Purchase Orders':['Supplier','Purchase order reference','Order date','Expected delivery date','Notes'],
- 'Goods Receipts':['Purchase order reference','Supplier','Receipt date','Received item','Received quantity','Unit','Remarks'],
+ 'Suppliers':['Supplier code','Supplier name','Contact person','Phone','Email','Address','Notes','Active'],
+ 'Purchase Orders':['Supplier ID','Order date','Expected delivery date','Notes','Purchase order lines (one per line: category | item ID | description | unit ID | ordered quantity | unit rate | currency code)'],
+ 'Goods Receipts':['Purchase order ID','Receipt date','Supplier document number','Notes','Receipt lines (one per line: purchase order line ID | received quantity)'],
  'Stock Overview':['Item / material','Location','Unit'],
  'Stock Ledger':['Movement reference','Movement type','Item','Quantity','Location','Source reference','Remarks'],
  'Inward & Issue':['Movement type','Item','Quantity','Location','Reference','Remarks'],
@@ -1837,9 +1844,9 @@ const _pageGuides = <String, List<String>>{
  'Customer Delivery Confirmations':['Linked Sales order and Dispatch request','Outcome: DELIVERED, PARTIAL_DELIVERY, DISCREPANCY_REPORTED, FAILED or REFUSED','Delivered quantity, customer confirmer and evidence'],
  'Customer Returns':['Linked Sales order and Dispatch request','Requested return quantity','Customer findings and evidence reference'],
  'Customer Return Resolutions':['Linked customer return','Disposition: REDELIVER or CREDIT','Accounted quantity, reason and reviewed evidence'],
- 'Suppliers':['Supplier identity and contact','Address and communication details','Purchasing history'],
- 'Purchase Orders':['Supplier and order identity','Material lines and quantities','Expected delivery','Receipt progress'],
- 'Goods Receipts':['Purchase order linkage','Received quantities','Receipt status and discrepancy notes'],
+ 'Suppliers':['Supplier code (up to 40 characters) and name','Contact person, phone and valid email','Address, notes and active / inactive status'],
+ 'Purchase Orders':['Existing supplier ID','Order date and optional expected delivery date','At least one line: category, optional item ID, description, unit ID and ordered quantity','Optional unit rate and three-letter currency code; no default price is assumed'],
+ 'Goods Receipts':['Existing purchase order ID','Receipt date and optional supplier document number','At least one line linked to a purchase order line ID','Received quantity per linked order line'],
  'Stock Overview':['Item and location balances','Reserved and available quantity','Unit of measure'],
  'Stock Ledger':['Chronological movement history','Source document reference','Inward, issue and transfer traceability'],
  'Inward & Issue':['Movement type and reference','Item and quantity','Location and remarks'],
