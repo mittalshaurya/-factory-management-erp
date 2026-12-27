@@ -1042,10 +1042,23 @@ class _ModuleCard extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(module.icon, color: const Color(0xFFB7C8B2), size: 25),
+          Row(children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: const Color(0xFF2B3932),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF46564C)),
+              ),
+              child: Icon(module.icon, color: const Color(0xFFC3D2BC), size: 22),
+            ),
+            const Spacer(),
+            const Icon(Icons.arrow_outward_rounded, size: 17, color: Color(0xFF89968E)),
+          ]),
           const Spacer(),
           Text(module.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(module.description, maxLines: 2, overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
         ]),
