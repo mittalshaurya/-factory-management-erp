@@ -1239,18 +1239,76 @@ class _ProcessFlowPanel extends StatelessWidget {
   final List<String> steps;
   final String note;
   @override
-  Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-    const SizedBox(height: 12),
-    Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
-      for (var i = 0; i < steps.length; i++) ...[
-        Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8), decoration: BoxDecoration(color: const Color(0xFF293630), borderRadius: BorderRadius.circular(10), border: Border.all(color: const Color(0xFF46564C))), child: Text((i + 1).toString() + '. ' + steps[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
-        if (i < steps.length - 1) const Icon(Icons.arrow_forward, size: 14, color: Color(0xFF89968E)),
-      ],
-    ]),
-    const SizedBox(height: 10),
-    Text(note, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
-  ])));
+  Widget build(BuildContext context) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF202C26), Color(0xFF19221E)],
+        ),
+      ),
+      child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: const Color(0xFF354A3D), borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.account_tree_outlined, size: 18, color: Color(0xFFD0DEC9)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          const Icon(Icons.layers_outlined, size: 18, color: Color(0xFF89968E)),
+        ]),
+        const SizedBox(height: 14),
+        LayoutBuilder(builder: (context, constraints) {
+          final compact = constraints.maxWidth < 520;
+          return Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            for (var i = 0; i < steps.length; i++) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF293630),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFF46564C)),
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 7, offset: Offset(0, 3))],
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: const Color(0xFF40574A), borderRadius: BorderRadius.circular(7)),
+                    child: Text((i + 1).toString(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFD6E2D0))),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(steps[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                ]),
+              ),
+              if (i < steps.length - 1)
+                Icon(compact ? Icons.south : Icons.arrow_forward, size: 14, color: const Color(0xFF89968E)),
+            ],
+          ]);
+        }),
+        const SizedBox(height: 12),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(11),
+          decoration: BoxDecoration(
+            color: const Color(0xFF151D19),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: const Color(0xFF35423D)),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline, size: 16, color: Color(0xFFB7C8B2)),
+            const SizedBox(width: 8),
+            Expanded(child: Text(note, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5)))),
+          ]),
+        ),
+      ])),
+    ),
+  );
 }
 class _DepartmentRecordPage extends StatefulWidget {
   const _DepartmentRecordPage({required this.title, required this.description, required this.emptyTitle, required this.emptyMessage, required this.icon, required this.columns});
