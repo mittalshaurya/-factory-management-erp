@@ -2363,6 +2363,17 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
                           ? const TextInputType.numberWithOptions(decimal: true)
                           : TextInputType.text,
                       maxLines: field == 'Remarks' ? 3 : 1,
+                      validator: field == 'Remarks'
+                          ? null
+                          : (value) {
+                              final text = value?.trim() ?? '';
+                              if (text.isEmpty) return 'Required';
+                              if (field == 'Quantity') {
+                                final quantity = double.tryParse(text);
+                                if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
+                              }
+                              return null;
+                            },
                       decoration: _localizedDecoration(context, InputDecoration(
                         labelText: field,
                         border: const OutlineInputBorder(),
