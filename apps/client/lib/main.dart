@@ -116,6 +116,8 @@ const _hindiUi = <String, String>{
   'Shipment Queue': 'शिपमेंट कतार',
   'Pre-dispatch Inspection': 'डिस्पैच-पूर्व निरीक्षण',
   'Loading & Challan': 'लोडिंग और चालान',
+  'Loading Manifest': 'लोडिंग सूची',
+  'Challan Register': 'चालान रजिस्टर',
   'Transport Updates': 'परिवहन अपडेट',
   'Delivery Confirmation': 'डिलीवरी पुष्टि',
   'Employee Register': 'कर्मचारी रजिस्टर',
@@ -538,6 +540,8 @@ class WorkspaceAccessPolicy {
     if (pageTitle == 'Shipment Queue' ||
         pageTitle == 'Pre-dispatch Inspection' ||
         pageTitle == 'Loading & Challan' ||
+        pageTitle == 'Loading Manifest' ||
+        pageTitle == 'Challan Register' ||
         pageTitle == 'Transport Updates' ||
         pageTitle == 'Delivery Confirmation') return 'dispatch:';
     return null;
@@ -598,6 +602,8 @@ class WorkspaceAccessPolicy {
         return const ['maintenance:work'];
       case 'Shipment Queue':
       case 'Loading & Challan':
+      case 'Loading Manifest':
+      case 'Challan Register':
       case 'Transport Updates':
         return const ['dispatch:write'];
       case 'Delivery Confirmation':
@@ -2218,7 +2224,8 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Dispatch overview'),
     _WorkspacePageDefinition('Shipment Queue', Icons.local_shipping_outlined, 'Warehouse-allocated shipments'),
     _WorkspacePageDefinition('Pre-dispatch Inspection', Icons.fact_check_outlined, 'Quality inspection hand-off'),
-    _WorkspacePageDefinition('Loading & Challan', Icons.inventory_outlined, 'Actual loading and shipment challan'),
+    _WorkspacePageDefinition('Loading Manifest', Icons.inventory_2_outlined, 'Physical loading against allocated shipment quantities'),
+    _WorkspacePageDefinition('Challan Register', Icons.receipt_long_outlined, 'Shipment challan references and issue details'),
     _WorkspacePageDefinition('Transport Updates', Icons.route_outlined, 'Transporter and shipment progress'),
     _WorkspacePageDefinition('Delivery Confirmation', Icons.task_alt_outlined, 'Customer delivery status'),
   ];
@@ -2234,13 +2241,15 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
           items: [
             _OverviewLink('Shipment Queue', 'Review shipments ready for execution.', Icons.local_shipping_outlined, 1),
             _OverviewLink('Pre-dispatch Inspection', 'Review the Quality inspection hand-off.', Icons.fact_check_outlined, 2),
-            _OverviewLink('Loading & Challan', 'Review actual loading and shipment challans.', Icons.inventory_outlined, 3),
-            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 4),
-            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 5),
+            _OverviewLink('Loading Manifest', 'Record physical loading against allocated quantities.', Icons.inventory_2_outlined, 3),
+            _OverviewLink('Challan Register', 'Maintain shipment challan references and issue details.', Icons.receipt_long_outlined, 4),
+            _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 5),
+            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 6),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
-      : _page == 3 ? const _LoadingChallanPage()
+      : _page == 3 ? const _DispatchExecutionPage(challan: false)
+      : _page == 4 ? const _DispatchExecutionPage(challan: true)
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
           emptyMessage: 'Verified shipment data is required before dispatch records appear.',
@@ -2248,8 +2257,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
           columns: switch (_page) {
             1 => const ['Shipment', 'Sales order', 'Allocation', 'Planned date', 'Status'],
             2 => const ['Inspection', 'Shipment', 'Inspector', 'Outcome', 'Date'],
-            3 => const ['Shipment', 'Loaded quantity', 'Vehicle', 'Challan', 'Date'],
-            4 => const ['Shipment', 'Transporter', 'Update', 'Recorded date', 'Status'],
+            5 => const ['Shipment', 'Transporter', 'Update', 'Recorded date', 'Status'],
             _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
           }),
   );
