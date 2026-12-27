@@ -2733,7 +2733,7 @@ class _TransportMastersPageState extends State<_TransportMastersPage> {
                 return null;
               }
               if (text.isEmpty) return 'Required';
-              if (entry.key == 'Email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+).hasMatch(text)) return 'Enter a valid email address';
+              if (entry.key == 'Email' && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email address';
               if (entry.key == 'Capacity (boxes)') {
                 final n = int.tryParse(text);
                 if (n == null || n < 1 || n > 100000) return 'Enter a whole number from 1 to 100000';
