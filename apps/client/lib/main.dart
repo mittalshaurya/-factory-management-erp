@@ -2653,22 +2653,42 @@ class _StageBoardPage extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF293630),
-                    borderRadius: BorderRadius.circular(11),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF293A32), Color(0xFF202B26)],
                   ),
-                  child: Icon(_stageIcons[index], color: const Color(0xFFC3D2BC), size: 20),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: const Color(0xFF405148)),
                 ),
-                const SizedBox(width: 10),
-                Expanded(child: Text(_stages[index],
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                Text((index + 1).toString().padLeft(2, '0'),
-                  style: const TextStyle(color: Color(0xFF89968E), fontWeight: FontWeight.w700)),
-              ]),
+                child: Row(children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3B5145),
+                      borderRadius: BorderRadius.circular(11),
+                      boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 3))],
+                    ),
+                    child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9), size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_stages[index],
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF18231E),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text((index + 1).toString().padLeft(2, '0'),
+                      style: const TextStyle(color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+              ),
               const SizedBox(height: 8),
               Text(_stageDescriptions[index],
                 maxLines: 2,
