@@ -2675,7 +2675,6 @@ class _QualityInspectionEntryPageState extends State<_QualityInspectionEntryPage
 
   void _newDraft() {
     final isInward = widget.kind == _QualityInspectionKind.inward;
-    final isReturn = widget.kind == _QualityInspectionKind.customerReturn;
     final fields = <String, TextEditingController>{
       if (!isInward) 'Idempotency key': TextEditingController(),
       _sourceLabel: TextEditingController(),
@@ -2694,6 +2693,7 @@ class _QualityInspectionEntryPageState extends State<_QualityInspectionEntryPage
           for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
             controller: entry.value,
             maxLines: entry.key == 'Inspection notes' ? 4 : 1,
+            maxLength: entry.key == 'Inspection notes' ? (isInward ? 5000 : 2000) : null,
             keyboardType: entry.key == 'Accepted quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
             validator: (value) {
               final text = value?.trim() ?? '';
