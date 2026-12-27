@@ -1499,6 +1499,23 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         OutlinedButton.icon(onPressed: () => setState(() { _query = ''; _status = ''; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear filters')),
         OutlinedButton.icon(onPressed: () => setState(() => _guide = !_guide), icon: const Icon(Icons.info_outline), label: Text(_guide ? 'Hide page guide' : 'Page guide')),
       ])),
+      if (_query.trim().isNotEmpty || _status.trim().isNotEmpty) ...[
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 7, runSpacing: 7, children: [
+          if (_query.trim().isNotEmpty)
+            Chip(
+              avatar: const Icon(Icons.search, size: 15),
+              label: Text('Search: ' + _query.trim()),
+              onDeleted: () => setState(() => _query = ''),
+            ),
+          if (_status.trim().isNotEmpty)
+            Chip(
+              avatar: const Icon(Icons.flag_outlined, size: 15),
+              label: Text('Status: ' + _status.trim()),
+              onDeleted: () => setState(() => _status = ''),
+            ),
+        ])),
+      ],
       if (_guide) ...[
         const SizedBox(height: 12),
         Container(width: double.infinity, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF18211E), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
