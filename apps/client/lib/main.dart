@@ -1518,19 +1518,33 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
         decoration: BoxDecoration(
-          color: const Color(0xFF18211E),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFF35423D)),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF202C26), Color(0xFF151D19)],
+          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFF46564C)),
+          boxShadow: const [
+            BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)),
+            BoxShadow(color: Color(0x223D5948), blurRadius: 2, offset: Offset(0, 1)),
+          ],
         ),
         child: Column(children: [
           Container(
-            width: 54,
-            height: 54,
+            width: 58,
+            height: 58,
             decoration: BoxDecoration(
-              color: const Color(0xFF293630),
-              borderRadius: BorderRadius.circular(16),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF40574A), Color(0xFF293630)],
+              ),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: const Color(0xFF5B705F)),
+              boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
             ),
-            child: Icon(widget.icon, size: 27, color: const Color(0xFFB7C8B2)),
+            child: Icon(widget.icon, size: 27, color: const Color(0xFFD0DEC9)),
           ),
           const SizedBox(height: 14),
           Text(widget.emptyTitle, textAlign: TextAlign.center,
