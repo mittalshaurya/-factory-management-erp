@@ -2921,7 +2921,8 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
     _WorkspacePageDefinition('Overview', Icons.dashboard_outlined, 'Production activity overview'),
     _WorkspacePageDefinition('Job Cards', Icons.assignment_outlined, 'Job card register and details'),
     _WorkspacePageDefinition('Stage Board', Icons.view_kanban_outlined, 'Production stage work queues'),
-    _WorkspacePageDefinition('WIP & Output', Icons.inventory_2_outlined, 'Work in progress and recorded output'),
+    _WorkspacePageDefinition('Work in Progress', Icons.pending_actions_outlined, 'Current work held between production stages'),
+    _WorkspacePageDefinition('Production Output', Icons.inventory_2_outlined, 'Completed production quantities by stage and job card'),
     _WorkspacePageDefinition('Rework', Icons.build_circle_outlined, 'Rework tracking and disposition'),
   ];
 
@@ -2941,8 +2942,9 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           items: [
             _OverviewLink('Job Cards', 'Review job-card references and planned work.', Icons.assignment_outlined, 1),
             _OverviewLink('Stage Board', 'Corrugation, printing/slotting and pasting/gluing queues.', Icons.view_kanban_outlined, 2),
-            _OverviewLink('WIP & Output', 'Review work in progress and production output.', Icons.inventory_2_outlined, 3),
-            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 4),
+            _OverviewLink('Work in Progress', 'Review quantities held between production stages.', Icons.pending_actions_outlined, 3),
+            _OverviewLink('Production Output', 'Review completed production quantities.', Icons.inventory_2_outlined, 4),
+            _OverviewLink('Rework', 'Review work requiring rework.', Icons.build_circle_outlined, 5),
           ],
           onOpen: (value) => setState(() => _page = value),
         )
@@ -2956,7 +2958,8 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
               icon: _pages[_page].icon,
               columns: switch (_page) {
                 1 => const ['Job card', 'Sales order', 'Specification', 'Planned qty', 'Due date', 'Status'],
-                3 => const ['Job card', 'WIP type', 'Available qty', 'Output qty', 'Recorded date'],
+                3 => const ['Job card', 'Current stage', 'WIP quantity', 'Unit', 'Last movement'],
+                4 => const ['Job card', 'Production stage', 'Completed quantity', 'Unit', 'Recorded date'],
                 _ => const ['Job card', 'Rework reason', 'Quantity', 'Disposition', 'Status'],
               },
             ),
