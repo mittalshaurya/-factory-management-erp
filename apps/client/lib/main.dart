@@ -6,6 +6,17 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New dispatch request draft': 'नया डिस्पैच अनुरोध प्रारूप',
+  'Review dispatch request': 'डिस्पैच अनुरोध की समीक्षा',
+  'Cancel request': 'अनुरोध रद्द करें',
+  'Cancel dispatch request draft': 'डिस्पैच अनुरोध रद्द करने का प्रारूप',
+  'Cancellation reference': 'रद्दीकरण संदर्भ',
+  'Cancellation reason': 'रद्दीकरण का कारण',
+  'Review cancellation': 'रद्दीकरण की समीक्षा',
+  'Request status': 'अनुरोध स्थिति',
+  'No dispatch requests loaded': 'कोई डिस्पैच अनुरोध लोड नहीं हुआ',
+  'No dispatch requests match these filters': 'इन फ़िल्टर से कोई डिस्पैच अनुरोध मेल नहीं खाता',
+  'Department ownership boundary': 'विभागीय कार्य सीमा',
   'Customer orders': 'ग्राहक ऑर्डर',
   'Sales order number (optional)': 'सेल्स ऑर्डर नंबर (वैकल्पिक)',
   'Customer ID': 'ग्राहक ID',
