@@ -2074,6 +2074,9 @@ class _InspectionReportsPage extends StatefulWidget {
 }
 
 class _InspectionReportsPageState extends State<_InspectionReportsPage> {
+  String _query = '';
+  String _inspectionType = '';
+
   void _newDraft() {
     const fields = ['Job card reference', 'Inspection type', 'Inspection date', 'Inspector', 'Report summary', 'Evidence reference', 'Notes'];
     final controllers = {for (final field in fields) field: TextEditingController()};
@@ -2129,12 +2132,28 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
     const SizedBox(height: 16),
     Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
       LayoutBuilder(builder: (context, constraints) {
-        final search = TextField(decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card or report reference', border: OutlineInputBorder(), isDense: true)));
-        final inspectionType = SizedBox(width: 210, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))));
+        final search = TextField(
+          onChanged: (value) => setState(() => _query = value),
+          decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search job card or report reference', border: const OutlineInputBorder(), isDense: true)),
+        );
+        final inspectionType = TextField(
+          onChanged: (value) => setState(() => _inspectionType = value),
+          decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: const OutlineInputBorder(), isDense: true)),
+        );
         return constraints.maxWidth < 560
-            ? Column(children: [search, const SizedBox(height: 10), SizedBox(width: double.infinity, child: TextField(decoration: _localizedDecoration(context, InputDecoration(labelText: 'Inspection type', border: OutlineInputBorder(), isDense: true))))])
-            : Row(children: [Expanded(child: search), const SizedBox(width: 10), inspectionType]);
+            ? Column(children: [search, const SizedBox(height: 10), inspectionType])
+            : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 210, child: inspectionType)]);
       }),
+      const SizedBox(height: 10),
+      Align(alignment: Alignment.centerLeft, child: Wrap(spacing: 8, children: [
+        if (_query.isNotEmpty || _inspectionType.isNotEmpty)
+          OutlinedButton.icon(
+            onPressed: () => setState(() { _query = ''; _inspectionType = ''; }),
+            icon: const Icon(Icons.filter_alt_off_outlined),
+            label: const Text('Clear filters'),
+          ),
+        Chip(label: Text(_inspectionType.isEmpty ? 'All inspection types' : _inspectionType), visualDensity: VisualDensity.compact),
+      ])),
       const SizedBox(height: 14),
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Report reference'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Report status'),
@@ -2157,7 +2176,7 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
             child: const Icon(Icons.fact_check_outlined, size: 26, color: Color(0xFFB7C8B2)),
           ),
           const SizedBox(height: 12),
-          const Text('No inspection reports loaded', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(_query.isNotEmpty || _inspectionType.isNotEmpty ? 'No reports match the selected filters yet' : 'No inspection reports loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 5),
           const Text('Reports will appear when the Quality service is connected.',
             textAlign: TextAlign.center,
