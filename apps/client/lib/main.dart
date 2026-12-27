@@ -2302,6 +2302,7 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 1 ? _BreakdownsPage(page: _pages[_page])
+      : _page == 5 ? const _PreventiveSchedulesPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
           emptyMessage: 'Verified maintenance data is required before machine records appear.',
@@ -2314,6 +2315,122 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
             _ => const ['Schedule', 'Machine', 'Inspection result', 'Performed by', 'Performed date'],
           }),
   );
+}
+
+class _PreventiveSchedulesPage extends StatefulWidget {
+  const _PreventiveSchedulesPage();
+  @override
+  State<_PreventiveSchedulesPage> createState() => _PreventiveSchedulesPageState();
+}
+
+class _PreventiveSchedulesPageState extends State<_PreventiveSchedulesPage> {
+  String _machineQuery = '';
+  String _status = 'All schedules';
+
+  void _newScheduleDraft() {
+    final fields = {
+      'Machine ID': TextEditingController(),
+      'Schedule title': TextEditingController(),
+      'Instructions': TextEditingController(),
+      'Interval days (1–3650)': TextEditingController(),
+      'Next due date': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    bool active = true;
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New preventive schedule draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local draft only', message: 'The schedule is associated with a registered machine. This preview does not create a schedule or trigger reminders.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key == 'Next due date',
+            maxLines: entry.key == 'Instructions' ? 4 : 1,
+            keyboardType: entry.key.startsWith('Interval') ? TextInputType.number : TextInputType.text,
+            validator: (value) {
+              final text = value?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key.startsWith('Interval')) {
+                final days = int.tryParse(text);
+                if (days == null || days < 1 || days > 3650) return 'Enter a whole number from 1 to 3650';
+              }
+              return null;
+            },
+            onTap: entry.key == 'Next due date' ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key == 'Next due date' ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+          SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Schedule active'), value: active, onChanged: (value) => refresh(() => active = value)),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review preventive schedule'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No preventive schedule or due-date reminder has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Active: ' + (active ? 'Yes' : 'No'))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review schedule')),
+      ],
+    ))).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Preventive Schedules');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Preventive maintenance service not connected', message: 'Schedules belong to registered machines and include a title, instructions, interval, next due date and active state. Due-date alerts will only be shown when the service is connected.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 20),
+      Row(children: [
+        Expanded(child: Text('Preventive maintenance schedules', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newScheduleDraft, icon: const Icon(Icons.add), label: const Text('New schedule draft')),
+      ]),
+      const SizedBox(height: 5),
+      const Text('Maintain planned maintenance cadence separately from breakdown repair work.'),
+      const SizedBox(height: 16),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (value) => setState(() => _machineQuery = value), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search machine reference', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(
+          value: _status,
+          isExpanded: true,
+          decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Schedule status', border: OutlineInputBorder(), isDense: true)),
+          items: const ['All schedules', 'Active', 'Inactive'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+          onChanged: (value) => setState(() => _status = value ?? 'All schedules'),
+        );
+        final clear = OutlinedButton.icon(onPressed: _machineQuery.isEmpty && _status == 'All schedules' ? null : () => setState(() { _machineQuery = ''; _status = 'All schedules'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620
+            ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)])
+            : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Schedule'), _AttendanceColumnLabel('Interval'), _AttendanceColumnLabel('Next due'), _AttendanceColumnLabel('Active'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_machineQuery.isNotEmpty || _status != 'All schedules' ? Icons.filter_alt_off : Icons.event_repeat_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_machineQuery.isNotEmpty || _status != 'All schedules' ? 'No schedules match these filters' : 'No preventive schedules loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Machine schedules and due dates will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Separate preventive workflow', message: 'A schedule defines the maintenance cadence. A preventive inspection records the actual result and notes against that schedule; neither creates a breakdown repair job.', icon: Icons.fact_check_outlined),
+    ]);
+  }
 }
 
 class _DispatchExecutionPage extends StatefulWidget {
