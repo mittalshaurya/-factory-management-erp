@@ -210,7 +210,7 @@ void main() {
     expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
   });
 
-  testWidgets('preview user switcher restricts navigation to the selected role', (tester) async {
+  testWidgets('preview user switcher restricts navigation and pages to each role', (tester) async {
     await tester.view.setPhysicalSize(const Size(1440, 1000));
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -221,14 +221,12 @@ void main() {
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Warehouse Manager').first);
+    await tester.tap(find.text('Sales Manager').first);
     await tester.pumpAndSettle();
-    expect(find.text('Warehouse demo'), findsOneWidget);
-    expect(find.text('Warehouse'), findsWidgets);
-    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Sales demo'), findsOneWidget);
+    expect(find.text('Sales'), findsWidgets);
+    expect(find.text('Warehouse'), findsNothing);
     expect(find.text('Purchases'), findsNothing);
-    expect(find.text('Production'), findsNothing);
-    expect(find.text('Quality'), findsNothing);
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
@@ -239,10 +237,14 @@ void main() {
     expect(find.text('Warehouse'), findsWidgets);
     expect(find.text('Dispatch'), findsWidgets);
     expect(find.text('Sales'), findsWidgets);
-    expect(find.text('Dispatch'), findsNothing);
 
-    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.tap(find.text('Sales').first);
     await tester.pumpAndSettle();
+    expect(find.text('Customer Orders'), findsWidgets);
+    expect(find.text('Dispatch Requests'), findsWidgets);
+    expect(find.text('Customers'), findsNothing);
+    expect(find.text('Box Specifications'), findsNothing);
+
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quality Inspector').first);
@@ -251,6 +253,7 @@ void main() {
     expect(find.text('Quality'), findsWidgets);
     expect(find.text('Production'), findsNothing);
     expect(find.text('Sales'), findsNothing);
+    expect(find.text('Management Insights'), findsNothing);
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
@@ -263,18 +266,39 @@ void main() {
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Employee · No department grants').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Employee demo'), findsOneWidget);
+    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Warehouse'), findsNothing);
+    expect(find.text('Production'), findsNothing);
+    expect(find.text('Quality'), findsNothing);
+    expect(find.text('Maintenance'), findsNothing);
+    expect(find.text('Dispatch'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Production Manager preview exposes stage entry but not job-card administration', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Production Manager · Preview only').first);
     await tester.pumpAndSettle();
-    expect(find.text('Production Manager demo'), findsOneWidget);
     await tester.tap(find.text('Production').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
+
     expect(find.text('New stage-run draft'), findsOneWidget);
     expect(find.text('New job-card draft'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('department navigation opens a department overview without claiming backend success', (tester) async {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
