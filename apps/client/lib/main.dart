@@ -6,6 +6,21 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Prepare repair assignment draft': 'मरम्मत आवंटन प्रारूप तैयार करें',
+  'Breakdown ID': 'खराबी ID',
+  'Technician employee ID': 'तकनीशियन कर्मचारी ID',
+  'Review repair assignment': 'मरम्मत आवंटन की समीक्षा',
+  'Repair status': 'मरम्मत स्थिति',
+  'No repair jobs loaded': 'कोई मरम्मत कार्य लोड नहीं हुआ',
+  'No repair jobs match these filters': 'इन फ़िल्टर से कोई मरम्मत कार्य मेल नहीं खाता',
+  'Record spare-part usage draft': 'स्पेयर पार्ट उपयोग प्रारूप दर्ज करें',
+  'Warehouse reel ID': 'वेयरहाउस रील ID',
+  'Reason for issue': 'जारी करने का कारण',
+  'FIFO override reason (optional)': 'FIFO अपवाद का कारण (वैकल्पिक)',
+  'Review spare-part issue': 'स्पेयर पार्ट जारी करने की समीक्षा',
+  'No spare-part movements loaded': 'कोई स्पेयर पार्ट मूवमेंट लोड नहीं हुआ',
+  'No spare-part movements match this search': 'इस खोज से कोई स्पेयर पार्ट मूवमेंट मेल नहीं खाता',
+  'Repair job lifecycle': 'मरम्मत कार्य जीवनचक्र',
   'Record machine operational test draft': 'मशीन परिचालन परीक्षण प्रारूप दर्ज करें',
   'Machine is operational': 'मशीन चालू स्थिति में है',
   'Operational test passed': 'परिचालन परीक्षण सफल',
