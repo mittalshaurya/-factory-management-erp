@@ -257,7 +257,7 @@ class HomePage extends StatelessWidget {
             children: <Widget>[
               SizedBox(
                 width: 238,
-                child: _sidebar(context, account, groupedEntries, entries),
+                child: _sidebar(context, account, groupedEntries),
               ),
               VerticalDivider(
                 width: 1,
@@ -279,7 +279,6 @@ class HomePage extends StatelessWidget {
     BuildContext context,
     AccountSummary account,
     Map<String, List<_ModuleEntry>> groupedEntries,
-    List<_ModuleEntry> entries,
   ) {
     final colors = Theme.of(context).colorScheme;
     return ColoredBox(
@@ -417,7 +416,6 @@ class HomePage extends StatelessWidget {
     List<_ModuleEntry> entries, {
     required bool showSidebar,
   }) {
-    final width = MediaQuery.sizeOf(context).width;
     final contentMaxWidth = showSidebar ? 1280.0 : 1180.0;
     return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
