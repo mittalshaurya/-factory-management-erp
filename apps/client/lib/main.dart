@@ -7,6 +7,15 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New production mapping draft': 'नया उत्पादन मैपिंग प्रारूप',
+  'Finished-good item ID': 'तैयार माल आइटम ID',
+  'Raw-material bill of materials': 'कच्चे माल की सूची',
+  'Raw material item ID': 'कच्चे माल का आइटम ID',
+  'Quantity per finished box': 'प्रति तैयार बॉक्स मात्रा',
+  'Unit code': 'इकाई कोड',
+  'Review production mapping': 'उत्पादन मैपिंग की समीक्षा',
+  'No production mappings loaded': 'कोई उत्पादन मैपिंग लोड नहीं हुई',
+  'No production mappings match this search': 'इस खोज से कोई उत्पादन मैपिंग मेल नहीं खाती',
   'New box specification draft': 'नया बॉक्स विनिर्देश प्रारूप',
   'Attributes JSON (optional)': 'विशेषताएँ JSON (वैकल्पिक)',
   'Change reason (optional)': 'परिवर्तन का कारण (वैकल्पिक)',
