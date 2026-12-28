@@ -4882,6 +4882,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
         )
       : _page == 1 ? const _SalesCustomersPage()
       : _page == 2 ? const _SalesBoxSpecificationsPage()
+      : _page == 3 ? const _SalesProductionMappingsPage()
       : _page == 4 ? const _SalesCustomerOrdersPage()
       : _page == 5 ? const _SalesDispatchRequestsPage()
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
@@ -4927,6 +4928,102 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesProductionMappingsPage extends StatefulWidget {
+  const _SalesProductionMappingsPage();
+  @override
+  State<_SalesProductionMappingsPage> createState() => _SalesProductionMappingsPageState();
+}
+
+class _SalesProductionMappingsPageState extends State<_SalesProductionMappingsPage> {
+  String _query = '';
+
+  void _newMappingDraft() {
+    final specification = TextEditingController();
+    final finishedGood = TextEditingController();
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    final lines = <Map<String, TextEditingController>>[
+      {'Raw material item ID': TextEditingController(), 'Quantity per finished box': TextEditingController(), 'Unit code': TextEditingController()},
+    ];
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New production mapping draft'),
+      content: SizedBox(width: 600, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local mapping draft only', message: 'A mapping connects a specification to a finished-good item and one or more raw-material lines. Quantities are per finished box; each line requires a unit code and a change reason.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: specification, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Box specification ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid specification UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: finishedGood, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Finished-good item ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid item UUID' : null),
+          const SizedBox(height: 14),
+          Row(children: [const Expanded(child: Text('Raw-material bill of materials', style: TextStyle(fontWeight: FontWeight.w700))), TextButton.icon(onPressed: () => refresh(() => lines.add({'Raw material item ID': TextEditingController(), 'Quantity per finished box': TextEditingController(), 'Unit code': TextEditingController()})), icon: const Icon(Icons.add), label: const Text('Add line'))]),
+          for (var i = 0; i < lines.length; i++) Card(child: Padding(padding: const EdgeInsets.all(10), child: Column(children: [
+            Row(children: [Expanded(child: Text('Material line ' + (i + 1).toString(), style: const TextStyle(fontWeight: FontWeight.w700))), if (lines.length > 1) IconButton(tooltip: 'Remove line', onPressed: () => refresh(() { final removed = lines.removeAt(i); for (final controller in removed.values) { controller.dispose(); } }), icon: const Icon(Icons.remove_circle_outline))]),
+            for (final entry in lines[i].entries) Padding(padding: const EdgeInsets.only(bottom: 8), child: TextFormField(controller: entry.value, keyboardType: entry.key.startsWith('Quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text, validator: (v) {
+              final text = v?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Raw material item ID' && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid item UUID';
+              if (entry.key == 'Quantity per finished box') { final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999999.999999) return 'Enter a positive quantity'; if (text.contains('.') && text.split('.').last.length > 6) return 'Maximum 6 decimal places'; }
+              if (entry.key == 'Unit code' && text.length > 20) return 'Maximum 20 characters';
+              return null;
+            }, decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())))),
+          ]))),
+          const SizedBox(height: 10),
+          TextFormField(controller: reason, maxLength: 500, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Change reason', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Change reason is required' : v.trim().length > 500 ? 'Maximum 500 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = <String, Object>{'Box specification ID': specification.text.trim(), 'Finished-good item ID': finishedGood.text.trim(), 'Change reason': reason.text.trim()};
+          for (var i = 0; i < lines.length; i++) { values['Material line ' + (i + 1).toString()] = lines[i].values.map((c) => c.text.trim()).join(' · '); }
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review production mapping'),
+            content: SizedBox(width: 500, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No production mapping or bill-of-materials version has been saved.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value.toString())),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review mapping')),
+      ],
+    ))).whenComplete(() {
+      specification.dispose(); finishedGood.dispose(); reason.dispose();
+      for (final line in lines) { for (final controller in line.values) { controller.dispose(); } }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Production Mappings');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Specification production mapping service not connected', message: 'The mapping is versioned against a box specification and links a finished-good item to one or more raw-material BOM lines. Warehouse and Production consume the approved mapping; Sales does not issue stock.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Production mappings', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newMappingDraft, icon: const Icon(Icons.add), label: const Text('New mapping draft')),
+      ]),
+      const SizedBox(height: 14),
+      TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search specification or finished-good item', border: OutlineInputBorder()))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Specification'), _AttendanceColumnLabel('Finished-good item'), _AttendanceColumnLabel('Raw-material item'), _AttendanceColumnLabel('Quantity per box'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Mapping version'), _AttendanceColumnLabel('Change reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.account_tree_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty ? 'No production mappings match this search' : 'No production mappings loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Approved specification mappings will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _SalesBoxSpecificationsPage extends StatefulWidget {
