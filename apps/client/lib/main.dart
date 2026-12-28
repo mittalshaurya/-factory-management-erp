@@ -4563,6 +4563,47 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
   );
 }
 
+class _WarehouseReservationsPage extends StatefulWidget {
+  const _WarehouseReservationsPage();
+  @override
+  State<_WarehouseReservationsPage> createState() => _WarehouseReservationsPageState();
+}
+
+class _WarehouseReservationsPageState extends State<_WarehouseReservationsPage> {
+  String _query = '';
+  String _status = 'All reservations';
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Reservation register service not connected', message: 'Reservations are a separate Warehouse commitment against demand. The current Warehouse API surface does not expose a reservation create/release endpoint to this client, so this screen remains read-only until that contract is available.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 18),
+    Text('Stock reservations', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review stock commitments separately from physical stock movements and Dispatch allocations.'),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search demand reference, item or location', border: OutlineInputBorder(), isDense: true)));
+      final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Reservation status', border: OutlineInputBorder(), isDense: true)), items: const ['All reservations', 'ACTIVE', 'RELEASED', 'CONSUMED', 'HELD'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All reservations'));
+      final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All reservations' ? null : () => setState(() { _query = ''; _status = 'All reservations'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+      return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+    }))),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Reservation ID'), _AttendanceColumnLabel('Demand reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Reserved quantity'), _AttendanceColumnLabel('Consumed quantity'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Expires / released'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 18),
+      Icon(_query.isNotEmpty || _status != 'All reservations' ? Icons.filter_alt_off : Icons.bookmark_border_outlined, size: 34, color: const Color(0xFF89968E)),
+      const SizedBox(height: 10),
+      Center(child: Text(_query.isNotEmpty || _status != 'All reservations' ? 'No reservations match these filters' : 'No reservations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Reservation balances will appear when the Warehouse reservation API is exposed.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+    ]))),
+    const SizedBox(height: 12),
+    const _ProcessFlowPanel(title: 'Reservation and stock boundary', steps: ['Demand commitment', 'Warehouse reservation', 'Physical issue or allocation', 'Release unused balance'], note: 'A reservation is not a physical stock movement. Allocations to Dispatch remain separately recorded against a shipment and finished-box batch.'),
+  ]);
+}
+
 class _WarehouseStockOverviewPage extends StatefulWidget {
   const _WarehouseStockOverviewPage();
   @override
@@ -5498,6 +5539,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
       : _page == 1 ? const _WarehouseStockOverviewPage()
       : _page == 2 ? const _StockLedgerPage()
       : _page == 5 ? const _WarehouseTransfersPage()
+      : _page == 6 ? const _WarehouseReservationsPage()
       : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
       : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
       : _page == 7 ? const _FinishedBoxStoragePage()
