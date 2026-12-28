@@ -1183,11 +1183,11 @@ class _FactoryErpAppState extends State<FactoryErpApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF9BAE9A);
+    const seed = Color(0xFF66796E);
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
-      brightness: Brightness.dark,
-      surface: const Color(0xFF1C2422),
+      brightness: Brightness.light,
+      surface: const Color(0xFFFFFFFF),
     );
     return MaterialApp(
       title: 'Factory ERP',
@@ -1197,17 +1197,17 @@ class _FactoryErpAppState extends State<FactoryErpApp> {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: scheme,
-        scaffoldBackgroundColor: const Color(0xFF111816),
+        scaffoldBackgroundColor: const Color(0xFFF5F6F3),
         cardTheme: CardThemeData(
-          color: const Color(0xFF202A27),
+          color: const Color(0xFFFFFFFF),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: const BorderSide(color: Color(0xFF35423D)),
+            side: const BorderSide(color: Color(0xFFE3E8E2)),
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF111816),
+          backgroundColor: Color(0xFFF5F6F3),
           surfaceTintColor: Colors.transparent,
         ),
       ),
@@ -1222,6 +1222,27 @@ class _Module {
   final IconData icon;
   final String description;
   final List<String> permissionPrefixes;
+}
+
+class _ModulePalette {
+  const _ModulePalette(this.accent, this.soft, this.border);
+  final Color accent;
+  final Color soft;
+  final Color border;
+
+  static _ModulePalette forLabel(String label) {
+    final value = label.toLowerCase();
+    if (value.contains('sales')) return const _ModulePalette(Color(0xFF5B6FA8), Color(0xFFEEF1FA), Color(0xFFDCE3F3));
+    if (value.contains('purchase')) return const _ModulePalette(Color(0xFF987343), Color(0xFFF7F1E8), Color(0xFFECE0CC));
+    if (value.contains('warehouse') || value.contains('storage')) return const _ModulePalette(Color(0xFF3F8581), Color(0xFFEAF4F2), Color(0xFFD5E8E4));
+    if (value.contains('production')) return const _ModulePalette(Color(0xFF4C78A8), Color(0xFFEDF3F9), Color(0xFFD8E5F1));
+    if (value.contains('quality')) return const _ModulePalette(Color(0xFF826B98), Color(0xFFF2EEF6), Color(0xFFE4DAEC));
+    if (value.contains('maintenance')) return const _ModulePalette(Color(0xFFAD704F), Color(0xFFF8F0EB), Color(0xFFEEDFD5));
+    if (value.contains('dispatch')) return const _ModulePalette(Color(0xFF4F8068), Color(0xFFEDF4EF), Color(0xFFD8E7DC));
+    if (value.contains('employee') || value.contains('user')) return const _ModulePalette(Color(0xFF687B88), Color(0xFFEEF2F4), Color(0xFFDCE4E8));
+    if (value.contains('insight') || value.contains('management')) return const _ModulePalette(Color(0xFF527F91), Color(0xFFEDF3F5), Color(0xFFD9E6EA));
+    return const _ModulePalette(Color(0xFF52766A), Color(0xFFEDF3EF), Color(0xFFD9E5DC));
+  }
 }
 
 class _WorkspacePage extends StatefulWidget {
@@ -1277,7 +1298,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
         titleSpacing: 24,
         title: const Row(
           children: [
-            Icon(Icons.grid_view_rounded, color: Color(0xFFB7C8B2)),
+            Icon(Icons.grid_view_rounded, color: Color(0xFF52766A)),
             SizedBox(width: 12),
             Text('Factory ERP', style: TextStyle(fontWeight: FontWeight.w700)),
           ],
@@ -1382,12 +1403,12 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1).toInt(),
               onDestinationSelected: (value) => setState(() => _selected = visibleModules[value].key),
               labelType: NavigationRailLabelType.all,
-              backgroundColor: const Color(0xFF171F1C),
+              backgroundColor: const Color(0xFFF7F8F5),
               destinations: [
                 for (final entry in visibleModules)
                   NavigationRailDestination(
                     icon: Icon(entry.value.icon),
-                    selectedIcon: Icon(entry.value.icon, color: const Color(0xFFC3D2BC)),
+                    selectedIcon: Icon(entry.value.icon, color: const Color(0xFF456B56)),
                     label: Text(entry.value.name),
                   ),
               ],
@@ -1474,14 +1495,14 @@ class _ConnectionBadge extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF3A3020),
+        color: const Color(0xFFFFF8ED),
         borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: const Color(0xFF78633A)),
+        border: Border.all(color: const Color(0xFFE8DCC6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.info_outline, size: 16, color: Color(0xFFE2C68C)),
+          Icon(Icons.info_outline, size: 16, color: Color(0xFF956D32)),
           SizedBox(width: 8),
           Text(authenticated ? 'Authenticated session' : 'Backend connection not verified', style: TextStyle(fontSize: 12)),
         ],
@@ -1506,18 +1527,18 @@ class _Overview extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(28, 28, 28, 36),
       children: [
         Text('FACTORY WORKSPACE', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 2.2, fontWeight: FontWeight.w700,
+          color: const Color(0xFF66796E), letterSpacing: 2.2, fontWeight: FontWeight.w700,
         )),
         const SizedBox(height: 10),
         Text('Good day.', style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text('Choose a department workspace to continue.',
-          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFF65736B))),
         const SizedBox(height: 24),
         _BackendNotice(accountSummary: accountSummary, previewPersonaLabel: previewPersonaLabel),
         const SizedBox(height: 22),
         Text('MY OPERATIONS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
+          color: const Color(0xFF66796E), letterSpacing: 1.8, fontWeight: FontWeight.w700,
         )),
         const SizedBox(height: 12),
         LayoutBuilder(builder: (context, constraints) {
@@ -1535,17 +1556,17 @@ class _Overview extends StatelessWidget {
               crossAxisCount: columns, mainAxisExtent: 132, crossAxisSpacing: 12, mainAxisSpacing: 12,
             ),
             itemBuilder: (context, index) => Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(items[index].$3, color: const Color(0xFFB7C8B2)),
+              Icon(items[index].$3, color: const Color(0xFF52766A)),
               const Spacer(),
               Text(items[index].$1, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
-              Text('Available after sign-in and permission checks.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+              Text('Available after sign-in and permission checks.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
             ]))),
           );
         }),
         const SizedBox(height: 26),
         Text('WORKSPACES', style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
+          color: const Color(0xFF66796E), letterSpacing: 1.8, fontWeight: FontWeight.w700,
         )),
         const SizedBox(height: 14),
         GridView.builder(
@@ -1589,17 +1610,17 @@ class _BackendNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.shield_outlined, color: Color(0xFFE2C68C), size: 24),
+          const Icon(Icons.shield_outlined, color: Color(0xFF956D32), size: 24),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Connection status', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 5),
               Text(isDemo ? 'Demo permission profile · no live session' : accountSummary == null ? 'Backend connection not verified' : 'Account permissions loaded',
-                style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+                style: const TextStyle(color: Color(0xFF956D32), fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
               Text(message,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
             ]),
           ),
         ],
@@ -1627,20 +1648,20 @@ class _ModuleCard extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: BoxDecoration(
-                color: const Color(0xFF2B3932),
+                color: const Color(0xFFE8F0E9),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFF46564C)),
+                border: Border.all(color: const Color(0xFFD9E2DA)),
               ),
-              child: Icon(module.icon, color: const Color(0xFFC3D2BC), size: 22),
+              child: Icon(module.icon, color: const Color(0xFF456B56), size: 22),
             ),
             const Spacer(),
-            const Icon(Icons.arrow_outward_rounded, size: 17, color: Color(0xFF89968E)),
+            const Icon(Icons.arrow_outward_rounded, size: 17, color: Color(0xFF78847D)),
           ]),
           const Spacer(),
           Text(module.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 5),
           Text(module.description, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
         ]),
       ),
     ),
@@ -1701,15 +1722,15 @@ class _DepartmentLayout extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(icon, color: const Color(0xFFB7C8B2), size: 22),
+          Icon(icon, color: const Color(0xFF52766A), size: 22),
           const SizedBox(width: 10),
           Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700)),
+            color: const Color(0xFF66796E), letterSpacing: 1.8, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 8),
         Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFF65736B))),
         const SizedBox(height: 22),
         if (compact)
           SingleChildScrollView(
@@ -1795,14 +1816,14 @@ class _DepartmentOverview extends StatelessWidget {
     const SizedBox(height: 24),
     Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
     const SizedBox(height: 6),
-    Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+    Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
     const SizedBox(height: 16),
     for (final item in visibleItems)
       Card(
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          leading: Icon(item.icon, color: const Color(0xFFB7C8B2), size: 26),
+          leading: Icon(item.icon, color: const Color(0xFF52766A), size: 26),
           title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(item.description)),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
@@ -1826,7 +1847,7 @@ class _ProcessFlowPanel extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF202C26), Color(0xFF19221E)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFF7F8F5)],
         ),
       ),
       child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1834,12 +1855,12 @@ class _ProcessFlowPanel extends StatelessWidget {
           Container(
             width: 34,
             height: 34,
-            decoration: BoxDecoration(color: const Color(0xFF354A3D), borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.account_tree_outlined, size: 18, color: Color(0xFFD0DEC9)),
+            decoration: BoxDecoration(color: const Color(0xFFE8F0E9), borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.account_tree_outlined, size: 18, color: Color(0xFF456B56)),
           ),
           const SizedBox(width: 10),
           Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-          const Icon(Icons.layers_outlined, size: 18, color: Color(0xFF89968E)),
+          const Icon(Icons.layers_outlined, size: 18, color: Color(0xFF78847D)),
         ]),
         const SizedBox(height: 14),
         LayoutBuilder(builder: (context, constraints) {
@@ -1849,9 +1870,9 @@ class _ProcessFlowPanel extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF293630),
+                  color: const Color(0xFFF1F4F0),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFF46564C)),
+                  border: Border.all(color: const Color(0xFFD9E2DA)),
                   boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 7, offset: Offset(0, 3))],
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1859,15 +1880,15 @@ class _ProcessFlowPanel extends StatelessWidget {
                     width: 22,
                     height: 22,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: const Color(0xFF40574A), borderRadius: BorderRadius.circular(7)),
-                    child: Text((i + 1).toString(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFD6E2D0))),
+                    decoration: BoxDecoration(color: const Color(0xFFE3EEE6), borderRadius: BorderRadius.circular(7)),
+                    child: Text((i + 1).toString(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF456B56))),
                   ),
                   const SizedBox(width: 8),
                   Text(steps[i], style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                 ]),
               ),
               if (i < steps.length - 1)
-                Icon(compact ? Icons.south : Icons.arrow_forward, size: 14, color: const Color(0xFF89968E)),
+                Icon(compact ? Icons.south : Icons.arrow_forward, size: 14, color: const Color(0xFF78847D)),
             ],
           ]);
         }),
@@ -1876,14 +1897,14 @@ class _ProcessFlowPanel extends StatelessWidget {
           width: double.infinity,
           padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
-            color: const Color(0xFF151D19),
+            color: const Color(0xFFF7F8F5),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: const Color(0xFF35423D)),
+            border: Border.all(color: const Color(0xFFE3E8E2)),
           ),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Icon(Icons.info_outline, size: 16, color: Color(0xFFB7C8B2)),
+            const Icon(Icons.info_outline, size: 16, color: Color(0xFF52766A)),
             const SizedBox(width: 8),
-            Expanded(child: Text(note, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5)))),
+            Expanded(child: Text(note, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B)))),
           ]),
         ),
       ])),
@@ -2036,7 +2057,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                 for (var i = 0; i < lineValues.length; i++) Padding(padding: const EdgeInsets.only(top: 6, bottom: 10), child: Text('Line ' + (i + 1).toString() + ': ' + (lineValues[i][lineItemLabel]!.isEmpty ? '—' : lineValues[i][lineItemLabel]!) + ' | ' + (lineValues[i]['Quantity']!.isEmpty ? '—' : lineValues[i]['Quantity']!) + ' ' + (lineValues[i]['Unit']!.isEmpty ? '' : lineValues[i]['Unit']!))),
               ],
                             for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
+                Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF66796E))),
                 const SizedBox(height: 3),
                 Text(values[field]!.isEmpty ? '—' : values[field]!),
               ])),
@@ -2072,7 +2093,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
-        Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+        Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
       ])),
       if (widget.title != 'Stock Overview' && WorkspaceAccessScope.of(context).canCreateDraftFor(widget.title)) FilledButton.icon(onPressed: _newDraft, icon: const Icon(Icons.add), label: const Text('New draft'))
       else Tooltip(message: _translateUi('Stock balances are derived from the movement ledger.', Localizations.localeOf(context)), child: const Chip(avatar: Icon(Icons.lock_outline, size: 16), label: Text('Read only'))),
@@ -2109,18 +2130,18 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       ],
       if (_guide) ...[
         const SizedBox(height: 12),
-        Container(width: double.infinity, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFF18211E), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Container(width: double.infinity, padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xFFF7F8F5), borderRadius: BorderRadius.circular(12)), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Page structure', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
           for (final part in (_pageGuides[widget.title] ?? const ['Register','Record details','Activity and notes']))
-            Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [const Icon(Icons.circle, size: 6, color: Color(0xFF9BAE9A)), const SizedBox(width: 8), Expanded(child: Text(part))])),
+            Padding(padding: const EdgeInsets.only(bottom: 5), child: Row(children: [const Icon(Icons.circle, size: 6, color: Color(0xFF66796E)), const SizedBox(width: 8), Expanded(child: Text(part))])),
         ])),
       ],
       const SizedBox(height: 14),
       SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
-        for (final col in widget.columns) Container(width: 142, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12), child: Text(col, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))),
+        for (final col in widget.columns) Container(width: 142, padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12), child: Text(col, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFF52766A), fontWeight: FontWeight.w700))),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 18),
       Container(
         width: double.infinity,
@@ -2129,10 +2150,10 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF202C26), Color(0xFF151D19)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF7F8F5)],
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF46564C)),
+          border: Border.all(color: const Color(0xFFD9E2DA)),
           boxShadow: const [
             BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)),
             BoxShadow(color: Color(0x223D5948), blurRadius: 2, offset: Offset(0, 1)),
@@ -2146,13 +2167,13 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF40574A), Color(0xFF293630)],
+                colors: [Color(0xFFE3EEE6), Color(0xFFF1F4F0)],
               ),
               borderRadius: BorderRadius.circular(17),
-              border: Border.all(color: const Color(0xFF5B705F)),
+              border: Border.all(color: const Color(0xFF52766A)),
               boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
             ),
-            child: Icon(widget.icon, size: 27, color: const Color(0xFFD0DEC9)),
+            child: Icon(widget.icon, size: 27, color: const Color(0xFF456B56)),
           ),
           const SizedBox(height: 14),
           Text(widget.emptyTitle, textAlign: TextAlign.center,
@@ -2165,7 +2186,7 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
                   ? 'No local records match these filters. Live records are not connected.'
                   : widget.emptyMessage,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5)),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B)),
             ),
           ),
           if (_query.isNotEmpty || _status.isNotEmpty) ...[
@@ -2187,14 +2208,14 @@ class _DepartmentRecordPageState extends State<_DepartmentRecordPage> {
       Card(
         margin: const EdgeInsets.only(bottom: 10),
         child: ExpansionTile(
-          leading: const Icon(Icons.segment_outlined, color: Color(0xFFB7C8B2)),
+          leading: const Icon(Icons.segment_outlined, color: Color(0xFF52766A)),
           title: Text(part, style: const TextStyle(fontWeight: FontWeight.w600)),
           subtitle: Text(_sectionDescription(widget.title, part)),
           childrenPadding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
           children: [
             Align(alignment: Alignment.centerLeft, child: Text(
               'This section is laid out for the ${widget.title.toLowerCase()} workspace. Live records, history and permitted actions will appear here after API integration.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5)),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B)),
             )),
           ],
         ),
@@ -2350,7 +2371,7 @@ class _InsightsReportPageState extends State<_InsightsReportPage> {
         final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(widget.title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFFAFBCB5))),
+          Text(widget.description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
         ]);
         final choosePeriod = OutlinedButton.icon(onPressed: () async {
           final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
@@ -2373,7 +2394,7 @@ class _InsightsReportPageState extends State<_InsightsReportPage> {
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Trend and breakdown', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 14),
-        Center(child: Column(children: [Icon(widget.icon, size: 36, color: const Color(0xFF89968E)), const SizedBox(height: 8), const Text('No report data loaded', style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), const Text('Charts and breakdowns will appear when authorised report data is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))])),
+        Center(child: Column(children: [Icon(widget.icon, size: 36, color: const Color(0xFF78847D)), const SizedBox(height: 8), const Text('No report data loaded', style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 4), const Text('Charts and breakdowns will appear when authorised report data is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))])),
         const SizedBox(height: 18),
       ]))),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -2382,9 +2403,9 @@ class _InsightsReportPageState extends State<_InsightsReportPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Measure'), _AttendanceColumnLabel('Department / category'), _AttendanceColumnLabel('Period'), _AttendanceColumnLabel('Value'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 16),
-        const Center(child: Text('No authorised report rows loaded', style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('No authorised report rows loaded', style: TextStyle(color: Color(0xFF65736B)))),
         const SizedBox(height: 16),
       ]))),
     ]);
@@ -2446,7 +2467,7 @@ class _AttendancePageState extends State<_AttendancePage> {
         final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('Attendance register', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
-          Text(monthLabel, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
+          Text(monthLabel, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFF65736B))),
         ]);
         final chooseMonth = OutlinedButton.icon(onPressed: () async {
           final picked = await showDatePicker(context: context, initialDate: _month, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDatePickerMode: DatePickerMode.year);
@@ -2500,13 +2521,13 @@ class _AttendancePageState extends State<_AttendancePage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Check-in'), _AttendanceColumnLabel('Check-out'), _AttendanceColumnLabel('Recorded by'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 24),
-        const Icon(Icons.calendar_today_outlined, size: 34, color: Color(0xFF89968E)),
+        const Icon(Icons.calendar_today_outlined, size: 34, color: Color(0xFF78847D)),
         const SizedBox(height: 10),
         Text(_query.isNotEmpty || _status != 'All statuses' ? 'No matching attendance records' : 'No attendance records loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 5),
-        Text(_query.isNotEmpty || _status != 'All statuses' ? 'Clear filters or adjust the search to see records.' : 'Records for the selected month will appear after API integration.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5))),
+        Text(_query.isNotEmpty || _status != 'All statuses' ? 'Clear filters or adjust the search to see records.' : 'Records for the selected month will appear after API integration.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF65736B))),
         const SizedBox(height: 20),
       ]))),
     ]);
@@ -2524,15 +2545,15 @@ class _AttendanceMetric extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF293630), Color(0xFF1A241F)],
+          colors: [Color(0xFFF1F4F0), Color(0xFF1A241F)],
         ),
-        border: Border.all(color: const Color(0xFF46564C)),
+        border: Border.all(color: const Color(0xFFD9E2DA)),
         borderRadius: BorderRadius.circular(12),
         boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 12, offset: Offset(0, 5))],
       ),
       child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
         Row(children: [
-          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5)))),
+          Expanded(child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B)))),
           const Icon(Icons.stacked_bar_chart_outlined, size: 16, color: Color(0xFF829486)),
         ]),
         const SizedBox(height: 7),
@@ -2546,7 +2567,7 @@ class _AttendanceColumnLabel extends StatelessWidget {
   const _AttendanceColumnLabel(this.label);
   final String label;
   @override
-  Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
+  Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFF52766A), fontWeight: FontWeight.w700))));
 }
 class _UserAccountsPage extends StatefulWidget {
   const _UserAccountsPage();
@@ -2623,13 +2644,13 @@ class _UserAccountsPageState extends State<_UserAccountsPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Account ID'), _AttendanceColumnLabel('Username'), _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Role'), _AttendanceColumnLabel('Enabled'), _AttendanceColumnLabel('Password change required'), _AttendanceColumnLabel('Updated'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All accounts' ? Icons.filter_alt_off : Icons.manage_accounts_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All accounts' ? Icons.filter_alt_off : Icons.manage_accounts_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All accounts' ? 'No accounts match these filters' : 'No user accounts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Account and permission records will appear after secured API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Account and permission records will appear after secured API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -2736,13 +2757,13 @@ class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee ID'), _AttendanceColumnLabel('Full name'), _AttendanceColumnLabel('Department'), _AttendanceColumnLabel('Designation'), _AttendanceColumnLabel('Joining date'), _AttendanceColumnLabel('Employment status'), _AttendanceColumnLabel('Current daily wage'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'Active employees' ? Icons.filter_alt_off : Icons.badge_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'Active employees' ? Icons.filter_alt_off : Icons.badge_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'Active employees' ? 'No employees match these filters' : 'No employee records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Employee profiles will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Employee profiles will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -2818,13 +2839,13 @@ class _EmployeeQrManagementPageState extends State<_EmployeeQrManagementPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Employee ID'), _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('QR status'), _AttendanceColumnLabel('Issued at'), _AttendanceColumnLabel('Issued by'), _AttendanceColumnLabel('Revoked at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.qr_code_2_outlined, size: 38, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.qr_code_2_outlined, size: 38, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No employee QR records match this search' : 'No employee QR records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Server-issued QR identity records will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Server-issued QR identity records will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Credential security boundary', message: 'QR payloads are identity credentials. The client displays only server-issued payloads and never generates, guesses or reactivates them locally.', icon: Icons.lock_outline),
@@ -2844,12 +2865,12 @@ class _EmployeeDocumentsPage extends StatelessWidget {
       child: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202C26), Color(0xFF151D19)]),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFFFF), Color(0xFFF7F8F5)]),
         ),
         padding: const EdgeInsets.all(18),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.qr_code_2_outlined, color: Color(0xFFD0DEC9)),
+            const Icon(Icons.qr_code_2_outlined, color: Color(0xFF456B56)),
             const SizedBox(width: 9),
             Expanded(child: Text('Employee QR identity', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
           ]),
@@ -2857,26 +2878,26 @@ class _EmployeeDocumentsPage extends StatelessWidget {
           Center(child: Container(
             width: 170,
             height: 170,
-            decoration: BoxDecoration(color: const Color(0xFF18211E), border: Border.all(color: const Color(0xFF46564C)), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: const Color(0xFFF7F8F5), border: Border.all(color: const Color(0xFFD9E2DA)), borderRadius: BorderRadius.circular(16)),
             child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.qr_code_2_outlined, size: 84, color: Color(0xFF89968E)),
+              Icon(Icons.qr_code_2_outlined, size: 84, color: Color(0xFF78847D)),
               SizedBox(height: 8),
-              Text('QR unavailable', style: TextStyle(color: Color(0xFFAFBCB5,))),
+              Text('QR unavailable', style: TextStyle(color: Color(0xFF65736B,))),
             ]),
           )),
           const SizedBox(height: 14),
-          const Center(child: Text('Select an employee after the employee register is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+          const Center(child: Text('Select an employee after the employee register is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
         ]),
       ),
     );
     final documentCard = Card(
       clipBehavior: Clip.antiAlias,
       child: Container(
-        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF202C26), Color(0xFF151D19)])),
+        decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFFFFFF), Color(0xFFF7F8F5)])),
         padding: const EdgeInsets.all(16),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(Icons.folder_open_outlined, color: Color(0xFFD0DEC9)),
+            const Icon(Icons.folder_open_outlined, color: Color(0xFF456B56)),
             const SizedBox(width: 9),
             Expanded(child: Text('Employee document register', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
           ]),
@@ -2886,13 +2907,13 @@ class _EmployeeDocumentsPage extends StatelessWidget {
           const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
             _AttendanceColumnLabel('Document type'), _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Issue date'), _AttendanceColumnLabel('Expiry date'), _AttendanceColumnLabel('Status'),
           ])),
-          const Divider(color: Color(0xFF35423D)),
+          const Divider(color: Color(0xFFE3E8E2)),
           const SizedBox(height: 20),
-          const Center(child: Icon(Icons.folder_open_outlined, size: 34, color: Color(0xFF89968E))),
+          const Center(child: Icon(Icons.folder_open_outlined, size: 34, color: Color(0xFF78847D))),
           const SizedBox(height: 10),
           const Center(child: Text('No employee documents loaded', style: TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 5),
-          const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+          const Center(child: Text('Document metadata will appear after secure API access is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
         ]),
       ),
     );
@@ -3039,13 +3060,13 @@ class _MaintenanceRepairJobsPageState extends State<_MaintenanceRepairJobsPage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Problem'), _AttendanceColumnLabel('Technician employee'), _AttendanceColumnLabel('Assigned at'), _AttendanceColumnLabel('Repair started'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.handyman_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.handyman_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No repair jobs match these filters' : 'No repair jobs loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Repair activity will appear from Maintenance breakdown history.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Repair activity will appear from Maintenance breakdown history.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -3135,13 +3156,13 @@ class _MaintenancePartsUsagePageState extends State<_MaintenancePartsUsagePage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Part / reel'), _AttendanceColumnLabel('Warehouse location'), _AttendanceColumnLabel('Quantity used'), _AttendanceColumnLabel('Issue reason'), _AttendanceColumnLabel('Recorded at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.build_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.build_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No spare-part movements match this search' : 'No spare-part movements loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Warehouse movement history will appear after Maintenance and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Warehouse movement history will appear after Maintenance and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -3221,13 +3242,13 @@ class _MaintenanceOperationalTestsPageState extends State<_MaintenanceOperationa
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Technician'), _AttendanceColumnLabel('Operational result'), _AttendanceColumnLabel('Test note'), _AttendanceColumnLabel('Recorded at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _resultFilter != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _resultFilter != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _resultFilter != 'All results' ? 'No operational tests match these filters' : 'No operational tests loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Machine test history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Machine test history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -3323,13 +3344,13 @@ class _BreakdownsPageState extends State<_BreakdownsPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Breakdown ID'), _AttendanceColumnLabel('Machine reference'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Problem description'), _AttendanceColumnLabel('Assigned technician'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Closed at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : widget.page.icon, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : widget.page.icon, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No breakdowns match these filters' : 'No breakdown records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Machine breakdown history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Machine breakdown history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -3463,13 +3484,13 @@ class _PreventiveInspectionsPageState extends State<_PreventiveInspectionsPage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Schedule ID'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Result'), _AttendanceColumnLabel('Notes'), _AttendanceColumnLabel('Performed by'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _result != 'All results' ? 'No preventive inspections match these filters' : 'No preventive inspections loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Scheduled inspection history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Scheduled inspection history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -3577,13 +3598,13 @@ class _PreventiveSchedulesPageState extends State<_PreventiveSchedulesPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Schedule'), _AttendanceColumnLabel('Interval'), _AttendanceColumnLabel('Next due'), _AttendanceColumnLabel('Active'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_machineQuery.isNotEmpty || _status != 'All schedules' ? Icons.filter_alt_off : Icons.event_repeat_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_machineQuery.isNotEmpty || _status != 'All schedules' ? Icons.filter_alt_off : Icons.event_repeat_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_machineQuery.isNotEmpty || _status != 'All schedules' ? 'No schedules match these filters' : 'No preventive schedules loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Machine schedules and due dates will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Machine schedules and due dates will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Separate preventive workflow', message: 'A schedule defines the maintenance cadence. A preventive inspection records the actual result and notes against that schedule; neither creates a breakdown repair job.', icon: Icons.fact_check_outlined),
@@ -3664,13 +3685,13 @@ class _DispatchDeliveryStatusPageState extends State<_DispatchDeliveryStatusPage
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Transporter status'), _AttendanceColumnLabel('Evidence reference'), _AttendanceColumnLabel('Transporter notes'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Recorded by'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All updates' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All updates' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All updates' ? 'No transporter status updates match these filters' : 'No transporter delivery updates loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Transporter delivery status history will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Transporter delivery status history will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _ProcessFlowPanel(title: 'Dispatch and Sales delivery boundary', steps: ['Transporter reports progress', 'Dispatch records evidence', 'Sales confirms customer delivery'], note: 'Transporter-reported delivery is not customer-confirmed delivery. Sales remains responsible for customer outcome and quantity confirmation.'),
@@ -3781,13 +3802,13 @@ class _DispatchExecutionPageState extends State<_DispatchExecutionPage> {
           const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
             _AttendanceColumnLabel('Allocated item'), _AttendanceColumnLabel('Allocated quantity'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Balance'),
           ])),
-          const Divider(color: Color(0xFF35423D)),
+          const Divider(color: Color(0xFFE3E8E2)),
           const SizedBox(height: 20),
-          const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+          const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF78847D))),
           const SizedBox(height: 10),
           const Center(child: Text('No shipment manifest loaded', style: TextStyle(fontWeight: FontWeight.w700))),
           const SizedBox(height: 5),
-          const Center(child: Text('Manifest lines will be populated from verified Warehouse allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+          const Center(child: Text('Manifest lines will be populated from verified Warehouse allocation.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
           const SizedBox(height: 18),
         ]))),
         const SizedBox(height: 12),
@@ -3815,7 +3836,7 @@ class _LoadingFieldPlaceholder extends StatelessWidget {
   const _LoadingFieldPlaceholder({required this.label});
   final String label;
   @override
-  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label)), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF89968E), fontSize: 12))));
+  Widget build(BuildContext context) => SizedBox(width: 230, child: InputDecorator(decoration: _localizedDecoration(context, InputDecoration(border: OutlineInputBorder(), isDense: true).copyWith(labelText: label)), child: const Text('Awaiting integration', style: TextStyle(color: Color(0xFF78847D), fontSize: 12))));
 }
 class _DispatchWorkspace extends StatefulWidget {
   const _DispatchWorkspace();
@@ -3944,13 +3965,13 @@ class _DispatchShipmentQueuePageState extends State<_DispatchShipmentQueuePage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Sales request'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Warehouse allocation'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No shipments match these filters' : 'No shipments loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Shipment history and pending Sales requests will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Shipment history and pending Sales requests will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -4026,13 +4047,13 @@ class _DispatchPdiPageState extends State<_DispatchPdiPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Quality report ID'), _AttendanceColumnLabel('Box inspection'), _AttendanceColumnLabel('Vehicle inspection'), _AttendanceColumnLabel('Attached by'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _result != 'All results' ? 'No PDI records match these filters' : 'No PDI records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Quality PDI references will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Quality PDI references will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -4145,13 +4166,13 @@ class _TransportMastersPageState extends State<_TransportMastersPage> {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final column in columns) _AttendanceColumnLabel(column)])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.directions_bus_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.directions_bus_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No ' + _kind.toLowerCase() + ' match this search' : 'No ' + _kind.toLowerCase() + ' loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        Center(child: Text(_kind + ' will appear after Dispatch transport-master APIs are connected.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+        Center(child: Text(_kind + ' will appear after Dispatch transport-master APIs are connected.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Master-data control', message: 'Vehicle capacity is recorded in boxes. Shipment assignment is checked against the selected vehicle capacity; transport master deactivation is a separate authorised operation.', icon: Icons.fact_check_outlined),
@@ -4271,13 +4292,13 @@ class _TransportUpdatesPageState extends State<_TransportUpdatesPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Shipment'), _AttendanceColumnLabel('Update type'), _AttendanceColumnLabel('Reported status'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Discrepancy'), _AttendanceColumnLabel('Evidence'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _typeFilter != 'All update types' ? Icons.filter_alt_off : Icons.route_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _typeFilter != 'All update types' ? Icons.filter_alt_off : Icons.route_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _typeFilter != 'All update types' ? 'No transporter updates match these filters' : 'No transporter updates loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Shipment update history will appear after the Dispatch API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Shipment update history will appear after the Dispatch API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Delivery status boundary', message: 'Transporter delivery-reported updates are evidence for follow-up. Sales-owned customer delivery confirmation remains a separate workflow.', icon: Icons.fact_check_outlined),
@@ -4414,20 +4435,20 @@ class _QualityInspectionEntryPageState extends State<_QualityInspectionEntryPage
           return constraints.maxWidth < 560 ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [field, const SizedBox(height: 10), action]) : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
         }),
         const SizedBox(height: 8),
-        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
       ]))),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Source record'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Notes'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        const Center(child: Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF89968E))),
+        const Center(child: Icon(Icons.fact_check_outlined, size: 34, color: Color(0xFF78847D))),
         const SizedBox(height: 10),
         const Center(child: Text('No inspection records loaded', style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Inspection history will appear after the relevant Quality API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Inspection history will appear after the relevant Quality API is connected.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -4524,7 +4545,7 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Report reference'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Report status'),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 18),
       Container(
         width: double.infinity,
@@ -4533,10 +4554,10 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF202C26), Color(0xFF151D19)],
+            colors: [Color(0xFFFFFFFF), Color(0xFFF7F8F5)],
           ),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF46564C)),
+          border: Border.all(color: const Color(0xFFD9E2DA)),
           boxShadow: const [
             BoxShadow(color: Color(0x44000000), blurRadius: 18, offset: Offset(0, 8)),
             BoxShadow(color: Color(0x223D5948), blurRadius: 2, offset: Offset(0, 1)),
@@ -4550,20 +4571,20 @@ class _InspectionReportsPageState extends State<_InspectionReportsPage> {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF40574A), Color(0xFF293630)],
+                colors: [Color(0xFFE3EEE6), Color(0xFFF1F4F0)],
               ),
               borderRadius: BorderRadius.circular(17),
-              border: Border.all(color: const Color(0xFF5B705F)),
+              border: Border.all(color: const Color(0xFF52766A)),
               boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 10, offset: Offset(0, 4))],
             ),
-            child: const Icon(Icons.fact_check_outlined, size: 27, color: Color(0xFFD0DEC9)),
+            child: const Icon(Icons.fact_check_outlined, size: 27, color: Color(0xFF456B56)),
           ),
           const SizedBox(height: 12),
           Text(_query.isNotEmpty || _inspectionType.isNotEmpty ? 'No reports match the selected filters yet' : 'No inspection reports loaded', style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 5),
           const Text('Reports will appear when the Quality service is connected.',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFFAFBCB5))),
+            style: TextStyle(color: Color(0xFF65736B))),
           const SizedBox(height: 12),
           const Chip(
             avatar: Icon(Icons.cloud_off_outlined, size: 15),
@@ -4669,13 +4690,13 @@ class _WarehouseReservationsPageState extends State<_WarehouseReservationsPage> 
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Reservation ID'), _AttendanceColumnLabel('Demand reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Reserved quantity'), _AttendanceColumnLabel('Consumed quantity'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Expires / released'),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 18),
-      Icon(_query.isNotEmpty || _status != 'All reservations' ? Icons.filter_alt_off : Icons.bookmark_border_outlined, size: 34, color: const Color(0xFF89968E)),
+      Icon(_query.isNotEmpty || _status != 'All reservations' ? Icons.filter_alt_off : Icons.bookmark_border_outlined, size: 34, color: const Color(0xFF78847D)),
       const SizedBox(height: 10),
       Center(child: Text(_query.isNotEmpty || _status != 'All reservations' ? 'No reservations match these filters' : 'No reservations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 5),
-      const Center(child: Text('Reservation balances will appear when the Warehouse reservation API is exposed.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const Center(child: Text('Reservation balances will appear when the Warehouse reservation API is exposed.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
     ]))),
     const SizedBox(height: 12),
     const _ProcessFlowPanel(title: 'Reservation and stock boundary', steps: ['Demand commitment', 'Warehouse reservation', 'Physical issue or allocation', 'Release unused balance'], note: 'A reservation is not a physical stock movement. Allocations to Dispatch remain separately recorded against a shipment and finished-box batch.'),
@@ -4731,10 +4752,10 @@ class _WarehouseStockOverviewPageState extends State<_WarehouseStockOverviewPage
               ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
               : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: metrics[i])]]);
         }),
-        const Divider(color: Color(0xFF35423D)),
-        Center(child: Icon(_lookupPrepared ? Icons.cloud_off_outlined : Icons.inventory_2_outlined, size: 34, color: const Color(0xFF89968E))),
+        const Divider(color: Color(0xFFE3E8E2)),
+        Center(child: Icon(_lookupPrepared ? Icons.cloud_off_outlined : Icons.inventory_2_outlined, size: 34, color: const Color(0xFF78847D))),
         const SizedBox(height: 8),
-        Center(child: Text(_lookupPrepared ? 'Balance lookup is prepared; API integration is required to retrieve figures.' : 'Select an item and warehouse location to prepare a balance lookup.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+        Center(child: Text(_lookupPrepared ? 'Balance lookup is prepared; API integration is required to retrieve figures.' : 'Select an item and warehouse location to prepare a balance lookup.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 14),
       const _ProcessFlowPanel(title: 'Stock balance calculation', steps: ['Posted inward and production receipts', 'Posted issues and transfers', 'Active reservations', 'Available balance'], note: 'Warehouse remains the single authority for stock. A balance is not entered manually on this page and must be derived from posted ledger movements and reservations.'),
@@ -4834,13 +4855,13 @@ class _WarehouseTransfersPageState extends State<_WarehouseTransfersPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Movement ID'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Source location'), _AttendanceColumnLabel('Destination location'), _AttendanceColumnLabel('Reel'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Reason'), _AttendanceColumnLabel('Recorded at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.swap_horiz_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.swap_horiz_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No stock transfers match this search' : 'No stock transfers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Transfer history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Transfer history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -4874,13 +4895,13 @@ class _QualityFindingsPageState extends State<_QualityFindingsPage> {
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Parameter'), _AttendanceColumnLabel('Observed value'), _AttendanceColumnLabel('Deviation'), _AttendanceColumnLabel('Deviation note'), _AttendanceColumnLabel('Observed at'),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 18),
-      Icon(_query.isNotEmpty || _deviation != 'All deviations' ? Icons.filter_alt_off : Icons.search_outlined, size: 34, color: const Color(0xFF89968E)),
+      Icon(_query.isNotEmpty || _deviation != 'All deviations' ? Icons.filter_alt_off : Icons.search_outlined, size: 34, color: const Color(0xFF78847D)),
       const SizedBox(height: 10),
       Center(child: Text(_query.isNotEmpty || _deviation != 'All deviations' ? 'No findings match these filters' : 'No inspection findings loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 5),
-      const Center(child: Text('Observation-level findings will appear from submitted Quality reports.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const Center(child: Text('Observation-level findings will appear from submitted Quality reports.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
     ]))),
   ]);
 }
@@ -4913,13 +4934,13 @@ class _QualityDispositionsPageState extends State<_QualityDispositionsPage> {
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Form type'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Report date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Submitted at'), _AttendanceColumnLabel('Status'),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 18),
-      Icon(_query.isNotEmpty || _status != 'All report statuses' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF89968E)),
+      Icon(_query.isNotEmpty || _status != 'All report statuses' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF78847D)),
       const SizedBox(height: 10),
       Center(child: Text(_query.isNotEmpty || _status != 'All report statuses' ? 'No dispositions match these filters' : 'No Quality dispositions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 5),
-      const Center(child: Text('Inspection report outcomes will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const Center(child: Text('Inspection report outcomes will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
     ]))),
   ]);
 }
@@ -5043,13 +5064,13 @@ class _QualitySpecialAttentionPageState extends State<_QualitySpecialAttentionPa
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Case ID'), _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Report date'), _AttendanceColumnLabel('Form type'), _AttendanceColumnLabel('Flagged reason'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Hold scope'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Outcome reason'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All cases' ? Icons.filter_alt_off : Icons.priority_high_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All cases' ? Icons.filter_alt_off : Icons.priority_high_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All cases' ? 'No special-attention cases match these filters' : 'No special-attention cases loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Flagged cases and their review history will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Flagged cases and their review history will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -5061,7 +5082,7 @@ class _QualitySpecialAttentionPageState extends State<_QualitySpecialAttentionPa
           Expanded(child: DropdownButtonFormField<String>(value: _month, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Month', border: OutlineInputBorder(), isDense: true)), items: List.generate(12, (i) => (i + 1).toString().padLeft(2, '0')).map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _month = v ?? _month))),
         ]),
         const SizedBox(height: 8),
-        const Text('Monthly totals will load from the Quality report service for the selected period.', style: TextStyle(color: Color(0xFFAFBCB5))),
+        const Text('Monthly totals will load from the Quality report service for the selected period.', style: TextStyle(color: Color(0xFF65736B))),
       ]))),
     ]);
   }
@@ -5102,22 +5123,22 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Date / time'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Source reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
           decoration: BoxDecoration(
-            color: const Color(0xFF18211E),
+            color: const Color(0xFFF7F8F5),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: const Color(0xFF35423D)),
+            border: Border.all(color: const Color(0xFFE3E8E2)),
           ),
           child: Column(children: [
             Container(
               width: 52,
               height: 52,
-              decoration: BoxDecoration(color: const Color(0xFF293630), borderRadius: BorderRadius.circular(15)),
-              child: const Icon(Icons.receipt_long_outlined, size: 26, color: Color(0xFFB7C8B2)),
+              decoration: BoxDecoration(color: const Color(0xFFF1F4F0), borderRadius: BorderRadius.circular(15)),
+              child: const Icon(Icons.receipt_long_outlined, size: 26, color: Color(0xFF52766A)),
             ),
             const SizedBox(height: 12),
             Text(
@@ -5130,7 +5151,7 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
             const SizedBox(height: 5),
             const Text('The ledger will show verified Warehouse movements once connected. Filters will apply to the live movement history.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFFAFBCB5))),
+              style: TextStyle(color: Color(0xFF65736B))),
             const SizedBox(height: 12),
             const Chip(
               avatar: Icon(Icons.lock_clock_outlined, size: 15),
@@ -5233,7 +5254,7 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 9),
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF9BAE9A))),
+                              Text(field, style: Theme.of(previewContext).textTheme.labelMedium?.copyWith(color: const Color(0xFF66796E))),
                               const SizedBox(height: 3),
                               Text(values[field]!.isEmpty ? '—' : values[field]!),
                             ]),
@@ -5294,9 +5315,9 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Reference'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Recorded date'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Center(child: Text(inward ? 'No inward records loaded' : 'No issue records loaded', style: const TextStyle(color: Color(0xFFAFBCB5)))),
+        Center(child: Text(inward ? 'No inward records loaded' : 'No issue records loaded', style: const TextStyle(color: Color(0xFF65736B)))),
         const SizedBox(height: 18),
       ]))),
     ]);
@@ -5374,13 +5395,13 @@ class _WarehouseCustomerReturnReceiptsPageState extends State<_WarehouseCustomer
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Sales return'), _AttendanceColumnLabel('Original shipment'), _AttendanceColumnLabel('Requested quantity'), _AttendanceColumnLabel('Boxes received'), _AttendanceColumnLabel('Pending Quality'), _AttendanceColumnLabel('Quality approved'), _AttendanceColumnLabel('Quality rejected'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No customer return receipts match this search' : 'No customer return receipts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Reported returns and physical receipt history will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Reported returns and physical receipt history will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -5457,13 +5478,13 @@ class _FinishedBoxAllocationPageState extends State<_FinishedBoxAllocationPage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Dispatch shipment'), _AttendanceColumnLabel('Sales request'), _AttendanceColumnLabel('Finished-box batch'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Allocated boxes'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All allocations' ? Icons.filter_alt_off : Icons.all_inbox_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All allocations' ? Icons.filter_alt_off : Icons.all_inbox_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All allocations' ? 'No allocations match these filters' : 'No finished-box allocations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Warehouse allocation history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Warehouse allocation history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -5549,9 +5570,9 @@ class _FinishedBoxStoragePageState extends State<_FinishedBoxStoragePage> {
         ),
         const SizedBox(height: 10),
         Text(_boxCode.trim().isEmpty ? 'Enter a box code to prepare a lookup.' : 'Lookup prepared for: ' + _boxCode.trim(),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
         const SizedBox(height: 8),
-        const Text('Live box status and quality disposition will appear after the Warehouse API is connected.', style: TextStyle(color: Color(0xFFAFBCB5))),
+        const Text('Live box status and quality disposition will appear after the Warehouse API is connected.', style: TextStyle(color: Color(0xFF65736B))),
       ]))),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -5560,13 +5581,13 @@ class _FinishedBoxStoragePageState extends State<_FinishedBoxStoragePage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Batch reference'), _AttendanceColumnLabel('Production job card'), _AttendanceColumnLabel('Box count'), _AttendanceColumnLabel('Warehouse location'), _AttendanceColumnLabel('Received date'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 20),
-        const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF89968E))),
+        const Center(child: Icon(Icons.inventory_2_outlined, size: 34, color: Color(0xFF78847D))),
         const SizedBox(height: 10),
         const Center(child: Text('No finished-box batches loaded', style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Batch history will appear after verified Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Batch history will appear after verified Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
         const SizedBox(height: 18),
       ]))),
     ]);
@@ -5785,13 +5806,13 @@ class _SuppliersPageState extends State<_SuppliersPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Supplier code'), _AttendanceColumnLabel('Supplier name'), _AttendanceColumnLabel('Contact'), _AttendanceColumnLabel('Phone'), _AttendanceColumnLabel('Email'), _AttendanceColumnLabel('Active'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All suppliers' ? Icons.filter_alt_off : Icons.business_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All suppliers' ? Icons.filter_alt_off : Icons.business_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All suppliers' ? 'No suppliers match these filters' : 'No suppliers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Supplier records will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Supplier records will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -5908,13 +5929,13 @@ class _GoodsReceiptsPageState extends State<_GoodsReceiptsPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Receipt ID'), _AttendanceColumnLabel('Purchase order'), _AttendanceColumnLabel('Supplier document'), _AttendanceColumnLabel('Receipt date'), _AttendanceColumnLabel('Line count'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.move_to_inbox_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.move_to_inbox_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No goods receipts match these filters' : 'No goods receipts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Goods receipt history will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Goods receipt history will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -6076,13 +6097,13 @@ class _PurchaseOrdersPageState extends State<_PurchaseOrdersPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('PO ID'), _AttendanceColumnLabel('Supplier'), _AttendanceColumnLabel('Order date'), _AttendanceColumnLabel('Expected date'), _AttendanceColumnLabel('Line count'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.shopping_bag_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.shopping_bag_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No purchase orders match these filters' : 'No purchase orders loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Purchase orders will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Purchase orders will appear after Purchases API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -6271,13 +6292,13 @@ class _SalesProductionMappingsPageState extends State<_SalesProductionMappingsPa
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Specification'), _AttendanceColumnLabel('Finished-good item'), _AttendanceColumnLabel('Raw-material item'), _AttendanceColumnLabel('Quantity per box'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Mapping version'), _AttendanceColumnLabel('Change reason'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.account_tree_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.account_tree_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty ? 'No production mappings match this search' : 'No production mappings loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Approved specification mappings will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Approved specification mappings will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -6412,13 +6433,13 @@ class _SalesBoxSpecificationsPageState extends State<_SalesBoxSpecificationsPage
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Specification ID'), _AttendanceColumnLabel('Code'), _AttendanceColumnLabel('Name'), _AttendanceColumnLabel('Current version'), _AttendanceColumnLabel('Active'), _AttendanceColumnLabel('Updated'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All specifications' ? Icons.filter_alt_off : Icons.view_in_ar_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All specifications' ? Icons.filter_alt_off : Icons.view_in_ar_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All specifications' ? 'No specifications match these filters' : 'No box specifications loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Versioned specification records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Versioned specification records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -6494,13 +6515,13 @@ class _SalesCustomersPageState extends State<_SalesCustomersPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Customer ID'), _AttendanceColumnLabel('Customer name'), _AttendanceColumnLabel('Category'), _AttendanceColumnLabel('Active status'), _AttendanceColumnLabel('Created / updated'), _AttendanceColumnLabel('Record version'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All customers' || _category != 'All categories' ? Icons.filter_alt_off : Icons.people_alt_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All customers' || _category != 'All categories' ? Icons.filter_alt_off : Icons.people_alt_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All customers' || _category != 'All categories' ? 'No customers match these filters' : 'No customers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Customer records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Customer records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -6616,13 +6637,13 @@ class _SalesDispatchRequestsPageState extends State<_SalesDispatchRequestsPage> 
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Request reference'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Dispatch shipment'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No dispatch requests match these filters' : 'No dispatch requests loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Dispatch request history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Dispatch request history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Department ownership boundary', message: 'Sales assigns planned shipment quantity. Warehouse reserves and allocates finished boxes. Dispatch creates and executes the shipment. Cancelling a request is not the same as cancelling a Sales Order.', icon: Icons.fact_check_outlined),
@@ -6740,13 +6761,13 @@ class _SalesCustomerOrdersPageState extends State<_SalesCustomerOrdersPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Order number'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Sales group'), _AttendanceColumnLabel('Specification version'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Due date'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.receipt_long_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.receipt_long_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No customer orders match these filters' : 'No customer orders loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Customer order history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Customer order history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Order lifecycle boundary', message: 'Order confirmation is separate from order creation. Production receives only confirmed orders; dispatch requests are separately assigned by Sales and executed by Dispatch.', icon: Icons.fact_check_outlined),
@@ -6852,13 +6873,13 @@ class _SalesCustomerReturnPageState extends State<_SalesCustomerReturnPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Requested quantity'), _AttendanceColumnLabel('Customer findings'), _AttendanceColumnLabel('Evidence'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All return statuses' ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All return statuses' ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All return statuses' ? 'No customer returns match these filters' : 'No customer returns loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Customer return reports and receipt progress will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Customer return reports and receipt progress will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Return ownership boundary', message: 'Sales reports the return. Warehouse receives every physical box. Quality inspects each box. Only after receipt and inspection completion can Admin issue the final CREDIT or REDELIVER disposition.', icon: Icons.fact_check_outlined),
@@ -6972,13 +6993,13 @@ class _SalesDeliveryDiscrepancyResolutionPageState extends State<_SalesDeliveryD
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Outcome'), _AttendanceColumnLabel('Loaded quantity'), _AttendanceColumnLabel('Delivered quantity'), _AttendanceColumnLabel('Accounted quantity'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Reviewed at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All eligible outcomes' ? Icons.filter_alt_off : Icons.gavel_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All eligible outcomes' ? Icons.filter_alt_off : Icons.gavel_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All eligible outcomes' ? 'No discrepancies match these filters' : 'No delivery discrepancy resolutions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Discrepancy and resolution history will appear after Sales and Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Discrepancy and resolution history will appear after Sales and Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Admin resolution boundary', message: 'The server rejects quantities above the loaded-but-unconfirmed shortfall and requires Dispatch to remain factory-exit complete. This local draft does not calculate or authorise the final amount.', icon: Icons.fact_check_outlined),
@@ -7103,13 +7124,13 @@ class _SalesCustomerReturnResolutionPageState extends State<_SalesCustomerReturn
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer return'), _AttendanceColumnLabel('Warehouse received'), _AttendanceColumnLabel('Quality complete'), _AttendanceColumnLabel('Disposition'), _AttendanceColumnLabel('Accounted quantity'), _AttendanceColumnLabel('Reviewed at'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _dispositionFilter != 'All dispositions' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _dispositionFilter != 'All dispositions' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _dispositionFilter != 'All dispositions' ? 'No return resolutions match these filters' : 'No customer return resolutions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Receipt, inspection and final disposition history will appear after Sales, Warehouse and Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Receipt, inspection and final disposition history will appear after Sales, Warehouse and Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Cross-department release gate', message: 'Warehouse confirms physical receipt. Quality confirms each returned box inspection. Admin then records CREDIT for the full returned quantity or REDELIVER only after all boxes pass Quality; neither decision is made by the Dispatch transporter update.', icon: Icons.fact_check_outlined),
@@ -7226,13 +7247,13 @@ class _SalesDeliveryConfirmationPageState extends State<_SalesDeliveryConfirmati
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Dispatch request'), _AttendanceColumnLabel('Outcome'), _AttendanceColumnLabel('Delivered quantity'), _AttendanceColumnLabel('Customer confirmer'), _AttendanceColumnLabel('Confirmed at'), _AttendanceColumnLabel('Evidence'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _outcomeFilter != 'All outcomes' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _outcomeFilter != 'All outcomes' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _outcomeFilter != 'All outcomes' ? 'No confirmations match these filters' : 'No customer delivery confirmations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Confirmed delivery history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Confirmed delivery history will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Order closure and discrepancy handling', message: 'Delivery outcomes and quantities are recorded against the shipment. Discrepancy resolution, customer returns and final order closure remain separate Sales workflows.', icon: Icons.fact_check_outlined),
@@ -7349,13 +7370,13 @@ class _ProductionReworkPageState extends State<_ProductionReworkPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Defect reference'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Pass'), _AttendanceColumnLabel('Quality disposition'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _passFilter != 'All passes' ? Icons.filter_alt_off : Icons.build_circle_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _passFilter != 'All passes' ? 'No rework records match these filters' : 'No rework records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Rework history will appear from the Production API for each job card.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Production and Quality boundary', message: 'Production records affected quantity and pass number against a defect. Quality independently records the quality disposition; a rework entry is not an approval or release.', icon: Icons.fact_check_outlined),
@@ -7466,25 +7487,25 @@ class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
               : Row(children: [Expanded(child: field), const SizedBox(width: 10), action]);
         }),
         const SizedBox(height: 10),
-        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+        Text(_lookupMessage, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
       ]))),
       const SizedBox(height: 14),
       LayoutBuilder(builder: (context, constraints) {
         final narrow = constraints.maxWidth < 520;
         final balance = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.inventory_2_outlined, color: Color(0xFFB9C9B8)),
+          const Icon(Icons.inventory_2_outlined, color: Color(0xFF567361)),
           const SizedBox(height: 10),
           Text('Available buffer quantity', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
           Text('—', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const Text('Unit returned by WIP ledger', style: TextStyle(color: Color(0xFF65736B))),
         ])));
         final action = Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Icon(Icons.swap_horiz_outlined, color: Color(0xFFB9C9B8)),
+          const Icon(Icons.swap_horiz_outlined, color: Color(0xFF567361)),
           const SizedBox(height: 10),
           Text('Buffer transfer', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 6),
-          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFFAFBCB5))),
+          const Text('Transfer available WIP to another job card with a recorded reason.', style: TextStyle(color: Color(0xFF65736B))),
           const SizedBox(height: 10),
           if (canTransfer) OutlinedButton.icon(onPressed: _openTransferDraft, icon: const Icon(Icons.add), label: const Text('Prepare transfer draft')),
         ])));
@@ -7506,13 +7527,13 @@ class _CorrugatedWipPageState extends State<_CorrugatedWipPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Date'), _AttendanceColumnLabel('Movement'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Reversal of'), _AttendanceColumnLabel('Reason'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 20),
-        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF89968E))),
+        const Center(child: Icon(Icons.swap_horiz_outlined, size: 34, color: Color(0xFF78847D))),
         const SizedBox(height: 10),
         const Center(child: Text('No WIP movements loaded', style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Receipt, issue and reversal history will appear for the selected job card after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 12),
       const _IntegrationStatusPanel(title: 'Movement control', message: 'WIP reversal is a separate audited movement referencing the original movement. Buffer transfers require a destination job card, quantity, unit and reason.', icon: Icons.fact_check_outlined),
@@ -7550,11 +7571,11 @@ class _ProductionOutputPageState extends State<_ProductionOutputPage> {
   Widget _metric(String label, String value, IconData icon) => Card(child: Padding(
     padding: const EdgeInsets.all(14),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(icon, color: const Color(0xFFB9C9B8)),
+      Icon(icon, color: const Color(0xFF567361)),
       const SizedBox(height: 10),
       Text(value, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
       const SizedBox(height: 3),
-      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+      Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
     ]),
   ));
 
@@ -7603,15 +7624,15 @@ class _ProductionOutputPageState extends State<_ProductionOutputPage> {
       const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
         _AttendanceColumnLabel('Stage'), _AttendanceColumnLabel('Input'), _AttendanceColumnLabel('Output'), _AttendanceColumnLabel('Wastage'), _AttendanceColumnLabel('Unit'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Shift'),
       ])),
-      const Divider(color: Color(0xFF35423D)),
+      const Divider(color: Color(0xFFE3E8E2)),
       const SizedBox(height: 20),
-      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF89968E))),
+      const Center(child: Icon(Icons.query_stats_outlined, size: 36, color: Color(0xFF78847D))),
       const SizedBox(height: 10),
       const Center(child: Text('No output records for this date', style: TextStyle(fontWeight: FontWeight.w700))),
       const SizedBox(height: 5),
-      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      Center(child: Text('Selected date: ' + _dateLabel, style: const TextStyle(color: Color(0xFF65736B)))),
       const SizedBox(height: 5),
-      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      const Center(child: Text('Records will load from the daily Production output report.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       const SizedBox(height: 18),
     ]))),
     const SizedBox(height: 12),
@@ -7725,22 +7746,22 @@ class _StageBoardPageState extends State<_StageBoardPage> {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
                 padding: const EdgeInsets.all(15),
-                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFF202C26) : null),
+                decoration: BoxDecoration(border: Border.all(color: selected ? const Color(0xFF8FA88F) : Colors.transparent, width: 1.5), borderRadius: BorderRadius.circular(14), color: selected ? const Color(0xFFFFFFFF) : null),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF3B5145), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFFD0DEC9))),
+                    Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE8F0E9), borderRadius: BorderRadius.circular(11)), child: Icon(_stageIcons[index], color: const Color(0xFF456B56))),
                     const SizedBox(width: 10),
                     Expanded(child: Text(_stages[index], style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
-                    if (selected) const Icon(Icons.check_circle, color: Color(0xFFB9C9B8), size: 19),
+                    if (selected) const Icon(Icons.check_circle, color: Color(0xFF567361), size: 19),
                   ]),
                   const SizedBox(height: 12),
-                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
+                  Text(_stageDescriptions[index], maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
                   const Spacer(),
                   Row(children: [
-                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF89968E)),
+                    const Icon(Icons.inbox_outlined, size: 17, color: Color(0xFF78847D)),
                     const SizedBox(width: 6),
-                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFFAFBCB5)))),
-                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFFB9C9B8), fontWeight: FontWeight.w700)),
+                    const Expanded(child: Text('Queue not loaded', style: TextStyle(fontSize: 12, color: Color(0xFF65736B)))),
+                    Text(selected ? 'Selected' : 'Open', style: const TextStyle(fontSize: 11, color: Color(0xFF567361), fontWeight: FontWeight.w700)),
                   ]),
                 ]),
               ),
@@ -7751,19 +7772,19 @@ class _StageBoardPageState extends State<_StageBoardPage> {
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(_stageIcons[_selectedStage], color: const Color(0xFFB9C9B8), size: 24),
+          Icon(_stageIcons[_selectedStage], color: const Color(0xFF567361), size: 24),
           const SizedBox(width: 10),
           Expanded(child: Text(_stages[_selectedStage] + ' queue', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
           if (canRecord) FilledButton.icon(onPressed: _prepareStageRun, icon: const Icon(Icons.add), label: const Text('Prepare stage record')),
         ]),
         const SizedBox(height: 8),
-        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFFAFBCB5))),
-        const Divider(height: 24, color: Color(0xFF35423D)),
-        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF89968E))),
+        Text(_stageDescriptions[_selectedStage], style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
+        const Divider(height: 24, color: Color(0xFFE3E8E2)),
+        const Center(child: Icon(Icons.inbox_outlined, size: 34, color: Color(0xFF78847D))),
         const SizedBox(height: 8),
         const Center(child: Text('No job cards loaded for this stage', style: TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('The live queue will show eligible job cards and recorded stage history after API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
       const SizedBox(height: 14),
       const _IntegrationStatusPanel(title: 'Stage hand-off', message: 'Stage runs record operation date, machine, shift, input, output, wastage and unit. Job-card completion and downstream hand-off remain governed by server-side workflow rules.', icon: Icons.fact_check_outlined),
@@ -7921,13 +7942,13 @@ class _ProductionJobCardsPageState extends State<_ProductionJobCardsPage> {
         const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
           _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Specification version'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Due date'), _AttendanceColumnLabel('Status'),
         ])),
-        const Divider(color: Color(0xFF35423D)),
+        const Divider(color: Color(0xFFE3E8E2)),
         const SizedBox(height: 18),
-        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.assignment_outlined, size: 34, color: const Color(0xFF89968E)),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.assignment_outlined, size: 34, color: const Color(0xFF78847D)),
         const SizedBox(height: 10),
         Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No job cards match these filters' : 'No production job cards loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
-        const Center(child: Text('Confirmed Sales order and job-card history will appear after Production API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+        const Center(child: Text('Confirmed Sales order and job-card history will appear after Production API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF65736B)))),
       ]))),
     ]);
   }
@@ -7951,13 +7972,13 @@ class _IntegrationStatusPanel extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: const Color(0xFFE2C68C), size: 24),
+          Icon(icon, color: const Color(0xFF956D32), size: 24),
           const SizedBox(width: 14),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w700)),
+            Text(title, style: const TextStyle(color: Color(0xFF956D32), fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
             Text(message, style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: const Color(0xFFAFBCB5))),
+              color: const Color(0xFF65736B))),
           ])),
         ],
       ),
@@ -7979,7 +8000,7 @@ class _ModulePlaceholder extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(module.icon, size: 42, color: const Color(0xFFB7C8B2)),
+              Icon(module.icon, size: 42, color: const Color(0xFF52766A)),
               const SizedBox(height: 18),
               Text(module.name, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 10),
@@ -7987,7 +8008,7 @@ class _ModulePlaceholder extends StatelessWidget {
               const SizedBox(height: 22),
               const Text('Backend integration pending verification',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
+                style: TextStyle(color: Color(0xFF956D32), fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               const Text('This workspace is a frontend shell. No transaction is submitted and no production record is created.',
                 textAlign: TextAlign.center),
