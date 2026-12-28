@@ -4009,6 +4009,103 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
   );
 }
 
+class _WarehouseTransfersPage extends StatefulWidget {
+  const _WarehouseTransfersPage();
+  @override
+  State<_WarehouseTransfersPage> createState() => _WarehouseTransfersPageState();
+}
+
+class _WarehouseTransfersPageState extends State<_WarehouseTransfersPage> {
+  String _query = '';
+
+  void _newTransferDraft() {
+    final fields = <String, TextEditingController>{
+      'Item ID': TextEditingController(),
+      'Source location ID': TextEditingController(),
+      'Destination location ID': TextEditingController(),
+      'Reel ID (optional)': TextEditingController(),
+      'Transfer quantity': TextEditingController(),
+      'Idempotency key': TextEditingController(),
+      'Transfer reason': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New stock transfer draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local transfer draft only', message: 'A transfer moves the same item and quantity between two distinct Warehouse locations. Reel tracking is optional unless the item is managed by reel. The server validates available balance and prevents duplicate requests with the idempotency key.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLength: entry.key == 'Idempotency key' ? 120 : entry.key == 'Transfer reason' ? 500 : null,
+            maxLines: entry.key == 'Transfer reason' ? 3 : 1,
+            keyboardType: entry.key == 'Transfer quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (v) {
+              final text = v?.trim() ?? '';
+              if (entry.key == 'Reel ID (optional)' && text.isEmpty) return null;
+              if (text.isEmpty) return 'Required';
+              if (entry.key.endsWith('ID') && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if (entry.key == 'Transfer quantity') { final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999999.999999) return 'Enter a positive quantity'; if (text.contains('.') && text.split('.').last.length > 6) return 'Maximum 6 decimal places'; }
+              if (entry.key == 'Idempotency key' && text.length > 120) return 'Maximum 120 characters';
+              if (entry.key == 'Transfer reason' && text.length > 500) return 'Maximum 500 characters';
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          if (values['Source location ID'] == values['Destination location ID']) { ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Source and destination locations must be different.'))); return; }
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review stock transfer'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not transferred', message: 'No stock movement has been recorded and no source or destination balance has changed.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review transfer')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Transfers');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Warehouse location transfer', steps: ['Select item and source location', 'Validate available quantity', 'Move to destination location', 'Append ledger movement'], note: 'A transfer is one auditable movement between two locations. It does not create or consume production material and does not allocate finished boxes to Dispatch.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Warehouse transfer service not connected', message: 'The API records item, source and destination locations, optional reel, quantity, idempotency key and reason. Stock balances are derived from the movement ledger.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Stock transfers', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newTransferDraft, icon: const Icon(Icons.add), label: const Text('New transfer draft')),
+      ]),
+      const SizedBox(height: 14),
+      TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search item, source or destination location', border: OutlineInputBorder()))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Movement ID'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Source location'), _AttendanceColumnLabel('Destination location'), _AttendanceColumnLabel('Reel'), _AttendanceColumnLabel('Quantity'), _AttendanceColumnLabel('Reason'), _AttendanceColumnLabel('Recorded at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.swap_horiz_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty ? 'No stock transfers match this search' : 'No stock transfers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Transfer history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _StockLedgerPage extends StatefulWidget {
   const _StockLedgerPage();
   @override
@@ -4557,6 +4654,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 2 ? const _StockLedgerPage()
+      : _page == 5 ? const _WarehouseTransfersPage()
       : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
       : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
       : _page == 7 ? const _FinishedBoxStoragePage()
