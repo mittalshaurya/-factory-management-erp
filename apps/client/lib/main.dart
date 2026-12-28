@@ -1268,6 +1268,140 @@ class _ModulePalette {
   }
 }
 
+class _DesktopSidebar extends StatelessWidget {
+  const _DesktopSidebar({
+    required this.modules,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  final List<MapEntry<int, _Module>> modules;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 238,
+    decoration: const BoxDecoration(
+      color: Color(0xFFF8F9F6),
+      border: Border(right: BorderSide(color: Color(0xFFE3E8E2))),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 16, 22),
+          child: Row(children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8F0E9),
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: const Color(0xFFD9E5DC)),
+              ),
+              child: const Icon(Icons.inventory_2_outlined, color: Color(0xFF52766A), size: 20),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(child: Text('Factory ERP', style: TextStyle(
+              color: Color(0xFF27352E), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.45,
+            ))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 11),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE3E8E2)),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Row(children: [
+              Icon(Icons.factory_outlined, color: Color(0xFF52766A), size: 19),
+              SizedBox(width: 9),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Makhanpur Factory', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF27352E))),
+                SizedBox(height: 3),
+                Text('Firozabad, Uttar Pradesh', style: TextStyle(fontSize: 10, color: Color(0xFF78847D))),
+              ])),
+              Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF78847D), size: 18),
+            ]),
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 25, 16, 10),
+          child: Align(alignment: Alignment.centerLeft, child: Text(
+            'WORKSPACE', style: TextStyle(fontSize: 10, letterSpacing: 1.45, fontWeight: FontWeight.w800, color: Color(0xFF87928B)),
+          )),
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
+            children: [
+              for (final entry in modules)
+                Builder(builder: (context) {
+                  final active = entry.key == selectedIndex;
+                  final palette = _ModulePalette.forLabel(entry.value.name);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Material(
+                      color: active ? palette.soft : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => onSelect(entry.key),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 43),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: active ? palette.border : Colors.transparent),
+                          ),
+                          child: Row(children: [
+                            Container(
+                              width: 29, height: 29,
+                              decoration: BoxDecoration(
+                                color: active ? Colors.white.withValues(alpha: 0.78) : palette.soft.withValues(alpha: 0.72),
+                                borderRadius: BorderRadius.circular(7),
+                              ),
+                              child: Icon(entry.value.icon, size: 17, color: palette.accent),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(
+                              _translateUi(entry.value.name, Localizations.localeOf(context)),
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 12, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: active ? palette.accent : const Color(0xFF56635B)),
+                            )),
+                            if (active) Icon(Icons.chevron_right_rounded, size: 17, color: palette.accent),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+            ],
+          ),
+        ),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+          decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE3E8E2)))),
+          child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.circle, size: 8, color: Color(0xFF8A9A8F)),
+              SizedBox(width: 8),
+              Text('LOCAL WORKSPACE', style: TextStyle(fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF78847D))),
+            ]),
+            SizedBox(height: 7),
+            Text('Department access follows your assigned permissions.', style: TextStyle(fontSize: 10, height: 1.45, color: Color(0xFF78847D))),
+          ]),
+        ),
+      ]),
+    ),
+  );
+}
+
 class _WorkspacePage extends StatefulWidget {
   const _WorkspacePage({required this.locale, required this.accountSummary, required this.onLocaleChanged});
 
@@ -1427,34 +1561,10 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       body: Row(
         children: [
           if (wide)
-            NavigationRail(
-              extended: true,
-              minExtendedWidth: 238,
-              groupAlignment: -1,
-              selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1).toInt(),
-              onDestinationSelected: (value) => setState(() => _selected = visibleModules[value].key),
-              backgroundColor: const Color(0xFFF7F8F5),
-              indicatorColor: _ModulePalette.forLabel(selected.name).soft,
-              selectedIconTheme: IconThemeData(color: _ModulePalette.forLabel(selected.name).accent, size: 21),
-              unselectedIconTheme: const IconThemeData(color: Color(0xFF78847D), size: 20),
-              selectedLabelTextStyle: TextStyle(color: _ModulePalette.forLabel(selected.name).accent, fontWeight: FontWeight.w700, fontSize: 13),
-              unselectedLabelTextStyle: const TextStyle(color: Color(0xFF65736B), fontWeight: FontWeight.w500, fontSize: 13),
-              leading: const Padding(
-                padding: EdgeInsets.fromLTRB(10, 20, 8, 26),
-                child: Row(children: [
-                  Icon(Icons.grid_view_rounded, color: Color(0xFF52766A), size: 23),
-                  SizedBox(width: 11),
-                  Text('Factory ERP', style: TextStyle(color: Color(0xFF27352E), fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
-                ]),
-              ),
-              destinations: [
-                for (final entry in visibleModules)
-                  NavigationRailDestination(
-                    icon: Icon(entry.value.icon, color: _ModulePalette.forLabel(entry.value.name).accent),
-                    selectedIcon: Icon(entry.value.icon, color: _ModulePalette.forLabel(entry.value.name).accent),
-                    label: Text(entry.value.name),
-                  ),
-              ],
+            _DesktopSidebar(
+              modules: visibleModules,
+              selectedIndex: _selected,
+              onSelect: (index) => setState(() => _selected = index),
             ),
           Expanded(
             child: SafeArea(
@@ -1768,17 +1878,32 @@ class _DepartmentLayout extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Icon(icon, color: palette.accent, size: 22),
-          const SizedBox(width: 10),
-          Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: palette.accent, letterSpacing: 1.8, fontWeight: FontWeight.w700)),
-        ]),
-        const SizedBox(height: 8),
-        Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 4),
-        Text(subtitle, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFF65736B))),
-        const SizedBox(height: 22),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: palette.soft.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: palette.border),
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            Container(
+              width: 46, height: 46,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.86), borderRadius: BorderRadius.circular(11), border: Border.all(color: palette.border)),
+              child: Icon(icon, color: palette.accent, size: 23),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(eyebrow, style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: palette.accent, letterSpacing: 1.65, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w750)),
+              const SizedBox(height: 3),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B), height: 1.45)),
+            ])),
+          ]),
+        ),
+        const SizedBox(height: 20),
         if (compact)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
