@@ -7,6 +7,16 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New stock transfer draft': 'नया स्टॉक स्थानांतरण प्रारूप',
+  'Item ID': 'आइटम ID',
+  'Source location ID': 'स्रोत स्थान ID',
+  'Destination location ID': 'गंतव्य स्थान ID',
+  'Reel ID (optional)': 'रील ID (वैकल्पिक)',
+  'Transfer reason': 'स्थानांतरण का कारण',
+  'Review stock transfer': 'स्टॉक स्थानांतरण की समीक्षा',
+  'No stock transfers loaded': 'कोई स्टॉक स्थानांतरण लोड नहीं हुआ',
+  'No stock transfers match this search': 'इस खोज से कोई स्टॉक स्थानांतरण मेल नहीं खाता',
+  'Stock transfers': 'स्टॉक स्थानांतरण',
   'Prepare specification version draft': 'विनिर्देश संस्करण प्रारूप तैयार करें',
   'Current version number': 'वर्तमान संस्करण संख्या',
   'New attributes JSON': 'नई विशेषताएँ JSON',
