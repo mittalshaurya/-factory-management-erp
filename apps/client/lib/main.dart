@@ -2449,7 +2449,7 @@ class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
       'Department code': TextEditingController(),
       'Joining date': TextEditingController(),
       'Daily wage': TextEditingController(),
-      'Daily rate effective from': TextEditingController(),
+      'Daily rate effective from (optional)': TextEditingController(),
     };
     final key = GlobalKey<FormState>();
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
@@ -2461,12 +2461,13 @@ class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
           const SizedBox(height: 14),
           for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
             controller: entry.value,
-            readOnly: entry.key.contains('date'),
+            readOnly: entry.key.toLowerCase().contains('date'),
             maxLines: entry.key.startsWith('Address') ? 3 : 1,
             keyboardType: entry.key.startsWith('Email') ? TextInputType.emailAddress : entry.key.startsWith('Phone') ? TextInputType.phone : entry.key == 'Daily wage' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
             validator: (v) {
               final text = v?.trim() ?? '';
               if (entry.key.endsWith('(optional)')) {
+                if (entry.key.startsWith('Daily rate effective') && text.isNotEmpty && DateTime.tryParse(text) == null) return 'Enter a valid date';
                 if (entry.key.startsWith('Email') && text.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email';
                 if (entry.key.startsWith('Phone') && text.length > 30) return 'Maximum 30 characters';
                 if (entry.key.startsWith('Address') && text.length > 4000) return 'Maximum 4000 characters';
@@ -2475,16 +2476,16 @@ class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
               if (text.isEmpty) return 'Required';
               if (entry.key == 'Full name' && text.length > 150) return 'Maximum 150 characters';
               if (entry.key == 'Designation' && text.length > 100) return 'Maximum 100 characters';
-              if (entry.key == 'Department code' && text.length > 80) return 'Maximum 80 characters';
-              if (entry.key == 'Joining date' || entry.key == 'Daily rate effective from') { if (DateTime.tryParse(text) == null) return 'Enter a valid date'; }
-              if (entry.key == 'Daily wage') { final wage = double.tryParse(text); if (wage == null || wage < 0.01 || wage > 999999999999.99) return 'Enter a positive daily wage'; }
+              
+              if (entry.key == 'Joining date' && DateTime.tryParse(text) == null) return 'Enter a valid date';
+              if (entry.key == 'Daily wage') { final wage = double.tryParse(text); if (wage == null || wage < 0.01) return 'Enter a positive daily wage'; }
               return null;
             },
-            onTap: entry.key.contains('date') ? () async {
+            onTap: entry.key.toLowerCase().contains('date') ? () async {
               final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(1950), lastDate: DateTime(2100));
               if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
             } : null,
-            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key.contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
           )),
         ]),
       ))),
