@@ -3006,42 +3006,36 @@ class _DispatchExecutionPage extends StatefulWidget {
 class _DispatchExecutionPageState extends State<_DispatchExecutionPage> {
   void _newDraft() {
     final fields = widget.challan
-        ? const ['Shipment reference', 'Challan reference', 'Challan date', 'Vehicle / transport reference', 'Transporter details']
-        : const ['Shipment reference', 'Vehicle / transport reference', 'Loading date', 'Loaded quantity'];
+        ? const ['Shipment ID', 'Delivery challan reference']
+        : const ['Shipment ID', 'Scanned box code'];
     final controllers = {for (final field in fields) field: TextEditingController()};
     final formKey = GlobalKey<FormState>();
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-      title: Text(widget.challan ? 'New challan draft' : 'New loading draft'),
+      title: Text(widget.challan ? 'Record delivery challan draft' : 'Prepare box scan draft'),
       content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: [
         _IntegrationStatusPanel(
           title: 'Local draft only',
           message: widget.challan
-              ? 'This preview does not issue or submit a challan.'
-              : 'This preview does not update stock or submit a loading transaction.',
+              ? 'A challan reference is recorded against an existing shipment after dispatch documentation is prepared. This preview does not issue a legal document.'
+              : 'Loading starts only after the shipment is marked ready. Scan each allocated box code individually; a scan does not allocate stock or permit unallocated boxes.',
           icon: Icons.edit_note_outlined,
         ),
         const SizedBox(height: 14),
         for (final field in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
           controller: controllers[field],
-          readOnly: field.toLowerCase().contains('date'),
+          maxLength: field == 'Scanned box code' ? 80 : 120,
           validator: (value) {
             final text = value?.trim() ?? '';
             if (text.isEmpty) return 'Required';
-            if (field == 'Loaded quantity') {
-              final quantity = double.tryParse(text);
-              if (quantity == null || quantity <= 0) return 'Enter a quantity greater than zero';
-            }
+            if (field == 'Shipment ID' && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid shipment UUID';
+            if (field == 'Scanned box code' && text.length > 80) return 'Maximum 80 characters';
+            if (field == 'Delivery challan reference' && text.length > 120) return 'Maximum 120 characters';
             return null;
           },
-          keyboardType: field.toLowerCase().contains('quantity') ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
-          onTap: field.toLowerCase().contains('date') ? () async {
-            final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
-            if (picked != null) controllers[field]!.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
-          } : null,
           decoration: _localizedDecoration(context, InputDecoration(
             labelText: field,
             border: const OutlineInputBorder(),
-            suffixIcon: field.toLowerCase().contains('date') ? const Icon(Icons.calendar_today_outlined) : null,
+            suffixIcon: field == 'Scanned box code' ? const Icon(Icons.qr_code_scanner_outlined) : null,
           )),
         )),
       ])))),
@@ -3052,10 +3046,10 @@ class _DispatchExecutionPageState extends State<_DispatchExecutionPage> {
           final values = {for (final field in fields) field: controllers[field]!.text.trim()};
           Navigator.pop(dialogContext);
           showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
-            title: Text(widget.challan ? 'Review challan draft' : 'Review loading draft'),
+            title: Text(widget.challan ? 'Review challan reference' : 'Review box scan'),
             content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No dispatch record has been created.', icon: Icons.visibility_outlined),
-              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + (values[field]!.isEmpty ? '—' : values[field]!))),
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No shipment document or loading scan has been recorded.', icon: Icons.visibility_outlined),
+              for (final field in fields) Padding(padding: const EdgeInsets.only(top: 8), child: Text(field + ': ' + values[field]!)),
             ]))),
             actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
           ));
