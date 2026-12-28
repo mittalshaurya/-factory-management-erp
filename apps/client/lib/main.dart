@@ -7,6 +7,22 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Record secondary inspection draft': 'द्वितीय निरीक्षण प्रारूप दर्ज करें',
+  'Special-attention case ID': 'विशेष ध्यान केस ID',
+  'Secondary inspection details JSON': 'द्वितीय निरीक्षण विवरण JSON',
+  'Inspector decision': 'निरीक्षक निर्णय',
+  'Decision reason': 'निर्णय का कारण',
+  'Review secondary inspection': 'द्वितीय निरीक्षण की समीक्षा',
+  'Prepare Admin review draft': 'एडमिन समीक्षा प्रारूप तैयार करें',
+  'Secondary inspection ID (optional)': 'द्वितीय निरीक्षण ID (वैकल्पिक)',
+  'Admin review action': 'एडमिन समीक्षा कार्रवाई',
+  'Admin decision reason': 'एडमिन निर्णय का कारण',
+  'Review Admin decision': 'एडमिन निर्णय की समीक्षा',
+  'All cases': 'सभी मामले',
+  'Case status': 'मामले की स्थिति',
+  'No special-attention cases loaded': 'कोई विशेष ध्यान मामला लोड नहीं हुआ',
+  'No special-attention cases match these filters': 'इन फ़िल्टर से कोई विशेष ध्यान मामला मेल नहीं खाता',
+  'Monthly special-attention summary': 'मासिक विशेष ध्यान सारांश',
   'Prepare balance lookup': 'बैलेंस खोज तैयार करें',
   'Balance by item and location': 'आइटम और स्थान के अनुसार बैलेंस',
   'On hand': 'उपलब्ध भौतिक स्टॉक',
