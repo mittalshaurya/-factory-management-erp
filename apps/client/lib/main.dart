@@ -4226,6 +4226,90 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
     ]);
   }
 }
+class _WarehouseCustomerReturnReceiptsPage extends StatefulWidget {
+  const _WarehouseCustomerReturnReceiptsPage();
+  @override
+  State<_WarehouseCustomerReturnReceiptsPage> createState() => _WarehouseCustomerReturnReceiptsPageState();
+}
+
+class _WarehouseCustomerReturnReceiptsPageState extends State<_WarehouseCustomerReturnReceiptsPage> {
+  String _query = '';
+
+  void _receiveReturnDraft() {
+    final returnId = TextEditingController();
+    final shipmentId = TextEditingController();
+    final boxes = <TextEditingController>[TextEditingController()];
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Receive customer return draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local physical receipt draft only', message: 'Warehouse receives individually identified returned boxes against a Sales return report and its original Dispatch shipment. Quality inspection and disposition happen after physical receipt.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: returnId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Sales customer return ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid Sales return UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: shipmentId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Original Dispatch shipment ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid shipment UUID' : null),
+          const SizedBox(height: 14),
+          Row(children: [const Expanded(child: Text('Returned box codes', style: TextStyle(fontWeight: FontWeight.w700))), TextButton.icon(onPressed: () => refresh(() => boxes.add(TextEditingController())), icon: const Icon(Icons.add), label: const Text('Add box'))]),
+          for (var i = 0; i < boxes.length; i++) Padding(padding: const EdgeInsets.only(bottom: 8), child: Row(children: [
+            Expanded(child: TextFormField(controller: boxes[i], maxLength: 80, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Box code ' + (i + 1).toString(), border: const OutlineInputBorder(), counterText: '')), validator: (v) => v == null || v.trim().isEmpty ? 'Box code is required' : v.trim().length > 80 ? 'Maximum 80 characters' : null)),
+            if (boxes.length > 1) IconButton(onPressed: () => refresh(() { final removed = boxes.removeAt(i); removed.dispose(); }), icon: const Icon(Icons.remove_circle_outline)),
+          ])),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final returnRef = returnId.text.trim(), shipmentRef = shipmentId.text.trim(), codes = boxes.map((c) => c.text.trim()).toList();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review customer return receipt'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not received', message: 'No returned box has been accepted into Warehouse custody or made available for Quality inspection.', icon: Icons.visibility_outlined),
+              Text('Sales return ID: ' + returnRef),
+              Text('Original shipment ID: ' + shipmentRef),
+              for (final code in codes) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Box: ' + code)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review receipt')),
+      ],
+    ))).whenComplete(() { returnId.dispose(); shipmentId.dispose(); for (final box in boxes) { box.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Customer Return Receipts');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Customer return receipt sequence', steps: ['Sales return report', 'Warehouse physical receipt', 'Quality inspection', 'Warehouse disposition'], note: 'Sales reports the return; Warehouse records each physically received box; Quality separately inspects the returned goods and records their disposition.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Customer return receipt service not connected', message: 'The API receives one or more box codes against a Sales return ID and original Dispatch shipment ID. Receiving a box does not approve, reject or restock it; Quality disposition is a separate step.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Customer return receipts', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _receiveReturnDraft, icon: const Icon(Icons.add), label: const Text('Prepare receipt draft')),
+      ]),
+      const SizedBox(height: 14),
+      TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search Sales return or shipment reference', border: OutlineInputBorder()))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Sales return'), _AttendanceColumnLabel('Original shipment'), _AttendanceColumnLabel('Requested quantity'), _AttendanceColumnLabel('Boxes received'), _AttendanceColumnLabel('Pending Quality'), _AttendanceColumnLabel('Quality approved'), _AttendanceColumnLabel('Quality rejected'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.assignment_return_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty ? 'No customer return receipts match this search' : 'No customer return receipts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Reported returns and physical receipt history will appear after Sales and Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _FinishedBoxAllocationPage extends StatefulWidget {
   const _FinishedBoxAllocationPage();
   @override
