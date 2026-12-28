@@ -7,6 +7,12 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Stock reservations': 'स्टॉक आरक्षण',
+  'All reservations': 'सभी आरक्षण',
+  'Reservation status': 'आरक्षण स्थिति',
+  'No reservations loaded': 'कोई आरक्षण लोड नहीं हुआ',
+  'No reservations match these filters': 'इन फ़िल्टर से कोई आरक्षण मेल नहीं खाता',
+  'Reservation and stock boundary': 'आरक्षण और स्टॉक सीमा',
   'Transporter Delivery Status': 'ट्रांसपोर्टर डिलीवरी स्थिति',
   'New status draft': 'नया स्थिति प्रारूप',
   'Transporter delivery status': 'ट्रांसपोर्टर डिलीवरी स्थिति',
