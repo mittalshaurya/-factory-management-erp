@@ -1400,15 +1400,30 @@ class _WorkspacePageState extends State<_WorkspacePage> {
         children: [
           if (wide)
             NavigationRail(
+              extended: true,
+              minExtendedWidth: 238,
+              groupAlignment: -1,
               selectedIndex: visibleModules.indexWhere((entry) => entry.key == _selected).clamp(0, visibleModules.length - 1).toInt(),
               onDestinationSelected: (value) => setState(() => _selected = visibleModules[value].key),
-              labelType: NavigationRailLabelType.all,
               backgroundColor: const Color(0xFFF7F8F5),
+              indicatorColor: _ModulePalette.forLabel(selected.name).soft,
+              selectedIconTheme: IconThemeData(color: _ModulePalette.forLabel(selected.name).accent, size: 21),
+              unselectedIconTheme: const IconThemeData(color: Color(0xFF78847D), size: 20),
+              selectedLabelTextStyle: TextStyle(color: _ModulePalette.forLabel(selected.name).accent, fontWeight: FontWeight.w700, fontSize: 13),
+              unselectedLabelTextStyle: const TextStyle(color: Color(0xFF65736B), fontWeight: FontWeight.w500, fontSize: 13),
+              leading: const Padding(
+                padding: EdgeInsets.fromLTRB(10, 20, 8, 26),
+                child: Row(children: [
+                  Icon(Icons.grid_view_rounded, color: Color(0xFF52766A), size: 23),
+                  SizedBox(width: 11),
+                  Text('Factory ERP', style: TextStyle(color: Color(0xFF27352E), fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+                ]),
+              ),
               destinations: [
                 for (final entry in visibleModules)
                   NavigationRailDestination(
-                    icon: Icon(entry.value.icon),
-                    selectedIcon: Icon(entry.value.icon, color: const Color(0xFF456B56)),
+                    icon: Icon(entry.value.icon, color: _ModulePalette.forLabel(entry.value.name).accent),
+                    selectedIcon: Icon(entry.value.icon, color: _ModulePalette.forLabel(entry.value.name).accent),
                     label: Text(entry.value.name),
                   ),
               ],
@@ -1636,36 +1651,39 @@ class _ModuleCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F0E9),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFD9E2DA)),
+  Widget build(BuildContext context) {
+    final palette = _ModulePalette.forLabel(module.name);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: palette.soft,
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: palette.border),
+                ),
+                child: Icon(module.icon, color: palette.accent, size: 22),
               ),
-              child: Icon(module.icon, color: const Color(0xFF456B56), size: 22),
-            ),
+              const Spacer(),
+              Icon(Icons.arrow_outward_rounded, size: 17, color: palette.accent.withValues(alpha: 0.75)),
+            ]),
             const Spacer(),
-            const Icon(Icons.arrow_outward_rounded, size: 17, color: Color(0xFF78847D)),
+            Text(module.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 5),
+            Text(module.description, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
           ]),
-          const Spacer(),
-          Text(module.name, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 5),
-          Text(module.description, maxLines: 2, overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B))),
-        ]),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _WorkspacePageDefinition {
@@ -1707,6 +1725,7 @@ class _DepartmentLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).width < 1050;
+    final palette = _ModulePalette.forLabel(title);
     final policy = WorkspaceAccessScope.of(context);
     final visiblePages = [
       for (var i = 0; i < pages.length; i++)
@@ -1722,10 +1741,10 @@ class _DepartmentLayout extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 28),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          Icon(icon, color: const Color(0xFF52766A), size: 22),
+          Icon(icon, color: palette.accent, size: 22),
           const SizedBox(width: 10),
           Text(eyebrow, style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: const Color(0xFF66796E), letterSpacing: 1.8, fontWeight: FontWeight.w700)),
+            color: palette.accent, letterSpacing: 1.8, fontWeight: FontWeight.w700)),
         ]),
         const SizedBox(height: 8),
         Text(title, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700)),
@@ -1752,7 +1771,7 @@ class _DepartmentLayout extends StatelessWidget {
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (!compact)
               SizedBox(
-                width: 220,
+                width: 224,
                 child: Card(
                   child: SingleChildScrollView(
                     child: Padding(
@@ -1761,8 +1780,9 @@ class _DepartmentLayout extends StatelessWidget {
                         for (final entry in visiblePages)
                           ListTile(
                             selected: currentPage == entry.key,
-                            leading: Icon(entry.value.icon),
-                            title: Text(entry.value.label),
+                            selectedTileColor: palette.soft,
+                            leading: Icon(entry.value.icon, color: currentPage == entry.key ? palette.accent : const Color(0xFF78847D)),
+                            title: Text(entry.value.label, style: TextStyle(color: currentPage == entry.key ? palette.accent : null, fontWeight: currentPage == entry.key ? FontWeight.w700 : FontWeight.w500)),
                             subtitle: Text(entry.value.description, maxLines: 2, overflow: TextOverflow.ellipsis),
                             onTap: () => onSelectPage(entry.key),
                           ),
@@ -1823,7 +1843,7 @@ class _DepartmentOverview extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         child: ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-          leading: Icon(item.icon, color: const Color(0xFF52766A), size: 26),
+          leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: _ModulePalette.forLabel(title).soft, borderRadius: BorderRadius.circular(10)), child: Icon(item.icon, color: _ModulePalette.forLabel(title).accent, size: 23)),
           title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
           subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(item.description)),
           trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 15),
