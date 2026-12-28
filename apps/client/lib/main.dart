@@ -7,6 +7,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Admin / CEO': 'एडमिन / CEO',
+  'Admin / CEO demo': 'एडमिन / CEO डेमो',
+  'Production Manager · Preview only': 'प्रोडक्शन मैनेजर · केवल पूर्वावलोकन',
+  'Production Manager demo': 'प्रोडक्शन मैनेजर डेमो',
+  'Purchase Manager · Preview only': 'परचेज मैनेजर · केवल पूर्वावलोकन',
+  'Quality Inspector': 'क्वालिटी इंस्पेक्टर',
+  'Dispatch Approver · Preview only': 'डिस्पैच अनुमोदक · केवल पूर्वावलोकन',
   'Switch preview user': 'पूर्वावलोकन उपयोगकर्ता बदलें',
   'Administrator': 'प्रशासक',
   'Chief Executive Officer': 'मुख्य कार्यकारी अधिकारी',
