@@ -3504,6 +3504,93 @@ class _PreventiveSchedulesPageState extends State<_PreventiveSchedulesPage> {
   }
 }
 
+class _DispatchDeliveryStatusPage extends StatefulWidget {
+  const _DispatchDeliveryStatusPage();
+  @override
+  State<_DispatchDeliveryStatusPage> createState() => _DispatchDeliveryStatusPageState();
+}
+
+class _DispatchDeliveryStatusPageState extends State<_DispatchDeliveryStatusPage> {
+  String _query = '';
+  String _status = 'All updates';
+
+  void _recordDeliveryStatusDraft() {
+    final shipment = TextEditingController();
+    final evidence = TextEditingController();
+    final notes = TextEditingController();
+    final key = GlobalKey<FormState>();
+    String status = 'UPDATE_RECORDED';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Record transporter delivery status draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Transporter-reported status draft only', message: 'This records a transporter-reported shipment update. It does not confirm customer receipt; Sales records customer-confirmed delivery outcome and quantity separately.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: shipment, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Dispatch shipment ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Transporter delivery status', border: OutlineInputBorder())), items: const ['UPDATE_RECORDED', 'DELIVERY_REPORTED', 'DISCREPANCY_REPORTED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => refresh(() => status = v ?? 'UPDATE_RECORDED')),
+          const SizedBox(height: 10),
+          TextFormField(controller: evidence, maxLength: 120, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Evidence reference (optional)', border: OutlineInputBorder()))),
+          const SizedBox(height: 10),
+          TextFormField(controller: notes, maxLength: 500, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Transporter notes (optional)', border: OutlineInputBorder()))),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {'Shipment ID': shipment.text.trim(), 'Status': status, 'Evidence reference': evidence.text.trim(), 'Notes': notes.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review transporter status'),
+            content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No shipment delivery state or customer delivery confirmation has changed.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review status update')),
+      ],
+    ))).whenComplete(() { shipment.dispose(); evidence.dispose(); notes.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Delivery Confirmation');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Transporter delivery status service not connected', message: 'Dispatch records transporter-reported delivery or discrepancy status and optional evidence. This is not the Sales customer delivery confirmation and does not close a Sales order.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Transporter delivery status', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _recordDeliveryStatusDraft, icon: const Icon(Icons.add), label: const Text('New status draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shipment, status or evidence reference', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Transporter status', border: OutlineInputBorder(), isDense: true)), items: const ['All updates', 'UPDATE_RECORDED', 'DELIVERY_REPORTED', 'DISCREPANCY_REPORTED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All updates'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All updates' ? null : () => setState(() { _query = ''; _status = 'All updates'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Transporter status'), _AttendanceColumnLabel('Evidence reference'), _AttendanceColumnLabel('Transporter notes'), _AttendanceColumnLabel('Reported at'), _AttendanceColumnLabel('Recorded by'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All updates' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All updates' ? 'No transporter status updates match these filters' : 'No transporter delivery updates loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Transporter delivery status history will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _ProcessFlowPanel(title: 'Dispatch and Sales delivery boundary', steps: ['Transporter reports progress', 'Dispatch records evidence', 'Sales confirms customer delivery'], note: 'Transporter-reported delivery is not customer-confirmed delivery. Sales remains responsible for customer outcome and quantity confirmation.'),
+    ]);
+  }
+}
+
 class _DispatchExecutionPage extends StatefulWidget {
   const _DispatchExecutionPage({required this.challan});
   final bool challan;
@@ -3685,6 +3772,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
       : _page == 3 ? const _DispatchExecutionPage(challan: false)
       : _page == 4 ? const _DispatchExecutionPage(challan: true)
       : _page == 5 ? const _TransportUpdatesPage()
+      : _page == 6 ? const _DispatchDeliveryStatusPage()
       : _page == 7 ? const _TransportMastersPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No dispatch records to display',
