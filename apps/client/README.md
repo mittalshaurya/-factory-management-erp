@@ -13,7 +13,7 @@
 
 ## Visual design direction
 
-The production client now follows the reviewed BoxWorks ERP concept's calm, light operations-workspace direction: a fixed-width desktop navigation rail, clear workspace breadcrumb/top bar, warm off-white page canvas, white bordered panels, compact data tables, and responsive department navigation. This is a visual reference only; the installed Flutter client remains the source of truth and retains the approved department workflows and permissions.
+The production client follows the reviewed BoxWorks ERP concept's calm, light operations-workspace direction: a fixed-width desktop sidebar with factory selector and workspace navigation, a clear breadcrumb/top bar, warm off-white page canvas, white bordered panels, compact data tables, and responsive department navigation. Department pages use a softly tinted identity header and module-aware controls. The layout is adapted to the installed Flutter client; the BoxWorks concept remains a visual reference only and does not replace approved department workflows or permissions.
 
 Each module has a restrained identity accent, reused consistently in its workspace icon, navigation selection, overview cards and local control theme:
 - Sales — muted indigo
