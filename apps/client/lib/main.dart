@@ -6206,6 +6206,8 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1
+          ? const _ProductionJobCardsPage()
       : _page == 2
           ? const _StageBoardPage()
           : _page == 3
@@ -6228,6 +6230,101 @@ class _ProductionWorkspaceState extends State<_ProductionWorkspace> {
               },
             ),
   );
+}
+
+class _ProductionJobCardsPage extends StatefulWidget {
+  const _ProductionJobCardsPage();
+  @override
+  State<_ProductionJobCardsPage> createState() => _ProductionJobCardsPageState();
+}
+
+class _ProductionJobCardsPageState extends State<_ProductionJobCardsPage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _newJobCardDraft() {
+    final fields = <String, TextEditingController>{
+      'Job card number': TextEditingController(),
+      'Confirmed Sales order ID': TextEditingController(),
+      'Planned quantity': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New production job-card draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local job-card draft only', message: 'A job card references a confirmed Sales order and its planned quantity. The server validates order status, specification version and remaining order quantity before creation.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLength: entry.key == 'Job card number' ? 60 : null,
+            keyboardType: entry.key == 'Planned quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (v) {
+              final text = v?.trim() ?? '';
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Confirmed Sales order ID' && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid Sales order UUID';
+              if (entry.key == 'Job card number' && text.length > 60) return 'Maximum 60 characters';
+              if (entry.key == 'Planned quantity') { final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999.999) return 'Enter a positive quantity'; if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places'; }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review production job card'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not created', message: 'No production job card has been created and no materials have been reserved or issued.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review job card')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Job Cards');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Production job-card control', steps: ['Confirmed Sales order', 'Production job card', 'Material plan and readiness', 'Stage execution'], note: 'Job cards are created only against confirmed Sales orders. Production stage records and Warehouse material issues remain separate transactions.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Job-card service not connected', message: 'The API exposes confirmed Sales orders for job-card creation and validates the requested planned quantity against the order. Completing a job card requires all material issues to be reconciled.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Production job cards', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newJobCardDraft, icon: const Icon(Icons.add), label: const Text('New job-card draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card, Sales order or customer', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Job-card status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Customer'), _AttendanceColumnLabel('Specification version'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Due date'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.assignment_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No job cards match these filters' : 'No production job cards loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Confirmed Sales order and job-card history will appear after Production API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _IntegrationStatusPanel extends StatelessWidget {
