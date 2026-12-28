@@ -607,7 +607,6 @@ const _hindiUi = <String, String>{
   'No employee documents loaded': 'कर्मचारी दस्तावेज़ लोड नहीं हुए',
   'No inspection reports loaded': 'निरीक्षण रिपोर्ट लोड नहीं हुई',
   'No report data loaded': 'रिपोर्ट डेटा लोड नहीं हुआ',
-  'Search': 'खोजें',
   'Status filter': 'स्थिति फ़िल्टर',
   'Enter status': 'स्थिति दर्ज करें',
   'Date': 'तारीख',
@@ -1370,8 +1369,8 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                 label: Text(widget.accountSummary!.username),
               ),
             ),
-          const Padding(
-            padding: EdgeInsets.only(left: 8, right: 20),
+          Padding(
+            padding: const EdgeInsets.only(left: 8, right: 20),
             child: Center(child: _ConnectionBadge(authenticated: widget.accountSummary != null)),
           ),
         ],
@@ -1479,7 +1478,7 @@ class _ConnectionBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: const Color(0xFF78633A)),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.info_outline, size: 16, color: Color(0xFFE2C68C)),
