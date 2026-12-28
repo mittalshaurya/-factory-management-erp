@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/material.dart' as material;
 
@@ -4872,6 +4873,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           onOpen: (value) => setState(() => _page = value),
         )
       : _page == 1 ? const _SalesCustomersPage()
+      : _page == 2 ? const _SalesBoxSpecificationsPage()
       : _page == 4 ? const _SalesCustomerOrdersPage()
       : _page == 5 ? const _SalesDispatchRequestsPage()
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
@@ -4917,6 +4919,103 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesBoxSpecificationsPage extends StatefulWidget {
+  const _SalesBoxSpecificationsPage();
+  @override
+  State<_SalesBoxSpecificationsPage> createState() => _SalesBoxSpecificationsPageState();
+}
+
+class _SalesBoxSpecificationsPageState extends State<_SalesBoxSpecificationsPage> {
+  String _query = '';
+  String _status = 'All specifications';
+
+  void _newSpecificationDraft() {
+    final fields = <String, TextEditingController>{
+      'Specification code': TextEditingController(),
+      'Specification name': TextEditingController(),
+      'Attributes JSON (optional)': TextEditingController(text: '{}'),
+      'Change reason (optional)': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New box specification draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local specification draft only', message: 'Specification attributes are stored as a versioned map. No dimensions, board grade, flute, tolerance or other specification fields are assumed by this form.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            maxLines: entry.key.startsWith('Attributes') ? 6 : entry.key.startsWith('Change reason') ? 3 : 1,
+            maxLength: switch (entry.key) { 'Specification code' => 64, 'Specification name' => 180, 'Change reason (optional)' => 500, _ => null },
+            validator: (v) {
+              final text = v?.trim() ?? '';
+              if (entry.key == 'Specification code' && (text.isEmpty || text.length > 64)) return 'Required (maximum 64 characters)';
+              if (entry.key == 'Specification name' && (text.isEmpty || text.length > 180)) return 'Required (maximum 180 characters)';
+              if (entry.key == 'Change reason (optional)' && text.length > 500) return 'Maximum 500 characters';
+              if (entry.key.startsWith('Attributes') && text.isNotEmpty) {
+                try { final decoded = jsonDecode(text); if (decoded is! Map<String, dynamic>) return 'Enter a JSON object'; }
+                catch (_) { return 'Enter valid JSON'; }
+              }
+              return null;
+            },
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), alignLabelWithHint: entry.key.startsWith('Attributes'))),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review box specification'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not created', message: 'No specification or version has been created. The entered attributes are not validated against a factory-approved schema.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review specification')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Box Specifications');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Versioned specification service not connected', message: 'Specifications have a code, name and flexible attribute map. Changes are recorded as new versions with a change reason and version check; existing order/job-card snapshots remain distinct.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Box specifications', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newSpecificationDraft, icon: const Icon(Icons.add), label: const Text('New specification draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search specification code or name', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Specification status', border: OutlineInputBorder(), isDense: true)), items: const ['All specifications', 'Active', 'Inactive'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All specifications'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All specifications' ? null : () => setState(() { _query = ''; _status = 'All specifications'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Specification ID'), _AttendanceColumnLabel('Code'), _AttendanceColumnLabel('Name'), _AttendanceColumnLabel('Current version'), _AttendanceColumnLabel('Active'), _AttendanceColumnLabel('Updated'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All specifications' ? Icons.filter_alt_off : Icons.view_in_ar_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All specifications' ? 'No specifications match these filters' : 'No box specifications loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Versioned specification records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _SalesCustomersPage extends StatefulWidget {
