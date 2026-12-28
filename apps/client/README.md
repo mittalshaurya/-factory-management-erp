@@ -13,7 +13,7 @@
 
 ## Implemented frontend surfaces
 
-- A role-specific demo user switcher for interactive navigation testing: Administrator, CEO, Sales Manager, Purchase Manager, Warehouse Manager, Production Operator (explicitly simulated because no assignable Production Operator role is seeded in the backend), Quality Manager, Maintenance Technician, Dispatch Approver and base Employee. Each preview profile filters module navigation, page navigation and local draft controls using a permission set; it is visibly labelled as a demo and is not an authenticated account or a security boundary. Real sessions continue to use only the server-provided `/api/auth/me` permission list.
+- A role-specific demo user switcher for interactive navigation testing: Admin/CEO (one identity), Sales Manager, Purchase Manager (preview-only pending final account assignment), Production Manager (preview-only; combined Production, Warehouse and Dispatch handling with linked Sales-order read access), Quality Inspector, Maintenance Technician, Dispatch Approver (preview-only pending delegate assignment) and base Employee. Each preview profile filters module navigation, page navigation and local draft controls using a permission set; it is visibly labelled as a demo and is not an authenticated account or a security boundary. Real sessions continue to use only the server-provided `/api/auth/me` permission list.
 
 - Responsive dark workspace shell for desktop and narrow layouts, with an English/Hindi language selector that updates visible text without changing stored ERP data.
 - Department workspace navigation, a My Operations overview with assigned-work/pending-action/recent-activity panels, and department overview cards.
