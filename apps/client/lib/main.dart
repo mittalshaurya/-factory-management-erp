@@ -7,6 +7,12 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Prepare balance lookup': 'बैलेंस खोज तैयार करें',
+  'Balance by item and location': 'आइटम और स्थान के अनुसार बैलेंस',
+  'On hand': 'उपलब्ध भौतिक स्टॉक',
+  'Reserved': 'आरक्षित',
+  'Available': 'उपलब्ध',
+  'Stock overview': 'स्टॉक अवलोकन',
   'New stock transfer draft': 'नया स्टॉक स्थानांतरण प्रारूप',
   'Item ID': 'आइटम ID',
   'Source location ID': 'स्रोत स्थान ID',
