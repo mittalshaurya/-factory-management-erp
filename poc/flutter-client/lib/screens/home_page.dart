@@ -259,9 +259,8 @@ class HomePage extends StatelessWidget {
                 width: 238,
                 child: _sidebar(context, account, groupedEntries),
               ),
-              VerticalDivider(
+              Container(
                 width: 1,
-                thickness: 1,
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
               Expanded(
