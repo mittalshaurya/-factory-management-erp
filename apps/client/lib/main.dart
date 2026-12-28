@@ -1198,17 +1198,27 @@ class _FactoryErpAppState extends State<FactoryErpApp> {
         useMaterial3: true,
         colorScheme: scheme,
         scaffoldBackgroundColor: const Color(0xFFF5F6F3),
+        dividerColor: const Color(0xFFE3E8E2),
+        textTheme: Typography.material2021().black.apply(
+          bodyColor: const Color(0xFF27352E),
+          displayColor: const Color(0xFF27352E),
+        ),
         cardTheme: CardThemeData(
           color: const Color(0xFFFFFFFF),
           elevation: 0,
+          margin: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(12),
             side: const BorderSide(color: Color(0xFFE3E8E2)),
           ),
         ),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF5F6F3),
+          backgroundColor: Color(0xFFFFFFFF),
+          foregroundColor: Color(0xFF27352E),
+          elevation: 0,
+          scrolledUnderElevation: 0,
           surfaceTintColor: Colors.transparent,
+          toolbarHeight: 76,
         ),
       ),
       home: _WorkspacePage(locale: _locale, accountSummary: widget.accountSummary, onLocaleChanged: (locale) => setState(() => _locale = locale)),
@@ -1792,7 +1802,22 @@ class _DepartmentLayout extends StatelessWidget {
                 ),
               ),
             if (!compact) const SizedBox(width: 18),
-            Expanded(child: SingleChildScrollView(child: selectedPageAllowed ? child : const _AccessRestrictedPanel())),
+            Expanded(
+              child: Theme(
+                data: Theme.of(context).copyWith(
+                  colorScheme: Theme.of(context).colorScheme.copyWith(
+                    primary: palette.accent,
+                    secondary: palette.accent,
+                    primaryContainer: palette.soft,
+                    onPrimaryContainer: palette.accent,
+                    outline: palette.border,
+                  ),
+                ),
+                child: SingleChildScrollView(
+                  child: selectedPageAllowed ? child : const _AccessRestrictedPanel(),
+                ),
+              ),
+            ),
           ]),
         ),
       ]),
@@ -1834,7 +1859,11 @@ class _DepartmentOverview extends StatelessWidget {
       icon: Icons.cloud_off_outlined,
     ),
     const SizedBox(height: 24),
-    Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+    Row(children: [
+      Container(width: 4, height: 25, decoration: BoxDecoration(color: _ModulePalette.forLabel(title).accent, borderRadius: BorderRadius.circular(4))),
+      const SizedBox(width: 10),
+      Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+    ]),
     const SizedBox(height: 6),
     Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
     const SizedBox(height: 16),
