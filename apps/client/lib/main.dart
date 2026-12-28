@@ -922,6 +922,63 @@ class ErpAccountSummary {
   }
 }
 
+class _PreviewPersona {
+  const _PreviewPersona({required this.id, required this.label, required this.shortLabel, required this.description, required this.account});
+  final String id;
+  final String label;
+  final String shortLabel;
+  final String description;
+  final ErpAccountSummary account;
+}
+
+const _previewPersonas = <_PreviewPersona>[
+  _PreviewPersona(id: 'admin', label: 'Administrator', shortLabel: 'Admin demo', description: 'All configured modules and administrative controls (preview only).',
+    account: ErpAccountSummary(accountId: 'preview-admin', employeeId: null, username: 'admin.preview', role: 'ADMIN', passwordChangeRequired: false, permissions: {
+      'employee:read','employee:write','accounts:manage','attendance:read','attendance:write','wage:preview','qr:manage','audit:read',
+      'admin:dashboard:summary:read','admin:dashboard:activity:read','admin:dashboard:operations:read',
+      'sales:read','sales:write','sales:specifications:read','sales:specifications:write','sales:orders:read','sales:orders:write',
+      'purchases:read','purchases:write','warehouse:read','warehouse:write',
+      'production:read','production:job-cards:manage','production:stage:record','production:wip:issue','production:wip:buffer-transfer','production:rework:record',
+      'quality:read','quality:report','quality:special-attention:review','quality:inward:inspect','quality:finished-box:inspect',
+      'maintenance:read','maintenance:work','maintenance:report','maintenance:assign','maintenance:schedule:manage',
+      'dispatch:read','dispatch:write','dispatch:approve','dispatch:transport:manage',
+    })),
+  _PreviewPersona(id: 'ceo', label: 'Chief Executive Officer', shortLabel: 'CEO demo', description: 'Consolidated read-only management dashboard only.',
+    account: ErpAccountSummary(accountId: 'preview-ceo', employeeId: null, username: 'ceo.preview', role: 'CEO', passwordChangeRequired: false, permissions: {
+      'admin:dashboard:summary:read','admin:dashboard:activity:read','admin:dashboard:operations:read',
+    })),
+  _PreviewPersona(id: 'sales', label: 'Sales Manager', shortLabel: 'Sales demo', description: 'Sales customers, specifications, orders and dispatch requests.',
+    account: ErpAccountSummary(accountId: 'preview-sales', employeeId: null, username: 'sales.preview', role: 'SALES_MANAGER', passwordChangeRequired: false, permissions: {
+      'sales:read','sales:write','sales:specifications:read','sales:specifications:write','sales:orders:read','sales:orders:write',
+    })),
+  _PreviewPersona(id: 'purchases', label: 'Purchase Manager', shortLabel: 'Purchases demo', description: 'Supplier, purchase order and goods receipt workspaces.',
+    account: ErpAccountSummary(accountId: 'preview-purchases', employeeId: null, username: 'purchases.preview', role: 'PURCHASE_MANAGER', passwordChangeRequired: false, permissions: {
+      'purchases:read','purchases:write',
+    })),
+  _PreviewPersona(id: 'warehouse', label: 'Warehouse Manager', shortLabel: 'Warehouse demo', description: 'Stock, inward, issue, transfer, reservations and finished-box workflows.',
+    account: ErpAccountSummary(accountId: 'preview-warehouse', employeeId: null, username: 'warehouse.preview', role: 'WAREHOUSE_MANAGER', passwordChangeRequired: false, permissions: {
+      'warehouse:read','warehouse:write',
+    })),
+  _PreviewPersona(id: 'production', label: 'Production Operator · Preview only', shortLabel: 'Production demo', description: 'Simulated production permissions; not a seeded or assignable backend role.',
+    account: ErpAccountSummary(accountId: 'preview-production', employeeId: null, username: 'production.preview', role: 'SIMULATED_PRODUCTION_OPERATOR', passwordChangeRequired: false, permissions: {
+      'production:read','production:stage:record',
+    })),
+  _PreviewPersona(id: 'quality', label: 'Quality Manager', shortLabel: 'Quality demo', description: 'Quality inspections, reports, findings, dispositions and special attention.',
+    account: ErpAccountSummary(accountId: 'preview-quality', employeeId: null, username: 'quality.preview', role: 'QUALITY_MANAGER', passwordChangeRequired: false, permissions: {
+      'quality:read','quality:report','quality:special-attention:review','quality:inward:inspect','quality:finished-box:inspect',
+    })),
+  _PreviewPersona(id: 'maintenance', label: 'Maintenance Technician', shortLabel: 'Maintenance demo', description: 'Maintenance breakdown visibility and repair/test work.',
+    account: ErpAccountSummary(accountId: 'preview-maintenance', employeeId: null, username: 'maintenance.preview', role: 'MAINTENANCE_TECHNICIAN', passwordChangeRequired: false, permissions: {
+      'maintenance:read','maintenance:work',
+    })),
+  _PreviewPersona(id: 'dispatch', label: 'Dispatch Approver', shortLabel: 'Dispatch demo', description: 'Shipment preparation, transporter updates and dispatch approval.',
+    account: ErpAccountSummary(accountId: 'preview-dispatch', employeeId: null, username: 'dispatch.preview', role: 'DISPATCH_APPROVER', passwordChangeRequired: false, permissions: {
+      'dispatch:read','dispatch:write','dispatch:approve',
+    })),
+  _PreviewPersona(id: 'employee', label: 'Employee · No department grants', shortLabel: 'Employee demo', description: 'Base employee account with no additional department permissions.',
+    account: ErpAccountSummary(accountId: 'preview-employee', employeeId: null, username: 'employee.preview', role: 'EMPLOYEE', passwordChangeRequired: false, permissions: {})),
+];
+
 class WorkspaceAccessPolicy {
   const WorkspaceAccessPolicy.preview() : account = null;
   const WorkspaceAccessPolicy.authenticated(this.account);
@@ -995,7 +1052,7 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Loading Manifest' ||
         pageTitle == 'Challan Register' ||
         pageTitle == 'Transport Updates' ||
-        pageTitle == 'Delivery Confirmation') return 'dispatch:';
+        pageTitle == 'Transporter Delivery Status') return 'dispatch:';
     return null;
   }
 
@@ -1188,11 +1245,14 @@ class _WorkspacePage extends StatefulWidget {
 
 class _WorkspacePageState extends State<_WorkspacePage> {
   int _selected = 0;
+  String _previewPersonaId = 'admin';
+
+  _PreviewPersona get _activePersona => _previewPersonas.firstWhere((persona) => persona.id == _previewPersonaId);
+  ErpAccountSummary get _activeAccount => widget.accountSummary ?? _activePersona.account;
+  WorkspaceAccessPolicy get _activePolicy => WorkspaceAccessPolicy.authenticated(_activeAccount);
 
   List<MapEntry<int, _Module>> get _visibleModules {
-    final policy = widget.accountSummary == null
-        ? const WorkspaceAccessPolicy.preview()
-        : WorkspaceAccessPolicy.authenticated(widget.accountSummary!);
+    final policy = _activePolicy;
     return [
       for (var index = 0; index < _modules.length; index++)
         if (policy.canViewModule(_modules[index])) MapEntry(index, _modules[index]),
@@ -1219,9 +1279,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
 
 
     return WorkspaceAccessScope(
-      policy: widget.accountSummary == null
-          ? const WorkspaceAccessPolicy.preview()
-          : WorkspaceAccessPolicy.authenticated(widget.accountSummary!),
+      policy: _activePolicy,
       child: Scaffold(
       appBar: AppBar(
         titleSpacing: 24,
@@ -1233,6 +1291,23 @@ class _WorkspacePageState extends State<_WorkspacePage> {
           ],
         ),
         actions: [
+          if (widget.accountSummary == null)
+            PopupMenuButton<String>(
+              tooltip: 'Switch preview user',
+              onSelected: (id) => setState(() { _previewPersonaId = id; _selected = 0; }),
+              itemBuilder: (context) => [
+                for (final persona in _previewPersonas)
+                  PopupMenuItem<String>(
+                    value: persona.id,
+                    child: SizedBox(width: 270, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(persona.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 3),
+                      Text(persona.description, style: Theme.of(context).textTheme.bodySmall),
+                    ])),
+                  ),
+              ],
+              child: Chip(avatar: const Icon(Icons.switch_account_outlined, size: 17), label: Text(_activePersona.shortLabel)),
+            ),
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Tooltip(
@@ -1329,7 +1404,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             child: SafeArea(
               top: false,
               child: _selected == 0
-                  ? _Overview(visibleModules: workspaceModules, accountSummary: widget.accountSummary, onOpen: (index) => setState(() => _selected = index))
+                  ? _Overview(visibleModules: workspaceModules, accountSummary: widget.accountSummary, previewPersonaLabel: widget.accountSummary == null ? _activePersona.label : null, onOpen: (index) => setState(() => _selected = index))
                   : _selected == 4
                       ? const _ProductionWorkspace()
                       : _selected == 1
@@ -1422,9 +1497,10 @@ class _ConnectionBadge extends StatelessWidget {
 }
 
 class _Overview extends StatelessWidget {
-  const _Overview({required this.visibleModules, required this.accountSummary, required this.onOpen});
+  const _Overview({required this.visibleModules, required this.accountSummary, required this.previewPersonaLabel, required this.onOpen});
   final List<MapEntry<int, _Module>> visibleModules;
   final ErpAccountSummary? accountSummary;
+  final String? previewPersonaLabel;
   final ValueChanged<int> onOpen;
 
   @override
@@ -1444,7 +1520,7 @@ class _Overview extends StatelessWidget {
         Text('Choose a department workspace to continue.',
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: const Color(0xFFAFBCB5))),
         const SizedBox(height: 24),
-        _BackendNotice(accountSummary: accountSummary),
+        _BackendNotice(accountSummary: accountSummary, previewPersonaLabel: previewPersonaLabel),
         const SizedBox(height: 22),
         Text('MY OPERATIONS', style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: const Color(0xFF9BAE9A), letterSpacing: 1.8, fontWeight: FontWeight.w700,
@@ -1500,14 +1576,16 @@ class _Overview extends StatelessWidget {
 }
 
 class _BackendNotice extends StatelessWidget {
-  const _BackendNotice({required this.accountSummary});
+  const _BackendNotice({required this.accountSummary, required this.previewPersonaLabel});
 
   final ErpAccountSummary? accountSummary;
+  final String? previewPersonaLabel;
 
   @override
   Widget build(BuildContext context) {
+    final isDemo = accountSummary == null && previewPersonaLabel != null;
     final message = accountSummary == null
-        ? 'This is the frontend workspace shell. Live data, sign-in and write actions remain unavailable. All departments are visible for preview only; after sign-in, server-provided role and department permissions will determine workspace and action access. This preview does not grant access.'
+        ? 'Previewing as $previewPersonaLabel. Navigation and draft controls use a simulated permission profile based on the approved role matrix. This is not a login and does not grant real access; live accounts will use permissions returned by /api/auth/me.'
         : accountSummary!.passwordChangeRequired
             ? 'Account ${accountSummary!.username} must change its password before using department workspaces. The API change-password flow is not connected in this frontend preview.'
             : 'Account ${accountSummary!.username} is authenticated as ${accountSummary!.role}. Workspaces and draft controls are filtered using permissions returned by /api/auth/me. The API remains the security authority for every request.';
@@ -1523,7 +1601,7 @@ class _BackendNotice extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('Connection status', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 5),
-              Text(accountSummary == null ? 'Backend connection not verified' : 'Account permissions loaded',
+              Text(isDemo ? 'Demo permission profile · no live session' : accountSummary == null ? 'Backend connection not verified' : 'Account permissions loaded',
                 style: const TextStyle(color: Color(0xFFE2C68C), fontWeight: FontWeight.w600)),
               const SizedBox(height: 5),
               Text(message,
