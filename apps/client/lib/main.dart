@@ -7,6 +7,16 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Quality findings': 'क्वालिटी निष्कर्ष',
+  'All deviations': 'सभी विचलन',
+  'Deviation status': 'विचलन स्थिति',
+  'No inspection findings loaded': 'कोई निरीक्षण निष्कर्ष लोड नहीं हुआ',
+  'No findings match these filters': 'इन फ़िल्टर से कोई निष्कर्ष मेल नहीं खाता',
+  'Quality dispositions': 'क्वालिटी निपटान',
+  'All report statuses': 'सभी रिपोर्ट स्थितियाँ',
+  'Report status': 'रिपोर्ट स्थिति',
+  'No Quality dispositions loaded': 'कोई क्वालिटी निपटान लोड नहीं हुआ',
+  'No dispositions match these filters': 'इन फ़िल्टर से कोई निपटान मेल नहीं खाता',
   'Record secondary inspection draft': 'द्वितीय निरीक्षण प्रारूप दर्ज करें',
   'Special-attention case ID': 'विशेष ध्यान केस ID',
   'Secondary inspection details JSON': 'द्वितीय निरीक्षण विवरण JSON',
