@@ -4019,6 +4019,65 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
   );
 }
 
+class _WarehouseStockOverviewPage extends StatefulWidget {
+  const _WarehouseStockOverviewPage();
+  @override
+  State<_WarehouseStockOverviewPage> createState() => _WarehouseStockOverviewPageState();
+}
+
+class _WarehouseStockOverviewPageState extends State<_WarehouseStockOverviewPage> {
+  String _query = '';
+  final itemId = TextEditingController();
+  final locationId = TextEditingController();
+  final key = GlobalKey<FormState>();
+  bool _lookupPrepared = false;
+
+  @override
+  void dispose() { itemId.dispose(); locationId.dispose(); super.dispose(); }
+
+  void _prepareLookup() {
+    if (!key.currentState!.validate()) return;
+    setState(() => _lookupPrepared = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Warehouse stock balance service not connected', message: 'The stock balance API requires an item ID and location ID. On-hand, reserved and available balances must come from the Warehouse ledger; no sample stock values are shown.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Text('Stock overview', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 5),
+      const Text('Look up authoritative item balances at a specific warehouse location.'),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Form(key: key, child: LayoutBuilder(builder: (context, constraints) {
+        final item = TextFormField(controller: itemId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Item ID', border: OutlineInputBorder(), prefixIcon: Icon(Icons.inventory_2_outlined))), validator: _uuidValidator);
+        final location = TextFormField(controller: locationId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Warehouse location ID', border: OutlineInputBorder(), prefixIcon: Icon(Icons.place_outlined))), validator: _uuidValidator);
+        final action = FilledButton.icon(onPressed: _prepareLookup, icon: const Icon(Icons.search), label: const Text('Prepare balance lookup'));
+        return constraints.maxWidth < 620 ? Column(children: [item, const SizedBox(height: 10), location, const SizedBox(height: 12), Align(alignment: Alignment.centerRight, child: action)]) : Row(children: [Expanded(child: item), const SizedBox(width: 10), Expanded(child: location), const SizedBox(width: 10), action]);
+      })))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Balance by item and location', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 12),
+        Row(children: [Expanded(child: _stockMetric(context, 'On hand', '—')), const SizedBox(width: 8), Expanded(child: _stockMetric(context, 'Reserved', '—')), const SizedBox(width: 8), Expanded(child: _stockMetric(context, 'Available', '—'))]),
+        const Divider(color: Color(0xFF35423D)),
+        Center(child: Icon(_lookupPrepared ? Icons.cloud_off_outlined : Icons.inventory_2_outlined, size: 34, color: const Color(0xFF89968E))),
+        const SizedBox(height: 8),
+        Center(child: Text(_lookupPrepared ? 'Balance lookup is prepared; API integration is required to retrieve figures.' : 'Select an item and warehouse location to prepare a balance lookup.', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      const _ProcessFlowPanel(title: 'Stock balance calculation', steps: ['Posted inward and production receipts', 'Posted issues and transfers', 'Active reservations', 'Available balance'], note: 'Warehouse remains the single authority for stock. A balance is not entered manually on this page and must be derived from posted ledger movements and reservations.'),
+    ]);
+  }
+
+  Widget _stockMetric(BuildContext context, String label, String value) => Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(label, style: Theme.of(context).textTheme.labelMedium), const SizedBox(height: 8), Text(value, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))])));
+}
+
+String? _uuidValidator(String? value) {
+  final text = value?.trim() ?? '';
+  return RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text) ? null : 'Enter a valid UUID';
+}
+
 class _WarehouseTransfersPage extends StatefulWidget {
   const _WarehouseTransfersPage();
   @override
@@ -4663,6 +4722,7 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _WarehouseStockOverviewPage()
       : _page == 2 ? const _StockLedgerPage()
       : _page == 5 ? const _WarehouseTransfersPage()
       : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
