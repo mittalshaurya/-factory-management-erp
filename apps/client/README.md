@@ -11,6 +11,24 @@
 - Existing `poc/flutter-client/` remains untouched. This app is a separate implementation, not a promotion or copy of the disposable POC.
 - Backend source and API contracts are not assumed to be tested or operational. The interface must show unverified, loading, empty and failure states honestly. A screen or local interaction must not imply that a server-side transaction succeeded unless the API confirms it.
 
+## Visual design direction
+
+The production client now follows the reviewed BoxWorks ERP concept's calm, light operations-workspace direction: a fixed-width desktop navigation rail, clear workspace breadcrumb/top bar, warm off-white page canvas, white bordered panels, compact data tables, and responsive department navigation. This is a visual reference only; the installed Flutter client remains the source of truth and retains the approved department workflows and permissions.
+
+Each module has a restrained identity accent, reused consistently in its workspace icon, navigation selection, overview cards and local control theme:
+- Sales — muted indigo
+- Purchases — warm ochre
+- Warehouse / Finished Box Storage — balanced teal
+- Production — calm steel blue
+- Quality — muted plum
+- Maintenance — soft terracotta
+- Dispatch — muted evergreen
+- Employees & Users — slate blue-grey
+- Management Insights — blue-grey teal
+- My Operations — neutral factory green
+
+Accent colours are paired with low-saturation tinted surfaces and soft borders; they are not used as full-page fills. Status colours remain semantically separate from module identity colours. Colour is supplementary to labels and icons, not the only way to identify a module.
+
 ## Implemented frontend surfaces
 
 - A role-specific demo user switcher for interactive navigation testing: Admin/CEO (one identity), Sales Manager, Purchase Manager (preview-only pending final account assignment), Production Manager (preview-only; combined Production, Warehouse and Dispatch handling with linked Sales-order read access), Quality Inspector, Maintenance Technician, Dispatch Approver (preview-only pending delegate assignment) and base Employee. Each preview profile filters module navigation, page navigation and local draft controls using a permission set; it is visibly labelled as a demo and is not an authenticated account or a security boundary. Real sessions continue to use only the server-provided `/api/auth/me` permission list.
