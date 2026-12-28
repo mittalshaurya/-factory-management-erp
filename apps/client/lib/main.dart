@@ -4226,6 +4226,89 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
     ]);
   }
 }
+class _FinishedBoxAllocationPage extends StatefulWidget {
+  const _FinishedBoxAllocationPage();
+  @override
+  State<_FinishedBoxAllocationPage> createState() => _FinishedBoxAllocationPageState();
+}
+
+class _FinishedBoxAllocationPageState extends State<_FinishedBoxAllocationPage> {
+  String _query = '';
+  String _status = 'All allocations';
+
+  void _prepareAllocationDraft() {
+    final fields = <String, TextEditingController>{
+      'Dispatch shipment ID': TextEditingController(),
+      'Finished-box batch ID': TextEditingController(),
+      'Finished-good item ID': TextEditingController(),
+      'Warehouse location ID': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Prepare finished-box allocation draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Warehouse allocation draft only', message: 'Allocation is performed by Warehouse against an existing Dispatch shipment and finished-box batch, item and location. The server checks available stock and the shipment demand; Dispatch cannot allocate stock.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(controller: entry.value, decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid UUID' : null)),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review finished-box allocation'),
+            content: SizedBox(width: 460, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not allocated', message: 'No stock has been reserved or allocated to the shipment.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review allocation')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Finished Box Allocation');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Finished-box allocation control', steps: ['Finished-box batch received', 'Quality disposition', 'Warehouse allocation', 'Dispatch shipment execution'], note: 'Warehouse allocates only eligible finished boxes to a Dispatch shipment. Quality disposition and Dispatch loading remain separate workflows.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Finished-box allocation service not connected', message: 'The API exposes eligible shipments and creates an allocation using shipment, batch, item and location references. Warehouse owns the reservation and allocation ledger.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Finished-box allocation', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareAllocationDraft, icon: const Icon(Icons.add), label: const Text('Prepare allocation draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shipment, batch or item', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Allocation status', border: OutlineInputBorder(), isDense: true)), items: const ['All allocations', 'PENDING', 'ALLOCATED', 'PARTIALLY_ALLOCATED', 'RELEASED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All allocations'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All allocations' ? null : () => setState(() { _query = ''; _status = 'All allocations'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Dispatch shipment'), _AttendanceColumnLabel('Sales request'), _AttendanceColumnLabel('Finished-box batch'), _AttendanceColumnLabel('Item'), _AttendanceColumnLabel('Location'), _AttendanceColumnLabel('Allocated boxes'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All allocations' ? Icons.filter_alt_off : Icons.all_inbox_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All allocations' ? 'No allocations match these filters' : 'No finished-box allocations loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Warehouse allocation history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _FinishedBoxStoragePage extends StatefulWidget {
   const _FinishedBoxStoragePage();
   @override
@@ -4375,6 +4458,8 @@ class _WarehouseWorkspaceState extends State<_WarehouseWorkspace> {
       : _page == 3 ? const _InwardIssuePage(movement: 'Inward')
       : _page == 4 ? const _InwardIssuePage(movement: 'Issue')
       : _page == 7 ? const _FinishedBoxStoragePage()
+      : _page == 8 ? const _FinishedBoxAllocationPage()
+      : _page == 9 ? const _WarehouseCustomerReturnReceiptsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No warehouse records to display',
           emptyMessage: 'Verified warehouse data is required before balances or movements can appear.',
