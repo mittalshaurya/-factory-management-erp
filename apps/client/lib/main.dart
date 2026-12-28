@@ -1306,11 +1306,13 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       child: Scaffold(
       appBar: AppBar(
         titleSpacing: 24,
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.grid_view_rounded, color: Color(0xFF52766A)),
-            SizedBox(width: 12),
-            Text('Factory ERP', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text('Workspace', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF78847D))),
+            const SizedBox(width: 10),
+            const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF9AA49E)),
+            const SizedBox(width: 8),
+            Flexible(child: Text(selected.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
           ],
         ),
         actions: [
