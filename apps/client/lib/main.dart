@@ -954,7 +954,7 @@ class _PreviewPersona {
 }
 
 const _previewPersonas = <_PreviewPersona>[
-  _PreviewPersona(id: 'admin', label: 'Administrator', shortLabel: 'Admin demo', description: 'All configured modules and administrative controls (preview only).',
+  _PreviewPersona(id: 'admin', label: 'Admin / CEO', shortLabel: 'Admin / CEO demo', description: 'One Admin/CEO identity: factory-wide interactive overview and system-wide authority.',
     account: ErpAccountSummary(accountId: 'preview-admin', employeeId: null, username: 'admin.preview', role: 'ADMIN', passwordChangeRequired: false, permissions: {
       'employee:read','employee:write','accounts:manage','attendance:read','attendance:write','wage:preview','qr:manage','audit:read',
       'admin:dashboard:summary:read','admin:dashboard:activity:read','admin:dashboard:operations:read',
@@ -965,35 +965,28 @@ const _previewPersonas = <_PreviewPersona>[
       'maintenance:read','maintenance:work','maintenance:report','maintenance:assign','maintenance:schedule:manage',
       'dispatch:read','dispatch:write','dispatch:approve','dispatch:transport:manage',
     })),
-  _PreviewPersona(id: 'ceo', label: 'Chief Executive Officer', shortLabel: 'CEO demo', description: 'Consolidated read-only management dashboard only.',
-    account: ErpAccountSummary(accountId: 'preview-ceo', employeeId: null, username: 'ceo.preview', role: 'CEO', passwordChangeRequired: false, permissions: {
-      'admin:dashboard:summary:read','admin:dashboard:activity:read','admin:dashboard:operations:read',
-    })),
-  _PreviewPersona(id: 'sales', label: 'Sales Manager', shortLabel: 'Sales demo', description: 'Sales customers, specifications, orders and dispatch requests.',
+  _PreviewPersona(id: 'sales', label: 'Sales Manager', shortLabel: 'Sales demo', description: 'Sales customers, specifications, orders, delivery and dispatch-request workflows.',
     account: ErpAccountSummary(accountId: 'preview-sales', employeeId: null, username: 'sales.preview', role: 'SALES_MANAGER', passwordChangeRequired: false, permissions: {
       'sales:read','sales:write','sales:specifications:read','sales:specifications:write','sales:orders:read','sales:orders:write',
     })),
-  _PreviewPersona(id: 'purchases', label: 'Purchase Manager', shortLabel: 'Purchases demo', description: 'Supplier, purchase order and goods receipt workspaces.',
-    account: ErpAccountSummary(accountId: 'preview-purchases', employeeId: null, username: 'purchases.preview', role: 'PURCHASE_MANAGER', passwordChangeRequired: false, permissions: {
+  _PreviewPersona(id: 'purchases', label: 'Purchase Manager · Preview only', shortLabel: 'Purchases demo', description: 'Simulated Purchases access; department-role grants remain subject to the approved account/permission assignment.',
+    account: ErpAccountSummary(accountId: 'preview-purchases', employeeId: null, username: 'purchases.preview', role: 'SIMULATED_PURCHASE_MANAGER', passwordChangeRequired: false, permissions: {
       'purchases:read','purchases:write',
     })),
-  _PreviewPersona(id: 'warehouse', label: 'Warehouse Manager', shortLabel: 'Warehouse demo', description: 'Stock, inward, issue, transfer, reservations and finished-box workflows.',
-    account: ErpAccountSummary(accountId: 'preview-warehouse', employeeId: null, username: 'warehouse.preview', role: 'WAREHOUSE_MANAGER', passwordChangeRequired: false, permissions: {
-      'warehouse:read','warehouse:write',
+  _PreviewPersona(id: 'production', label: 'Production Manager · Preview only', shortLabel: 'Production Manager demo', description: 'Combined Production, Warehouse finished-box/storage and Dispatch handling; linked Sales order visibility is read-only. Not a seeded backend role.',
+    account: ErpAccountSummary(accountId: 'preview-production-manager', employeeId: null, username: 'production.manager.preview', role: 'SIMULATED_PRODUCTION_MANAGER', passwordChangeRequired: false, permissions: {
+      'production:read','production:job-cards:manage','production:stage:record','production:wip:issue','production:wip:buffer-transfer','production:rework:record',
+      'warehouse:read','warehouse:write','dispatch:read','dispatch:write','sales:orders:read',
     })),
-  _PreviewPersona(id: 'production', label: 'Production Operator · Preview only', shortLabel: 'Production demo', description: 'Simulated production permissions; not a seeded or assignable backend role.',
-    account: ErpAccountSummary(accountId: 'preview-production', employeeId: null, username: 'production.preview', role: 'SIMULATED_PRODUCTION_OPERATOR', passwordChangeRequired: false, permissions: {
-      'production:read','production:stage:record',
+  _PreviewPersona(id: 'quality', label: 'Quality Inspector', shortLabel: 'Quality demo', description: 'Dedicated Quality Inspector role; quality report access only, with Admin retaining special-attention review authority.',
+    account: ErpAccountSummary(accountId: 'preview-quality', employeeId: null, username: 'quality.preview', role: 'QUALITY_INSPECTOR', passwordChangeRequired: false, permissions: {
+      'quality:read','quality:report',
     })),
-  _PreviewPersona(id: 'quality', label: 'Quality Manager', shortLabel: 'Quality demo', description: 'Quality inspections, reports, findings, dispositions and special attention.',
-    account: ErpAccountSummary(accountId: 'preview-quality', employeeId: null, username: 'quality.preview', role: 'QUALITY_MANAGER', passwordChangeRequired: false, permissions: {
-      'quality:read','quality:report','quality:special-attention:review','quality:inward:inspect','quality:finished-box:inspect',
-    })),
-  _PreviewPersona(id: 'maintenance', label: 'Maintenance Technician', shortLabel: 'Maintenance demo', description: 'Maintenance breakdown visibility and repair/test work.',
+  _PreviewPersona(id: 'maintenance', label: 'Maintenance Technician', shortLabel: 'Maintenance demo', description: 'Maintenance breakdown visibility and assigned repair/test work.',
     account: ErpAccountSummary(accountId: 'preview-maintenance', employeeId: null, username: 'maintenance.preview', role: 'MAINTENANCE_TECHNICIAN', passwordChangeRequired: false, permissions: {
       'maintenance:read','maintenance:work',
     })),
-  _PreviewPersona(id: 'dispatch', label: 'Dispatch Approver', shortLabel: 'Dispatch demo', description: 'Shipment preparation, transporter updates and dispatch approval.',
+  _PreviewPersona(id: 'dispatch', label: 'Dispatch Approver · Preview only', shortLabel: 'Dispatch demo', description: 'Dispatch approval permission profile for testing; real delegate assignment must be explicitly authorised.',
     account: ErpAccountSummary(accountId: 'preview-dispatch', employeeId: null, username: 'dispatch.preview', role: 'DISPATCH_APPROVER', passwordChangeRequired: false, permissions: {
       'dispatch:read','dispatch:write','dispatch:approve',
     })),
@@ -1018,78 +1011,49 @@ class WorkspaceAccessPolicy {
 
   bool canPerform(String permission) => account?.permissions.contains(permission) ?? false;
 
-  String? _permissionPrefixForPage(String pageTitle) {
-    if (pageTitle == 'Overview') return null;
-    if (pageTitle == 'Employee Register') return 'employee:read';
-    if (pageTitle == 'User Accounts') return 'accounts:manage';
-    if (pageTitle == 'Attendance') return 'attendance:read';
-    if (pageTitle == 'Employee QR Codes') return 'qr:manage';
-    if (pageTitle == 'Employee Documents') return 'employee:read';
-    if (pageTitle == 'Management Insights' ||
-        pageTitle == 'Production Summary' ||
-        pageTitle == 'Inventory Summary' ||
-        pageTitle == 'Sales & Dispatch' ||
-        pageTitle == 'People & Attendance') return 'admin:dashboard:';
-    if (pageTitle == 'Suppliers' ||
-        pageTitle == 'Purchase Orders' ||
-        pageTitle == 'Goods Receipts') return 'purchases:';
-    if (pageTitle == 'Stock Overview' ||
-        pageTitle == 'Stock Ledger' ||
-        pageTitle == 'Inward & Issue' ||
-        pageTitle == 'Material Inward' ||
-        pageTitle == 'Material Issue' ||
-        pageTitle == 'Transfers' ||
-        pageTitle == 'Reservations' ||
-        pageTitle == 'Finished Box Storage' ||
-        pageTitle == 'Finished Box Allocation' ||
-        pageTitle == 'Customer Return Receipts') return 'warehouse:';
-    if (pageTitle == 'Customers' || pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests' ||
+  List<String> _viewPermissionsForPage(String pageTitle) {
+    if (pageTitle == 'Overview') return const [];
+    if (pageTitle == 'Employee Register' || pageTitle == 'Employee Documents') return const ['employee:read', 'employee:write'];
+    if (pageTitle == 'User Accounts') return const ['accounts:manage'];
+    if (pageTitle == 'Attendance') return const ['attendance:read', 'attendance:write'];
+    if (pageTitle == 'Employee QR Codes') return const ['qr:manage'];
+    if (pageTitle == 'Management Insights' || pageTitle == 'Production Summary' ||
+        pageTitle == 'Inventory Summary' || pageTitle == 'Sales & Dispatch' ||
+        pageTitle == 'People & Attendance') return const [
+      'admin:dashboard:summary:read','admin:dashboard:activity:read','admin:dashboard:operations:read',
+    ];
+    if (pageTitle == 'Suppliers' || pageTitle == 'Purchase Orders' || pageTitle == 'Goods Receipts') return const ['purchases:read', 'purchases:write'];
+    if (pageTitle == 'Stock Overview' || pageTitle == 'Stock Ledger' || pageTitle == 'Inward & Issue' ||
+        pageTitle == 'Material Inward' || pageTitle == 'Material Issue' || pageTitle == 'Transfers' ||
+        pageTitle == 'Reservations' || pageTitle == 'Finished Box Storage' ||
+        pageTitle == 'Finished Box Allocation' || pageTitle == 'Customer Return Receipts') return const ['warehouse:read', 'warehouse:write'];
+    if (pageTitle == 'Customers') return const ['sales:read', 'sales:write'];
+    if (pageTitle == 'Box Specifications' || pageTitle == 'Production Mappings') return const ['sales:specifications:read', 'sales:specifications:write'];
+    if (pageTitle == 'Customer Orders' || pageTitle == 'Dispatch Requests' ||
         pageTitle == 'Customer Delivery Confirmations' || pageTitle == 'Customer Returns' ||
-        pageTitle == 'Customer Return Resolutions' ||
-        pageTitle == 'Delivery Discrepancy Resolutions') return 'sales:';
-    if (pageTitle == 'Box Specifications' || pageTitle == 'Production Mappings') return 'sales:specifications:';
-    if (pageTitle == 'Job Cards' ||
-        pageTitle == 'Stage Board' ||
-        pageTitle == 'WIP & Output' ||
-        pageTitle == 'Work in Progress' ||
-        pageTitle == 'Corrugated WIP' ||
-        pageTitle == 'Production Output' ||
-        pageTitle == 'Rework') return 'production:';
-    if (pageTitle == 'Inward Inspections' ||
-        pageTitle == 'Finished Box Inspections' ||
-        pageTitle == 'Customer Return Inspections' ||
-        pageTitle == 'Inspection Reports' ||
-        pageTitle == 'Findings' ||
-        pageTitle == 'Dispositions' ||
-        pageTitle == 'Special Attention') return 'quality:';
-    if (pageTitle == 'Breakdowns' ||
-        pageTitle == 'Repair Jobs' ||
-        pageTitle == 'Parts Usage' ||
-        pageTitle == 'Operational Tests' ||
-        pageTitle == 'Preventive Schedules' ||
-        pageTitle == 'Preventive Inspections') return 'maintenance:';
-    if (pageTitle == 'Shipment Queue' ||
-        pageTitle == 'Pre-dispatch Inspection' ||
-        pageTitle == 'Loading & Challan' ||
-        pageTitle == 'Loading Manifest' ||
-        pageTitle == 'Challan Register' ||
-        pageTitle == 'Transport Updates' ||
-        pageTitle == 'Transporter Delivery Status') return 'dispatch:';
-    return null;
+        pageTitle == 'Customer Return Resolutions' || pageTitle == 'Delivery Discrepancy Resolutions') return const ['sales:orders:read', 'sales:orders:write'];
+    if (pageTitle == 'Job Cards' || pageTitle == 'Stage Board' || pageTitle == 'WIP & Output' ||
+        pageTitle == 'Work in Progress' || pageTitle == 'Corrugated WIP' ||
+        pageTitle == 'Production Output' || pageTitle == 'Rework') return const ['production:read'];
+    if (pageTitle == 'Inward Inspections' || pageTitle == 'Finished Box Inspections' ||
+        pageTitle == 'Customer Return Inspections' || pageTitle == 'Inspection Reports' ||
+        pageTitle == 'Findings' || pageTitle == 'Dispositions') return const ['quality:read', 'quality:report'];
+    if (pageTitle == 'Special Attention') return const ['quality:special-attention:review'];
+    if (pageTitle == 'Breakdowns' || pageTitle == 'Repair Jobs' || pageTitle == 'Parts Usage' ||
+        pageTitle == 'Operational Tests' || pageTitle == 'Preventive Schedules' ||
+        pageTitle == 'Preventive Inspections') return const ['maintenance:read', 'maintenance:work', 'maintenance:report', 'maintenance:assign'];
+    if (pageTitle == 'Shipment Queue' || pageTitle == 'Pre-dispatch Inspection' ||
+        pageTitle == 'Loading & Challan' || pageTitle == 'Loading Manifest' ||
+        pageTitle == 'Challan Register' || pageTitle == 'Transport Updates' ||
+        pageTitle == 'Transporter Delivery Status') return const ['dispatch:read', 'dispatch:write', 'dispatch:approve'];
+    if (pageTitle == 'Transport Masters') return const ['dispatch:transport:manage'];
+    return const [];
   }
 
   bool canViewPage(String pageTitle) {
     if (isPreviewOnly || pageTitle == 'Overview') return true;
     if (account!.passwordChangeRequired) return false;
-    final required = _permissionPrefixForPage(pageTitle);
-    if (required == null) return false;
-    if (required == 'employee:read' || required == 'accounts:manage' ||
-        required == 'attendance:read' || required == 'qr:manage') {
-      return account!.permissions.contains(required) ||
-          (required == 'attendance:read' && account!.permissions.contains('attendance:write')) ||
-          (required == 'employee:read' && account!.permissions.contains('employee:write'));
-    }
-    return account!.permissions.any((permission) => permission.startsWith(required));
+    return _viewPermissionsForPage(pageTitle).any(account!.permissions.contains);
   }
 
   List<String> _draftPermissionsForPage(String pageTitle) {
