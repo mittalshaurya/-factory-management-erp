@@ -7,6 +7,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New box specification draft': 'नया बॉक्स विनिर्देश प्रारूप',
+  'Attributes JSON (optional)': 'विशेषताएँ JSON (वैकल्पिक)',
+  'Change reason (optional)': 'परिवर्तन का कारण (वैकल्पिक)',
+  'Review box specification': 'बॉक्स विनिर्देश की समीक्षा',
+  'All specifications': 'सभी विनिर्देश',
+  'Specification status': 'विनिर्देश स्थिति',
+  'No box specifications loaded': 'कोई बॉक्स विनिर्देश लोड नहीं हुआ',
+  'No specifications match these filters': 'इन फ़िल्टर से कोई विनिर्देश मेल नहीं खाता',
   'New customer draft': 'नया ग्राहक प्रारूप',
   'Review customer': 'ग्राहक की समीक्षा',
   'All customers': 'सभी ग्राहक',
