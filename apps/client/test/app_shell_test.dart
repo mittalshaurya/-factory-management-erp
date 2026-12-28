@@ -232,21 +232,40 @@ void main() {
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chief Executive Officer').first);
+    await tester.tap(find.text('Production Manager · Preview only').first);
     await tester.pumpAndSettle();
-    expect(find.text('CEO demo'), findsOneWidget);
-    expect(find.text('Management Insights'), findsWidgets);
-    expect(find.text('Warehouse'), findsNothing);
-    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Production Manager demo'), findsOneWidget);
+    expect(find.text('Production'), findsWidgets);
+    expect(find.text('Warehouse'), findsWidgets);
+    expect(find.text('Dispatch'), findsWidgets);
+    expect(find.text('Sales'), findsWidgets);
     expect(find.text('Dispatch'), findsNothing);
 
     await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Production Operator · Preview only').first);
+    await tester.tap(find.byTooltip('Switch preview user'));
     await tester.pumpAndSettle();
-    expect(find.text('Production demo'), findsOneWidget);
-    expect(find.text('Production'), findsWidgets);
+    await tester.tap(find.text('Quality Inspector').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Quality demo'), findsOneWidget);
+    expect(find.text('Quality'), findsWidgets);
+    expect(find.text('Production'), findsNothing);
     expect(find.text('Sales'), findsNothing);
+
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Admin / CEO').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Admin / CEO demo'), findsOneWidget);
+    expect(find.text('Sales'), findsWidgets);
+    expect(find.text('Warehouse'), findsWidgets);
+    expect(find.text('Management Insights'), findsWidgets);
+
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production Manager · Preview only').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Production Manager demo'), findsOneWidget);
     await tester.tap(find.text('Production').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stage Board').first);
