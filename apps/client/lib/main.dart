@@ -2422,6 +2422,90 @@ class _AttendanceColumnLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
 }
+class _EmployeeQrManagementPage extends StatefulWidget {
+  const _EmployeeQrManagementPage();
+  @override
+  State<_EmployeeQrManagementPage> createState() => _EmployeeQrManagementPageState();
+}
+
+class _EmployeeQrManagementPageState extends State<_EmployeeQrManagementPage> {
+  String _query = '';
+  String _action = 'Issue QR';
+
+  void _prepareQrAction() {
+    final employee = TextEditingController();
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(_action + ' draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          _IntegrationStatusPanel(title: 'Local QR management draft only', message: _action == 'Issue QR'
+              ? 'The server issues an employee QR payload after checking the employee record and permissions. No QR credential is generated in this client.'
+              : 'The server revokes the employee QR credential. Revocation reason is recorded by the authorised server workflow.', icon: Icons.qr_code_2_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: employee, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Employee ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          if (_action == 'Revoke QR') ...[
+            const SizedBox(height: 10),
+            TextFormField(controller: reason, maxLength: 500, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Revocation reason (optional)', border: OutlineInputBorder()))),
+          ],
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final id = employee.text.trim(), note = reason.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: Text('Review ' + _action.toLowerCase()),
+            content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No employee QR credential has been issued or revoked.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Employee ID: ' + id)),
+              if (note.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Reason: ' + note)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review action')),
+      ],
+    )).whenComplete(() { employee.dispose(); reason.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = WorkspaceAccessScope.of(context).canCreateDraftFor('Employee QR Codes');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Employee QR service not connected', message: 'The API supports issuing, reading, resolving and revoking employee QR credentials. The QR payload is server-generated and must never be fabricated by the client.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Employee QR codes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canManage) Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: () => setState(() => _action = 'Revoke QR'), icon: const Icon(Icons.block_outlined), label: const Text('Revoke draft')),
+          FilledButton.icon(onPressed: () { setState(() => _action = 'Issue QR'); _prepareQrAction(); }, icon: const Icon(Icons.qr_code_2_outlined), label: const Text('Issue QR draft')),
+        ]),
+      ]),
+      const SizedBox(height: 14),
+      TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee ID or name', border: OutlineInputBorder()))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Employee ID'), _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('QR status'), _AttendanceColumnLabel('Issued at'), _AttendanceColumnLabel('Issued by'), _AttendanceColumnLabel('Revoked at'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty ? Icons.filter_alt_off : Icons.qr_code_2_outlined, size: 38, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty ? 'No employee QR records match this search' : 'No employee QR records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Server-issued QR identity records will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 12),
+      const _IntegrationStatusPanel(title: 'Credential security boundary', message: 'QR payloads are identity credentials. The client displays only server-issued payloads and never generates, guesses or reactivates them locally.', icon: Icons.lock_outline),
+    ]);
+  }
+}
+
 class _EmployeeDocumentsPage extends StatelessWidget {
   const _EmployeeDocumentsPage({required this.showQr});
   final bool showQr;
@@ -2543,7 +2627,7 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
             _OverviewLink('Employee Documents', 'Review document references and expiry dates.', Icons.folder_open_outlined, 5),
           ], onOpen: (value) => setState(() => _page = value))
       : _page == 3 ? const _AttendancePage()
-      : _page == 4 ? const _EmployeeDocumentsPage(showQr: true)
+      : _page == 4 ? const _EmployeeQrManagementPage()
       : _page == 5 ? const _EmployeeDocumentsPage(showQr: false)
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No records to display',
