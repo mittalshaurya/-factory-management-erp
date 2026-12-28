@@ -4026,7 +4026,6 @@ class _WarehouseStockOverviewPage extends StatefulWidget {
 }
 
 class _WarehouseStockOverviewPageState extends State<_WarehouseStockOverviewPage> {
-  String _query = '';
   final itemId = TextEditingController();
   final locationId = TextEditingController();
   final key = GlobalKey<FormState>();
