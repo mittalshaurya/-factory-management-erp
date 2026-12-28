@@ -7,6 +7,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Record preventive inspection draft': 'निवारक निरीक्षण प्रारूप दर्ज करें',
+  'Preventive schedule ID': 'निवारक शेड्यूल ID',
+  'Inspection result': 'निरीक्षण परिणाम',
+  'Inspection notes (optional)': 'निरीक्षण टिप्पणी (वैकल्पिक)',
+  'Review preventive inspection': 'निवारक निरीक्षण की समीक्षा',
+  'No preventive inspections loaded': 'कोई निवारक निरीक्षण लोड नहीं हुआ',
+  'No preventive inspections match these filters': 'इन फ़िल्टर से कोई निवारक निरीक्षण मेल नहीं खाता',
+  'Preventive inspection workflow': 'निवारक निरीक्षण कार्यप्रवाह',
   'Change role draft': 'भूमिका बदलने का प्रारूप',
   'Enable / disable': 'सक्षम / अक्षम करें',
   'User account ID': 'उपयोगकर्ता खाता ID',
