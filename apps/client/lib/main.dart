@@ -7,6 +7,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Issue QR draft': 'QR जारी करने का प्रारूप',
+  'Revoke draft': 'रद्द करने का प्रारूप',
+  'Revocation reason (optional)': 'रद्द करने का कारण (वैकल्पिक)',
+  'Review action': 'कार्रवाई की समीक्षा',
+  'No employee QR records loaded': 'कोई कर्मचारी QR रिकॉर्ड लोड नहीं हुआ',
+  'No employee QR records match this search': 'इस खोज से कोई कर्मचारी QR रिकॉर्ड मेल नहीं खाता',
+  'Employee QR codes': 'कर्मचारी QR कोड',
   'Quality findings': 'क्वालिटी निष्कर्ष',
   'All deviations': 'सभी विचलन',
   'Deviation status': 'विचलन स्थिति',
