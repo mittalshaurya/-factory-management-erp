@@ -4465,7 +4465,7 @@ class _WarehouseTransfersPageState extends State<_WarehouseTransfersPage> {
               final text = v?.trim() ?? '';
               if (entry.key == 'Reel ID (optional)' && text.isEmpty) return null;
               if (text.isEmpty) return 'Required';
-              if (entry.key.endsWith('ID') && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
+              if ((entry.key.endsWith('ID') || entry.key.startsWith('Reel ID')) && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid UUID';
               if (entry.key == 'Transfer quantity') { final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999999.999999) return 'Enter a positive quantity'; if (text.contains('.') && text.split('.').last.length > 6) return 'Maximum 6 decimal places'; }
               if (entry.key == 'Idempotency key' && text.length > 120) return 'Maximum 120 characters';
               if (entry.key == 'Transfer reason' && text.length > 500) return 'Maximum 500 characters';
