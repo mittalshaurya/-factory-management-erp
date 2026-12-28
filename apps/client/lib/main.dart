@@ -6,6 +6,11 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Record delivery challan draft': 'डिलीवरी चालान प्रारूप दर्ज करें',
+  'Prepare box scan draft': 'बॉक्स स्कैन प्रारूप तैयार करें',
+  'Scanned box code': 'स्कैन किया गया बॉक्स कोड',
+  'Delivery challan reference': 'डिलीवरी चालान संदर्भ',
+  'Review box scan': 'बॉक्स स्कैन की समीक्षा',
   'New production job-card draft': 'नया उत्पादन जॉब-कार्ड प्रारूप',
   'Confirmed Sales order ID': 'पुष्ट सेल्स ऑर्डर ID',
   'Review production job card': 'उत्पादन जॉब कार्ड की समीक्षा',
