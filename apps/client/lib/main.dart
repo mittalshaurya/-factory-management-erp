@@ -3279,6 +3279,7 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
       : _page == 3 ? const _MaintenancePartsUsagePage()
       : _page == 4 ? const _MaintenanceOperationalTestsPage()
       : _page == 5 ? const _PreventiveSchedulesPage()
+      : _page == 6 ? const _PreventiveInspectionsPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No maintenance records to display',
           emptyMessage: 'Verified maintenance data is required before machine records appear.',
@@ -3291,6 +3292,92 @@ class _MaintenanceWorkspaceState extends State<_MaintenanceWorkspace> {
             _ => const ['Schedule', 'Machine', 'Inspection result', 'Performed by', 'Performed date'],
           }),
   );
+}
+
+class _PreventiveInspectionsPage extends StatefulWidget {
+  const _PreventiveInspectionsPage();
+  @override
+  State<_PreventiveInspectionsPage> createState() => _PreventiveInspectionsPageState();
+}
+
+class _PreventiveInspectionsPageState extends State<_PreventiveInspectionsPage> {
+  String _query = '';
+  String _result = 'All results';
+
+  void _recordInspectionDraft() {
+    final schedule = TextEditingController();
+    final notes = TextEditingController();
+    final key = GlobalKey<FormState>();
+    String result = 'PASS';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Record preventive inspection draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local inspection draft only', message: 'A preventive inspection is recorded against a machine maintenance schedule. The API supports PASS or FAIL with optional notes; no additional checklist or acceptance criteria are invented.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: schedule, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Preventive schedule ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: result, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Inspection result', border: OutlineInputBorder())), items: const ['PASS', 'FAIL'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => refresh(() => result = v ?? 'PASS')),
+          const SizedBox(height: 10),
+          TextFormField(controller: notes, maxLength: 4000, maxLines: 4, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Inspection notes (optional)', border: OutlineInputBorder())), validator: (v) => (v?.length ?? 0) > 4000 ? 'Maximum 4000 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final id = schedule.text.trim(), note = notes.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review preventive inspection'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No preventive inspection has been recorded and no schedule state has changed.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Schedule ID: ' + id)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Result: ' + result)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Notes: ' + (note.isEmpty ? '—' : note))),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review inspection')),
+      ],
+    ))).whenComplete(() { schedule.dispose(); notes.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Preventive Inspections');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Preventive inspection workflow', steps: ['Active machine schedule', 'Due inspection', 'PASS / FAIL result', 'Inspection history'], note: 'The inspection result is recorded against the selected schedule. A failed inspection is preserved as a result and is not silently converted into a repair job or breakdown.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Preventive inspection service not connected', message: 'The API records the inspection result and notes against a schedule ID. The server owns schedule validity, inspection timing and audit history.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Preventive inspections', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _recordInspectionDraft, icon: const Icon(Icons.add), label: const Text('New inspection draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search schedule, machine or inspection note', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _result, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Inspection result', border: OutlineInputBorder(), isDense: true)), items: const ['All results', 'PASS', 'FAIL'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _result = v ?? 'All results'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _result == 'All results' ? null : () => setState(() { _query = ''; _result = 'All results'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Schedule ID'), _AttendanceColumnLabel('Machine'), _AttendanceColumnLabel('Inspection date'), _AttendanceColumnLabel('Result'), _AttendanceColumnLabel('Notes'), _AttendanceColumnLabel('Performed by'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _result != 'All results' ? 'No preventive inspections match these filters' : 'No preventive inspections loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Scheduled inspection history will appear after Maintenance API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _PreventiveSchedulesPage extends StatefulWidget {
