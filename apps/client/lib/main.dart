@@ -6,6 +6,13 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New production job-card draft': 'नया उत्पादन जॉब-कार्ड प्रारूप',
+  'Confirmed Sales order ID': 'पुष्ट सेल्स ऑर्डर ID',
+  'Review production job card': 'उत्पादन जॉब कार्ड की समीक्षा',
+  'Job-card status': 'जॉब-कार्ड स्थिति',
+  'No production job cards loaded': 'कोई उत्पादन जॉब कार्ड लोड नहीं हुआ',
+  'No job cards match these filters': 'इन फ़िल्टर से कोई जॉब कार्ड मेल नहीं खाता',
+  'Production job-card control': 'उत्पादन जॉब-कार्ड नियंत्रण',
   'Prepare shipment draft': 'शिपमेंट प्रारूप तैयार करें',
   'Sales dispatch request ID': 'सेल्स डिस्पैच अनुरोध ID',
   'Approval reason (optional)': 'अनुमोदन का कारण (वैकल्पिक)',
