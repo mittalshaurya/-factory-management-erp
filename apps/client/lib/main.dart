@@ -4602,7 +4602,16 @@ class _WarehouseStockOverviewPageState extends State<_WarehouseStockOverviewPage
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Balance by item and location', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 12),
-        Row(children: [Expanded(child: _stockMetric(context, 'On hand', '—')), const SizedBox(width: 8), Expanded(child: _stockMetric(context, 'Reserved', '—')), const SizedBox(width: 8), Expanded(child: _stockMetric(context, 'Available', '—'))]),
+        LayoutBuilder(builder: (context, constraints) {
+          final metrics = [
+            _stockMetric(context, 'On hand', '—'),
+            _stockMetric(context, 'Reserved', '—'),
+            _stockMetric(context, 'Available', '—'),
+          ];
+          return constraints.maxWidth < 520
+              ? Column(children: [for (final metric in metrics) Padding(padding: const EdgeInsets.only(bottom: 8), child: metric)])
+              : Row(children: [for (var i = 0; i < metrics.length; i++) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: metrics[i])]]);
+        }),
         const Divider(color: Color(0xFF35423D)),
         Center(child: Icon(_lookupPrepared ? Icons.cloud_off_outlined : Icons.inventory_2_outlined, size: 34, color: const Color(0xFF89968E))),
         const SizedBox(height: 8),
