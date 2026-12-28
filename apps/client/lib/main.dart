@@ -2429,6 +2429,118 @@ class _AttendanceColumnLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
 }
+class _EmployeeRegisterPage extends StatefulWidget {
+  const _EmployeeRegisterPage();
+  @override
+  State<_EmployeeRegisterPage> createState() => _EmployeeRegisterPageState();
+}
+
+class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
+  String _query = '';
+  String _status = 'Active employees';
+
+  void _newEmployeeDraft() {
+    final fields = <String, TextEditingController>{
+      'Full name': TextEditingController(),
+      'Address (optional)': TextEditingController(),
+      'Phone (optional)': TextEditingController(),
+      'Email (optional)': TextEditingController(),
+      'Designation': TextEditingController(),
+      'Department code': TextEditingController(),
+      'Joining date': TextEditingController(),
+      'Daily wage': TextEditingController(),
+      'Daily rate effective from': TextEditingController(),
+    };
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('New employee draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local employee draft only', message: 'Employee creation requires a full name, designation, department code, joining date and positive daily wage. The server validates the department and records the wage effective date.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
+            controller: entry.value,
+            readOnly: entry.key.contains('date'),
+            maxLines: entry.key.startsWith('Address') ? 3 : 1,
+            keyboardType: entry.key.startsWith('Email') ? TextInputType.emailAddress : entry.key.startsWith('Phone') ? TextInputType.phone : entry.key == 'Daily wage' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
+            validator: (v) {
+              final text = v?.trim() ?? '';
+              if (entry.key.endsWith('(optional)')) {
+                if (entry.key.startsWith('Email') && text.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(text)) return 'Enter a valid email';
+                if (entry.key.startsWith('Phone') && text.length > 30) return 'Maximum 30 characters';
+                if (entry.key.startsWith('Address') && text.length > 4000) return 'Maximum 4000 characters';
+                return null;
+              }
+              if (text.isEmpty) return 'Required';
+              if (entry.key == 'Full name' && text.length > 150) return 'Maximum 150 characters';
+              if (entry.key == 'Designation' && text.length > 100) return 'Maximum 100 characters';
+              if (entry.key == 'Department code' && text.length > 80) return 'Maximum 80 characters';
+              if (entry.key == 'Joining date' || entry.key == 'Daily rate effective from') { if (DateTime.tryParse(text) == null) return 'Enter a valid date'; }
+              if (entry.key == 'Daily wage') { final wage = double.tryParse(text); if (wage == null || wage < 0.01 || wage > 999999999999.99) return 'Enter a positive daily wage'; }
+              return null;
+            },
+            onTap: entry.key.contains('date') ? () async {
+              final picked = await showDatePicker(context: dialogContext, initialDate: DateTime.now(), firstDate: DateTime(1950), lastDate: DateTime(2100));
+              if (picked != null) entry.value.text = picked.year.toString() + '-' + picked.month.toString().padLeft(2, '0') + '-' + picked.day.toString().padLeft(2, '0');
+            } : null,
+            decoration: _localizedDecoration(context, InputDecoration(labelText: entry.key, border: const OutlineInputBorder(), suffixIcon: entry.key.contains('date') ? const Icon(Icons.calendar_today_outlined) : null)),
+          )),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {for (final entry in fields.entries) entry.key: entry.value.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review employee'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not created', message: 'No employee record or daily wage history has been created.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review employee')),
+      ],
+    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Employee Register');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Employee register service not connected', message: 'Employee records include department and designation, joining date and effective-dated daily wage. Archive and restore are separate actions; the server validates the employee lifecycle.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Employee register', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newEmployeeDraft, icon: const Icon(Icons.add), label: const Text('New employee draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee name or ID', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Employee status', border: OutlineInputBorder(), isDense: true)), items: const ['Active employees', 'Archived employees', 'All employees'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'Active employees'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'Active employees' ? null : () => setState(() { _query = ''; _status = 'Active employees'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Employee ID'), _AttendanceColumnLabel('Full name'), _AttendanceColumnLabel('Department'), _AttendanceColumnLabel('Designation'), _AttendanceColumnLabel('Joining date'), _AttendanceColumnLabel('Employment status'), _AttendanceColumnLabel('Current daily wage'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'Active employees' ? Icons.filter_alt_off : Icons.badge_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'Active employees' ? 'No employees match these filters' : 'No employee records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Employee profiles will appear after Employee API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _EmployeeQrManagementPage extends StatefulWidget {
   const _EmployeeQrManagementPage();
   @override
@@ -2633,6 +2745,7 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
             _OverviewLink('Employee QR Codes', 'Review employee identity QR issuance and revocation.', Icons.qr_code_2_outlined, 4),
             _OverviewLink('Employee Documents', 'Review document references and expiry dates.', Icons.folder_open_outlined, 5),
           ], onOpen: (value) => setState(() => _page = value))
+      : _page == 1 ? const _EmployeeRegisterPage()
       : _page == 3 ? const _AttendancePage()
       : _page == 4 ? const _EmployeeQrManagementPage()
       : _page == 5 ? const _EmployeeDocumentsPage(showQr: false)
