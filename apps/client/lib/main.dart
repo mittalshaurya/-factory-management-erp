@@ -4025,6 +4025,8 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
       : _page == 2 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.finishedBox)
       : _page == 3 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.customerReturn)
       : _page == 4 ? const _InspectionReportsPage()
+      : _page == 5 ? const _QualityFindingsPage()
+      : _page == 6 ? const _QualityDispositionsPage()
       : _page == 7 ? const _QualitySpecialAttentionPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
@@ -4195,6 +4197,84 @@ class _WarehouseTransfersPageState extends State<_WarehouseTransfersPage> {
       ]))),
     ]);
   }
+}
+
+class _QualityFindingsPage extends StatefulWidget {
+  const _QualityFindingsPage();
+  @override
+  State<_QualityFindingsPage> createState() => _QualityFindingsPageState();
+}
+
+class _QualityFindingsPageState extends State<_QualityFindingsPage> {
+  String _query = '';
+  String _deviation = 'All deviations';
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Inspection finding register not connected', message: 'Findings are the observation rows recorded inside a submitted Quality inspection report. This page is a focused view of those observations, not a separate source of inspection criteria or tolerances.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 18),
+    Text('Quality findings', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review observed values, deviations and inspector notes across submitted reports.'),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search report, parameter or observation note', border: OutlineInputBorder(), isDense: true)));
+      final filter = DropdownButtonFormField<String>(value: _deviation, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Deviation status', border: OutlineInputBorder(), isDense: true)), items: const ['All deviations', 'NOT_ASSESSED', 'PASS', 'FAIL', 'NOT_APPLICABLE'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _deviation = v ?? 'All deviations'));
+      final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _deviation == 'All deviations' ? null : () => setState(() { _query = ''; _deviation = 'All deviations'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+      return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+    }))),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Parameter'), _AttendanceColumnLabel('Observed value'), _AttendanceColumnLabel('Deviation'), _AttendanceColumnLabel('Deviation note'), _AttendanceColumnLabel('Observed at'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 18),
+      Icon(_query.isNotEmpty || _deviation != 'All deviations' ? Icons.filter_alt_off : Icons.search_outlined, size: 34, color: const Color(0xFF89968E)),
+      const SizedBox(height: 10),
+      Center(child: Text(_query.isNotEmpty || _deviation != 'All deviations' ? 'No findings match these filters' : 'No inspection findings loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Observation-level findings will appear from submitted Quality reports.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+    ]))),
+  ]);
+}
+
+class _QualityDispositionsPage extends StatefulWidget {
+  const _QualityDispositionsPage();
+  @override
+  State<_QualityDispositionsPage> createState() => _QualityDispositionsPageState();
+}
+
+class _QualityDispositionsPageState extends State<_QualityDispositionsPage> {
+  String _query = '';
+  String _status = 'All report statuses';
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    const _IntegrationStatusPanel(title: 'Quality disposition register not connected', message: 'This register presents the recorded outcome of submitted inspection reports. It does not independently release Warehouse stock; source-specific Quality and Warehouse workflows enforce the actual disposition.', icon: Icons.cloud_off_outlined),
+    const SizedBox(height: 18),
+    Text('Quality dispositions', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+    const SizedBox(height: 5),
+    const Text('Review submitted, flagged and withdrawn inspection outcomes separately from individual findings.'),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+      final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search report, job card or batch', border: OutlineInputBorder(), isDense: true)));
+      final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Report status', border: OutlineInputBorder(), isDense: true)), items: const ['All report statuses', 'DRAFT', 'SUBMITTED', 'FLAGGED', 'WITHDRAWN'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All report statuses'));
+      final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All report statuses' ? null : () => setState(() { _query = ''; _status = 'All report statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+      return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+    }))),
+    const SizedBox(height: 14),
+    Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+        _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Form type'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Report date'), _AttendanceColumnLabel('Inspector'), _AttendanceColumnLabel('Submitted at'), _AttendanceColumnLabel('Status'),
+      ])),
+      const Divider(color: Color(0xFF35423D)),
+      const SizedBox(height: 18),
+      Icon(_query.isNotEmpty || _status != 'All report statuses' ? Icons.filter_alt_off : Icons.rule_outlined, size: 34, color: const Color(0xFF89968E)),
+      const SizedBox(height: 10),
+      Center(child: Text(_query.isNotEmpty || _status != 'All report statuses' ? 'No dispositions match these filters' : 'No Quality dispositions loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+      const SizedBox(height: 5),
+      const Center(child: Text('Inspection report outcomes will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+    ]))),
+  ]);
 }
 
 class _QualitySpecialAttentionPage extends StatefulWidget {
