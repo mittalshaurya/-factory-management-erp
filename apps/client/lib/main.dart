@@ -685,7 +685,7 @@ const _hindiUi = <String, String>{
   'Select date': 'तारीख चुनें',
   'Search employee': 'कर्मचारी खोजें',
   'Search job card or report reference': 'जॉब कार्ड या रिपोर्ट संदर्भ खोजें',
-  'Search ${widget.title}': '${widget.title} खोजें',
+  'Search': 'खोजें',
   'Attendance status': 'उपस्थिति स्थिति',
   'All statuses': 'सभी स्थितियाँ',
   'Present': 'उपस्थित',
@@ -1372,7 +1372,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
             ),
           const Padding(
             padding: EdgeInsets.only(left: 8, right: 20),
-            child: Center(child: _ConnectionBadge()),
+            child: Center(child: _ConnectionBadge(authenticated: widget.accountSummary != null)),
           ),
         ],
       ),
@@ -1465,7 +1465,9 @@ class _WorkspacePageState extends State<_WorkspacePage> {
 }
 
 class _ConnectionBadge extends StatelessWidget {
-  _ConnectionBadge(authenticated: widget.accountSummary != null);
+  const _ConnectionBadge({required this.authenticated});
+
+  final bool authenticated;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -4140,7 +4142,7 @@ class _TransportMastersPageState extends State<_TransportMastersPage> {
         onSelectionChanged: (value) => setState(() { _kind = value.first; _query = ''; }),
       ),
       const SizedBox(height: 14),
-      Card(child: Padding(padding: const EdgeInsets.all(14), child: TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ' + _kind.toLowerCase(), border: const OutlineInputBorder(), isDense: true)))),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'Search ' + _kind.toLowerCase(), border: const OutlineInputBorder(), isDense: true))))),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [for (final column in columns) _AttendanceColumnLabel(column)])),
