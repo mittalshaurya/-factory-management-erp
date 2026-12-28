@@ -1067,6 +1067,7 @@ class WorkspaceAccessPolicy {
         return const ['accounts:manage'];
       case 'Attendance':
         return const ['attendance:write'];
+      case 'Employee QR Codes':
       case 'QR & Documents':
         return const ['qr:manage'];
       default:
