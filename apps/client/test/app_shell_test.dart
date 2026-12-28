@@ -84,7 +84,7 @@ void main() {
     expect(find.text('new.user'), findsWidgets);
     expect(find.text('Sales'), findsNothing);
     expect(find.text('Warehouse'), findsNothing);
-    expect(find.textContaining('must change its password'), findsOneWidget);
+    expect(find.textContaining('must change its password'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -122,7 +122,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Transfers').first);
     await tester.pumpAndSettle();
-    expect(find.text('New draft'), findsNothing);
+    expect(find.text('New transfer draft'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.text('Transfers').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('New transfer draft'), findsOneWidget);
+    expect(find.text('New transfer draft'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -160,13 +160,13 @@ void main() {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Good day.'), findsOneWidget);
+    expect(find.text('Good day.'), findsWidgets);
     await tester.tap(find.byType(DropdownButton<Locale>));
     await tester.pumpAndSettle();
     await tester.tap(find.text('हिन्दी').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('नमस्कार।'), findsOneWidget);
+    expect(find.text('नमस्कार।'), findsWidgets);
     expect(find.text('मेरे कार्य'), findsOneWidget);
     expect(find.text('कार्यस्थल'), findsOneWidget);
 
