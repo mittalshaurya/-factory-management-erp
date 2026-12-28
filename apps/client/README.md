@@ -28,7 +28,7 @@
 - Maintenance pages for Overview, dedicated Breakdown reporting, separate Repair Jobs and Parts Usage workspaces, Operational Tests, Preventive Schedules and Preventive Inspections.
 - Dispatch pages for Overview, a dedicated Shipment Queue, Quality PDI hand-off, separate Loading Manifest box-scan and Challan Register reference workflows, Transport Updates, Transport Masters, and delivery status visibility; Dispatch remains distinct from Warehouse stock allocation.
 - Management Insights pages with date-scoped report layouts, metric placeholders, trend/breakdown areas and detail tables.
-- Employee pages for Overview, a dedicated Employee Register with effective-dated daily wage drafts, User Accounts, a dedicated monthly Attendance register, and dedicated server-issued Employee QR issuance/revocation and separate Employee Documents workspaces.
+- Employee pages for Overview, a dedicated Employee Register with effective-dated daily wage drafts, dedicated User Accounts role/enable controls, a dedicated monthly Attendance register, and dedicated server-issued Employee QR issuance/revocation and separate Employee Documents workspaces.
 - Reusable integration-status panel and a narrow-screen Modules sheet so all departments remain reachable on phones.
 - Explicit “Backend connection not verified” status and module placeholder state.
 - Minimal Flutter-only dependency manifest; no production API, persistence, scanner or printing package has been selected or added yet.
