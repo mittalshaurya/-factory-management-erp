@@ -6265,13 +6265,13 @@ class _ProductionJobCardsPageState extends State<_ProductionJobCardsPage> {
           const SizedBox(height: 14),
           for (final entry in fields.entries) Padding(padding: const EdgeInsets.only(bottom: 10), child: TextFormField(
             controller: entry.value,
-            maxLength: entry.key == 'Job card number' ? 60 : null,
+            maxLength: entry.key == 'Job card number' ? 40 : null,
             keyboardType: entry.key == 'Planned quantity' ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.text,
             validator: (v) {
               final text = v?.trim() ?? '';
               if (text.isEmpty) return 'Required';
               if (entry.key == 'Confirmed Sales order ID' && !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(text)) return 'Enter a valid Sales order UUID';
-              if (entry.key == 'Job card number' && text.length > 60) return 'Maximum 60 characters';
+              if (entry.key == 'Job card number' && text.length > 40) return 'Maximum 40 characters';
               if (entry.key == 'Planned quantity') { final q = double.tryParse(text); if (q == null || q <= 0 || q > 99999999999.999) return 'Enter a positive quantity'; if (text.contains('.') && text.split('.').last.length > 3) return 'Maximum 3 decimal places'; }
               return null;
             },
@@ -6313,7 +6313,7 @@ class _ProductionJobCardsPageState extends State<_ProductionJobCardsPage> {
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
         final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search job card, Sales order or customer', border: OutlineInputBorder(), isDense: true)));
-        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Job-card status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Job-card status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'PLANNED', 'IN_PROGRESS', 'COMPLETED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
         final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
         return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
       }))),
