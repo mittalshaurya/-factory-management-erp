@@ -1073,8 +1073,8 @@ class WorkspaceAccessPolicy {
       case 'Challan Register':
       case 'Transport Updates':
         return const ['dispatch:write'];
-      case 'Delivery Confirmation':
-        return const ['dispatch:complete', 'dispatch:write'];
+      case 'Transporter Delivery Status':
+        return const ['dispatch:write'];
       case 'Pre-dispatch Inspection':
         return const ['dispatch:approve', 'dispatch:write'];
       case 'Employee Register':
@@ -3565,7 +3565,7 @@ class _DispatchDeliveryStatusPageState extends State<_DispatchDeliveryStatusPage
 
   @override
   Widget build(BuildContext context) {
-    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Delivery Confirmation');
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Transporter Delivery Status');
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const _IntegrationStatusPanel(title: 'Transporter delivery status service not connected', message: 'Dispatch records transporter-reported delivery or discrepancy status and optional evidence. This is not the Sales customer delivery confirmation and does not close a Sales order.', icon: Icons.cloud_off_outlined),
       const SizedBox(height: 18),
@@ -3752,7 +3752,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
     _WorkspacePageDefinition('Loading Manifest', Icons.inventory_2_outlined, 'Physical loading against allocated shipment quantities'),
     _WorkspacePageDefinition('Challan Register', Icons.receipt_long_outlined, 'Shipment challan references and issue details'),
     _WorkspacePageDefinition('Transport Updates', Icons.route_outlined, 'Transporter and shipment progress'),
-    _WorkspacePageDefinition('Delivery Confirmation', Icons.task_alt_outlined, 'Customer delivery status'),
+    _WorkspacePageDefinition('Transporter Delivery Status', Icons.task_alt_outlined, 'Transporter-reported delivery status, distinct from customer confirmation'),
     _WorkspacePageDefinition('Transport Masters', Icons.directions_bus_outlined, 'Transporters, vehicles and drivers'),
   ];
   @override
@@ -3770,7 +3770,7 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _OverviewLink('Loading Manifest', 'Record physical loading against allocated quantities.', Icons.inventory_2_outlined, 3),
             _OverviewLink('Challan Register', 'Maintain shipment challan references and issue details.', Icons.receipt_long_outlined, 4),
             _OverviewLink('Transport Updates', 'Review transporter and shipment progress.', Icons.route_outlined, 5),
-            _OverviewLink('Delivery Confirmation', 'Track customer delivery separately from dispatch completion.', Icons.task_alt_outlined, 6),
+            _OverviewLink('Transporter Delivery Status', 'Review transporter-reported status separately from Sales customer confirmation.', Icons.task_alt_outlined, 6),
             _OverviewLink('Transport Masters', 'Maintain transporter, vehicle and driver references.', Icons.directions_bus_outlined, 7),
           ],
           onOpen: (value) => setState(() => _page = value),
