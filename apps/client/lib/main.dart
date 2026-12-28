@@ -7,6 +7,19 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New employee draft': 'नया कर्मचारी प्रारूप',
+  'Full name': 'पूरा नाम',
+  'Department code': 'विभाग कोड',
+  'Joining date': 'नियुक्ति तिथि',
+  'Daily wage': 'दैनिक वेतन',
+  'Daily rate effective from (optional)': 'दैनिक दर प्रभावी तिथि (वैकल्पिक)',
+  'Review employee': 'कर्मचारी की समीक्षा',
+  'Active employees': 'सक्रिय कर्मचारी',
+  'Archived employees': 'संग्रहीत कर्मचारी',
+  'All employees': 'सभी कर्मचारी',
+  'Employee status': 'कर्मचारी स्थिति',
+  'No employee records loaded': 'कोई कर्मचारी रिकॉर्ड लोड नहीं हुआ',
+  'No employees match these filters': 'इन फ़िल्टर से कोई कर्मचारी मेल नहीं खाता',
   'Issue QR draft': 'QR जारी करने का प्रारूप',
   'Revoke draft': 'रद्द करने का प्रारूप',
   'Revocation reason (optional)': 'रद्द करने का कारण (वैकल्पिक)',
