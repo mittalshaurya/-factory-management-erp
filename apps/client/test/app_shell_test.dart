@@ -89,7 +89,7 @@ void main() {
   });
 
   testWidgets('authenticated workspace and page visibility follow returned permissions', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -127,7 +127,7 @@ void main() {
   });
 
   testWidgets('write permission exposes local draft controls while read permission does not', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -152,7 +152,7 @@ void main() {
   });
 
   testWidgets('English and Hindi can be selected across the workspace shell', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -212,7 +212,7 @@ void main() {
   });
 
   testWidgets('preview user switcher restricts navigation and pages to each role', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -280,7 +280,7 @@ void main() {
   });
 
   testWidgets('Production Manager preview exposes stage entry but not job-card administration', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -312,7 +312,7 @@ void main() {
   });
 
   testWidgets('production workspace shows approved stage navigation and an honest empty state', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -335,7 +335,7 @@ void main() {
   });
 
   testWidgets('warehouse inward and issue are separate pages', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -360,7 +360,7 @@ void main() {
   });
 
   testWidgets('production WIP and output have separate page responsibilities', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -383,7 +383,7 @@ void main() {
   });
 
   testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -420,7 +420,7 @@ void main() {
   });
 
   testWidgets('overview shortcuts open their corresponding pages', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -434,7 +434,7 @@ void main() {
   });
 
   testWidgets('purchases workspace separates purchase orders and goods receipts', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -461,7 +461,7 @@ void main() {
   });
 
   testWidgets('warehouse inward and issue drafts have distinct review previews', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -497,7 +497,7 @@ void main() {
   });
 
   testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -530,7 +530,7 @@ void main() {
   });
 
   testWidgets('quality workspace separates inspection reports from dispositions', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -555,7 +555,7 @@ void main() {
   });
 
   testWidgets('maintenance workspace presents breakdown, repair and test sections', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -581,7 +581,7 @@ void main() {
   });
 
   testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -616,7 +616,7 @@ void main() {
   });
 
   testWidgets('employee workspace exposes approved first-release areas', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -644,7 +644,7 @@ void main() {
   });
 
   testWidgets('management insights uses a date-scoped report layout', (tester) async {
-    await tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -660,7 +660,7 @@ void main() {
   });
 
   testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
-    await tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -701,7 +701,7 @@ void main() {
   });
 
   testWidgets('repairs and parts draft previews the correct line label without crashing on a narrow screen', (tester) async {
-    await tester.view.physicalSize = const Size(390, 844);
+    tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
