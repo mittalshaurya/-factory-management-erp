@@ -1897,7 +1897,7 @@ class _DepartmentLayout extends StatelessWidget {
               Text(eyebrow, style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: palette.accent, letterSpacing: 1.65, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w750)),
+              Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
               Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF65736B), height: 1.45)),
             ])),
