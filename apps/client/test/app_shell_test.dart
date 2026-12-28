@@ -194,7 +194,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('production client starts without claiming backend connectivity', (tester) async {
+  testWidgets('production client starts in an explicitly labelled Administrator demo profile', (tester) async {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
 
@@ -205,8 +205,55 @@ void main() {
     expect(find.text('Assigned work'), findsOneWidget);
     expect(find.text('Pending actions'), findsOneWidget);
     expect(find.text('Recent activity'), findsOneWidget);
-    expect(find.textContaining('All departments are visible for preview only'), findsOneWidget);
-    expect(find.textContaining('This preview does not grant access.'), findsOneWidget);
+    expect(find.text('Admin demo'), findsOneWidget);
+    expect(find.textContaining('Demo permission profile · no live session'), findsOneWidget);
+    expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
+  });
+
+  testWidgets('preview user switcher restricts navigation to the selected role', (tester) async {
+    await tester.view.setPhysicalSize(const Size(1440, 1000));
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const FactoryErpApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Warehouse Manager').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Warehouse demo'), findsOneWidget);
+    expect(find.text('Warehouse'), findsWidgets);
+    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Purchases'), findsNothing);
+    expect(find.text('Production'), findsNothing);
+    expect(find.text('Quality'), findsNothing);
+
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chief Executive Officer').first);
+    await tester.pumpAndSettle();
+    expect(find.text('CEO demo'), findsOneWidget);
+    expect(find.text('Management Insights'), findsWidgets);
+    expect(find.text('Warehouse'), findsNothing);
+    expect(find.text('Sales'), findsNothing);
+    expect(find.text('Dispatch'), findsNothing);
+
+    await tester.tap(find.byTooltip('Switch preview user'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Production Operator · Preview only').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Production demo'), findsOneWidget);
+    expect(find.text('Production'), findsWidgets);
+    expect(find.text('Sales'), findsNothing);
+    await tester.tap(find.text('Production').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stage Board').first);
+    await tester.pumpAndSettle();
+    expect(find.text('New stage-run draft'), findsOneWidget);
+    expect(find.text('New job-card draft'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('department navigation opens a department overview without claiming backend success', (tester) async {
