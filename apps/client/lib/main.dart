@@ -2481,7 +2481,7 @@ class _EmployeeQrManagementPageState extends State<_EmployeeQrManagementPage> {
       Row(children: [
         Expanded(child: Text('Employee QR codes', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
         if (canManage) Wrap(spacing: 8, children: [
-          OutlinedButton.icon(onPressed: () => setState(() => _action = 'Revoke QR'), icon: const Icon(Icons.block_outlined), label: const Text('Revoke draft')),
+          OutlinedButton.icon(onPressed: () { setState(() => _action = 'Revoke QR'); _prepareQrAction(); }, icon: const Icon(Icons.block_outlined), label: const Text('Revoke draft')),
           FilledButton.icon(onPressed: () { setState(() => _action = 'Issue QR'); _prepareQrAction(); }, icon: const Icon(Icons.qr_code_2_outlined), label: const Text('Issue QR draft')),
         ]),
       ]),
