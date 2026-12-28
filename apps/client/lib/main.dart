@@ -4009,6 +4009,7 @@ class _QualityWorkspaceState extends State<_QualityWorkspace> {
       : _page == 2 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.finishedBox)
       : _page == 3 ? const _QualityInspectionEntryPage(kind: _QualityInspectionKind.customerReturn)
       : _page == 4 ? const _InspectionReportsPage()
+      : _page == 7 ? const _QualitySpecialAttentionPage()
       : _DepartmentRecordPage(title: _pages[_page].label, description: _pages[_page].description,
           emptyTitle: 'No quality records to display',
           emptyMessage: 'Approved source forms and verified API integration are required before records appear.',
@@ -4175,6 +4176,149 @@ class _WarehouseTransfersPageState extends State<_WarehouseTransfersPage> {
         Center(child: Text(_query.isNotEmpty ? 'No stock transfers match this search' : 'No stock transfers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
         const SizedBox(height: 5),
         const Center(child: Text('Transfer history will appear after Warehouse API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
+class _QualitySpecialAttentionPage extends StatefulWidget {
+  const _QualitySpecialAttentionPage();
+  @override
+  State<_QualitySpecialAttentionPage> createState() => _QualitySpecialAttentionPageState();
+}
+
+class _QualitySpecialAttentionPageState extends State<_QualitySpecialAttentionPage> {
+  String _query = '';
+  String _status = 'All cases';
+  String _year = DateTime.now().year.toString();
+  String _month = DateTime.now().month.toString().padLeft(2, '0');
+
+  void _secondaryInspectionDraft() {
+    final caseId = TextEditingController();
+    final details = TextEditingController(text: '{}');
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    String decision = 'FURTHER_REVIEW';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Record secondary inspection draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Secondary inspection draft only', message: 'A secondary inspection is recorded against an existing special-attention case. Report details are a structured map; no new inspection criteria are assumed.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: caseId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Special-attention case ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          const SizedBox(height: 10),
+          TextFormField(controller: details, maxLines: 5, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Secondary inspection details JSON', border: OutlineInputBorder(), alignLabelWithHint: true)), validator: (v) { try { if (jsonDecode(v ?? '') is! Map<String, dynamic>) return 'Enter a JSON object'; } catch (_) { return 'Enter valid JSON'; } return null; }),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: decision, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Inspector decision', border: OutlineInputBorder())), items: const ['RECOMMEND_PASS', 'RECOMMEND_FAIL', 'FURTHER_REVIEW'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => refresh(() => decision = v ?? 'FURTHER_REVIEW')),
+          const SizedBox(height: 10),
+          TextFormField(controller: reason, maxLength: 1000, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Decision reason', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Decision reason is required' : v.trim().length > 1000 ? 'Maximum 1000 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {'Case ID': caseId.text.trim(), 'Report details': details.text.trim(), 'Inspector decision': decision, 'Decision reason': reason.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review secondary inspection'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not recorded', message: 'No secondary inspection has been submitted and no case status has changed.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review secondary inspection')),
+      ],
+    ))).whenComplete(() { caseId.dispose(); details.dispose(); reason.dispose(); });
+  }
+
+  void _adminReviewDraft() {
+    final caseId = TextEditingController();
+    final secondaryId = TextEditingController();
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    String action = 'RETURN_FOR_REVIEW';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('Prepare Admin review draft'),
+      content: SizedBox(width: 540, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Admin review draft only', message: 'Admin review is a separate authorised decision. The action is selected from the server-supported review actions and requires a reason.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: caseId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Special-attention case ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          const SizedBox(height: 10),
+          TextFormField(controller: secondaryId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Secondary inspection ID (optional)', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? null : _uuidValidator(v)),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(value: action, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Admin review action', border: OutlineInputBorder())), items: const ['ACCEPT_PASS', 'ACCEPT_FAIL', 'OVERRIDE_PASS', 'OVERRIDE_FAIL', 'RETURN_FOR_REVIEW', 'MARK_UNATTENDED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => refresh(() => action = v ?? 'RETURN_FOR_REVIEW')),
+          const SizedBox(height: 10),
+          TextFormField(controller: reason, maxLength: 1000, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Admin decision reason', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Reason is required' : v.trim().length > 1000 ? 'Maximum 1000 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {'Case ID': caseId.text.trim(), 'Secondary inspection ID': secondaryId.text.trim(), 'Admin action': action, 'Reason': reason.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review Admin decision'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not reviewed', message: 'No Admin review or special-attention case decision has been recorded.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + (entry.value.isEmpty ? '—' : entry.value))),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review Admin action')),
+      ],
+    ))).whenComplete(() { caseId.dispose(); secondaryId.dispose(); reason.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canReview = WorkspaceAccessScope.of(context).canCreateDraftFor('Special Attention');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Special-attention workflow service not connected', message: 'The register lists cases flagged from submitted inspection reports. Secondary inspection and Admin review are separate actions with distinct permissions and decision vocabularies.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Special attention', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canReview) Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: _secondaryInspectionDraft, icon: const Icon(Icons.fact_check_outlined), label: const Text('Secondary inspection draft')),
+          FilledButton.icon(onPressed: _adminReviewDraft, icon: const Icon(Icons.gavel_outlined), label: const Text('Admin review draft')),
+        ]),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search case, job card or report', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Case status', border: OutlineInputBorder(), isDense: true)), items: const ['All cases', 'OPEN', 'PENDING_SECONDARY', 'PENDING_ADMIN', 'CLOSED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All cases'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All cases' ? null : () => setState(() { _query = ''; _status = 'All cases'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Case ID'), _AttendanceColumnLabel('Report ID'), _AttendanceColumnLabel('Job card'), _AttendanceColumnLabel('Report date'), _AttendanceColumnLabel('Form type'), _AttendanceColumnLabel('Flagged reason'), _AttendanceColumnLabel('Affected quantity'), _AttendanceColumnLabel('Hold scope'), _AttendanceColumnLabel('Status'), _AttendanceColumnLabel('Outcome reason'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All cases' ? Icons.filter_alt_off : Icons.priority_high_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All cases' ? 'No special-attention cases match these filters' : 'No special-attention cases loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Flagged cases and their review history will appear after Quality API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Monthly special-attention summary', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: TextFormField(initialValue: _year, keyboardType: TextInputType.number, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Year', border: OutlineInputBorder(), isDense: true)), onChanged: (v) => setState(() => _year = v))),
+          const SizedBox(width: 10),
+          Expanded(child: DropdownButtonFormField<String>(value: _month, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Month', border: OutlineInputBorder(), isDense: true)), items: List.generate(12, (i) => (i + 1).toString().padLeft(2, '0')).map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _month = v ?? _month))),
+        ]),
+        const SizedBox(height: 8),
+        const Text('Monthly totals will load from the Quality report service for the selected period.', style: TextStyle(color: Color(0xFFAFBCB5))),
       ]))),
     ]);
   }
