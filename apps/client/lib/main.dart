@@ -6,6 +6,20 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Prepare shipment draft': 'शिपमेंट प्रारूप तैयार करें',
+  'Sales dispatch request ID': 'सेल्स डिस्पैच अनुरोध ID',
+  'Approval reason (optional)': 'अनुमोदन का कारण (वैकल्पिक)',
+  'Review shipment creation': 'शिपमेंट निर्माण की समीक्षा',
+  'Shipment status': 'शिपमेंट स्थिति',
+  'No shipments loaded': 'कोई शिपमेंट लोड नहीं हुआ',
+  'No shipments match these filters': 'इन फ़िल्टर से कोई शिपमेंट मेल नहीं खाता',
+  'Attach Quality PDI report draft': 'क्वालिटी PDI रिपोर्ट प्रारूप संलग्न करें',
+  'Quality inspection report ID': 'क्वालिटी निरीक्षण रिपोर्ट ID',
+  'Review Quality hand-off': 'क्वालिटी हस्तांतरण की समीक्षा',
+  'PDI outcome': 'PDI परिणाम',
+  'No PDI records loaded': 'कोई PDI रिकॉर्ड लोड नहीं हुआ',
+  'No PDI records match these filters': 'इन फ़िल्टर से कोई PDI रिकॉर्ड मेल नहीं खाता',
+  'Pre-dispatch Quality hand-off': 'डिस्पैच-पूर्व क्वालिटी हस्तांतरण',
   'Prepare repair assignment draft': 'मरम्मत आवंटन प्रारूप तैयार करें',
   'Breakdown ID': 'खराबी ID',
   'Technician employee ID': 'तकनीशियन कर्मचारी ID',
