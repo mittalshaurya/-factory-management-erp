@@ -7,6 +7,14 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'New status draft': 'नया स्थिति प्रारूप',
+  'Transporter delivery status': 'ट्रांसपोर्टर डिलीवरी स्थिति',
+  'Transporter notes (optional)': 'ट्रांसपोर्टर टिप्पणी (वैकल्पिक)',
+  'Review status update': 'स्थिति अपडेट की समीक्षा',
+  'All updates': 'सभी अपडेट',
+  'No transporter delivery updates loaded': 'कोई ट्रांसपोर्टर डिलीवरी अपडेट लोड नहीं हुआ',
+  'No transporter status updates match these filters': 'इन फ़िल्टर से कोई ट्रांसपोर्टर स्थिति अपडेट मेल नहीं खाता',
+  'Dispatch and Sales delivery boundary': 'डिस्पैच और सेल्स डिलीवरी सीमा',
   'Record preventive inspection draft': 'निवारक निरीक्षण प्रारूप दर्ज करें',
   'Preventive schedule ID': 'निवारक शेड्यूल ID',
   'Inspection result': 'निरीक्षण परिणाम',
