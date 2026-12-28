@@ -4865,6 +4865,7 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _SalesCustomersPage()
       : _page == 4 ? const _SalesCustomerOrdersPage()
       : _page == 5 ? const _SalesDispatchRequestsPage()
       : _page == 6 ? const _SalesDeliveryConfirmationPage()
@@ -4910,6 +4911,88 @@ class _SalesWorkspaceState extends State<_SalesWorkspace> {
           },
         ),
   );
+}
+
+class _SalesCustomersPage extends StatefulWidget {
+  const _SalesCustomersPage();
+  @override
+  State<_SalesCustomersPage> createState() => _SalesCustomersPageState();
+}
+
+class _SalesCustomersPageState extends State<_SalesCustomersPage> {
+  String _query = '';
+  String _status = 'All customers';
+  String _category = 'All categories';
+
+  void _newCustomerDraft() {
+    final name = TextEditingController();
+    final key = GlobalKey<FormState>();
+    String category = 'PARAS';
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: const Text('New customer draft'),
+      content: SizedBox(width: 500, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local customer draft only', message: 'The Sales customer register stores a customer name and approved category. This preview does not create or activate a customer account.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: name, maxLength: 150, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Customer name', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Customer name is required' : v.trim().length > 150 ? 'Maximum 150 characters' : null),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(value: category, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Customer category', border: OutlineInputBorder())), items: const ['PARAS', 'OTHERS'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => refresh(() => category = v ?? 'PARAS')),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final customerName = name.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review customer'),
+            content: SizedBox(width: 440, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not created', message: 'No customer record or customer order has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Customer name: ' + customerName)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Category: ' + category)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review customer')),
+      ],
+    ))).whenComplete(name.dispose);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Customers');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Customer register service not connected', message: 'The API stores customer name, category and active state. Updates use an optimistic version; activation changes require the current record version and an audit reason.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Customers', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _newCustomerDraft, icon: const Icon(Icons.add), label: const Text('New customer draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search customer name', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Account status', border: OutlineInputBorder(), isDense: true)), items: const ['All customers', 'Active', 'Inactive'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All customers'));
+        final category = DropdownButtonFormField<String>(value: _category, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Category', border: OutlineInputBorder(), isDense: true)), items: const ['All categories', 'PARAS', 'OTHERS'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _category = v ?? 'All categories'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All customers' && _category == 'All categories' ? null : () => setState(() { _query = ''; _status = 'All customers'; _category = 'All categories'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 760 ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), category, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), Expanded(child: category), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Customer ID'), _AttendanceColumnLabel('Customer name'), _AttendanceColumnLabel('Category'), _AttendanceColumnLabel('Active status'), _AttendanceColumnLabel('Created / updated'), _AttendanceColumnLabel('Record version'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All customers' || _category != 'All categories' ? Icons.filter_alt_off : Icons.people_alt_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All customers' || _category != 'All categories' ? 'No customers match these filters' : 'No customers loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Customer records will appear after Sales API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _SalesDispatchRequestsPage extends StatefulWidget {
