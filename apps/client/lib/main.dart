@@ -3164,6 +3164,8 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
           ],
           onOpen: (value) => setState(() => _page = value),
         )
+      : _page == 1 ? const _DispatchShipmentQueuePage()
+      : _page == 2 ? const _DispatchPdiPage()
       : _page == 3 ? const _DispatchExecutionPage(challan: false)
       : _page == 4 ? const _DispatchExecutionPage(challan: true)
       : _page == 5 ? const _TransportUpdatesPage()
@@ -3179,6 +3181,170 @@ class _DispatchWorkspaceState extends State<_DispatchWorkspace> {
             _ => const ['Shipment', 'Delivered quantity', 'Customer', 'Confirmed by', 'Date'],
           }),
   );
+}
+
+class _DispatchShipmentQueuePage extends StatefulWidget {
+  const _DispatchShipmentQueuePage();
+  @override
+  State<_DispatchShipmentQueuePage> createState() => _DispatchShipmentQueuePageState();
+}
+
+class _DispatchShipmentQueuePageState extends State<_DispatchShipmentQueuePage> {
+  String _query = '';
+  String _status = 'All statuses';
+
+  void _prepareShipmentDraft() {
+    final requestId = TextEditingController();
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Prepare shipment from Sales request'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Shipment creation draft only', message: 'Dispatch creates a shipment from an approved Sales dispatch request. Warehouse allocation, Quality checks, transport assignment and loading remain separate steps.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: requestId, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Sales dispatch request ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid request UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: reason, maxLength: 500, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Approval reason (optional)', border: OutlineInputBorder())), validator: (v) => (v?.length ?? 0) > 500 ? 'Maximum 500 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final id = requestId.text.trim(), note = reason.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review shipment creation'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not created', message: 'No shipment or Warehouse reservation has been created.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Sales dispatch request ID: ' + id)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Approval reason: ' + (note.isEmpty ? '—' : note))),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review shipment')),
+      ],
+    )).whenComplete(() { requestId.dispose(); reason.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Shipment Queue');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Dispatch execution sequence', steps: ['Sales request', 'Dispatch shipment', 'Warehouse allocation', 'Quality PDI', 'Transport and loading'], note: 'A dispatch shipment is created from a Sales request. Shipment creation does not allocate stock; Warehouse remains responsible for allocation and reservation.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'Shipment queue service not connected', message: 'The API lists Sales dispatch requests and creates a shipment from a selected request. Shipment state and Warehouse allocation are read from their authoritative services.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Shipment queue', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _prepareShipmentDraft, icon: const Icon(Icons.add), label: const Text('Prepare shipment draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shipment, request or Sales order', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Shipment status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'CREATED', 'ALLOCATED', 'READY_TO_LOAD', 'LOADING', 'DISPATCHED', 'DELIVERY_REPORTED', 'CANCELLED'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All statuses' ? null : () => setState(() { _query = ''; _status = 'All statuses'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Sales request'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Planned quantity'), _AttendanceColumnLabel('Warehouse allocation'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All statuses' ? Icons.filter_alt_off : Icons.local_shipping_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All statuses' ? 'No shipments match these filters' : 'No shipments loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Shipment history and pending Sales requests will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
+class _DispatchPdiPage extends StatefulWidget {
+  const _DispatchPdiPage();
+  @override
+  State<_DispatchPdiPage> createState() => _DispatchPdiPageState();
+}
+
+class _DispatchPdiPageState extends State<_DispatchPdiPage> {
+  String _query = '';
+  String _result = 'All results';
+
+  void _recordPdiDraft() {
+    final shipment = TextEditingController();
+    final report = TextEditingController();
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Attach Quality PDI report draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Quality hand-off reference only', message: 'Dispatch attaches an existing Quality report to the shipment. This page does not perform an inspection, set acceptance criteria or override a Quality disposition.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: shipment, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Dispatch shipment ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid shipment UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: report, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Quality inspection report ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid Quality report UUID' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final shipmentId = shipment.text.trim(), reportId = report.text.trim();
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review Quality hand-off'),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not attached', message: 'No Quality PDI report has been attached to the shipment.', icon: Icons.visibility_outlined),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Shipment ID: ' + shipmentId)),
+              Padding(padding: const EdgeInsets.only(top: 8), child: Text('Quality report ID: ' + reportId)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review PDI reference')),
+      ],
+    )).whenComplete(() { shipment.dispose(); report.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Pre-dispatch Inspection');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _ProcessFlowPanel(title: 'Pre-dispatch Quality hand-off', steps: ['Quality inspection report', 'Dispatch report reference', 'Ready-to-load check'], note: 'Quality owns inspection findings and disposition. Dispatch records the report reference and cannot independently approve held or rejected goods.'),
+      const SizedBox(height: 16),
+      const _IntegrationStatusPanel(title: 'PDI hand-off service not connected', message: 'The Dispatch API links an existing Quality report ID to a shipment. Quality performs the actual box and vehicle inspections and remains authoritative for the inspection outcome.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('Pre-dispatch inspection', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canDraft) FilledButton.icon(onPressed: _recordPdiDraft, icon: const Icon(Icons.add_link), label: const Text('Attach PDI draft')),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search shipment or Quality report', border: OutlineInputBorder(), isDense: true)));
+        final filter = DropdownButtonFormField<String>(value: _result, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'PDI outcome', border: OutlineInputBorder(), isDense: true)), items: const ['All results', 'Pending', 'Passed', 'Held', 'Rejected'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _result = v ?? 'All results'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _result == 'All results' ? null : () => setState(() { _query = ''; _result = 'All results'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), filter, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: filter), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Shipment ID'), _AttendanceColumnLabel('Sales order'), _AttendanceColumnLabel('Quality report ID'), _AttendanceColumnLabel('Box inspection'), _AttendanceColumnLabel('Vehicle inspection'), _AttendanceColumnLabel('Attached by'), _AttendanceColumnLabel('Status'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _result != 'All results' ? Icons.filter_alt_off : Icons.fact_check_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _result != 'All results' ? 'No PDI records match these filters' : 'No PDI records loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Quality PDI references will appear after Dispatch API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
 }
 
 class _TransportMastersPage extends StatefulWidget {
