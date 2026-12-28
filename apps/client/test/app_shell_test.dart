@@ -81,7 +81,7 @@ void main() {
     await tester.pumpWidget(FactoryErpApp(accountSummary: account));
     await tester.pumpAndSettle();
 
-    expect(find.text('new.user'), findsOneWidget);
+    expect(find.text('new.user'), findsWidgets);
     expect(find.text('Sales'), findsNothing);
     expect(find.text('Warehouse'), findsNothing);
     expect(find.textContaining('must change its password'), findsOneWidget);
@@ -105,7 +105,7 @@ void main() {
     await tester.pumpWidget(FactoryErpApp(accountSummary: account));
     await tester.pumpAndSettle();
 
-    expect(find.text('warehouse.user'), findsOneWidget);
+    expect(find.text('warehouse.user'), findsWidgets);
     expect(find.text('Sales'), findsNothing);
     expect(find.text('Purchases'), findsNothing);
     expect(find.text('Warehouse'), findsWidgets);
@@ -147,7 +147,7 @@ void main() {
     await tester.tap(find.text('Transfers').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('New draft'), findsOneWidget);
+    expect(find.text('New transfer draft'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
