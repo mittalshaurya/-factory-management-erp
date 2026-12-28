@@ -2442,6 +2442,93 @@ class _AttendanceColumnLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(width: 132, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10), child: Text(label, style: Theme.of(context).textTheme.labelMedium?.copyWith(color: const Color(0xFFB7C8B2), fontWeight: FontWeight.w700))));
 }
+class _UserAccountsPage extends StatefulWidget {
+  const _UserAccountsPage();
+  @override
+  State<_UserAccountsPage> createState() => _UserAccountsPageState();
+}
+
+class _UserAccountsPageState extends State<_UserAccountsPage> {
+  String _query = '';
+  String _status = 'All accounts';
+  String _action = 'Change role';
+
+  void _prepareAccountAction() {
+    final account = TextEditingController();
+    final role = TextEditingController();
+    final key = GlobalKey<FormState>();
+    bool enabled = true;
+    showDialog<void>(context: context, builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, refresh) => AlertDialog(
+      title: Text(_action + ' draft'),
+      content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'Local account administration draft only', message: 'Account administration is restricted to authorised administrators. This form never asks for or stores a password. Initial account creation and password reset remain in the secured account-management workflow.', icon: Icons.lock_outline),
+          const SizedBox(height: 14),
+          TextFormField(controller: account, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'User account ID', border: OutlineInputBorder())), validator: _uuidValidator),
+          if (_action == 'Change role') ...[
+            const SizedBox(height: 10),
+            TextFormField(controller: role, maxLength: 40, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Assignable role code', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Role code is required' : v.trim().length > 40 ? 'Maximum 40 characters' : null),
+          ],
+          if (_action == 'Enable / disable') SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Account enabled'), value: enabled, onChanged: (v) => refresh(() => enabled = v)),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {'User account ID': account.text.trim(), if (_action == 'Change role') 'Role code': role.text.trim(), if (_action == 'Enable / disable') 'Enabled': enabled ? 'Yes' : 'No'};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: Text('Review ' + _action.toLowerCase()),
+            content: SizedBox(width: 460, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not submitted', message: 'No account permission or enabled state has changed.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ])),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review account action')),
+      ],
+    ))).whenComplete(() { account.dispose(); role.dispose(); });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final canManage = WorkspaceAccessScope.of(context).canCreateDraftFor('User Accounts');
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const _IntegrationStatusPanel(title: 'Account management service not connected', message: 'The API lists accounts and assignable roles, and supports role changes, enable/disable and password reset. No password field is exposed in this frontend draft workspace.', icon: Icons.cloud_off_outlined),
+      const SizedBox(height: 18),
+      Row(children: [
+        Expanded(child: Text('User accounts', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
+        if (canManage) Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: () { setState(() => _action = 'Enable / disable'); _prepareAccountAction(); }, icon: const Icon(Icons.toggle_on_outlined), label: const Text('Enable / disable')),
+          FilledButton.icon(onPressed: () { setState(() => _action = 'Change role'); _prepareAccountAction(); }, icon: const Icon(Icons.admin_panel_settings_outlined), label: const Text('Change role draft')),
+        ]),
+      ]),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
+        final search = TextField(onChanged: (v) => setState(() => _query = v), decoration: _localizedDecoration(context, const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search username, employee or role', border: OutlineInputBorder(), isDense: true)));
+        final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Account status', border: OutlineInputBorder(), isDense: true)), items: const ['All accounts', 'Enabled', 'Disabled', 'Password change required'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All accounts'));
+        final clear = OutlinedButton.icon(onPressed: _query.isEmpty && _status == 'All accounts' ? null : () => setState(() { _query = ''; _status = 'All accounts'; }), icon: const Icon(Icons.filter_alt_off), label: const Text('Clear'));
+        return constraints.maxWidth < 620 ? Column(children: [search, const SizedBox(height: 10), status, const SizedBox(height: 10), Align(alignment: Alignment.centerRight, child: clear)]) : Row(children: [Expanded(flex: 3, child: search), const SizedBox(width: 10), Expanded(child: status), const SizedBox(width: 10), clear]);
+      }))),
+      const SizedBox(height: 14),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: [
+          _AttendanceColumnLabel('Account ID'), _AttendanceColumnLabel('Username'), _AttendanceColumnLabel('Employee'), _AttendanceColumnLabel('Role'), _AttendanceColumnLabel('Enabled'), _AttendanceColumnLabel('Password change required'), _AttendanceColumnLabel('Updated'),
+        ])),
+        const Divider(color: Color(0xFF35423D)),
+        const SizedBox(height: 18),
+        Icon(_query.isNotEmpty || _status != 'All accounts' ? Icons.filter_alt_off : Icons.manage_accounts_outlined, size: 34, color: const Color(0xFF89968E)),
+        const SizedBox(height: 10),
+        Center(child: Text(_query.isNotEmpty || _status != 'All accounts' ? 'No accounts match these filters' : 'No user accounts loaded', style: const TextStyle(fontWeight: FontWeight.w700))),
+        const SizedBox(height: 5),
+        const Center(child: Text('Account and permission records will appear after secured API integration.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFAFBCB5)))),
+      ]))),
+    ]);
+  }
+}
+
 class _EmployeeRegisterPage extends StatefulWidget {
   const _EmployeeRegisterPage();
   @override
@@ -2760,6 +2847,7 @@ class _EmployeeWorkspaceState extends State<_EmployeeWorkspace> {
             _OverviewLink('Employee Documents', 'Review document references and expiry dates.', Icons.folder_open_outlined, 5),
           ], onOpen: (value) => setState(() => _page = value))
       : _page == 1 ? const _EmployeeRegisterPage()
+      : _page == 2 ? const _UserAccountsPage()
       : _page == 3 ? const _AttendancePage()
       : _page == 4 ? const _EmployeeQrManagementPage()
       : _page == 5 ? const _EmployeeDocumentsPage(showQr: false)
