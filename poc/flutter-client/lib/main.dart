@@ -60,8 +60,15 @@ class _FactoryClientPocAppState extends State<FactoryClientPocApp> {
           ],
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
-            colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF174B72)),
+            colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF52786F)),
             useMaterial3: true,
+            scaffoldBackgroundColor: const Color(0xFFF7F8F6),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFFF7F8F6),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              scrolledUnderElevation: 0,
+            ),
           ),
           home: AnimatedBuilder(
             animation: _auth,
