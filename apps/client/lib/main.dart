@@ -5280,6 +5280,47 @@ class _SalesBoxSpecificationsPageState extends State<_SalesBoxSpecificationsPage
     )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
   }
 
+  void _newVersionDraft() {
+    final specification = TextEditingController();
+    final version = TextEditingController();
+    final attributes = TextEditingController(text: '{}');
+    final reason = TextEditingController();
+    final key = GlobalKey<FormState>();
+    showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+      title: const Text('Prepare specification version draft'),
+      content: SizedBox(width: 560, child: SingleChildScrollView(child: Form(
+        key: key,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const _IntegrationStatusPanel(title: 'New version draft only', message: 'A specification change creates a new version; it does not overwrite the version already referenced by customer orders or production job cards. Supply the current version for optimistic concurrency and a change reason.', icon: Icons.edit_note_outlined),
+          const SizedBox(height: 14),
+          TextFormField(controller: specification, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Box specification ID', border: OutlineInputBorder())), validator: (v) => v == null || !RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(v.trim()) ? 'Enter a valid specification UUID' : null),
+          const SizedBox(height: 10),
+          TextFormField(controller: version, keyboardType: TextInputType.number, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Current version number', border: OutlineInputBorder())), validator: (v) { final n = int.tryParse(v?.trim() ?? ''); return n == null || n < 0 ? 'Enter the current version number' : null; }),
+          const SizedBox(height: 10),
+          TextFormField(controller: attributes, maxLines: 6, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'New attributes JSON', border: OutlineInputBorder(), alignLabelWithHint: true)), validator: (v) { try { if (jsonDecode(v ?? '') is! Map<String, dynamic>) return 'Enter a JSON object'; } catch (_) { return 'Enter valid JSON'; } return null; }),
+          const SizedBox(height: 10),
+          TextFormField(controller: reason, maxLength: 500, maxLines: 3, decoration: _localizedDecoration(context, const InputDecoration(labelText: 'Change reason', border: OutlineInputBorder())), validator: (v) => v == null || v.trim().isEmpty ? 'Change reason is required' : v.trim().length > 500 ? 'Maximum 500 characters' : null),
+        ]),
+      ))),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Discard')),
+        FilledButton(onPressed: () {
+          if (!key.currentState!.validate()) return;
+          final values = {'Box specification ID': specification.text.trim(), 'Current version': version.text.trim(), 'New attributes': attributes.text.trim(), 'Change reason': reason.text.trim()};
+          Navigator.pop(dialogContext);
+          showDialog<void>(context: this.context, builder: (previewContext) => AlertDialog(
+            title: const Text('Review specification version'),
+            content: SizedBox(width: 480, child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const _IntegrationStatusPanel(title: 'Not saved', message: 'No specification version has been added. Existing snapshots remain unchanged.', icon: Icons.visibility_outlined),
+              for (final entry in values.entries) Padding(padding: const EdgeInsets.only(top: 8), child: Text(entry.key + ': ' + entry.value)),
+            ]))),
+            actions: [FilledButton(onPressed: () => Navigator.pop(previewContext), child: const Text('Done'))],
+          ));
+        }, child: const Text('Review new version')),
+      ],
+    )).whenComplete(() { specification.dispose(); version.dispose(); attributes.dispose(); reason.dispose(); });
+  }
+
   @override
   Widget build(BuildContext context) {
     final canDraft = WorkspaceAccessScope.of(context).canCreateDraftFor('Box Specifications');
@@ -5288,7 +5329,10 @@ class _SalesBoxSpecificationsPageState extends State<_SalesBoxSpecificationsPage
       const SizedBox(height: 18),
       Row(children: [
         Expanded(child: Text('Box specifications', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700))),
-        if (canDraft) FilledButton.icon(onPressed: _newSpecificationDraft, icon: const Icon(Icons.add), label: const Text('New specification draft')),
+        if (canDraft) Wrap(spacing: 8, children: [
+          OutlinedButton.icon(onPressed: _newVersionDraft, icon: const Icon(Icons.add_circle_outline), label: const Text('New version draft')),
+          FilledButton.icon(onPressed: _newSpecificationDraft, icon: const Icon(Icons.add), label: const Text('New specification draft')),
+        ]),
       ]),
       const SizedBox(height: 14),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: LayoutBuilder(builder: (context, constraints) {
