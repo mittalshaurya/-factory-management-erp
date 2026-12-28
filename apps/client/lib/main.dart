@@ -7,6 +7,19 @@ void main() => runApp(const FactoryErpApp());
 // Keep the client bilingual without adding a runtime translation service or
 // changing approved ERP data. Dynamic values and unknown labels remain intact.
 const _hindiUi = <String, String>{
+  'Prepare allocation draft': 'आवंटन प्रारूप तैयार करें',
+  'Finished-box batch ID': 'तैयार बॉक्स बैच ID',
+  'Review finished-box allocation': 'तैयार बॉक्स आवंटन की समीक्षा',
+  'All allocations': 'सभी आवंटन',
+  'No finished-box allocations loaded': 'कोई तैयार बॉक्स आवंटन लोड नहीं हुआ',
+  'No allocations match these filters': 'इन फ़िल्टर से कोई आवंटन मेल नहीं खाता',
+  'Receive customer return draft': 'ग्राहक वापसी प्रारूप प्राप्त करें',
+  'Sales customer return ID': 'सेल्स ग्राहक वापसी ID',
+  'Original Dispatch shipment ID': 'मूल डिस्पैच शिपमेंट ID',
+  'Returned box codes': 'वापस किए गए बॉक्स कोड',
+  'Review customer return receipt': 'ग्राहक वापसी प्राप्ति की समीक्षा',
+  'No customer return receipts loaded': 'कोई ग्राहक वापसी प्राप्ति लोड नहीं हुई',
+  'No customer return receipts match this search': 'इस खोज से कोई ग्राहक वापसी प्राप्ति मेल नहीं खाती',
   'New production mapping draft': 'नया उत्पादन मैपिंग प्रारूप',
   'Finished-good item ID': 'तैयार माल आइटम ID',
   'Raw-material bill of materials': 'कच्चे माल की सूची',
