@@ -1040,7 +1040,14 @@ class WorkspaceAccessPolicy {
         pageTitle == 'Customer Return Resolutions' || pageTitle == 'Delivery Discrepancy Resolutions') return const ['sales:orders:read', 'sales:orders:write'];
     if (pageTitle == 'Job Cards' || pageTitle == 'Stage Board' || pageTitle == 'WIP & Output' ||
         pageTitle == 'Work in Progress' || pageTitle == 'Corrugated WIP' ||
-        pageTitle == 'Production Output' || pageTitle == 'Rework') return const ['production:read'];
+        pageTitle == 'Production Output' || pageTitle == 'Rework') return const [
+      'production:read',
+      'production:job-cards:manage',
+      'production:stage:record',
+      'production:wip:issue',
+      'production:wip:buffer-transfer',
+      'production:rework:record',
+    ];
     if (pageTitle == 'Inward Inspections' || pageTitle == 'Finished Box Inspections' ||
         pageTitle == 'Customer Return Inspections' || pageTitle == 'Inspection Reports' ||
         pageTitle == 'Findings' || pageTitle == 'Dispositions') return const ['quality:read', 'quality:report'];
@@ -1305,18 +1312,20 @@ class _WorkspacePageState extends State<_WorkspacePage> {
       policy: _activePolicy,
       child: Scaffold(
       appBar: AppBar(
-        titleSpacing: 24,
+        titleSpacing: 16,
         title: Row(
           children: [
-            Text('Workspace', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF78847D))),
-            const SizedBox(width: 10),
-            const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF9AA49E)),
-            const SizedBox(width: 8),
+            if (MediaQuery.sizeOf(context).width >= 600) ...[
+              Text('Workspace', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: const Color(0xFF78847D))),
+              const SizedBox(width: 10),
+              const Icon(Icons.chevron_right_rounded, size: 18, color: Color(0xFF9AA49E)),
+              const SizedBox(width: 8),
+            ],
             Flexible(child: Text(selected.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
           ],
         ),
         actions: [
-          if (widget.accountSummary == null)
+          if (widget.accountSummary == null && MediaQuery.sizeOf(context).width >= 600)
             PopupMenuButton<String>(
               tooltip: 'Switch preview user',
               onSelected: (id) => setState(() { _previewPersonaId = id; _selected = 0; }),
@@ -1350,7 +1359,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               ),
             ),
           ),
-          if (widget.accountSummary == null)
+          if (widget.accountSummary == null && MediaQuery.sizeOf(context).width >= 600)
             TextButton.icon(
               onPressed: () => showDialog<void>(
                 context: context,
@@ -1394,7 +1403,7 @@ class _WorkspacePageState extends State<_WorkspacePage> {
               icon: const Icon(Icons.login_outlined),
               label: const Text('Sign in'),
             )
-          else
+          else if (widget.accountSummary != null && MediaQuery.sizeOf(context).width >= 850)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Chip(
@@ -1402,10 +1411,11 @@ class _WorkspacePageState extends State<_WorkspacePage> {
                 label: Text(widget.accountSummary!.username),
               ),
             ),
-          Padding(
-            padding: const EdgeInsets.only(left: 8, right: 20),
-            child: Center(child: _ConnectionBadge(authenticated: widget.accountSummary != null)),
-          ),
+          if (MediaQuery.sizeOf(context).width >= 850)
+            Padding(
+              padding: const EdgeInsets.only(left: 8, right: 20),
+              child: Center(child: _ConnectionBadge(authenticated: widget.accountSummary != null)),
+            ),
         ],
       ),
       body: Row(
