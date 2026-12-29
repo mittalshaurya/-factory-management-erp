@@ -41,6 +41,8 @@ jobs:
           cache: maven
       - name: Compile and run API tests against disposable PostgreSQL
         env:
+          SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: 3
+
           ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://localhost:5432/factory_erp_quality_test
           ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
           ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
