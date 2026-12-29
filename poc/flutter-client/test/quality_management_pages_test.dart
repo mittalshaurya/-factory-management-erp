@@ -334,7 +334,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(TabBar), const Offset(-1200, 0));
+    await tester.drag(find.byType(TabBar), const Offset(-900, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
@@ -343,7 +343,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(TabBar), const Offset(-1200, 0));
+    await tester.drag(find.byType(TabBar), const Offset(-400, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
@@ -359,7 +359,7 @@ void main() {
 
   testWidgets('PDI source form uses Hindi translations when Hindi is selected',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final api = _QualityApi();
