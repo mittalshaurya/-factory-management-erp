@@ -101,7 +101,7 @@ void main() {
     expect(find.text('Pending inward'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
     expect(find.text('Filter by date'), findsOneWidget);
-    expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
+    expect(find.text('Search customer, product, invoice or truck'), findsNothing);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
