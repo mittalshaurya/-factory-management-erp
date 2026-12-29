@@ -357,8 +357,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Received date (YYYY-MM-DD)'), '2026-12-22');
+    await tester.ensureVisible(find.text('Submit report'));
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Enter at least one reel row.'));
     expect(find.text('Enter at least one reel row.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
