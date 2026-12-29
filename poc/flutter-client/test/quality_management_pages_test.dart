@@ -291,9 +291,13 @@ void main() {
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     expect(find.text('Truck cleanliness'), findsOneWidget);
+    await tester.ensureVisible(find.text('Truck dryness'));
     expect(find.text('Truck dryness'), findsOneWidget);
+    await tester.ensureVisible(find.text('Vehicle suitability'));
     expect(find.text('Vehicle suitability'), findsOneWidget);
+    await tester.ensureVisible(find.text('low bursting strength count'));
     expect(find.text('low bursting strength count'), findsOneWidget);
+    await tester.ensureVisible(find.text('overlapping flaps count'));
     expect(find.text('overlapping flaps count'), findsOneWidget);
     expect(find.text('dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
