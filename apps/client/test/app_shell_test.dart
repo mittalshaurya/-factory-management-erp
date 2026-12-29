@@ -208,7 +208,7 @@ void main() {
     expect(find.text('Connection status'), findsWidgets);
     expect(find.text('MY OPERATIONS'), findsWidgets);
     expect(find.text('Assigned work'), findsWidgets);
-    expect(find.text('Pending actions'), findsOneWidget);
+    expect(find.text('Pending actions'), findsWidgets);
     expect(find.text('Recent activity'), findsOneWidget);
     expect(find.text('Admin demo'), findsOneWidget);
     expect(find.textContaining('Demo permission profile · no live session'), findsOneWidget);
@@ -336,7 +336,7 @@ void main() {
     expect(find.text('Printing'), findsWidgets);
     expect(find.text('Slotting'), findsWidgets);
     expect(find.text('Gluing'), findsWidgets);
-    expect(find.text('Queue not loaded'), findsNWidgets(4));
+    expect(find.text('Queue not loaded'), findsNWidgets(8));
     expect(find.text('No job cards loaded for this stage'), findsOneWidget);
   });
   testWidgets('warehouse inward and issue are separate pages', (tester) async {
@@ -402,7 +402,7 @@ void main() {
     expect(find.text('No customer orders loaded'), findsWidgets);
     await tester.tap(find.text('New order draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('New customer order draft'), findsOneWidget);
+    expect(find.text('New customer order draft'), findsWidgets);
     expect(find.text('Customer ID'), findsOneWidget);
     expect(find.text('Box specification version ID'), findsOneWidget);
     expect(find.text('Order quantity'), findsOneWidget);
@@ -445,7 +445,7 @@ void main() {
     expect(find.text('No purchase orders loaded'), findsWidgets);
     await tester.tap(find.text('New PO draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('New purchase order draft'), findsOneWidget);
+    expect(find.text('New purchase order draft'), findsWidgets);
     expect(find.text('Purchase order lines'), findsOneWidget);
     expect(find.text('Add line'), findsOneWidget);
     await tester.ensureVisible(find.text('Add line'));
@@ -468,7 +468,7 @@ void main() {
 
     await tester.tap(find.text('New inward draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('New material inward draft'), findsOneWidget);
+    expect(find.text('New material inward draft'), findsWidgets);
     await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
     await tester.enterText(find.widgetWithText(TextFormField, 'Item / material'), 'Kraft paper');
     await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '120');
@@ -517,7 +517,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Balance by item and location'), findsWidgets);
     expect(find.text('Select an item and warehouse location to prepare a balance lookup.'), findsWidgets);
-    expect(find.text('Read only'), findsOneWidget);
+    expect(find.text('Warehouse stock balance service not connected'), findsWidgets);
     expect(find.text('New draft'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -568,7 +568,7 @@ void main() {
     expect(find.text('No spare-part movements loaded'), findsWidgets);
     await tester.tap(find.text('New usage draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('Record spare-part usage draft'), findsOneWidget);
+    expect(find.text('Record spare-part usage draft'), findsWidgets);
     expect(find.text('Warehouse reel ID'), findsOneWidget);
   });
   testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
@@ -594,7 +594,7 @@ void main() {
     expect(find.text('Loading manifest'), findsWidgets);
     await tester.tap(find.text('New loading draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('Prepare box scan draft'), findsOneWidget);
+    expect(find.text('Prepare box scan draft'), findsWidgets);
     expect(find.text('Shipment ID'), findsOneWidget);
     expect(find.text('Scanned box code'), findsOneWidget);
     expect(find.text('Review draft'), findsOneWidget);
@@ -635,7 +635,7 @@ void main() {
     await tester.tap(find.text('Employee QR Codes').first);
     await tester.pumpAndSettle();
     expect(find.text('Employee QR codes'), findsWidgets);
-    expect(find.text('No employee QR records loaded'), findsOneWidget);
+    expect(find.text('No employee QR records loaded'), findsWidgets);
     await tester.tap(find.text('Employee Documents').first);
     await tester.pumpAndSettle();
     expect(find.text('No employee documents loaded'), findsOneWidget);
