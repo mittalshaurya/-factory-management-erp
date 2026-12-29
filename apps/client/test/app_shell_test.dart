@@ -179,7 +179,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('खरीद ऑर्डर').first);
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('नया ड्राफ्ट'));
+    await tester.ensureVisible(find.text('नया ड्राफ्ट').first);
     await tester.tap(find.text('नया ड्राफ्ट'));
     await tester.pumpAndSettle();
     expect(find.text('आपूर्तिकर्ता'), findsOneWidget);
@@ -410,7 +410,7 @@ void main() {
     expect(find.text('Due date'), findsWidgets);
     expect(find.text('Save to ERP'), findsNothing);
     expect(find.text('Review customer order'), findsWidgets);
-    await tester.tap(find.text('Discard'));
+    await tester.tap(find.text('Discard').last);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
@@ -448,7 +448,7 @@ void main() {
     expect(find.text('New purchase order draft'), findsWidgets);
     expect(find.textContaining('Purchase order lines ('), findsWidgets);
     expect(find.text('Add line'), findsWidgets);
-    await tester.ensureVisible(find.text('Add line'));
+    await tester.ensureVisible(find.text('Add line').last);
     await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Add line')).last);
     await tester.pumpAndSettle();
     expect(find.text('Line description'), findsNWidgets(2));
@@ -548,7 +548,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No inspection reports loaded'), findsWidgets);
     expect(find.text('Report structure'), findsWidgets);
-    await tester.tap(find.text('New report draft'));
+    await tester.tap(find.text('New report draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New inspection report draft'), findsOneWidget);
     expect(find.text('Evidence reference'), findsOneWidget);
@@ -724,6 +724,7 @@ void main() {
 
     await tester.tap(find.text('Modules'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Maintenance').last);
     await tester.tap(find.text('Maintenance').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Parts Usage').last);
