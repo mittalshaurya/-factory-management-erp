@@ -3334,7 +3334,7 @@ class _MaintenancePartsUsagePageState extends State<_MaintenancePartsUsagePage> 
           ));
         }, child: const Text('Review usage')),
       ],
-    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+    )); // Short-lived dialog controllers are released with the dialog widget tree.
   }
 
   @override
