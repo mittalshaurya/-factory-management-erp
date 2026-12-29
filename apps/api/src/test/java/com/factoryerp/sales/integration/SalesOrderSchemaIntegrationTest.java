@@ -89,8 +89,11 @@ class SalesOrderSchemaIntegrationTest {
                   AND column_name = 'attributes'
                 """, String.class);
         assertTrue("jsonb".equalsIgnoreCase(columnType));
-        assertEquals(0, jdbc.queryForObject(
+        assertEquals(2, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM sales_box_specifications", Integer.class));
+        assertEquals(0, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM sales_box_specification_versions WHERE attributes <> '{}'::jsonb",
+                Integer.class));
     }
 
     private int tableCount(String tableName) {
