@@ -208,16 +208,15 @@ class DispatchTransporterUpdateIntegrationTest {
     }
 
     @Test
-    void cancelsBeforeLoadingOnlyWithSalesAndWarehouseReferences() {
+    void cancelsBeforeLoadingAndRecordsTheWarehouseRelease() {
         UserAccount admin = adminAccount();
         DispatchShipmentService.ShipmentView created = createShipment(new DispatchShipmentService.CreateShipment("sales-cancel-" + UUID.randomUUID(),
                         "sales-order-" + UUID.randomUUID(), null, null,
                         new BigDecimal("12"), new BigDecimal("12"), null), admin);
-        assertThrows(IllegalArgumentException.class, () -> shipmentService.cancel(created.id(),
-                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", null, null), admin.getId(), "ADMIN"));
         DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
-                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-1", null), admin.getId(), "ADMIN");
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", null, null), admin.getId(), "ADMIN");
         assertEquals("CANCELLED", cancelled.status());
+        assertNotNull(cancelled.warehouseReservationReleaseReference());
         assertThrows(IllegalStateException.class, () -> shipmentService.cancel(created.id(),
                 new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-1", null), admin.getId(), "ADMIN"));
     }
