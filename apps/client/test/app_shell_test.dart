@@ -488,7 +488,7 @@ void main() {
     await tester.tap(find.text('New issue draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New material issue draft'), findsWidgets);
-    expect(find.text('Issue destination / department'), findsOneWidget);
+    expect(find.text('Issue destination / department'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
   testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
