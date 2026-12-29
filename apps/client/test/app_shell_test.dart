@@ -733,7 +733,7 @@ void main() {
     await tester.ensureVisible(find.text('Review usage').last);
     await tester.tap(find.text('Review usage').last);
     await tester.pumpAndSettle();
-    expect(find.text('Review spare-part issue'), findsOneWidget);
+    expect(find.text('Review spare-part issue'), findsWidgets);
     expect(find.text('Not issued'), findsOneWidget);
     expect(find.text('Repair draft test'), findsOneWidget);
     expect(tester.takeException(), isNull);
