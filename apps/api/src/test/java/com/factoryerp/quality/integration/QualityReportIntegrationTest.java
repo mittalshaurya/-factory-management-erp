@@ -93,6 +93,10 @@ class QualityReportIntegrationTest {
                     WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?, ?, ?)))
                 """, JOB_CARD_FIXTURES.toArray());
         jdbc.update("""
+                DELETE FROM quality_observations
+                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?, ?, ?))
+                """, JOB_CARD_FIXTURES.toArray());
+        jdbc.update("""
                 DELETE FROM quality_special_attention_cases
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN (?, ?, ?, ?, ?, ?, ?))
                 """, JOB_CARD_FIXTURES.toArray());
