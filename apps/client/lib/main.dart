@@ -2683,7 +2683,7 @@ class _AttendancePageState extends State<_AttendancePage> {
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         LayoutBuilder(builder: (context, constraints) {
           final search = TextField(onChanged: (value) => setState(() => _query = value), decoration: _localizedDecoration(context, InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search employee', border: OutlineInputBorder(), isDense: true)));
-          final status = DropdownButtonFormField<String>(value: _status, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
+          final status = DropdownButtonFormField<String>(value: _status, isExpanded: true, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Attendance status', border: OutlineInputBorder(), isDense: true)), items: const ['All statuses', 'Present', 'Absent'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _status = v ?? 'All statuses'));
           return constraints.maxWidth < 560
               ? Column(children: [search, const SizedBox(height: 10), status])
               : Row(children: [Expanded(child: search), const SizedBox(width: 10), SizedBox(width: 180, child: status)]);
