@@ -102,8 +102,8 @@ class EmployeeUserManagementIntegrationTest {
         attendanceRecords.deleteAllInBatch();
         qrCodes.deleteAllInBatch();
         dailyRates.deleteAllInBatch();
-        accounts.deleteAllInBatch();
-        employees.deleteAllInBatch();
+        accounts.findAll().stream().filter(account -> account.getUsername().startsWith("it-")).forEach(accounts::delete);
+        employees.findAll().stream().filter(employee -> employee.getEmployeeCode().startsWith("IT-")).forEach(employees::delete);
     }
 
     @Test
