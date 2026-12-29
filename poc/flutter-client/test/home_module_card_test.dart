@@ -46,7 +46,7 @@ void main() {
 
     testWidgets('exposes the module action to accessibility tools', (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
+
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -65,6 +65,7 @@ void main() {
         find.bySemanticsLabel(RegExp('Quality.*Review inspections')),
         findsOneWidget,
       );
+      semantics.dispose();
     });
   });
 }
