@@ -484,6 +484,7 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Review draft')).last);
     await tester.pumpAndSettle();
     expect(find.text('Review inward draft'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     expect(find.text('GRN-LOCAL-1'), findsOneWidget);
     expect(find.text('Not submitted'), findsOneWidget);
     await tester.tap(find.text('Done'));
