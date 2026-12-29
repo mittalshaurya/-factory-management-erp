@@ -320,7 +320,6 @@ const Map<String, String> _hindi = <String, String>{
   'DRAFT': 'ड्राफ्ट',
   'SUBMITTED': 'जमा किया गया',
   'APPROVED': 'स्वीकृत',
-  'REJECTED': 'अस्वीकृत',
   'Pre-Dispatch Inspection Report (PDI)': 'डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)',
   'Customer name': 'ग्राहक का नाम',
   'Product name': 'उत्पाद का नाम',
