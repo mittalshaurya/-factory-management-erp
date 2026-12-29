@@ -100,7 +100,7 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Pending inward'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
-    expect(find.text('Filter by dispatch date'), findsOneWidget);
+    expect(find.text('Filter by date'), findsOneWidget);
     expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
@@ -210,8 +210,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Finished-box Quality inspection'), findsOneWidget);
     expect(find.text('Approve'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
     expect(find.text('Hold'), findsOneWidget);
     expect(find.text('Reject'), findsOneWidget);
+    await tester.tap(find.text('Accept').last);
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byWidgetPredicate((widget) =>
