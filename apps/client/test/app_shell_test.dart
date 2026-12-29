@@ -735,7 +735,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Review spare-part issue'), findsWidgets);
     expect(find.text('Not issued'), findsWidgets);
-    expect(find.text('Repair draft test'), findsWidgets);
+    expect(find.text('Reason for issue: Repair draft test'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
