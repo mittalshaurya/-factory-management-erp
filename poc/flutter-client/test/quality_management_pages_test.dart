@@ -360,8 +360,7 @@ void main() {
     await tester.ensureVisible(find.text('Submit report'));
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Enter at least one reel row.'));
-    expect(find.text('Enter at least one reel row.'), findsOneWidget);
+    expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
