@@ -61,7 +61,7 @@ class AdminDashboardActivityIntegrationTest {
     @BeforeEach
     void clearDisposableBusinessData() {
         auditEvents.deleteAllInBatch();
-        accounts.deleteAllInBatch();
+        accounts.deleteAllByUsernameStartingWith("dashboard-");
     }
 
     @Test
