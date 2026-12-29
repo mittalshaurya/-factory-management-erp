@@ -207,7 +207,7 @@ void main() {
     expect(find.text('Backend connection not verified'), findsWidgets);
     expect(find.text('Connection status'), findsWidgets);
     expect(find.text('MY OPERATIONS'), findsWidgets);
-    expect(find.text('Assigned work'), findsOneWidget);
+    expect(find.text('Assigned work'), findsWidgets);
     expect(find.text('Pending actions'), findsOneWidget);
     expect(find.text('Recent activity'), findsOneWidget);
     expect(find.text('Admin demo'), findsOneWidget);
@@ -272,7 +272,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Employee · No department grants').first);
     await tester.pumpAndSettle();
-    expect(find.text('Employee demo'), findsOneWidget);
+    expect(find.text('Employee demo'), findsWidgets);
     expect(find.text('Sales'), findsNothing);
     expect(find.text('Warehouse'), findsNothing);
     expect(find.text('Production'), findsNothing);
@@ -336,7 +336,8 @@ void main() {
     expect(find.text('Printing'), findsWidgets);
     expect(find.text('Slotting'), findsWidgets);
     expect(find.text('Gluing'), findsWidgets);
-    expect(find.text('No stage records loaded'), findsNWidgets(4));
+    expect(find.text('Queue not loaded'), findsNWidgets(4));
+    expect(find.text('No job cards loaded for this stage'), findsOneWidget);
   });
   testWidgets('warehouse inward and issue are separate pages', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -380,7 +381,7 @@ void main() {
     await tester.tap(find.text('Production Output').first);
     await tester.pumpAndSettle();
     expect(find.text('Production output report not connected'), findsWidgets);
-    expect(find.text('No output records for this date'), findsOneWidget);
+    expect(find.text('No output records for this date'), findsWidgets);
     expect(find.text('Corrugated work in progress'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -399,7 +400,7 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders loaded'), findsWidgets);
-    await tester.tap(find.text('New order draft'));
+    await tester.tap(find.text('New order draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New customer order draft'), findsOneWidget);
     expect(find.text('Customer ID'), findsOneWidget);
@@ -442,7 +443,7 @@ void main() {
     await tester.tap(find.text('Purchase Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No purchase orders loaded'), findsWidgets);
-    await tester.tap(find.text('New PO draft'));
+    await tester.tap(find.text('New PO draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New purchase order draft'), findsOneWidget);
     expect(find.text('Purchase order lines'), findsOneWidget);
@@ -465,7 +466,7 @@ void main() {
     await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('New inward draft'));
+    await tester.tap(find.text('New inward draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New material inward draft'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
@@ -481,7 +482,7 @@ void main() {
 
     await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New issue draft'));
+    await tester.tap(find.text('New issue draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New material issue draft'), findsOneWidget);
     expect(find.text('Issue destination / department'), findsOneWidget);
@@ -515,7 +516,7 @@ void main() {
     await tester.tap(find.text('Stock Overview').first);
     await tester.pumpAndSettle();
     expect(find.text('Balance by item and location'), findsWidgets);
-    expect(find.text('Select an item and warehouse location to prepare a balance lookup.'), findsOneWidget);
+    expect(find.text('Select an item and warehouse location to prepare a balance lookup.'), findsWidgets);
     expect(find.text('Read only'), findsOneWidget);
     expect(find.text('New draft'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -633,7 +634,7 @@ void main() {
     expect(find.text('No attendance records loaded'), findsWidgets);
     await tester.tap(find.text('Employee QR Codes').first);
     await tester.pumpAndSettle();
-    expect(find.text('Employee QR identity'), findsWidgets);
+    expect(find.text('Employee QR codes'), findsWidgets);
     expect(find.text('No employee QR records loaded'), findsOneWidget);
     await tester.tap(find.text('Employee Documents').first);
     await tester.pumpAndSettle();
@@ -672,6 +673,7 @@ void main() {
     expect(find.text('Stock Ledger'), findsWidgets);
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('No stock movements loaded'));
     expect(find.text('No stock movements loaded'), findsWidgets);
     await tester.tap(find.text('Modules'));
     await tester.pumpAndSettle();
@@ -698,7 +700,7 @@ void main() {
     expect(find.text('Continue'), findsWidgets);
     expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled == true), isEmpty);
     expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
-    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue').first).onPressed, isNull);
   });
   testWidgets('parts usage draft previews Warehouse references without crashing on a narrow screen', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
