@@ -2,6 +2,7 @@ import 'package:factory_employee_client_poc/api/erp_api_client.dart';
 import 'package:factory_employee_client_poc/api/warehouse_models.dart';
 import 'package:factory_employee_client_poc/screens/quality_management_pages.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemoryStore implements SecureValueStore {
@@ -362,6 +363,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('hi'),
       supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: QualityManagementPage(
         api: api,
         permissions: <String>{'quality:read', 'quality:report'},
