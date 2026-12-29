@@ -730,7 +730,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Quantity used'), '2');
     await tester.enterText(find.widgetWithText(TextFormField, 'Idempotency key'), 'maintenance-parts-usage-test');
     await tester.enterText(find.widgetWithText(TextFormField, 'Reason for issue'), 'Repair draft test');
-    await tester.ensureVisible(find.text('Review usage'));
+    await tester.ensureVisible(find.text('Review usage').last);
     await tester.tap(find.text('Review usage'));
     await tester.pumpAndSettle();
     expect(find.text('Review spare-part issue'), findsOneWidget);
