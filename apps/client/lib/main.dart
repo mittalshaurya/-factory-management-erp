@@ -5464,9 +5464,13 @@ class _InwardIssuePageState extends State<_InwardIssuePage> {
         ],
       ),
     ).whenComplete(() {
-      for (final controller in controllers.values) {
-        controller.dispose();
-      }
+      // Keep controllers alive through the dialog route's reverse transition;
+      // its TextFormFields remain mounted briefly after the result completes.
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        for (final controller in controllers.values) {
+          controller.dispose();
+        }
+      });
     });
   }
 
