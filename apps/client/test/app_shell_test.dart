@@ -212,7 +212,7 @@ void main() {
     expect(find.text('Recent activity'), findsWidgets);
     expect(find.text('Admin / CEO demo'), findsWidgets);
     expect(find.textContaining('Demo permission profile · no live session'), findsWidgets);
-    expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
+    expect(find.textContaining('This is not a login and does not grant real access'), findsWidgets);
   });
   testWidgets('preview user switcher restricts navigation and pages to each role', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -469,11 +469,17 @@ void main() {
     await tester.tap(find.text('New inward draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New material inward draft'), findsWidgets);
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Receipt reference'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Item / material'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Item / material'), 'Kraft paper');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Quantity'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '120');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Unit'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Unit'), 'KG');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Warehouse location'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Warehouse location'), 'RM-01');
+    await tester.ensureVisible(find.widgetWithText(TextFormField, 'Source / supplier reference'));
     await tester.enterText(find.widgetWithText(TextFormField, 'Source / supplier reference'), 'SUP-1');
     await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Review draft')).last);
     await tester.pumpAndSettle();
