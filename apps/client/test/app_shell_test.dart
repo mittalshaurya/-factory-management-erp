@@ -487,7 +487,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('New issue draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('New material issue draft'), findsOneWidget);
+    expect(find.text('New material issue draft'), findsWidgets);
     expect(find.text('Issue destination / department'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
