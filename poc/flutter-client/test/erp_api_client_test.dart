@@ -200,6 +200,7 @@ void main() {
       final updated = await api.updateSalesCustomer(
         customerId: 'customer-1',
         name: 'Updated Sales Customer',
+        category: 'OTHERS',
         version: 0,
       );
       expect(updated.name, 'Updated Sales Customer');
@@ -207,6 +208,7 @@ void main() {
       expect(observedSalesBody, contains('"version":0'));
 
       final inactive = await api.setSalesCustomerActive(
+        customerId: 'customer-1',
         active: false,
         version: 1,
         reason: 'Confirmed by Admin',
