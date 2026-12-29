@@ -146,7 +146,7 @@ class SalesOrderIntegrationTest {
 
         MvcResult firstRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":700}"))
+                        .content("{\"plannedShipmentQuantity\":700}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(700))
@@ -156,7 +156,7 @@ class SalesOrderIntegrationTest {
 
         MvcResult secondRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":800}"))
+                        .content("{\"plannedShipmentQuantity\":800}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
@@ -165,7 +165,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":1}"))
+                        .content("{\"plannedShipmentQuantity\":1}"))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
@@ -178,7 +178,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"approvalReason\\":\\"Admin approved this shipment-specific partial dispatch\\"}"))
+                        .content("{\"approvalReason\":\"Admin approved this shipment-specific partial dispatch\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.salesDispatchRequestReference").value(firstRequestReference))
                 .andExpect(jsonPath("$.salesOrderReference").value("SO-" + suffix))
