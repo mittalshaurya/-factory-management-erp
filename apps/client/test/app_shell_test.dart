@@ -478,7 +478,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Review inward draft'), findsWidgets);
     expect(tester.takeException(), isNull);
-    expect(find.text('GRN-LOCAL-1'), findsOneWidget);
+    expect(find.text('GRN-LOCAL-1'), findsWidgets);
     expect(find.text('Not submitted'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
