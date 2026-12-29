@@ -2005,7 +2005,7 @@ class _DepartmentOverview extends StatelessWidget {
     Row(children: [
       Container(width: 4, height: 25, decoration: BoxDecoration(color: _ModulePalette.forLabel(title).accent, borderRadius: BorderRadius.circular(4))),
       const SizedBox(width: 10),
-      Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+      Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
     ]),
     const SizedBox(height: 6),
     Text(description, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: const Color(0xFF65736B))),
@@ -5302,7 +5302,7 @@ class _StockLedgerPageState extends State<_StockLedgerPage> {
       const SizedBox(height: 16),
       Card(child: Padding(padding: const EdgeInsets.all(14), child: Column(children: [
         Wrap(spacing: 10, runSpacing: 10, children: [
-          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true)), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
+          SizedBox(width: 210, child: DropdownButtonFormField<String>(value: _movement, isExpanded: true, decoration: _localizedDecoration(context, InputDecoration(labelText: 'Movement type', border: OutlineInputBorder(), isDense: true)), items: const ['All movements', 'Inward', 'Issue', 'Transfer'].map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(), onChanged: (v) => setState(() => _movement = v ?? 'All movements'))),
           OutlinedButton.icon(onPressed: () async {
             final picked = await showDateRangePicker(context: context, firstDate: DateTime(2020), lastDate: DateTime(2100), initialDateRange: _range);
             if (picked != null) setState(() => _range = picked);
