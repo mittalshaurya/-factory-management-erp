@@ -294,12 +294,13 @@ void main() {
     expect(find.text('Truck cleanliness'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Truck dryness'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Truck dryness'), findsOneWidget);
-    await tester.ensureVisible(find.text('Vehicle suitability'));
+    await tester.scrollUntilVisible(find.text('Vehicle suitability'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Vehicle suitability'), findsOneWidget);
-    await tester.ensureVisible(find.text('low bursting strength count'));
+    await tester.scrollUntilVisible(find.text('low bursting strength count'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('low bursting strength count'), findsOneWidget);
-    await tester.ensureVisible(find.text('overlapping flaps count'));
+    await tester.scrollUntilVisible(find.text('overlapping flaps count'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('overlapping flaps count'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('dirty boxes count'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -334,7 +335,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(TabBar), const Offset(-900, 0));
+    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-900, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
@@ -343,7 +344,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
-    await tester.drag(find.byType(TabBar), const Offset(-400, 0));
+    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-400, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
@@ -381,6 +382,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
