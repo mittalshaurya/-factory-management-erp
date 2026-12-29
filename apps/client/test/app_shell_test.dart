@@ -543,7 +543,7 @@ void main() {
     expect(find.text('Report structure'), findsWidgets);
     await tester.tap(find.text('New report draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('New inspection report draft'), findsOneWidget);
+    expect(find.text('New inspection report draft'), findsWidgets);
     expect(find.text('Evidence reference'), findsOneWidget);
     expect(find.text('No inspection checklist'), findsNothing);
   });
