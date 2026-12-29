@@ -793,15 +793,6 @@ class ErpApiClient {
     throw const ApiException(null, 'The factory API list response was invalid.');
   }
 
-  static String _monthOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}';
-
-  static String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}-'
-      '${value.day.toString().padLeft(2, '0')}';
-
   Future<List<PurchaseSupplier>> listPurchaseSuppliers() async {
     final Object? result = await _send('GET', '/api/purchases/suppliers');
     if (result is! List<dynamic>) throw const ApiException(null, 'The supplier response was invalid.');
@@ -1005,15 +996,6 @@ class ErpApiClient {
     final Object? result = await _send('GET', '${requestUri.path}?${requestUri.query}');
     return AdminAuditSearchPage.fromJson(_asObject(result));
   }
-
-  static String _monthOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}';
-
-  static String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-'
-      '${value.month.toString().padLeft(2, '0')}-'
-      '${value.day.toString().padLeft(2, '0')}';
 
   Future<void> logout() async {
     try {
