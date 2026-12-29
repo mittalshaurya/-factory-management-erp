@@ -1707,8 +1707,8 @@ class _PdiTabState extends State<_PdiTab> {
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
-          OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
-            label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
+          OutlinedButton(onPressed: pickDate,
+            child: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
           TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear date'))),
         ]),
         TextField(controller: searchController, textInputAction: TextInputAction.search,
@@ -1861,7 +1861,7 @@ class _PdiDialogState extends State<_PdiDialog> {
             decoration:InputDecoration(labelText:rowLabel(item.key))),
       ],
     ])),
-    Padding(padding:const EdgeInsets.all(12),child:Wrap(alignment:WrapAlignment.end,spacing:8,runSpacing:8,children:[
+    Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
         final productionDate=fields['productionDate']!.text.trim();
