@@ -2924,7 +2924,15 @@ class _EmployeeRegisterPageState extends State<_EmployeeRegisterPage> {
           ));
         }, child: const Text('Review employee')),
       ],
-    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+    )).whenComplete(() {
+      // The dialog route's reverse transition keeps its TextFormFields mounted
+      // briefly after the result completes. Dispose controllers after unmount.
+      Future<void>.delayed(const Duration(milliseconds: 300), () {
+        for (final controller in fields.values) {
+          controller.dispose();
+        }
+      });
+    });
   }
 
   @override
