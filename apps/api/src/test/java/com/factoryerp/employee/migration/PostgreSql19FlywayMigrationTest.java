@@ -31,9 +31,11 @@ class PostgreSql19FlywayMigrationTest {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
             assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(33, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(33, scalarInt(connection,
-                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
+            int permissionCount = scalarInt(connection, "SELECT COUNT(*) FROM permissions");
+            assertTrue(permissionCount >= 39, "The integrated permission catalogue must be present.");
+            assertEquals(permissionCount, scalarInt(connection,
+                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"),
+                    "Admin must receive every registered permission.");
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_corrugated_wip') IS NOT NULL"));
