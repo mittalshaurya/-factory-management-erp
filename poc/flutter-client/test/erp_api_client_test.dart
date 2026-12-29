@@ -87,12 +87,16 @@ void main() {
             'id': 'customer-1',
             'name': 'Updated Sales Customer',
             'category': 'PARAS',
+            'active': true,
             'version': 1,
           }));
         } else if (request.method == 'PATCH' && request.uri.path == '/api/sales/customers/customer-1/active') {
           observedSalesMethod = request.method;
           observedSalesBody = await utf8.decoder.bind(request).join();
           response.write(jsonEncode(<String, Object?>{
+            'id': 'customer-1',
+            'name': 'Updated Sales Customer',
+            'category': 'PARAS',
             'active': false,
             'version': 2,
           }));
@@ -123,6 +127,9 @@ void main() {
             'items': <Map<String, Object?>>[
               <String, Object?>{
                 'id': 'event-audit-1',
+                'action': 'EMPLOYEE_UPDATED',
+                'entityType': 'EMPLOYEE',
+                'actor': 'admin.user',
                 'entityId': 'employee-1',
                 'reason': 'Audit explorer test',
                 'occurredAt': '2026-12-21T08:30:00Z',
