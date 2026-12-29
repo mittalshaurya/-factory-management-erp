@@ -566,7 +566,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Spare-parts usage'), findsWidgets);
     expect(find.text('No spare-part movements loaded'), findsWidgets);
-    await tester.tap(find.text('New usage draft'));
+    await tester.tap(find.text('New usage draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Record spare-part usage draft'), findsOneWidget);
     expect(find.text('Warehouse reel ID'), findsOneWidget);
@@ -592,7 +592,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Loading record'), findsWidgets);
     expect(find.text('Loading manifest'), findsWidgets);
-    await tester.tap(find.text('New loading draft'));
+    await tester.tap(find.text('New loading draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Prepare box scan draft'), findsOneWidget);
     expect(find.text('Shipment ID'), findsOneWidget);
@@ -603,7 +603,7 @@ void main() {
     await tester.tap(find.text('Challan Register').first);
     await tester.pumpAndSettle();
     expect(find.text('Challan details'), findsOneWidget);
-    await tester.tap(find.text('New challan draft'));
+    await tester.tap(find.text('New challan draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Record delivery challan draft'), findsOneWidget);
     expect(find.text('Delivery challan reference'), findsOneWidget);
@@ -671,6 +671,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stock Overview'), findsWidgets);
     expect(find.text('Stock Ledger'), findsWidgets);
+    await tester.ensureVisible(find.text('Stock Ledger').first);
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('No stock movements loaded'));
