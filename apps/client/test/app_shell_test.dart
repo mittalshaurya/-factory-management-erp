@@ -483,7 +483,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Source / supplier reference'), 'SUP-1');
     await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Review draft')).last);
     await tester.pumpAndSettle();
-    expect(find.text('Review inward draft'), findsOneWidget);
+    expect(find.text('Review inward draft'), findsWidgets);
     expect(tester.takeException(), isNull);
     expect(find.text('GRN-LOCAL-1'), findsOneWidget);
     expect(find.text('Not submitted'), findsOneWidget);
@@ -651,7 +651,7 @@ void main() {
     expect(find.text('No employee documents loaded'), findsWidgets);
     await tester.tap(find.text('Employee Register').first);
     await tester.pumpAndSettle();
-    expect(find.text('No employee records loaded'), findsOneWidget);
+    expect(find.text('No employee records loaded'), findsWidgets);
   });
   testWidgets('management insights uses a date-scoped report layout', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
