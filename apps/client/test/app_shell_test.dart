@@ -718,7 +718,7 @@ void main() {
 
     await tester.tap(find.text('Modules'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Maintenance').last);
+    await tester.scrollUntilVisible(find.text('Maintenance').last, 250, scrollable: find.byType(Scrollable).last);
     await tester.tap(find.text('Maintenance').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Parts Usage').last);
