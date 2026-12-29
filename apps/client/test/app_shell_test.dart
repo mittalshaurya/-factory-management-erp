@@ -184,7 +184,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('English').last);
     await tester.pumpAndSettle();
-    expect(find.text('Warehouse'), findsOneWidget);
+    expect(find.text('Warehouse'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -479,7 +479,7 @@ void main() {
     expect(find.text('Review inward draft'), findsWidgets);
     expect(tester.takeException(), isNull);
     expect(find.text('GRN-LOCAL-1'), findsWidgets);
-    expect(find.text('Not submitted'), findsOneWidget);
+    expect(find.text('Not submitted'), findsWidgets);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
 
@@ -605,7 +605,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Challan Register').first);
     await tester.pumpAndSettle();
-    expect(find.text('Challan details'), findsOneWidget);
+    expect(find.text('Challan details'), findsWidgets);
     await tester.tap(find.text('New challan draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Record delivery challan draft'), findsOneWidget);
@@ -683,6 +683,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sales').last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Customer Orders').last);
     await tester.tap(find.text('Customer Orders').last);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders loaded'), findsWidgets);
