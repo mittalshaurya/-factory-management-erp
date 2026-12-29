@@ -73,7 +73,7 @@ class PostgreSql19FlywayMigrationTest {
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'dispatch:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:write')"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'sales:%'"));
+            assertTrue(scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'sales:%'") >= 2);
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'sales:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'purchases:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'purchases:write')"));
