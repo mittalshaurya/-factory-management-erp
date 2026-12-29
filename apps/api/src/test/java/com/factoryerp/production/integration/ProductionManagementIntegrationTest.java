@@ -176,7 +176,8 @@ class ProductionManagementIntegrationTest {
                 null, null, "Operator", department, LocalDate.of(2020, 1, 1)));
         UserAccount employee = new UserAccount(employeeRecord, employeeRole, username, passwordEncoder.encode(password));
         employee.changePassword(passwordEncoder.encode(password));
-        accounts.saveAndFlush(employee);
+        UserAccount savedEmployee = accounts.saveAndFlush(employee);
+        fixtureAccountIds.add(savedEmployee.getId());
 
         MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -383,8 +384,9 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         String password = "Production-Sales-Select-25!";
         String username = "production-sales-select-" + UUID.randomUUID();
-        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole, username,
-                passwordEncoder.encode(password))).getId();
+        UserAccount account = new UserAccount(null, adminRole, username, passwordEncoder.encode(password));
+        account.changePassword(passwordEncoder.encode(password));
+        UUID actorId = accounts.saveAndFlush(account).getId();
         fixtureAccountIds.add(actorId);
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
