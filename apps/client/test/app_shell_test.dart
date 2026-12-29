@@ -514,7 +514,8 @@ void main() {
     expect(find.text('Material issue entry'), findsWidgets);
     await tester.tap(find.text('Stock Overview').first);
     await tester.pumpAndSettle();
-    expect(find.text('No warehouse records to display'), findsOneWidget);
+    expect(find.text('Balance by item and location'), findsWidgets);
+    expect(find.text('Select an item and warehouse location to prepare a balance lookup.'), findsOneWidget);
     expect(find.text('Read only'), findsOneWidget);
     expect(find.text('New draft'), findsNothing);
     expect(tester.takeException(), isNull);
