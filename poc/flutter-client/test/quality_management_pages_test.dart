@@ -291,9 +291,9 @@ void main() {
     expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
-    expect(find.text('Truck cleanliness'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -450));
     await tester.pumpAndSettle();
+    expect(find.text('Truck cleanliness'), findsOneWidget);
     expect(find.text('Truck dryness'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -300));
     await tester.pumpAndSettle();
