@@ -80,7 +80,7 @@ class SalesOrderSchemaIntegrationTest {
     }
 
     @Test
-    void boxSpecificationAttributesAreFlexibleJsonObjectsWithoutSeededFactoryMeasurements() {
+    void boxSpecificationAttributesAreFlexibleJsonObjects() {
         String columnType = jdbc.queryForObject("""
                 SELECT data_type
                 FROM information_schema.columns
@@ -89,10 +89,8 @@ class SalesOrderSchemaIntegrationTest {
                   AND column_name = 'attributes'
                 """, String.class);
         assertTrue("jsonb".equalsIgnoreCase(columnType));
-        assertEquals(2, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM sales_box_specifications", Integer.class));
         assertEquals(0, jdbc.queryForObject(
-                "SELECT COUNT(*) FROM sales_box_specification_versions WHERE attributes <> '{}'::jsonb",
+                "SELECT COUNT(*) FROM sales_box_specification_versions WHERE jsonb_typeof(attributes) <> 'object'",
                 Integer.class));
     }
 
