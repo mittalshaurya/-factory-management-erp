@@ -21,6 +21,7 @@ import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import com.factoryerp.common.FactoryBusinessDate;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -61,6 +62,15 @@ class EmployeeUserManagementIntegrationTest {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        // Ensure the disposable schema exists before Hibernate initializes repositories.
+        Flyway.configure()
+                .dataSource(System.getenv("ERP_MIGRATION_TEST_DB_URL"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"),
+                        System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"))
+                .locations("classpath:db/migration")
+                .cleanDisabled(true)
+                .load()
+                .migrate();
         registry.add("spring.datasource.url", () -> System.getenv("ERP_MIGRATION_TEST_DB_URL"));
         registry.add("spring.datasource.username", () -> System.getenv("ERP_MIGRATION_TEST_DB_USERNAME"));
         registry.add("spring.datasource.password", () -> System.getenv("ERP_MIGRATION_TEST_DB_PASSWORD"));
