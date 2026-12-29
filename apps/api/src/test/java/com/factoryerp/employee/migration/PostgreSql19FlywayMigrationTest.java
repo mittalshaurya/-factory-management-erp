@@ -26,6 +26,7 @@ class PostgreSql19FlywayMigrationTest {
         Flyway flyway = Flyway.configure().dataSource(url, username, password)
                 .locations("classpath:db/migration").cleanDisabled(true).load();
         flyway.migrate();
+        int appliedMigrationCount = flyway.info().applied().length;
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
@@ -88,7 +89,7 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         flyway.migrate();
-        assertEquals(13, flyway.info().applied().length, "The thirteen integrated migrations should be applied once.");
+        assertEquals(appliedMigrationCount, flyway.info().applied().length, "Re-running Flyway must not apply migrations again.");
         assertEquals(0, flyway.info().pending().length);
     }
 
