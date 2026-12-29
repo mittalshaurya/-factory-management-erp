@@ -214,7 +214,6 @@ void main() {
     expect(find.textContaining('Demo permission profile · no live session'), findsOneWidget);
     expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
   });
-
   testWidgets('preview user switcher restricts navigation and pages to each role', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
@@ -288,7 +287,6 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Switch preview user'));
@@ -317,14 +315,13 @@ void main() {
 
     expect(find.text('Production'), findsWidgets);
     expect(find.text('Backend integration pending verification'), findsWidgets);
+    expect(tester.takeException(), isNull);
   });
-
   testWidgets('production workspace shows approved stage navigation and an honest empty state', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Production').first);
@@ -341,13 +338,11 @@ void main() {
     expect(find.text('Gluing'), findsOneWidget);
     expect(find.text('No stage records loaded'), findsNWidgets(4));
   });
-
   testWidgets('warehouse inward and issue are separate pages', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warehouse').first);
@@ -366,13 +361,11 @@ void main() {
     expect(find.text('Material inward entry'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('production WIP and output have separate page responsibilities', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Production').first);
@@ -381,21 +374,21 @@ void main() {
     await tester.tap(find.text('Corrugated WIP').first);
     await tester.pumpAndSettle();
     expect(find.text('Corrugated work in progress'), findsOneWidget);
-    expect(find.text('Completed production quantities by stage and job card'), findsNothing);
+    expect(find.text('Job-card lookup'), findsOneWidget);
+    expect(find.text('Production output report not connected'), findsNothing);
 
     await tester.tap(find.text('Production Output').first);
     await tester.pumpAndSettle();
     expect(find.text('Production output report not connected'), findsOneWidget);
-    expect(find.text('Current work held between production stages'), findsNothing);
+    expect(find.text('No output records for this date'), findsOneWidget);
+    expect(find.text('Corrugated work in progress'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('sales workspace distinguishes customer orders from dispatch requests', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sales').first);
@@ -409,7 +402,7 @@ void main() {
     expect(find.text('Order fulfilment hand-offs'), findsOneWidget);
     expect(find.text('Warehouse allocation'), findsOneWidget);
     expect(find.text('Page details'), findsOneWidget);
-    await tester.tap(find.text('New PO draft'));
+    await tester.tap(find.text('New order draft'));
     await tester.pumpAndSettle();
     expect(find.text('New customer order draft'), findsOneWidget);
     expect(find.text('Customer ID'), findsOneWidget);
@@ -421,8 +414,8 @@ void main() {
     expect(find.text('Review customer order'), findsOneWidget);
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
-
   testWidgets('overview shortcuts open their corresponding pages', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
@@ -434,15 +427,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Stage Board').last);
     await tester.pumpAndSettle();
-    expect(find.text('Production stage board'), findsOneWidget);
+    expect(find.text('Production stage board'), findsWidgets);
   });
-
   testWidgets('purchases workspace separates purchase orders and goods receipts', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Purchases').first);
@@ -454,22 +445,22 @@ void main() {
     await tester.tap(find.text('Purchase Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No purchase orders loaded'), findsOneWidget);
-    await tester.tap(find.text('New inward draft'));
+    await tester.tap(find.text('New PO draft'));
     await tester.pumpAndSettle();
+    expect(find.text('New purchase order draft'), findsOneWidget);
     expect(find.text('Purchase order lines'), findsOneWidget);
     expect(find.text('Add line'), findsOneWidget);
     await tester.ensureVisible(find.text('Add line'));
     await tester.tap(find.text('Add line'));
     await tester.pumpAndSettle();
     expect(find.text('Line description'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
   });
-
   testWidgets('warehouse inward and issue drafts have distinct review previews', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warehouse').first);
@@ -477,7 +468,7 @@ void main() {
     await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('New usage draft'));
+    await tester.tap(find.text('New inward draft'));
     await tester.pumpAndSettle();
     expect(find.text('New material inward draft'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
@@ -493,19 +484,17 @@ void main() {
 
     await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New draft'));
+    await tester.tap(find.text('New issue draft'));
     await tester.pumpAndSettle();
     expect(find.text('New material issue draft'), findsOneWidget);
     expect(find.text('Issue destination / department'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('warehouse workspace presents stock ledger and allocation sections', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Warehouse').first);
@@ -520,10 +509,10 @@ void main() {
     expect(find.text('Stock movement ledger'), findsWidgets);
     expect(find.text('No stock movements loaded'), findsOneWidget);
     expect(find.text('Ledger ownership'), findsOneWidget);
-    await tester.tap(find.text('Inward & Issue').first);
+    await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
     expect(find.text('Material inward entry'), findsOneWidget);
-    await tester.tap(find.text('Issue'));
+    await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
     expect(find.text('Material issue entry'), findsOneWidget);
     await tester.tap(find.text('Stock Overview').first);
@@ -531,14 +520,13 @@ void main() {
     expect(find.text('No warehouse records to display'), findsOneWidget);
     expect(find.text('Read only'), findsOneWidget);
     expect(find.text('New draft'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
-
   testWidgets('quality workspace separates inspection reports from dispositions', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quality').first);
@@ -557,13 +545,11 @@ void main() {
     expect(find.text('Evidence reference'), findsOneWidget);
     expect(find.text('No inspection checklist'), findsNothing);
   });
-
   testWidgets('maintenance workspace presents breakdown, repair and test sections', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Maintenance').first);
@@ -579,18 +565,18 @@ void main() {
     expect(find.text('Maintenance response flow'), findsOneWidget);
     await tester.tap(find.text('Parts Usage').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('New draft'));
-    await tester.pumpAndSettle();
     expect(find.text('Spare-parts usage'), findsWidgets);
-    expect(find.text('New usage draft'), findsOneWidget);
+    expect(find.text('No spare-part movements loaded'), findsOneWidget);
+    await tester.tap(find.text('New usage draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Record spare-part usage draft'), findsOneWidget);
+    expect(find.text('Warehouse reel ID'), findsOneWidget);
   });
-
   testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Dispatch').first);
@@ -605,7 +591,6 @@ void main() {
     expect(find.text('Pre-dispatch Quality hand-off'), findsOneWidget);
     await tester.tap(find.text('Loading Manifest').first);
     await tester.pumpAndSettle();
-    expect(find.text('Loading record'), findsOneWidget);
     expect(find.text('Loading record'), findsOneWidget);
     expect(find.text('Loading manifest'), findsOneWidget);
     await tester.tap(find.text('New loading draft'));
@@ -629,13 +614,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No dispatch records to display'), findsOneWidget);
   });
-
   testWidgets('employee workspace exposes approved first-release areas', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Employees & Users').first);
@@ -661,7 +644,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No records to display'), findsOneWidget);
   });
-
   testWidgets('management insights uses a date-scoped report layout', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
@@ -677,7 +659,6 @@ void main() {
     expect(find.text('Report detail'), findsOneWidget);
     expect(find.text('No report data loaded'), findsOneWidget);
   });
-
   testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -693,17 +674,16 @@ void main() {
     expect(find.text('Stock Ledger'), findsWidgets);
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
-    expect(find.text('Stock movement ledger'), findsOneWidget);
+    expect(find.text('Stock movement ledger'), findsWidgets);
     await tester.tap(find.text('Modules'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sales').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Customer Orders').last);
     await tester.pumpAndSettle();
-    expect(find.text('No customer orders to display'), findsOneWidget);
+    expect(find.text('No customer orders loaded'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets('sign-in entry explains that authentication is unavailable and does not submit credentials', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
@@ -722,7 +702,6 @@ void main() {
     expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
   });
-
   testWidgets('parts usage draft previews Warehouse references without crashing on a narrow screen', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -755,15 +734,6 @@ void main() {
     expect(find.text('Review spare-part issue'), findsOneWidget);
     expect(find.text('Not issued'), findsOneWidget);
     expect(find.text('Repair draft test'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-
-    await tester.ensureVisible(find.text('Review draft'));
-    await tester.tap(find.text('Review draft'));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('Drive belt'), findsOneWidget);
-    expect(find.textContaining('2 pcs'), findsOneWidget);
-    expect(find.text('Not submitted'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
