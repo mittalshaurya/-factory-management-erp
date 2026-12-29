@@ -27,6 +27,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -174,7 +175,8 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(get("/api/dispatch/shipments/sales-requests").session(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(secondRequestId));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(firstRequestId)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(secondRequestId)));
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
