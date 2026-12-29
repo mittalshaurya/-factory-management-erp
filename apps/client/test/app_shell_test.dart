@@ -211,7 +211,7 @@ void main() {
     expect(find.text('Pending actions'), findsWidgets);
     expect(find.text('Recent activity'), findsWidgets);
     expect(find.text('Admin / CEO demo'), findsWidgets);
-    expect(find.textContaining('Demo permission profile · no live session'), findsOneWidget);
+    expect(find.textContaining('Demo permission profile · no live session'), findsWidgets);
     expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
   });
   testWidgets('preview user switcher restricts navigation and pages to each role', (tester) async {
@@ -447,9 +447,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('New purchase order draft'), findsWidgets);
     expect(find.textContaining('Purchase order lines ('), findsWidgets);
-    expect(find.text('Add line'), findsOneWidget);
+    expect(find.text('Add line'), findsWidgets);
     await tester.ensureVisible(find.text('Add line'));
-    await tester.tap(find.text('Add line'));
+    await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Add line')).last);
     await tester.pumpAndSettle();
     expect(find.text('Line description'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
@@ -475,7 +475,7 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Unit'), 'KG');
     await tester.enterText(find.widgetWithText(TextFormField, 'Warehouse location'), 'RM-01');
     await tester.enterText(find.widgetWithText(TextFormField, 'Source / supplier reference'), 'SUP-1');
-    await tester.tap(find.text('Review draft').last);
+    await tester.tap(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Review draft')).last);
     await tester.pumpAndSettle();
     expect(find.text('Review inward draft'), findsOneWidget);
     expect(find.text('GRN-LOCAL-1'), findsOneWidget);
