@@ -81,15 +81,24 @@ void main() {
             'version': 0,
           }));
         } else if (request.method == 'PUT' && request.uri.path == '/api/sales/customers/customer-1') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
             'id': 'customer-1',
             'name': 'Updated Sales Customer',
             'category': 'PARAS',
             'version': 1,
+          }));
         } else if (request.method == 'PATCH' && request.uri.path == '/api/sales/customers/customer-1/active') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
             'active': false,
             'version': 2,
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/admin/dashboard/activity') {
           observedActivityLimit = request.uri.queryParameters['limit'];
+          response.write(jsonEncode(<String, Object?>{
             'limit': 50,
             'items': <Map<String, Object?>>[
               <String, Object?>{
@@ -102,16 +111,24 @@ void main() {
                 'occurredAt': '2026-12-21T08:30:00Z',
               },
             ],
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/admin/audit/events') {
           observedAuditQuery = request.uri;
+          response.write(jsonEncode(<String, Object?>{
             'page': 0,
             'size': 20,
             'totalElements': 1,
             'totalPages': 1,
             'hasNext': false,
+            'items': <Map<String, Object?>>[
+              <String, Object?>{
                 'id': 'event-audit-1',
                 'entityId': 'employee-1',
                 'reason': 'Audit explorer test',
+                'occurredAt': '2026-12-21T08:30:00Z',
+              },
+            ],
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/auth/me') {
           observedCookie = request.headers.value(HttpHeaders.cookieHeader);
           if (observedCookie?.contains('JSESSIONID=session-test-value') != true) {
@@ -184,6 +201,7 @@ void main() {
         customerId: 'customer-1',
         name: 'Updated Sales Customer',
         version: 0,
+      );
       expect(updated.name, 'Updated Sales Customer');
       expect(observedSalesMethod, 'PUT');
       expect(observedSalesBody, contains('"version":0'));
@@ -192,6 +210,7 @@ void main() {
         active: false,
         version: 1,
         reason: 'Confirmed by Admin',
+      );
       expect(inactive.active, isFalse);
       expect(observedSalesMethod, 'PATCH');
       expect(observedSalesBody, contains('"reason":"Confirmed by Admin"'));
@@ -204,6 +223,7 @@ void main() {
       expect(feed.items, hasLength(1));
       expect(feed.items.single.action, 'EMPLOYEE_UPDATED');
       expect(feed.items.single.actor, 'admin.user');
+    });
 
     test('searches Admin audit with URL-encoded filters and bounded pagination', () async {
       final result = await api.searchAdminAuditEvents(
@@ -212,6 +232,7 @@ void main() {
         actor: 'admin.user',
         page: 2,
         size: 500,
+      );
       expect(observedAuditQuery?.path, '/api/admin/audit/events');
       expect(observedAuditQuery?.queryParameters['action'], 'EMPLOYEE_UPDATED');
       expect(observedAuditQuery?.queryParameters['actor'], 'admin.user');
@@ -219,6 +240,7 @@ void main() {
       expect(observedAuditQuery?.queryParameters['size'], '100');
       expect(result.totalElements, 1);
       expect(result.items.single.reason, 'Audit explorer test');
+    });
 
     test('requires HTTPS for non-loopback API addresses', () async {
       await expectLater(api.setBaseUrl('http://192.168.1.10:8080'), throwsA(isA<ApiException>()));
