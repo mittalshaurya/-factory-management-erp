@@ -96,7 +96,7 @@ class ProductionManagementIntegrationTest {
         movements.deleteAllInBatch();
         balances.deleteAllInBatch();
         jobs.deleteAllInBatch();
-        accounts.deleteAllInBatch();
+        accounts.findAll().stream().filter(account -> account.getUsername().startsWith("production-")).forEach(accounts::delete);
     }
 
     @Test

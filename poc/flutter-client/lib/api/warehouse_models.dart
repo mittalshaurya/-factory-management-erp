@@ -32,6 +32,62 @@ class WarehouseInwardView {
   );
 }
 
+class WarehouseIssueableJobCardView {
+  const WarehouseIssueableJobCardView({required this.id, required this.jobCardNumber, required this.status});
+  final String id, jobCardNumber, status;
+
+  factory WarehouseIssueableJobCardView.fromJson(Map<String, dynamic> json) => WarehouseIssueableJobCardView(
+    id: _warehouseString(json, 'id'),
+    jobCardNumber: _warehouseString(json, 'jobCardNumber'),
+    status: _warehouseString(json, 'status'),
+  );
+}
+
+class WarehouseReelInput {
+  const WarehouseReelInput({required this.reelLabel, required this.quantity});
+  final String reelLabel, quantity;
+  Map<String, Object?> toJson() => <String, Object?>{
+    'reelLabel': reelLabel.trim(), 'quantity': num.parse(quantity),
+  };
+}
+
+class WarehouseReelView {
+  const WarehouseReelView({required this.id, required this.inwardId, required this.itemId,
+    required this.itemCode, required this.reelLabel, required this.initialQuantity, required this.baseUnitCode});
+  final String id, inwardId, itemId, itemCode, reelLabel, initialQuantity, baseUnitCode;
+
+  factory WarehouseReelView.fromJson(Map<String, dynamic> json) => WarehouseReelView(
+    id: _warehouseString(json, 'id'),
+    inwardId: _warehouseString(json, 'inwardId'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    reelLabel: _warehouseString(json, 'reelLabel'),
+    initialQuantity: _warehouseDecimal(json['initialQuantity']),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+  );
+}
+
+class WarehouseReelBalanceView {
+  const WarehouseReelBalanceView({required this.reelId, required this.reelLabel, required this.itemId,
+    required this.itemCode, required this.baseUnitCode, required this.locationId, required this.locationCode,
+    required this.onHand, required this.reserved, required this.available});
+  final String reelId, reelLabel, itemId, itemCode, baseUnitCode, locationId, locationCode;
+  final String onHand, reserved, available;
+
+  factory WarehouseReelBalanceView.fromJson(Map<String, dynamic> json) => WarehouseReelBalanceView(
+    reelId: _warehouseString(json, 'reelId'),
+    reelLabel: json['reelLabel'] as String? ?? '',
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    onHand: _warehouseDecimal(json['onHand']),
+    reserved: _warehouseDecimal(json['reserved']),
+    available: _warehouseDecimal(json['available']),
+  );
+}
+
 class WarehouseStockBalance {
   const WarehouseStockBalance({
     required this.itemId, required this.itemCode, required this.itemName,
@@ -160,4 +216,262 @@ String _warehouseString(Map<String, dynamic> json, String key) {
 String _warehouseDecimal(Object? value) {
   if (value is num || value is String) return value.toString();
   throw const FormatException('The Warehouse API returned an invalid quantity.');
+}
+
+
+class WarehouseFinishedBoxView {
+  const WarehouseFinishedBoxView({
+    required this.id, required this.boxCode, required this.status,
+    this.qualityDecisionReference, this.stockMovementId,
+  });
+  final String id, boxCode, status;
+  final String? qualityDecisionReference, stockMovementId;
+
+  factory WarehouseFinishedBoxView.fromJson(Map<String, dynamic> json) => WarehouseFinishedBoxView(
+    id: _warehouseString(json, 'id'),
+    boxCode: _warehouseString(json, 'boxCode'),
+    status: _warehouseString(json, 'status'),
+    qualityDecisionReference: json['qualityDecisionReference'] as String?,
+    stockMovementId: json['stockMovementId'] as String?,
+  );
+}
+
+class WarehouseFinishedBoxBatchView {
+  const WarehouseFinishedBoxBatchView({
+    required this.id, required this.batchReference, required this.productionJobCardReference,
+    required this.itemId, required this.itemCode, required this.itemName, required this.baseUnitCode,
+    required this.locationId, required this.locationCode, required this.boxCount,
+    required this.availableCount, required this.rejectedCount, required this.pendingQualityCount,
+    required this.heldCount, required this.status, required this.boxes,
+  });
+  final String id, batchReference, productionJobCardReference, itemId, itemCode, itemName, baseUnitCode;
+  final String locationId, locationCode, status;
+  final int boxCount, availableCount, rejectedCount, pendingQualityCount, heldCount;
+  final List<WarehouseFinishedBoxView> boxes;
+
+  factory WarehouseFinishedBoxBatchView.fromJson(Map<String, dynamic> json) => WarehouseFinishedBoxBatchView(
+    id: _warehouseString(json, 'id'),
+    batchReference: _warehouseString(json, 'batchReference'),
+    productionJobCardReference: _warehouseString(json, 'productionJobCardReference'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+    boxCount: (json['boxCount'] as num).toInt(),
+    availableCount: (json['availableCount'] as num).toInt(),
+    rejectedCount: (json['rejectedCount'] as num).toInt(),
+    pendingQualityCount: (json['pendingQualityCount'] as num).toInt(),
+    heldCount: (json['heldCount'] as num).toInt(),
+    status: _warehouseString(json, 'status'),
+    boxes: (json['boxes'] as List<dynamic>? ?? const <dynamic>[])
+      .map((value) => WarehouseFinishedBoxView.fromJson(Map<String, dynamic>.from(value as Map)))
+      .toList(growable: false),
+  );
+}
+
+
+class WarehousePendingQualityBoxView {
+  const WarehousePendingQualityBoxView({
+    required this.boxId, required this.boxCode, required this.status,
+    required this.batchId, required this.batchReference, required this.productionJobCardReference,
+    required this.itemId, required this.itemCode, required this.itemName, required this.baseUnitCode,
+    required this.locationId, required this.locationCode,
+  });
+  final String boxId, boxCode, status, batchId, batchReference, productionJobCardReference;
+  final String itemId, itemCode, itemName, baseUnitCode, locationId, locationCode;
+
+  factory WarehousePendingQualityBoxView.fromJson(Map<String, dynamic> json) => WarehousePendingQualityBoxView(
+    boxId: _warehouseString(json, 'boxId'),
+    boxCode: _warehouseString(json, 'boxCode'),
+    status: _warehouseString(json, 'status'),
+    batchId: _warehouseString(json, 'batchId'),
+    batchReference: _warehouseString(json, 'batchReference'),
+    productionJobCardReference: _warehouseString(json, 'productionJobCardReference'),
+    itemId: _warehouseString(json, 'itemId'),
+    itemCode: _warehouseString(json, 'itemCode'),
+    itemName: _warehouseString(json, 'itemName'),
+    baseUnitCode: _warehouseString(json, 'baseUnitCode'),
+    locationId: _warehouseString(json, 'locationId'),
+    locationCode: _warehouseString(json, 'locationCode'),
+  );
+}
+
+
+class WarehouseEligibleDispatchShipmentView {
+  const WarehouseEligibleDispatchShipmentView({
+    required this.id, required this.dispatchReference, required this.salesOrderReference,
+    required this.customerReference, required this.productReference,
+    required this.plannedShipmentQuantity, required this.status,
+  });
+  final String id, dispatchReference, salesOrderReference, customerReference, productReference, plannedShipmentQuantity, status;
+
+  factory WarehouseEligibleDispatchShipmentView.fromJson(Map<String, dynamic> json) =>
+      WarehouseEligibleDispatchShipmentView(
+        id: _warehouseString(json, 'id'),
+        dispatchReference: _warehouseString(json, 'dispatchReference'),
+        salesOrderReference: _warehouseString(json, 'salesOrderReference'),
+        customerReference: json['customerReference'] as String? ?? '',
+        productReference: json['productReference'] as String? ?? '',
+        plannedShipmentQuantity: _warehouseDecimal(json['plannedShipmentQuantity']),
+        status: _warehouseString(json, 'status'),
+      );
+}
+
+class WarehouseDispatchAllocationView {
+  const WarehouseDispatchAllocationView({
+    required this.allocationReference, required this.dispatchId, required this.batchId, required this.itemId,
+    required this.locationId, required this.allocatedQuantity, required this.status,
+  });
+  final String allocationReference, dispatchId, batchId, itemId, locationId, allocatedQuantity, status;
+
+  factory WarehouseDispatchAllocationView.fromJson(Map<String, dynamic> json) =>
+      WarehouseDispatchAllocationView(
+        allocationReference: _warehouseString(json, 'allocationReference'),
+        dispatchId: _warehouseString(json, 'dispatchId'),
+        batchId: _warehouseString(json, 'batchId'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        allocatedQuantity: _warehouseDecimal(json['allocatedQuantity']),
+        status: _warehouseString(json, 'status'),
+      );
+}
+
+class WarehouseAllocatedBoxView {
+  const WarehouseAllocatedBoxView({
+    required this.boxId, required this.boxCode, required this.itemId,
+    required this.locationId, required this.status,
+  });
+  final String boxId, boxCode, itemId, locationId, status;
+
+  factory WarehouseAllocatedBoxView.fromJson(Map<String, dynamic> json) =>
+      WarehouseAllocatedBoxView(
+        boxId: _warehouseString(json, 'boxId'),
+        boxCode: _warehouseString(json, 'boxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        status: _warehouseString(json, 'status'),
+      );
+}
+
+
+class WarehouseCustomerReturnReceipt {
+  const WarehouseCustomerReturnReceipt({
+    required this.id,
+    required this.salesCustomerReturnId,
+    required this.dispatchShipmentId,
+    required this.originalFinishedBoxId,
+    required this.originalBoxCode,
+    required this.itemId,
+    required this.locationId,
+    required this.receiptStatus,
+    this.stockMovementId,
+    this.returnedFinishedBoxId,
+    this.returnedBoxCode,
+  });
+
+  final String id;
+  final String salesCustomerReturnId;
+  final String dispatchShipmentId;
+  final String originalFinishedBoxId;
+  final String originalBoxCode;
+  final String itemId;
+  final String locationId;
+  final String receiptStatus;
+  final String? stockMovementId;
+  final String? returnedFinishedBoxId;
+  final String? returnedBoxCode;
+
+  factory WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnReceipt(
+        id: _warehouseString(json, 'id'),
+        salesCustomerReturnId: _warehouseString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _warehouseString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _warehouseString(json, 'originalBoxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        receiptStatus: _warehouseString(json, 'receiptStatus'),
+        stockMovementId: json['stockMovementId'] as String?,
+        returnedFinishedBoxId: json['returnedFinishedBoxId'] as String?,
+        returnedBoxCode: json['returnedBoxCode'] as String?,
+      );
+}
+
+class WarehouseCustomerReturnQualityItem {
+  const WarehouseCustomerReturnQualityItem({
+    required this.id,
+    required this.salesCustomerReturnId,
+    required this.dispatchShipmentId,
+    required this.originalFinishedBoxId,
+    required this.originalBoxCode,
+    required this.itemId,
+    required this.itemCode,
+    required this.itemName,
+    required this.locationId,
+    required this.locationCode,
+    required this.receiptStatus,
+  });
+
+  final String id;
+  final String salesCustomerReturnId;
+  final String dispatchShipmentId;
+  final String originalFinishedBoxId;
+  final String originalBoxCode;
+  final String itemId;
+  final String itemCode;
+  final String itemName;
+  final String locationId;
+  final String locationCode;
+  final String receiptStatus;
+
+  factory WarehouseCustomerReturnQualityItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQualityItem(
+        id: _warehouseString(json, 'id'),
+        salesCustomerReturnId: _warehouseString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _warehouseString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _warehouseString(json, 'originalBoxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        itemCode: _warehouseString(json, 'itemCode'),
+        itemName: _warehouseString(json, 'itemName'),
+        locationId: _warehouseString(json, 'locationId'),
+        locationCode: _warehouseString(json, 'locationCode'),
+        receiptStatus: _warehouseString(json, 'receiptStatus'),
+      );
+}
+
+class WarehouseCustomerReturnQueueItem {
+  const WarehouseCustomerReturnQueueItem({
+    required this.id,
+    required this.returnReference,
+    required this.dispatchShipmentId,
+    required this.requestedQuantity,
+    required this.receivedBoxCount,
+    required this.pendingQualityCount,
+    required this.qualityApprovedCount,
+    required this.qualityRejectedCount,
+  });
+
+  final String id;
+  final String returnReference;
+  final String dispatchShipmentId;
+  final String requestedQuantity;
+  final int receivedBoxCount;
+  final int pendingQualityCount;
+  final int qualityApprovedCount;
+  final int qualityRejectedCount;
+
+  factory WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQueueItem(
+        id: _warehouseString(json, 'id'),
+        returnReference: _warehouseString(json, 'returnReference'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        requestedQuantity: _warehouseDecimal(json['requestedQuantity']),
+        receivedBoxCount: (json['receivedBoxCount'] as num?)?.toInt() ?? 0,
+        pendingQualityCount: (json['pendingQualityCount'] as num?)?.toInt() ?? 0,
+        qualityApprovedCount: (json['qualityApprovedCount'] as num?)?.toInt() ?? 0,
+        qualityRejectedCount: (json['qualityRejectedCount'] as num?)?.toInt() ?? 0,
+      );
 }

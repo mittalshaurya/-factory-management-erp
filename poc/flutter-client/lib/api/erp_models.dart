@@ -285,7 +285,6 @@ int _intValue(Object? value) {
   return int.tryParse(value?.toString() ?? '') ?? 0;
 }
 
-
 class UnitOfMeasure {
   const UnitOfMeasure({
     required this.id,
@@ -316,6 +315,8 @@ class UnitOfMeasure {
   );
 }
 
+
+
 class ItemMaster {
   const ItemMaster({
     required this.id,
@@ -328,6 +329,7 @@ class ItemMaster {
     required this.createdAt,
     required this.updatedAt,
     this.category,
+    this.itemType,
     this.specificationNotes,
   });
 
@@ -335,6 +337,7 @@ class ItemMaster {
   final String code;
   final String name;
   final String? category;
+  final String? itemType;
   final String baseUnitId;
   final String baseUnitCode;
   final String baseUnitName;
@@ -348,6 +351,7 @@ class ItemMaster {
     code: _requiredString(json, 'code'),
     name: _requiredString(json, 'name'),
     category: json['category'] as String?,
+    itemType: json['itemType'] as String?,
     baseUnitId: _requiredString(json, 'baseUnitId'),
     baseUnitCode: _requiredString(json, 'baseUnitCode'),
     baseUnitName: _requiredString(json, 'baseUnitName'),
@@ -357,6 +361,8 @@ class ItemMaster {
     updatedAt: DateTime.parse(_requiredString(json, 'updatedAt')),
   );
 }
+
+
 
 class ItemUnitConversion {
   const ItemUnitConversion({
@@ -400,6 +406,8 @@ class ItemUnitConversion {
   }
 }
 
+
+
 class StorageLocation {
   const StorageLocation({
     required this.id,
@@ -439,6 +447,9 @@ class StorageLocation {
   );
 }
 
+
+
+
 class PurchaseSupplier {
   const PurchaseSupplier({
     required this.id, required this.code, required this.name, required this.active,
@@ -471,6 +482,8 @@ class PurchaseSupplier {
     updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
   );
 }
+
+
 
 class PurchaseOrder {
   const PurchaseOrder({
@@ -510,6 +523,8 @@ class PurchaseOrder {
     version: _intValue(json['version']),
   );
 }
+
+
 
 class PurchaseOrderLine {
   const PurchaseOrderLine({
@@ -552,6 +567,8 @@ class PurchaseOrderLine {
   );
 }
 
+
+
 class GoodsReceipt {
   const GoodsReceipt({
     required this.id, required this.receiptNumber, required this.purchaseOrderId,
@@ -585,6 +602,8 @@ class GoodsReceipt {
   );
 }
 
+
+
 class GoodsReceiptLine {
   const GoodsReceiptLine({
     required this.id, required this.purchaseOrderLineId, required this.lineNumber,
@@ -615,7 +634,11 @@ class GoodsReceiptLine {
   );
 }
 
+
+
 String _purchaseDecimal(Object? value) => value == null ? '0' : value.toString();
+
+
 
 class SalesCustomer {
   const SalesCustomer({
@@ -657,6 +680,8 @@ class SalesCustomer {
   }
 }
 
+
+
 class AdminDashboardActivity {
   const AdminDashboardActivity({
     required this.id,
@@ -687,6 +712,8 @@ class AdminDashboardActivity {
   );
 }
 
+
+
 class AdminDashboardActivityFeed {
   const AdminDashboardActivityFeed({required this.limit, required this.items});
 
@@ -706,6 +733,9 @@ class AdminDashboardActivityFeed {
     );
   }
 }
+
+
+
 
 class AdminAuditSearchPage {
   const AdminAuditSearchPage({
@@ -740,4 +770,392 @@ class AdminAuditSearchPage {
           .toList(growable: false),
     );
   }
+}
+
+
+class DispatchShipmentView {
+  const DispatchShipmentView({
+    required this.id, required this.dispatchReference, required this.salesDispatchRequestReference,
+    required this.salesOrderReference, required this.customerReference, required this.productReference,
+    required this.orderQuantity, required this.plannedShipmentQuantity, required this.status,
+    required this.warehouseAllocatedQuantity, required this.actualLoadedQuantity,
+    required this.finalBoxQualityResult, required this.finalBoxQualitySeverity,
+    required this.vehicleQualityResult, required this.vehicleQualitySeverity,
+    required this.transporterDeliveryStatus, this.warehouseAllocationReference,
+    this.transporterReference, this.vehicleReference, this.driverReference,
+    this.deliveryChallanReference, this.finalBoxQualityReference, this.vehicleQualityReference,
+    this.warehouseReservationReleaseReference, this.loadingStartedAt, this.factoryExitAt,
+    this.createdAt, this.updatedAt,
+  });
+
+  final String id, dispatchReference, salesDispatchRequestReference, salesOrderReference;
+  final String customerReference, productReference, orderQuantity, plannedShipmentQuantity, status;
+  final String warehouseAllocatedQuantity, actualLoadedQuantity;
+  final String finalBoxQualityResult, finalBoxQualitySeverity, vehicleQualityResult, vehicleQualitySeverity;
+  final String transporterDeliveryStatus;
+  final String? warehouseAllocationReference, transporterReference, vehicleReference, driverReference;
+  final String? deliveryChallanReference, finalBoxQualityReference, vehicleQualityReference;
+  final String? warehouseReservationReleaseReference;
+  final DateTime? loadingStartedAt, factoryExitAt, createdAt, updatedAt;
+
+  factory DispatchShipmentView.fromJson(Map<String, dynamic> json) => DispatchShipmentView(
+    id: _requiredString(json, 'id'),
+    dispatchReference: _requiredString(json, 'dispatchReference'),
+    salesDispatchRequestReference: _requiredString(json, 'salesDispatchRequestReference'),
+    salesOrderReference: _requiredString(json, 'salesOrderReference'),
+    customerReference: json['customerReference'] as String? ?? '',
+    productReference: json['productReference'] as String? ?? '',
+    orderQuantity: _dispatchDecimal(json['orderQuantity']),
+    plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
+    status: _requiredString(json, 'status'),
+    warehouseAllocatedQuantity: _dispatchDecimal(json['warehouseAllocatedQuantity']),
+    actualLoadedQuantity: _dispatchDecimal(json['actualLoadedQuantity']),
+    finalBoxQualityResult: json['finalBoxQualityResult'] as String? ?? 'NOT_RECORDED',
+    finalBoxQualitySeverity: json['finalBoxQualitySeverity'] as String? ?? 'NONE',
+    vehicleQualityResult: json['vehicleQualityResult'] as String? ?? 'NOT_RECORDED',
+    vehicleQualitySeverity: json['vehicleQualitySeverity'] as String? ?? 'NONE',
+    transporterDeliveryStatus: json['transporterDeliveryStatus'] as String? ?? 'NOT_REPORTED',
+    warehouseAllocationReference: json['warehouseAllocationReference'] as String?,
+    transporterReference: json['transporterReference'] as String?,
+    vehicleReference: json['vehicleReference'] as String?,
+    driverReference: json['driverReference'] as String?,
+    deliveryChallanReference: json['deliveryChallanReference'] as String?,
+    finalBoxQualityReference: json['finalBoxQualityReference'] as String?,
+    vehicleQualityReference: json['vehicleQualityReference'] as String?,
+    warehouseReservationReleaseReference: json['warehouseReservationReleaseReference'] as String?,
+    loadingStartedAt: _dispatchDateTime(json['loadingStartedAt']),
+    factoryExitAt: _dispatchDateTime(json['factoryExitAt']),
+    createdAt: _dispatchDateTime(json['createdAt']),
+    updatedAt: _dispatchDateTime(json['updatedAt']),
+  );
+}
+
+String _dispatchDecimal(Object? value) => value == null ? '0' : value.toString();
+DateTime? _dispatchDateTime(Object? value) => value == null ? null : DateTime.tryParse(value.toString());
+
+
+class ProductionSalesOrderOption {
+  const ProductionSalesOrderOption({
+    required this.id, required this.salesOrderNumber, required this.customerName,
+    required this.boxSpecificationVersionId, required this.specificationCode,
+    required this.specificationName, required this.specificationVersionNumber,
+    required this.orderQuantity, required this.quantityUnitCode, required this.dueDate,
+    required this.status,
+  });
+  final String id, salesOrderNumber, customerName, boxSpecificationVersionId;
+  final String specificationCode, specificationName, orderQuantity, quantityUnitCode, dueDate, status;
+  final int specificationVersionNumber;
+
+  factory ProductionSalesOrderOption.fromJson(Map<String, dynamic> json) => ProductionSalesOrderOption(
+    id: _requiredString(json, 'id'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerName: _requiredString(json, 'customerName'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    specificationCode: _requiredString(json, 'specificationCode'),
+    specificationName: _requiredString(json, 'specificationName'),
+    specificationVersionNumber: (json['specificationVersionNumber'] as num).toInt(),
+    orderQuantity: _productionDecimal(json['orderQuantity']),
+    quantityUnitCode: _requiredString(json, 'quantityUnitCode'),
+    dueDate: _requiredString(json, 'dueDate'),
+    status: _requiredString(json, 'status'),
+  );
+}
+
+class ProductionJobCardView {
+  const ProductionJobCardView({
+    required this.id, required this.jobCardNumber, required this.salesOrderReference,
+    required this.specificationVersion, required this.plannedQuantity, required this.quantityUnit,
+    required this.materialReady, required this.status, this.salesOrderId,
+    this.salesBoxSpecificationVersionId, this.salesOrderRevisionAtCreation = 0,
+    this.salesOrderReviewedRevision = 0, this.salesOrderRevisionPending,
+    this.salesOrderReviewRequired = false, this.salesOrderReviewedAt,
+    this.salesOrderReviewedBy, this.salesOrderReviewNote,
+  });
+  final String id, jobCardNumber, salesOrderReference, specificationVersion, plannedQuantity, quantityUnit, status;
+  final String? salesOrderId, salesBoxSpecificationVersionId, salesOrderReviewedBy, salesOrderReviewNote;
+  final int salesOrderRevisionAtCreation, salesOrderReviewedRevision;
+  final int? salesOrderRevisionPending;
+  final DateTime? salesOrderReviewedAt;
+  final bool materialReady, salesOrderReviewRequired;
+
+  factory ProductionJobCardView.fromJson(Map<String, dynamic> json) => ProductionJobCardView(
+    id: _requiredString(json, 'id'),
+    jobCardNumber: _requiredString(json, 'jobCardNumber'),
+    salesOrderId: json['salesOrderId'] as String?,
+    salesOrderReference: _requiredString(json, 'salesOrderReference'),
+    salesBoxSpecificationVersionId: json['salesBoxSpecificationVersionId'] as String?,
+    salesOrderRevisionAtCreation: (json['salesOrderRevisionAtCreation'] as num?)?.toInt() ?? 0,
+    salesOrderReviewedRevision: (json['salesOrderReviewedRevision'] as num?)?.toInt() ?? 0,
+    salesOrderRevisionPending: (json['salesOrderRevisionPending'] as num?)?.toInt(),
+    salesOrderReviewRequired: json['salesOrderReviewRequired'] == true,
+    salesOrderReviewedAt: _dispatchDateTime(json['salesOrderReviewedAt']),
+    salesOrderReviewedBy: json['salesOrderReviewedBy'] as String?,
+    salesOrderReviewNote: json['salesOrderReviewNote'] as String?,
+    specificationVersion: _requiredString(json, 'specificationVersion'),
+    plannedQuantity: _productionDecimal(json['plannedQuantity']),
+    quantityUnit: _requiredString(json, 'quantityUnit'),
+    materialReady: json['materialReady'] == true,
+    status: _requiredString(json, 'status'),
+  );
+}
+
+class ProductionMaterialIssueView {
+  const ProductionMaterialIssueView({
+    required this.movementId, required this.itemId, required this.itemCode,
+    required this.movementType, required this.quantity, required this.reelId,
+    required this.sourceLocationId, required this.destinationLocationId,
+    required this.sourceSystem, required this.sourceRecordId, required this.reason,
+    required this.occurredAt,
+  });
+  final String movementId, itemId, itemCode, movementType, quantity;
+  final String? reelId, sourceLocationId, destinationLocationId, sourceSystem, sourceRecordId, reason;
+  final DateTime? occurredAt;
+
+  factory ProductionMaterialIssueView.fromJson(Map<String, dynamic> json) => ProductionMaterialIssueView(
+    movementId: _requiredString(json, 'movementId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    movementType: _requiredString(json, 'movementType'),
+    quantity: _productionDecimal(json['quantity']),
+    reelId: json['reelId'] as String?,
+    sourceLocationId: json['sourceLocationId'] as String?,
+    destinationLocationId: json['destinationLocationId'] as String?,
+    sourceSystem: json['sourceSystem'] as String?,
+    sourceRecordId: json['sourceRecordId'] as String?,
+    reason: json['reason'] as String?,
+    occurredAt: _dispatchDateTime(json['occurredAt']),
+  );
+}
+
+String _productionDecimal(Object? value) => value == null ? '0' : value.toString();
+
+
+class MaintenanceBreakdownView {
+  const MaintenanceBreakdownView({
+    required this.id, required this.machineReference, required this.problemDescription,
+    required this.reportedByAccountId, required this.status, required this.reportedAt,
+    this.assignedTechnicianEmployeeId, this.repairStartedAt, this.closedAt,
+    this.events = const <Map<String, dynamic>>[],
+  });
+  final String id, machineReference, problemDescription, reportedByAccountId, status;
+  final DateTime reportedAt;
+  final String? assignedTechnicianEmployeeId;
+  final DateTime? repairStartedAt, closedAt;
+  final List<Map<String, dynamic>> events;
+
+  factory MaintenanceBreakdownView.fromJson(Map<String, dynamic> json) => MaintenanceBreakdownView(
+    id: _requiredString(json, 'id'),
+    machineReference: _requiredString(json, 'machineReference'),
+    problemDescription: _requiredString(json, 'problemDescription'),
+    reportedByAccountId: _requiredString(json, 'reportedByAccountId'),
+    status: _requiredString(json, 'status'),
+    reportedAt: DateTime.parse(_requiredString(json, 'reportedAt')),
+    assignedTechnicianEmployeeId: json['assignedTechnicianEmployeeId'] as String?,
+    repairStartedAt: _dispatchDateTime(json['repairStartedAt']),
+    closedAt: _dispatchDateTime(json['closedAt']),
+    events: (json['events'] as List<dynamic>? ?? const <dynamic>[])
+      .whereType<Map>().map((value) => Map<String, dynamic>.from(value)).toList(growable: false),
+  );
+}
+
+class MaintenanceAvailableReelView {
+  const MaintenanceAvailableReelView({
+    required this.reelId, required this.itemId, required this.itemCode,
+    required this.baseUnitCode, required this.locationId, required this.locationCode,
+    required this.onHand, required this.reserved, required this.available,
+    this.reelLabel,
+  });
+  final String reelId, itemId, itemCode, baseUnitCode, locationId, locationCode;
+  final String onHand, reserved, available;
+  final String? reelLabel;
+
+  factory MaintenanceAvailableReelView.fromJson(Map<String, dynamic> json) => MaintenanceAvailableReelView(
+    reelId: _requiredString(json, 'reelId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    baseUnitCode: _requiredString(json, 'baseUnitCode'),
+    locationId: _requiredString(json, 'locationId'),
+    locationCode: _requiredString(json, 'locationCode'),
+    onHand: _productionDecimal(json['onHand']),
+    reserved: _productionDecimal(json['reserved']),
+    available: _productionDecimal(json['available']),
+    reelLabel: json['reelLabel'] as String?,
+  );
+}
+
+class MaintenanceSparePartMovementView {
+  const MaintenanceSparePartMovementView({
+    required this.movementId, required this.itemId, required this.itemCode,
+    required this.movementType, required this.quantity, required this.sourceSystem,
+    required this.sourceRecordId, required this.occurredAt,
+    this.reelId, this.locationId, this.reason,
+  });
+  final String movementId, itemId, itemCode, movementType, quantity, sourceSystem, sourceRecordId;
+  final String? reelId, locationId, reason;
+  final DateTime? occurredAt;
+
+  factory MaintenanceSparePartMovementView.fromJson(Map<String, dynamic> json) => MaintenanceSparePartMovementView(
+    movementId: _requiredString(json, 'movementId'),
+    itemId: _requiredString(json, 'itemId'),
+    itemCode: _requiredString(json, 'itemCode'),
+    movementType: _requiredString(json, 'movementType'),
+    quantity: _productionDecimal(json['quantity']),
+    sourceSystem: _requiredString(json, 'sourceSystem'),
+    sourceRecordId: _requiredString(json, 'sourceRecordId'),
+    occurredAt: _dispatchDateTime(json['occurredAt']),
+    reelId: json['reelId'] as String?,
+    locationId: json['locationId'] as String?,
+    reason: json['reason'] as String?,
+  );
+}
+
+
+class BoxSpecification {
+  const BoxSpecification({
+    required this.id, required this.specificationCode, required this.name,
+    required this.active, required this.attributes, required this.version,
+    this.latestVersionId, this.latestVersionNumber,
+    this.createdAt, this.updatedAt,
+  });
+  final String id, specificationCode, name;
+  final bool active;
+  final Map<String, dynamic> attributes;
+  final int version;
+  final String? latestVersionId;
+  final int? latestVersionNumber;
+  final DateTime? createdAt, updatedAt;
+
+  factory BoxSpecification.fromJson(Map<String, dynamic> json) => BoxSpecification(
+    id: _requiredString(json, 'id'),
+    specificationCode: _requiredString(json, 'specificationCode'),
+    name: _requiredString(json, 'name'),
+    active: json['active'] == true,
+    attributes: Map<String, dynamic>.from(json['attributes'] as Map? ?? const <String, dynamic>{}),
+    version: (json['version'] as num?)?.toInt() ?? 0,
+    latestVersionId: json['latestVersionId'] as String?,
+    latestVersionNumber: (json['latestVersionNumber'] as num?)?.toInt(),
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+  );
+}
+
+class BoxSpecificationVersion {
+  const BoxSpecificationVersion({
+    required this.id, required this.specificationId, required this.versionNumber,
+    required this.attributes, required this.changeReason, required this.createdBy,
+    required this.createdAt,
+  });
+  final String id, specificationId, changeReason, createdBy;
+  final int versionNumber;
+  final Map<String, dynamic> attributes;
+  final DateTime createdAt;
+
+  factory BoxSpecificationVersion.fromJson(Map<String, dynamic> json) => BoxSpecificationVersion(
+    id: _requiredString(json, 'id'),
+    specificationId: _requiredString(json, 'specificationId'),
+    versionNumber: (json['versionNumber'] as num).toInt(),
+    attributes: Map<String, dynamic>.from(json['attributes'] as Map? ?? const <String, dynamic>{}),
+    changeReason: _requiredString(json, 'changeReason'),
+    createdBy: _requiredString(json, 'createdBy'),
+    createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+  );
+}
+
+class SalesOrder {
+  const SalesOrder({
+    required this.id, required this.salesOrderNumber, required this.customerId,
+    required this.salesGroup, required this.boxSpecificationVersionId,
+    required this.quantity, required this.quantityUnitId, required this.dueDate,
+    required this.status, required this.revisionNumber, required this.version,
+    this.notes, this.createdBy, this.updatedBy, this.createdAt, this.updatedAt,
+  });
+  final String id, salesOrderNumber, customerId, salesGroup, boxSpecificationVersionId;
+  final String quantity, quantityUnitId, dueDate, status;
+  final String? notes, createdBy, updatedBy;
+  final int revisionNumber, version;
+  final DateTime? createdAt, updatedAt;
+
+  factory SalesOrder.fromJson(Map<String, dynamic> json) => SalesOrder(
+    id: _requiredString(json, 'id'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerId: _requiredString(json, 'customerId'),
+    salesGroup: _requiredString(json, 'salesGroup'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    quantity: (json['quantity'] ?? '0').toString(),
+    quantityUnitId: _requiredString(json, 'quantityUnitId'),
+    dueDate: _requiredString(json, 'dueDate'),
+    status: _requiredString(json, 'status'),
+    notes: json['notes'] as String?,
+    createdBy: json['createdBy'] as String?,
+    updatedBy: json['updatedBy'] as String?,
+    createdAt: json['createdAt'] == null ? null : DateTime.parse(json['createdAt'].toString()),
+    updatedAt: json['updatedAt'] == null ? null : DateTime.parse(json['updatedAt'].toString()),
+    revisionNumber: (json['revisionNumber'] as num).toInt(),
+    version: (json['version'] as num).toInt(),
+  );
+}
+
+class SalesOrderVersion {
+  const SalesOrderVersion({
+    required this.id, required this.salesOrderId, required this.versionNumber,
+    required this.boxSpecificationVersionId, required this.snapshot,
+    required this.changeReason, required this.changedBy, required this.changedAt,
+  });
+  final String id, salesOrderId, boxSpecificationVersionId, changeReason, changedBy;
+  final int versionNumber;
+  final Map<String, dynamic> snapshot;
+  final DateTime changedAt;
+
+  factory SalesOrderVersion.fromJson(Map<String, dynamic> json) => SalesOrderVersion(
+    id: _requiredString(json, 'id'),
+    salesOrderId: _requiredString(json, 'salesOrderId'),
+    versionNumber: (json['versionNumber'] as num).toInt(),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    snapshot: Map<String, dynamic>.from(json['snapshot'] as Map? ?? const <String, dynamic>{}),
+    changeReason: _requiredString(json, 'changeReason'),
+    changedBy: _requiredString(json, 'changedBy'),
+    changedAt: DateTime.parse(_requiredString(json, 'changedAt')),
+  );
+}
+
+
+class SalesDispatchRequestView {
+  const SalesDispatchRequestView({
+    required this.id, required this.requestReference, required this.salesOrderId,
+    required this.salesOrderNumber, required this.customerReference, required this.customerName,
+    required this.productReference, required this.boxSpecificationVersionId,
+    required this.quantityUnitCode, required this.orderQuantity,
+    required this.plannedShipmentQuantity, required this.status,
+    this.dispatchShipmentId, this.dispatchReference, this.cancellationReference,
+    this.cancellationReason, this.cancelledAt, this.cancelledBy, this.createdAt, this.version = 0,
+  });
+  final String id, requestReference, salesOrderId, salesOrderNumber;
+  final String customerReference, customerName, productReference, boxSpecificationVersionId;
+  final String quantityUnitCode, orderQuantity, plannedShipmentQuantity, status;
+  final String? dispatchShipmentId, dispatchReference, cancellationReference, cancellationReason, cancelledBy;
+  final DateTime? cancelledAt, createdAt;
+  final int version;
+
+  factory SalesDispatchRequestView.fromJson(Map<String, dynamic> json) => SalesDispatchRequestView(
+    id: _requiredString(json, 'id'),
+    requestReference: _requiredString(json, 'requestReference'),
+    salesOrderId: _requiredString(json, 'salesOrderId'),
+    salesOrderNumber: _requiredString(json, 'salesOrderNumber'),
+    customerReference: _requiredString(json, 'customerReference'),
+    customerName: _requiredString(json, 'customerName'),
+    productReference: _requiredString(json, 'productReference'),
+    boxSpecificationVersionId: _requiredString(json, 'boxSpecificationVersionId'),
+    quantityUnitCode: _requiredString(json, 'quantityUnitCode'),
+    orderQuantity: _dispatchDecimal(json['orderQuantity']),
+    plannedShipmentQuantity: _dispatchDecimal(json['plannedShipmentQuantity']),
+    status: _requiredString(json, 'status'),
+    dispatchShipmentId: json['dispatchShipmentId'] as String?,
+    dispatchReference: json['dispatchReference'] as String?,
+    cancellationReference: json['cancellationReference'] as String?,
+    cancellationReason: json['cancellationReason'] as String?,
+    cancelledAt: _dispatchDateTime(json['cancelledAt']),
+    cancelledBy: json['cancelledBy'] as String?,
+    createdAt: _dispatchDateTime(json['createdAt']),
+    version: (json['version'] as num?)?.toInt() ?? 0,
+  );
 }

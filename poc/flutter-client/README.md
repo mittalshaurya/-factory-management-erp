@@ -8,7 +8,7 @@ The current POC now connects to the existing Spring Boot API and includes:
 
 - Sign-in, CSRF bootstrap, secure session-cookie persistence, session restoration and sign-out.
 - Forced first-login password change (minimum 14 characters in the client form; the API remains authoritative).
-- Permission-aware home navigation and employee self-profile.
+- Responsive, permission-aware home dashboard with module-specific muted accents, desktop workspace navigation and employee self-profile.
 - Employee directory search, active/archived view, employee create/edit, effective-dated daily-wage input, archive and restore.
 - Account administration for creating EMPLOYEE logins, enabling/disabling accounts and resetting passwords. The current API deliberately blocks creating additional ADMIN accounts, so the POC does not offer that choice.
 - Employee QR issue, on-screen QR rendering, reissue, revoke and print. Scanned payloads are resolved through the API; the app does not treat a QR string as authorisation.
