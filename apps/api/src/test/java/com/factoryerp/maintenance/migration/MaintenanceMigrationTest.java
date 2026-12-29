@@ -32,6 +32,7 @@ class MaintenanceMigrationTest {
                 .load();
 
         flyway.migrate();
+        int appliedMigrationCount = flyway.info().applied().length;
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection,
@@ -59,11 +60,11 @@ class MaintenanceMigrationTest {
             assertEquals(2, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN'"));
 
-            assertEquals(12, flyway.info().applied().length);
+            assertTrue(appliedMigrationCount >= 13);
         }
 
         flyway.migrate();
-        assertEquals(12, flyway.info().applied().length);
+        assertEquals(appliedMigrationCount, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 

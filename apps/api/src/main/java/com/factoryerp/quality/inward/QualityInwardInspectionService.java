@@ -30,6 +30,12 @@ public class QualityInwardInspectionService {
     @Transactional
     public QualityInwardInspectionView record(QualityInwardInspectionSubmission submission,
                                               UUID inspectorAccountId) {
+        boolean alreadyInspected = Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM quality_inward_inspections WHERE warehouse_inward_id = ?)",
+                Boolean.class, submission.warehouseInwardId()));
+        if (alreadyInspected) {
+            throw new ConflictException("A Quality inspection has already been recorded for this Warehouse inward.");
+        }
         var inward = warehouse.findPendingInward(submission.warehouseInwardId())
                 .orElseThrow(() -> new NotFoundException("Pending Warehouse inward was not found."));
         BigDecimal accepted = submission.acceptedQuantity();

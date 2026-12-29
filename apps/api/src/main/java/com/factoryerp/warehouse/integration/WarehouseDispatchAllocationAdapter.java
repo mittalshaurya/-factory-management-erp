@@ -6,6 +6,7 @@ import com.factoryerp.common.NotFoundException;
 import com.factoryerp.integration.dispatch.DispatchWarehouseAllocationRecorder;
 import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.ItemType;
 import com.factoryerp.masterdata.domain.StorageLocation;
 import com.factoryerp.masterdata.repository.ItemRepository;
 import com.factoryerp.masterdata.repository.StorageLocationRepository;
@@ -88,6 +89,12 @@ public class WarehouseDispatchAllocationAdapter implements WarehouseDispatchAllo
 
         Item item = items.findByIdForUpdate(itemId).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active finished-box item was not found."));
+        if (item.getItemType() != ItemType.FINISHED_GOOD) {
+            throw new ConflictException("Only items classified as Finished Good can be allocated to Dispatch.");
+        }
+        if (!"BOX".equals(item.getBaseUnit().getCode())) {
+            throw new ConflictException("Finished-box Dispatch allocation requires base unit BOX.");
+        }
         StorageLocation location = locations.findById(locationId).filter(StorageLocation::isActive)
                 .orElseThrow(() -> new NotFoundException("Active finished-box storage location was not found."));
         BigDecimal onHand = movements.calculateLocationOnHand(itemId, locationId);

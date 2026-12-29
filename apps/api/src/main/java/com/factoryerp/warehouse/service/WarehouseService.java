@@ -4,6 +4,7 @@ import com.factoryerp.audit.AuditService;
 import com.factoryerp.common.NotFoundException;
 import com.factoryerp.common.ConflictException;
 import com.factoryerp.masterdata.domain.Item;
+import com.factoryerp.masterdata.domain.ItemType;
 import com.factoryerp.masterdata.domain.StorageLocation;
 import com.factoryerp.masterdata.domain.UnitOfMeasure;
 import com.factoryerp.masterdata.repository.ItemRepository;
@@ -33,6 +34,7 @@ import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -215,6 +217,9 @@ public class WarehouseService {
         WarehouseStockReel reelSnapshot = reels.findById(request.reelId()).orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        if (item.getItemType() != ItemType.RAW_MATERIAL) {
+            throw new ConflictException("Only items classified as Raw Material can be issued to Production.");
+        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
@@ -270,9 +275,12 @@ public class WarehouseService {
 
     @Transactional(readOnly = true)
     public List<ReelBalanceView> listAvailableMaintenanceSparePartReels() {
+        Set<UUID> sparePartItemIds = items.findAllByItemTypeAndActiveTrue(ItemType.SPARE_PART).stream()
+                .map(Item::getId).collect(java.util.stream.Collectors.toSet());
         return locations.findAllByOrderByCodeAsc().stream()
                 .filter(StorageLocation::isActive)
                 .flatMap(location -> listAvailableReels(location.getId()).stream())
+                .filter(reel -> sparePartItemIds.contains(reel.itemId()))
                 .toList();
     }
 
@@ -300,6 +308,9 @@ public class WarehouseService {
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));
         Item item = items.findByIdForUpdate(reelSnapshot.getItem().getId()).filter(Item::isActive)
                 .orElseThrow(() -> new NotFoundException("Active item for the reel was not found."));
+        if (item.getItemType() != ItemType.SPARE_PART) {
+            throw new ConflictException("Only items classified as Spare Part can be issued to Maintenance.");
+        }
         WarehouseStockReel reel = reels.findByIdForUpdate(request.reelId())
                 .filter(value -> value.getItem().getId().equals(item.getId()))
                 .orElseThrow(() -> new NotFoundException("Warehouse reel was not found."));

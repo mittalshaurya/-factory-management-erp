@@ -32,6 +32,7 @@ class MaintenanceMigrationTest {
 
         // Another migration test may already have applied the shared disposable database migrations.
         flyway.migrate();
+        int appliedMigrationCount = flyway.info().applied().length;
 
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection,
@@ -95,7 +96,7 @@ class MaintenanceMigrationTest {
 
         var second = flyway.migrate();
         assertEquals(0, second.migrationsExecuted, "A second migration run must be a no-op.");
-        assertEquals(12, flyway.info().applied().length);
+        assertEquals(appliedMigrationCount, flyway.info().applied().length);
         assertEquals(0, flyway.info().pending().length);
     }
 

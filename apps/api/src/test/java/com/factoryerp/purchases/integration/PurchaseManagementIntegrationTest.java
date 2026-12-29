@@ -294,7 +294,7 @@ class PurchaseManagementIntegrationTest {
         String code = "I" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"" + code + "\",\"name\":\"Test stock item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test stock item\",\"itemType\":\"RAW_MATERIAL\",\"baseUnitId\":\"" + unitId + "\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return jsonString(result.getResponse().getContentAsString(), "id");
     }

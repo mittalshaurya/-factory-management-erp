@@ -147,7 +147,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.warehouseInwardId").value(inwardId))
                 .andExpect(jsonPath("$.disposition").value("ACCEPT"))
                 .andExpect(jsonPath("$.acceptedQuantity").value(75))
-                .andExpect(jsonPath("$.checkedUnitCode").value("QAI" + suffix));
+                .andExpect(jsonPath("$.checkedUnitCode").value(("QAI" + suffix).toUpperCase(java.util.Locale.ROOT)));
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
                         .param("itemId", itemId).param("locationId", locationId))
@@ -163,7 +163,15 @@ class WarehouseStockLedgerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(decision))
                 .andExpect(status().isConflict());
         mockMvc.perform(post("/api/warehouse/inwards").session(inspector).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"goodsReceiptId":"00000000-0000-0000-0000-000000000001",
+                                 "goodsReceiptLineId":"00000000-0000-0000-0000-000000000002",
+                                 "itemId":"00000000-0000-0000-0000-000000000003",
+                                 "sourceQuantity":1,"sourceUnitId":"00000000-0000-0000-0000-000000000004",
+                                 "checkedQuantity":1,"checkedUnitId":"00000000-0000-0000-0000-000000000004",
+                                 "locationId":"00000000-0000-0000-0000-000000000005"}
+                                """))
                 .andExpect(status().isForbidden());
     }
 
@@ -222,8 +230,8 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/lines").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"locationId\\":\\"" + locationId
-                                + "\\",\\"physicalQuantity\\":50}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"locationId\":\"" + locationId
+                                + "\",\"physicalQuantity\":50}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lines[0].bookQuantity").value(0))
                 .andExpect(jsonPath("$.lines[0].variance").value(50));
@@ -234,7 +242,7 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/approve").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"reason\\":\\"Opening physical stocktake\\"}"))
+                        .content("{\"reason\":\"Opening physical stocktake\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
@@ -256,18 +264,18 @@ class WarehouseStockLedgerIntegrationTest {
         String destinationId = createLocation(admin, "WHD" + suffix);
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
-                                + "\\",\\"reason\\":\\"Move stock to secondary area\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":15,\"idempotencyKey\":\"transfer-" + suffix
+                                + "\",\"reason\":\"Move stock to secondary area\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
-                                + "\\",\\"reason\\":\\"Move to secondary area\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":15,\"idempotencyKey\":\"transfer-" + suffix
+                                + "\",\"reason\":\"Move to secondary area\"}"))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
@@ -283,10 +291,10 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":40,\\"idempotencyKey\\":\\"transfer-over-" + suffix
-                                + "\\",\\"reason\\":\\"Attempt excessive transfer\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":40,\"idempotencyKey\":\"transfer-over-" + suffix
+                                + "\",\"reason\":\"Attempt excessive transfer\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -368,15 +376,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].reelId").value(reelId));
 
-        MvcResult jobResult = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"jobCardNumber\":\"JC-" + suffix + "\","
-                                + "\"salesOrderReference\":\"SO-" + suffix + "\","
-                                + "\"specificationVersion\":\"v1\","
-                                + "\"specificationSnapshot\":\"Material issue integration test\","
-                                + "\"plannedQuantity\":100,\"quantityUnit\":\"BOX\"}"))
-                .andExpect(status().isCreated()).andReturn();
-        String jobCardId = responseId(jobResult.getResponse().getContentAsString());
+        String jobCardId = createProductionJobCard(admin, suffix, unitId);
 
         mockMvc.perform(get("/api/warehouse/material-issues/job-cards").session(admin))
                 .andExpect(status().isOk())
@@ -427,7 +427,7 @@ class WarehouseStockLedgerIntegrationTest {
         MockHttpSession admin = session("ADMIN");
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         String unitId = createUnit(admin, "MSP" + suffix);
-        String itemId = createItem(admin, "MSP" + suffix, unitId);
+        String itemId = createItem(admin, "MSP" + suffix, unitId, "SPARE_PART");
         String locationId = createLocation(admin, "MSPL" + suffix);
         ReceiptRefs receipt = createGoodsReceipt(admin, suffix, itemId, unitId, "100");
 
@@ -454,6 +454,15 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"disposition\":\"ACCEPT\",\"acceptedQuantity\":100,"
                                 + "\"inspectionNotes\":\"Spare part stock accepted\"}"))
                 .andExpect(status().isCreated());
+
+        String productionJobCardId = createProductionJobCard(admin, suffix + "-PROD", unitId);
+        mockMvc.perform(post("/api/warehouse/material-issues").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jobCardId\":\"" + productionJobCardId + "\","
+                                + "\"reelId\":\"" + reelId + "\",\"locationId\":\"" + locationId + "\","
+                                + "\"quantity\":1,\"idempotencyKey\":\"spare-part-production-" + suffix + "\","
+                                + "\"reason\":\"Verify spare part cannot be issued to Production\"}"))
+                .andExpect(status().isConflict());
 
         MvcResult employeeResult = mockMvc.perform(post("/api/employees").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -583,11 +592,57 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     private String createItem(MockHttpSession admin, String code, String unitId) throws Exception {
+        return createItem(admin, code, unitId, "RAW_MATERIAL");
+    }
+
+    private String createItem(MockHttpSession admin, String code, String unitId, String itemType) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"" + code + "\",\"name\":\"Warehouse item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Warehouse item\","
+                                + "\"itemType\":\"" + itemType + "\",\"baseUnitId\":\"" + unitId + "\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return responseId(result.getResponse().getContentAsString());
+    }
+
+    private String createProductionJobCard(MockHttpSession admin, String suffix, String unitId) throws Exception {
+        MvcResult customer = mockMvc.perform(post("/api/sales/customers").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"Material issue customer " + suffix + "\",\"category\":\"PARAS\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String customerId = responseId(customer.getResponse().getContentAsString());
+
+        MvcResult specification = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"specificationCode\":\"SPEC-" + suffix + "\","
+                                + "\"name\":\"Material issue specification " + suffix + "\","
+                                + "\"attributes\":{},\"changeReason\":\"Integration test fixture\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String specificationVersionId = stringValue(
+                specification.getResponse().getContentAsString(), "latestVersionId");
+
+        MvcResult order = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"salesOrderNumber\":\"SO-" + suffix + "\","
+                                + "\"customerId\":\"" + customerId + "\",\"salesGroup\":\"PARAS\","
+                                + "\"boxSpecificationVersionId\":\"" + specificationVersionId + "\","
+                                + "\"quantity\":100,\"quantityUnitId\":\"" + unitId + "\","
+                                + "\"dueDate\":\"2027-01-10\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String salesOrderId = responseId(order.getResponse().getContentAsString());
+
+        MvcResult job = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jobCardNumber\":\"JC-" + suffix + "\","
+                                + "\"salesOrderId\":\"" + salesOrderId + "\",\"plannedQuantity\":100}"))
+                .andExpect(status().isCreated()).andReturn();
+        return responseId(job.getResponse().getContentAsString());
+    }
+
+    private static String stringValue(String json, String field) {
+        java.util.regex.Matcher matcher = Pattern.compile("\"" + Pattern.quote(field) + "\"\\s*:\\s*\"([^\"]+)\"")
+                .matcher(json);
+        if (!matcher.find()) throw new IllegalStateException("Missing JSON string field: " + field);
+        return matcher.group(1);
     }
 
     private String createLocation(MockHttpSession admin, String code) throws Exception {

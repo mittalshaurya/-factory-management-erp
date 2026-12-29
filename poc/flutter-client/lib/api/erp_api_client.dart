@@ -6,7 +6,41 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
 import 'warehouse_models.dart';
-  Future<List<UnitOfMeasure>> listUnits() async {
+
+abstract interface class SecureValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class FlutterSecureValueStore implements SecureValueStore {
+  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+  @override
+  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
+/// Session cookies and CSRF state are kept in OS-backed secure storage only.
+class ErpApiClient {
+  ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
+      : _secureStore = secureStore ?? FlutterSecureValueStore(),
+        _httpClient = (httpClientFactory ?? HttpClient.new)();
+
+  static const String _sessionStorageKey = 'factory_erp_poc_api_session_v1';
+  static const String _baseUrlStorageKey = 'factory_erp_poc_api_base_url_v1';
+  final SecureValueStore _secureStore;
+  final HttpClient _httpClient;
+  final Map<String, String> _cookies = <String, String>{};
+  String _baseUrl = '';
+  String? _csrfToken;
+  Uri? _baseUri;
+
+Future<List<UnitOfMeasure>> listUnits() async {
     final Object? result = await _send('GET', '/api/masters/units');
     if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
     return result.map((value) => UnitOfMeasure.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
@@ -54,6 +88,7 @@ import 'warehouse_models.dart';
     required String code,
     required String name,
     required String baseUnitId,
+    required String itemType,
     String? category,
     String? specificationNotes,
   }) async {
@@ -62,6 +97,7 @@ import 'warehouse_models.dart';
         'code': code.trim(),
         'name': name.trim(),
         'baseUnitId': baseUnitId,
+        'itemType': itemType,
         if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
         if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
           'specificationNotes': specificationNotes.trim(),
@@ -76,6 +112,7 @@ import 'warehouse_models.dart';
     required String code,
     required String name,
     required String baseUnitId,
+    required String itemType,
     required bool active,
     String? category,
     String? specificationNotes,
@@ -85,6 +122,7 @@ import 'warehouse_models.dart';
         'code': code.trim(),
         'name': name.trim(),
         'baseUnitId': baseUnitId,
+        'itemType': itemType,
         'active': active,
         if (category != null && category.trim().isNotEmpty) 'category': category.trim(),
         if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
@@ -1303,40 +1341,6 @@ import 'warehouse_models.dart';
     final Object? result = await _send('GET', '${requestUri.path}?${requestUri.query}');
     return AdminAuditSearchPage.fromJson(_asObject(result));
   }
-
-
-abstract interface class SecureValueStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-
-class FlutterSecureValueStore implements SecureValueStore {
-  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
-  final FlutterSecureStorage _storage;
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
-  @override
-  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
-  @override
-  Future<void> delete(String key) => _storage.delete(key: key);
-}
-
-/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
-/// Session cookies and CSRF state are kept in OS-backed secure storage only.
-class ErpApiClient {
-  ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
-      : _secureStore = secureStore ?? FlutterSecureValueStore(),
-        _httpClient = (httpClientFactory ?? HttpClient.new)();
-
-  static const String _sessionStorageKey = 'factory_erp_poc_api_session_v1';
-  static const String _baseUrlStorageKey = 'factory_erp_poc_api_base_url_v1';
-  final SecureValueStore _secureStore;
-  final HttpClient _httpClient;
-  final Map<String, String> _cookies = <String, String>{};
-  String _baseUrl = '';
-  String? _csrfToken;
-  Uri? _baseUri;
 
   String get baseUrl => _baseUrl;
   bool get hasSession => _cookies.containsKey('JSESSIONID');

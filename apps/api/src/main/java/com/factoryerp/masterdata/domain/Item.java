@@ -23,6 +23,10 @@ public class Item {
     @Column(length = 100)
     private String category;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "item_type", length = 24)
+    private ItemType itemType;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "base_unit_id", nullable = false)
     private UnitOfMeasure baseUnit;
@@ -46,16 +50,17 @@ public class Item {
 
     protected Item() {}
 
-    public Item(String code, String name, String category, UnitOfMeasure baseUnit,
+    public Item(String code, String name, String category, ItemType itemType, UnitOfMeasure baseUnit,
                 String specificationNotes, boolean active) {
-        update(code, name, category, baseUnit, specificationNotes, active);
+        update(code, name, category, itemType, baseUnit, specificationNotes, active);
     }
 
-    public void update(String code, String name, String category, UnitOfMeasure baseUnit,
+    public void update(String code, String name, String category, ItemType itemType, UnitOfMeasure baseUnit,
                        String specificationNotes, boolean active) {
         this.code = code;
         this.name = name;
         this.category = category;
+        this.itemType = itemType;
         this.baseUnit = baseUnit;
         this.specificationNotes = specificationNotes;
         this.active = active;
@@ -65,6 +70,7 @@ public class Item {
     public String getCode() { return code; }
     public String getName() { return name; }
     public String getCategory() { return category; }
+    public ItemType getItemType() { return itemType; }
     public UnitOfMeasure getBaseUnit() { return baseUnit; }
     public String getSpecificationNotes() { return specificationNotes; }
     public boolean isActive() { return active; }

@@ -5,7 +5,6 @@ import '../quality_source_form_pdf.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/warehouse_models.dart';
-import '../api/warehouse_models.dart';
 import '../app_localization.dart';
 
 /// Standalone Quality module POC. Final HomePage navigation is deferred to
@@ -1707,10 +1706,11 @@ class _PdiTabState extends State<_PdiTab> {
   Widget build(BuildContext context) => Scaffold(
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-        Row(children: [
-          OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
-            label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
-          TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear date'))),
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          OutlinedButton(onPressed: pickDate,
+            child: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10), softWrap: true)),
+          Align(alignment: Alignment.centerRight,
+            child: TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear date')))),
         ]),
         TextField(controller: searchController, textInputAction: TextInputAction.search,
           decoration: InputDecoration(labelText: tr(context, 'Search customer, product, invoice or truck'),
@@ -1862,9 +1862,9 @@ class _PdiDialogState extends State<_PdiDialog> {
             decoration:InputDecoration(labelText:rowLabel(item.key))),
       ],
     ])),
-    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
-      FilledButton(onPressed:(){
+    Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel')))),
+      SizedBox(width:double.infinity,child:FilledButton(onPressed:(){
         final productionDate=fields['productionDate']!.text.trim();
         final dispatchDate=fields['dispatchDate']!.text.trim();
         if(productionDate.isEmpty){setState(()=>error=tr(context,'Enter the production date as YYYY-MM-DD.'));return;}
@@ -1896,7 +1896,7 @@ class _PdiDialogState extends State<_PdiDialog> {
           'defectCounts':counts,
         };
         Navigator.pop(context,body);
-      },child:Text(tr(context,'Submit report'))),
+      },child:Text(tr(context,'Submit report')))),
     ])),
   ])));
   }
@@ -1937,10 +1937,10 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   @override Widget build(BuildContext context)=>Scaffold(
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-        Row(children:[
-          OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
-            label:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10))),
-          TextButton(onPressed:clearDate,child:Text(tr(context,'Clear date'))),
+        Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+          OutlinedButton(onPressed:pickDate,
+            child:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10),softWrap:true)),
+          Align(alignment:Alignment.centerRight,child:TextButton(onPressed:clearDate,child:Text(tr(context,'Clear date')))),
         ]),
         TextField(controller:searchController,textInputAction:TextInputAction.search,
           decoration:InputDecoration(labelText:tr(context,'Search mill, invoice or reel number'),
@@ -2005,9 +2005,9 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
       if(error!=null) Padding(padding:const EdgeInsets.all(8),child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
       Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:rows.length>=200?null:()=>setState(addRow),icon:const Icon(Icons.add),label:Text(tr(context,'Add reel row')))),
     ])),
-    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
-      TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
-      FilledButton(onPressed:(){
+    Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      Align(alignment:Alignment.centerRight,child:TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel')))),
+      SizedBox(width:double.infinity,child:FilledButton(onPressed:(){
         final receivedDate=header['receivedDate']!.text.trim();
         if(receivedDate.isEmpty){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
         if(!validDate(receivedDate)){setState(()=>error=tr(context,'Enter the received date as YYYY-MM-DD.'));return;}
@@ -2017,7 +2017,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
         if(reels.isEmpty){setState(()=>error=tr(context,'Enter at least one reel row.'));return;}
         Navigator.pop(context,<String,Object?>{if(receivedDate.isNotEmpty)'receivedDate':receivedDate,
           for(final e in header.entries.where((e)=>e.key!='receivedDate'))e.key:e.value.text.trim(),'reels':reels});
-      },child:Text(tr(context,'Submit report'))),
+      },child:Text(tr(context,'Submit report')))),
     ])),
   ])));
   }

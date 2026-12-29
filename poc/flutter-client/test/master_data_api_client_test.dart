@@ -172,6 +172,7 @@ void main() {
       final created = await api.createItem(
         code: 'RM-001',
         name: 'Raw material sample',
+        itemType: 'RAW_MATERIAL',
         baseUnitId: 'unit-1',
         category: 'Raw material',
         specificationNotes: 'Sample specification text',

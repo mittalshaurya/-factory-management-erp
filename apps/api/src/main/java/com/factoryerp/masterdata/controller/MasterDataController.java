@@ -1,6 +1,7 @@
 package com.factoryerp.masterdata.controller;
 
 import com.factoryerp.masterdata.service.MasterDataService;
+import com.factoryerp.masterdata.domain.ItemType;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
@@ -125,11 +126,12 @@ public class MasterDataController {
             @NotBlank @Size(max = 64) String code,
             @NotBlank @Size(max = 180) String name,
             @Size(max = 100) String category,
+            @NotNull ItemType itemType,
             @NotNull UUID baseUnitId,
             @Size(max = 20000) String specificationNotes,
             Boolean active) {
         MasterDataService.ItemRequest toRequest() {
-            return new MasterDataService.ItemRequest(code, name, category, baseUnitId,
+            return new MasterDataService.ItemRequest(code, name, category, itemType, baseUnitId,
                     specificationNotes, active);
         }
     }

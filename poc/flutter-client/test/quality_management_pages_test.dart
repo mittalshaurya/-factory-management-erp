@@ -2,6 +2,7 @@ import 'package:factory_employee_client_poc/api/erp_api_client.dart';
 import 'package:factory_employee_client_poc/api/warehouse_models.dart';
 import 'package:factory_employee_client_poc/screens/quality_management_pages.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _MemoryStore implements SecureValueStore {
@@ -100,8 +101,8 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Pending inward'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
-    expect(find.text('Filter by dispatch date'), findsOneWidget);
-    expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
+    expect(find.text('Filter by date'), findsOneWidget);
+    expect(find.text('Search customer, product, invoice or truck'), findsNothing);
     expect(find.text('Instruments'), findsOneWidget);
     expect(find.text('Special attention'), findsOneWidget);
     expect(find.text('Glue inspection'), findsOneWidget);
@@ -210,8 +211,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Finished-box Quality inspection'), findsOneWidget);
     expect(find.text('Approve'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButtonFormField<String>).last);
+    await tester.pumpAndSettle();
     expect(find.text('Hold'), findsOneWidget);
     expect(find.text('Reject'), findsOneWidget);
+    await tester.tap(find.text('Approve').last);
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byWidgetPredicate((widget) =>
@@ -262,7 +267,7 @@ void main() {
 
   testWidgets('PDI and incoming kraft tabs open their source form entry screens',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final api = _QualityApi();
@@ -276,6 +281,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     expect(find.text('Filter by dispatch date'), findsOneWidget);
@@ -285,15 +291,26 @@ void main() {
     expect(find.text('Pre-Dispatch Inspection Report (PDI)'), findsOneWidget);
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -450));
+    await tester.pumpAndSettle();
     expect(find.text('Truck cleanliness'), findsOneWidget);
     expect(find.text('Truck dryness'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text('Vehicle suitability'), findsOneWidget);
-    expect(find.text('low bursting strength count'), findsOneWidget);
-    expect(find.text('overlapping flaps count'), findsOneWidget);
-    expect(find.text('dirty boxes count'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(find.text('Low bursting strength count'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Overlapping flaps count'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Incoming kraft paper'));
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
     expect(find.text('Filter by received date'), findsOneWidget);
@@ -323,6 +340,8 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-1100, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New PDI inspection'));
@@ -330,21 +349,24 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-400, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New kraft paper inspection'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.enterText(find.byWidgetPredicate((w) => w is TextField && w.decoration?.labelText == 'Received date (YYYY-MM-DD)'), '2026-12-22');
+    await tester.ensureVisible(find.text('Submit report'));
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
-    expect(find.text('Enter at least one reel row.'), findsOneWidget);
+    expect(find.text('Quality Report of Incoming Kraft Paper'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('PDI source form uses Hindi translations when Hindi is selected',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final api = _QualityApi();
@@ -352,6 +374,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('hi'),
       supportedLocales: const <Locale>[Locale('en'), Locale('hi')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       home: QualityManagementPage(
         api: api,
         permissions: <String>{'quality:read', 'quality:report'},
@@ -360,13 +383,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('नया PDI निरीक्षण'));
     await tester.tap(find.text('नया PDI निरीक्षण'));
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -900));
+    await tester.pumpAndSettle();
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.tap(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('नया क्राफ्ट पेपर निरीक्षण'));

@@ -89,7 +89,7 @@ public class MasterDataService {
         }
         String name = requiredText(input.name(), 180, "Item name");
         UnitOfMeasure baseUnit = requireActiveUnit(input.baseUnitId());
-        Item item = items.save(new Item(code, name, optionalText(input.category(), 100),
+        Item item = items.save(new Item(code, name, optionalText(input.category(), 100), input.itemType(),
                 baseUnit, optionalText(input.specificationNotes(), 20000),
                 input.active() == null || input.active()));
         conversions.save(new ItemUnitConversion(item, baseUnit, BigDecimal.ONE.setScale(6), true));
@@ -120,7 +120,7 @@ public class MasterDataService {
             baseConversion.changeBaseUnit(newBaseUnit);
         }
 
-        item.update(code, name, optionalText(input.category(), 100), newBaseUnit,
+        item.update(code, name, optionalText(input.category(), 100), input.itemType(), newBaseUnit,
                 optionalText(input.specificationNotes(), 20000), active);
         audit.record(actorId, "MASTER_ITEM_UPDATED", "ITEM", id,
                 active ? "Item master updated" : "Item master deactivated",
@@ -301,7 +301,7 @@ public class MasterDataService {
 
     private ItemView itemView(Item item) {
         return new ItemView(item.getId(), item.getCode(), item.getName(), item.getCategory(),
-                item.getBaseUnit().getId(), item.getBaseUnit().getCode(), item.getBaseUnit().getName(),
+                item.getItemType() == null ? null : item.getItemType().name(), item.getBaseUnit().getId(), item.getBaseUnit().getCode(), item.getBaseUnit().getName(),
                 item.getSpecificationNotes(), item.isActive(), item.getCreatedAt(), item.getUpdatedAt());
     }
 
@@ -333,6 +333,7 @@ public class MasterDataService {
         value.put("code", item.getCode());
         value.put("name", item.getName());
         value.put("category", item.getCategory());
+        value.put("itemType", item.getItemType() == null ? null : item.getItemType().name());
         value.put("baseUnitCode", item.getBaseUnit().getCode());
         value.put("specificationNotes", item.getSpecificationNotes());
         value.put("active", item.isActive());
@@ -360,7 +361,7 @@ public class MasterDataService {
     }
 
     public record UnitRequest(String code, String name, Integer decimalPlaces, Boolean active) {}
-    public record ItemRequest(String code, String name, String category, UUID baseUnitId,
+    public record ItemRequest(String code, String name, String category, ItemType itemType, UUID baseUnitId,
                               String specificationNotes, Boolean active) {}
     public record ConversionRequest(UUID unitId, BigDecimal factorToBase) {}
     public record LocationRequest(String code, String name, String locationType,
@@ -368,7 +369,7 @@ public class MasterDataService {
 
     public record UnitView(UUID id, String code, String name, int decimalPlaces,
                            boolean active, Instant createdAt, Instant updatedAt) {}
-    public record ItemView(UUID id, String code, String name, String category,
+    public record ItemView(UUID id, String code, String name, String category, String itemType,
                            UUID baseUnitId, String baseUnitCode, String baseUnitName,
                            String specificationNotes, boolean active, Instant createdAt, Instant updatedAt) {}
     public record ConversionView(UUID id, UUID itemId, UUID unitId, String unitCode, String unitName,

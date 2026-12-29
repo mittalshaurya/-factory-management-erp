@@ -113,8 +113,9 @@ class MasterDataIntegrationTest {
         MvcResult itemResult = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"" + itemCode + "\",\"name\":\"Test item\",\"baseUnitId\":\""
-                                + unitId + "\",\"category\":\"Raw material\"}"))
-                .andExpect(status().isCreated()).andReturn();
+                                + unitId + "\",\"category\":\"Raw material\",\"itemType\":\"RAW_MATERIAL\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.itemType").value("RAW_MATERIAL")).andReturn();
         String itemId = responseId(itemResult.getResponse().getContentAsString());
 
         mockMvc.perform(get("/api/masters/items/" + itemId + "/conversions").session(admin))
@@ -164,7 +165,7 @@ class MasterDataIntegrationTest {
 
         mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Invalid base item\",\"baseUnitId\":\"" + unitId + "\"}"))
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Invalid base item\",\"baseUnitId\":\"" + unitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -190,7 +191,7 @@ class MasterDataIntegrationTest {
 
         mockMvc.perform(put("/api/masters/items/" + itemId).session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + alternateUnitId + "\"}"))
+                        .content("{\"code\":\"ITEM" + suffix + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + alternateUnitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -226,7 +227,7 @@ class MasterDataIntegrationTest {
     private String createItem(MockHttpSession admin, String code, String baseUnitId) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"code\":\"" + code + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + baseUnitId + "\"}"))
+                        .content("{\"code\":\"" + code + "\",\"name\":\"Test item\",\"baseUnitId\":\"" + baseUnitId + "\",\"itemType\":\"RAW_MATERIAL\"}"))
                 .andExpect(status().isCreated()).andReturn();
         return responseId(result.getResponse().getContentAsString());
     }
