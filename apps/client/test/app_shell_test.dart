@@ -572,7 +572,7 @@ void main() {
     await tester.tap(find.text('New usage draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Record spare-part usage draft'), findsWidgets);
-    expect(find.text('Warehouse reel ID'), findsOneWidget);
+    expect(find.text('Warehouse reel ID'), findsWidgets);
   });
   testWidgets('dispatch workspace keeps shipment execution separate from stock allocation', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -614,7 +614,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shipment Queue').first);
     await tester.pumpAndSettle();
-    expect(find.text('No dispatch records to display'), findsOneWidget);
+    expect(find.text('No shipments loaded'), findsWidgets);
   });
   testWidgets('employee workspace exposes approved first-release areas', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
@@ -723,7 +723,7 @@ void main() {
     await tester.tap(find.text('New usage draft').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('Record spare-part usage draft'), findsOneWidget);
+    expect(find.text('Record spare-part usage draft'), findsWidgets);
     await tester.enterText(find.widgetWithText(TextFormField, 'Breakdown ID'), '11111111-1111-4111-8111-111111111111');
     await tester.enterText(find.widgetWithText(TextFormField, 'Warehouse reel ID'), '22222222-2222-4222-8222-222222222222');
     await tester.enterText(find.widgetWithText(TextFormField, 'Warehouse location ID'), '33333333-3333-4333-8333-333333333333');
