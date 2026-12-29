@@ -257,6 +257,7 @@ class _ItemsTabState extends State<_ItemsTab> {
     final category = TextEditingController(text: existing?.category ?? '');
     final specification = TextEditingController(text: existing?.specificationNotes ?? '');
     String? baseUnitId = existing?.baseUnitId ?? activeUnits.first.id;
+    String? itemType = existing?.itemType;
     bool active = existing?.active ?? true;
 
     final saved = await showDialog<ItemMaster>(
@@ -283,6 +284,17 @@ class _ItemsTabState extends State<_ItemsTab> {
                       validator: (value) => value == null || value.trim().isEmpty ? tr(context, 'Enter a name.') : null,
                     ),
                     TextFormField(controller: category, decoration: InputDecoration(labelText: tr(context, 'Category (optional)'))),
+                    DropdownButtonFormField<String>(
+                      value: itemType,
+                      decoration: InputDecoration(labelText: tr(context, 'Item type')),
+                      items: <DropdownMenuItem<String>>[
+                        DropdownMenuItem(value: 'RAW_MATERIAL', child: Text(tr(context, 'Raw Material'))),
+                        DropdownMenuItem(value: 'FINISHED_GOOD', child: Text(tr(context, 'Finished Good'))),
+                        DropdownMenuItem(value: 'SPARE_PART', child: Text(tr(context, 'Spare Part'))),
+                      ],
+                      onChanged: (value) => setDialogState(() => itemType = value),
+                      validator: (value) => value == null ? tr(context, 'Select an item type.') : null,
+                    ),
                     DropdownButtonFormField<String>(
                       value: baseUnitId,
                       decoration: InputDecoration(labelText: tr(context, 'Base unit')),
@@ -313,13 +325,13 @@ class _ItemsTabState extends State<_ItemsTab> {
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr(context, 'Cancel'))),
             FilledButton(
               onPressed: () async {
-                if (!formKey.currentState!.validate() || baseUnitId == null) return;
+                if (!formKey.currentState!.validate() || baseUnitId == null || itemType == null) return;
                 try {
                   final result = existing == null
-                      ? await widget.api.createItem(code: code.text, name: name.text, baseUnitId: baseUnitId!,
+                      ? await widget.api.createItem(code: code.text, name: name.text, baseUnitId: baseUnitId!, itemType: itemType!,
                           category: category.text, specificationNotes: specification.text)
                       : await widget.api.updateItem(id: existing.id, code: code.text, name: name.text,
-                          baseUnitId: baseUnitId!, active: active, category: category.text,
+                          baseUnitId: baseUnitId!, itemType: itemType!, active: active, category: category.text,
                           specificationNotes: specification.text);
                   if (dialogContext.mounted) Navigator.pop(dialogContext, result);
                 } catch (failure) {
@@ -487,7 +499,8 @@ class _ItemsTabState extends State<_ItemsTab> {
                             final item = _items[index];
                             return ListTile(
                               title: Text('${item.name} · ${item.code}'),
-                              subtitle: Text('${tr(context, 'Base unit')}: ${item.baseUnitCode}'
+                              subtitle: Text('${tr(context, 'Item type')}: ${item.itemType == null ? tr(context, 'Unclassified') : tr(context, item.itemType == 'RAW_MATERIAL' ? 'Raw Material' : item.itemType == 'FINISHED_GOOD' ? 'Finished Good' : 'Spare Part')}'
+                                  ' · ${tr(context, 'Base unit')}: ${item.baseUnitCode}'
                                   '${item.category == null ? '' : ' · ${item.category}'}'),
                               leading: Icon(item.active ? Icons.inventory_2_outlined : Icons.pause_circle_outline),
                               trailing: PopupMenuButton<String>(
