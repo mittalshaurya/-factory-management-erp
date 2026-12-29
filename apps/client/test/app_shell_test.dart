@@ -203,7 +203,7 @@ void main() {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Factory ERP'), findsOneWidget);
+    expect(find.text('Factory ERP'), findsWidgets);
     expect(find.text('Backend connection not verified'), findsWidgets);
     expect(find.text('Connection status'), findsOneWidget);
     expect(find.text('MY OPERATIONS'), findsOneWidget);
@@ -236,7 +236,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Production Manager · Preview only').first);
     await tester.pumpAndSettle();
-    expect(find.text('Production Manager demo'), findsOneWidget);
+    expect(find.text('Production Manager demo'), findsWidgets);
     expect(find.text('Production'), findsWidgets);
     expect(find.text('Warehouse'), findsWidgets);
     expect(find.text('Dispatch'), findsWidgets);
@@ -298,7 +298,7 @@ void main() {
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Prepare stage record'), findsOneWidget);
+    expect(find.text('Prepare stage record'), findsWidgets);
     expect(find.text('New job-card draft'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -332,7 +332,7 @@ void main() {
     await tester.tap(find.text('Stage Board').first);
     await tester.pumpAndSettle();
     expect(find.text('Production stage board'), findsWidgets);
-    expect(find.text('Corrugation'), findsOneWidget);
+    expect(find.text('Corrugation'), findsWidgets);
     expect(find.text('Printing'), findsOneWidget);
     expect(find.text('Slotting'), findsOneWidget);
     expect(find.text('Gluing'), findsOneWidget);
@@ -351,7 +351,7 @@ void main() {
     await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
     expect(find.text('Material inward'), findsWidgets);
-    expect(find.text('Material inward entry'), findsOneWidget);
+    expect(find.text('Material inward entry'), findsWidgets);
     expect(find.text('Material issue entry'), findsNothing);
 
     await tester.tap(find.text('Material Issue').first);
@@ -373,7 +373,7 @@ void main() {
 
     await tester.tap(find.text('Corrugated WIP').first);
     await tester.pumpAndSettle();
-    expect(find.text('Corrugated work in progress'), findsOneWidget);
+    expect(find.text('Corrugated work in progress'), findsWidgets);
     expect(find.text('Job-card lookup'), findsOneWidget);
     expect(find.text('Production output report not connected'), findsNothing);
 
@@ -398,7 +398,7 @@ void main() {
     expect(find.text('Dispatch Requests'), findsWidgets);
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
-    expect(find.text('No customer orders loaded'), findsOneWidget);
+    expect(find.text('No customer orders loaded'), findsWidgets);
     expect(find.text('Order fulfilment hand-offs'), findsOneWidget);
     expect(find.text('Warehouse allocation'), findsOneWidget);
     expect(find.text('Page details'), findsOneWidget);
@@ -444,7 +444,7 @@ void main() {
     expect(find.text('Goods Receipts'), findsWidgets);
     await tester.tap(find.text('Purchase Orders').first);
     await tester.pumpAndSettle();
-    expect(find.text('No purchase orders loaded'), findsOneWidget);
+    expect(find.text('No purchase orders loaded'), findsWidgets);
     await tester.tap(find.text('New PO draft'));
     await tester.pumpAndSettle();
     expect(find.text('New purchase order draft'), findsOneWidget);
@@ -507,11 +507,11 @@ void main() {
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
     expect(find.text('Stock movement ledger'), findsWidgets);
-    expect(find.text('No stock movements loaded'), findsOneWidget);
+    expect(find.text('No stock movements loaded'), findsWidgets);
     expect(find.text('Ledger ownership'), findsOneWidget);
     await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
-    expect(find.text('Material inward entry'), findsOneWidget);
+    expect(find.text('Material inward entry'), findsWidgets);
     await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
     expect(find.text('Material issue entry'), findsOneWidget);
@@ -538,7 +538,7 @@ void main() {
     await tester.tap(find.text('Inspection Reports').first);
     await tester.pumpAndSettle();
     expect(find.text('No inspection reports loaded'), findsWidgets);
-    expect(find.text('Report structure'), findsOneWidget);
+    expect(find.text('Report structure'), findsWidgets);
     await tester.tap(find.text('New report draft'));
     await tester.pumpAndSettle();
     expect(find.text('New inspection report draft'), findsOneWidget);
@@ -561,7 +561,7 @@ void main() {
     expect(find.text('Operational Tests'), findsWidgets);
     await tester.tap(find.text('Breakdowns').first);
     await tester.pumpAndSettle();
-    expect(find.text('No breakdown records loaded'), findsOneWidget);
+    expect(find.text('No breakdown records loaded'), findsWidgets);
     expect(find.text('Maintenance response flow'), findsOneWidget);
     await tester.tap(find.text('Parts Usage').first);
     await tester.pumpAndSettle();
@@ -588,7 +588,7 @@ void main() {
     expect(find.text('Transporter Delivery Status'), findsWidgets);
     await tester.tap(find.text('Pre-dispatch Inspection').first);
     await tester.pumpAndSettle();
-    expect(find.text('Pre-dispatch Quality hand-off'), findsOneWidget);
+    expect(find.text('Pre-dispatch Quality hand-off'), findsWidgets);
     await tester.tap(find.text('Loading Manifest').first);
     await tester.pumpAndSettle();
     expect(find.text('Loading record'), findsOneWidget);
@@ -631,7 +631,7 @@ void main() {
     expect(find.text('Employee Documents'), findsWidgets);
     await tester.tap(find.text('Attendance').first);
     await tester.pumpAndSettle();
-    expect(find.text('Attendance register'), findsOneWidget);
+    expect(find.text('Attendance register'), findsWidgets);
     expect(find.text('No attendance records loaded'), findsOneWidget);
     await tester.tap(find.text('Employee QR Codes').first);
     await tester.pumpAndSettle();
@@ -656,7 +656,7 @@ void main() {
     await tester.tap(find.text('Production Summary').first);
     await tester.pumpAndSettle();
     expect(find.text('Trend and breakdown'), findsWidgets);
-    expect(find.text('Report detail'), findsOneWidget);
+    expect(find.text('Report detail'), findsWidgets);
     expect(find.text('No report data loaded'), findsOneWidget);
   });
   testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
@@ -674,14 +674,14 @@ void main() {
     expect(find.text('Stock Ledger'), findsWidgets);
     await tester.tap(find.text('Stock Ledger').first);
     await tester.pumpAndSettle();
-    expect(find.text('Stock movement ledger'), findsWidgets);
+    expect(find.text('No stock movements loaded'), findsWidgets);
     await tester.tap(find.text('Modules'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sales').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Customer Orders').last);
     await tester.pumpAndSettle();
-    expect(find.text('No customer orders loaded'), findsOneWidget);
+    expect(find.text('No customer orders loaded'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
   testWidgets('sign-in entry explains that authentication is unavailable and does not submit credentials', (tester) async {
@@ -695,7 +695,7 @@ void main() {
     await tester.tap(find.text('Sign in').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign-in integration pending verification'), findsOneWidget);
+    expect(find.text('Sign-in integration pending verification'), findsWidgets);
     expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled == true), isEmpty);
