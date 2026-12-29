@@ -354,3 +354,124 @@ class WarehouseAllocatedBoxView {
         status: _warehouseString(json, 'status'),
       );
 }
+
+
+class WarehouseCustomerReturnReceipt {
+  const WarehouseCustomerReturnReceipt({
+    required this.id,
+    required this.salesCustomerReturnId,
+    required this.dispatchShipmentId,
+    required this.originalFinishedBoxId,
+    required this.originalBoxCode,
+    required this.itemId,
+    required this.locationId,
+    required this.receiptStatus,
+    this.stockMovementId,
+    this.returnedFinishedBoxId,
+    this.returnedBoxCode,
+  });
+
+  final String id;
+  final String salesCustomerReturnId;
+  final String dispatchShipmentId;
+  final String originalFinishedBoxId;
+  final String originalBoxCode;
+  final String itemId;
+  final String locationId;
+  final String receiptStatus;
+  final String? stockMovementId;
+  final String? returnedFinishedBoxId;
+  final String? returnedBoxCode;
+
+  factory WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnReceipt(
+        id: _warehouseString(json, 'id'),
+        salesCustomerReturnId: _warehouseString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _warehouseString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _warehouseString(json, 'originalBoxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        locationId: _warehouseString(json, 'locationId'),
+        receiptStatus: _warehouseString(json, 'receiptStatus'),
+        stockMovementId: json['stockMovementId'] as String?,
+        returnedFinishedBoxId: json['returnedFinishedBoxId'] as String?,
+        returnedBoxCode: json['returnedBoxCode'] as String?,
+      );
+}
+
+class WarehouseCustomerReturnQualityItem {
+  const WarehouseCustomerReturnQualityItem({
+    required this.id,
+    required this.salesCustomerReturnId,
+    required this.dispatchShipmentId,
+    required this.originalFinishedBoxId,
+    required this.originalBoxCode,
+    required this.itemId,
+    required this.itemCode,
+    required this.itemName,
+    required this.locationId,
+    required this.locationCode,
+    required this.receiptStatus,
+  });
+
+  final String id;
+  final String salesCustomerReturnId;
+  final String dispatchShipmentId;
+  final String originalFinishedBoxId;
+  final String originalBoxCode;
+  final String itemId;
+  final String itemCode;
+  final String itemName;
+  final String locationId;
+  final String locationCode;
+  final String receiptStatus;
+
+  factory WarehouseCustomerReturnQualityItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQualityItem(
+        id: _warehouseString(json, 'id'),
+        salesCustomerReturnId: _warehouseString(json, 'salesCustomerReturnId'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        originalFinishedBoxId: _warehouseString(json, 'originalFinishedBoxId'),
+        originalBoxCode: _warehouseString(json, 'originalBoxCode'),
+        itemId: _warehouseString(json, 'itemId'),
+        itemCode: _warehouseString(json, 'itemCode'),
+        itemName: _warehouseString(json, 'itemName'),
+        locationId: _warehouseString(json, 'locationId'),
+        locationCode: _warehouseString(json, 'locationCode'),
+        receiptStatus: _warehouseString(json, 'receiptStatus'),
+      );
+}
+
+class WarehouseCustomerReturnQueueItem {
+  const WarehouseCustomerReturnQueueItem({
+    required this.id,
+    required this.returnReference,
+    required this.dispatchShipmentId,
+    required this.requestedQuantity,
+    required this.receivedBoxCount,
+    required this.pendingQualityCount,
+    required this.qualityApprovedCount,
+    required this.qualityRejectedCount,
+  });
+
+  final String id;
+  final String returnReference;
+  final String dispatchShipmentId;
+  final String requestedQuantity;
+  final int receivedBoxCount;
+  final int pendingQualityCount;
+  final int qualityApprovedCount;
+  final int qualityRejectedCount;
+
+  factory WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic> json) =>
+      WarehouseCustomerReturnQueueItem(
+        id: _warehouseString(json, 'id'),
+        returnReference: _warehouseString(json, 'returnReference'),
+        dispatchShipmentId: _warehouseString(json, 'dispatchShipmentId'),
+        requestedQuantity: _warehouseDecimal(json['requestedQuantity']),
+        receivedBoxCount: (json['receivedBoxCount'] as num?)?.toInt() ?? 0,
+        pendingQualityCount: (json['pendingQualityCount'] as num?)?.toInt() ?? 0,
+        qualityApprovedCount: (json['qualityApprovedCount'] as num?)?.toInt() ?? 0,
+        qualityRejectedCount: (json['qualityRejectedCount'] as num?)?.toInt() ?? 0,
+      );
+}
