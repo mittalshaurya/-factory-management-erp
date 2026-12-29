@@ -215,7 +215,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Hold'), findsOneWidget);
     expect(find.text('Reject'), findsOneWidget);
-    await tester.tap(find.text('Accept').last);
+    await tester.tap(find.text('Approve').last);
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -267,7 +267,7 @@ void main() {
 
   testWidgets('PDI and incoming kraft tabs open their source form entry screens',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.physicalSize = const Size(1600, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     final api = _QualityApi();
@@ -292,7 +292,7 @@ void main() {
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     expect(find.text('Truck cleanliness'), findsOneWidget);
-    await tester.ensureVisible(find.text('Truck dryness'));
+    await tester.scrollUntilVisible(find.text('Truck dryness'), 300, scrollable: find.byType(Scrollable).last);
     expect(find.text('Truck dryness'), findsOneWidget);
     await tester.ensureVisible(find.text('Vehicle suitability'));
     expect(find.text('Vehicle suitability'), findsOneWidget);
@@ -334,12 +334,16 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(TabBar), const Offset(-1200, 0));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New PDI inspection'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(TabBar), const Offset(-1200, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
