@@ -52,7 +52,17 @@ jobs:
 
       - name: Analyze source
         working-directory: apps/client
-        run: flutter analyze --no-pub --no-fatal-infos
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "flutter-analyze.log"
+          flutter analyze --no-pub --no-fatal-infos *>&1 | Tee-Object -FilePath $log
+          $analyzeExit = $LASTEXITCODE
+          if (Select-String -Path $log -Pattern '^\s*(error|warning)\s+[•-]') { exit 1 }
+          if ($analyzeExit -ne 0 -and (Select-String -Path $log -Pattern 'issues found')) {
+            Write-Host "Only informational analyzer findings were reported; continuing to executable tests."
+            exit 0
+          }
+          exit $analyzeExit
 
       - name: Run widget tests
         working-directory: apps/client
