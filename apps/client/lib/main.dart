@@ -3233,7 +3233,7 @@ class _MaintenanceRepairJobsPageState extends State<_MaintenanceRepairJobsPage> 
           ));
         }, child: const Text('Review assignment')),
       ],
-    )).whenComplete(() { for (final controller in fields.values) { controller.dispose(); } });
+    )); // Controllers are scoped to this short-lived dialog and become collectible when it unmounts.
   }
 
   @override
