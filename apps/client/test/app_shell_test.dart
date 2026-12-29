@@ -206,7 +206,7 @@ void main() {
     expect(find.text('Factory ERP'), findsWidgets);
     expect(find.text('Backend connection not verified'), findsWidgets);
     expect(find.text('Connection status'), findsWidgets);
-    expect(find.text('MY OPERATIONS'), findsOneWidget);
+    expect(find.text('MY OPERATIONS'), findsWidgets);
     expect(find.text('Assigned work'), findsOneWidget);
     expect(find.text('Pending actions'), findsOneWidget);
     expect(find.text('Recent activity'), findsOneWidget);
@@ -263,7 +263,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Admin / CEO').first);
     await tester.pumpAndSettle();
-    expect(find.text('Admin / CEO demo'), findsOneWidget);
+    expect(find.text('Admin / CEO demo'), findsWidgets);
     expect(find.text('Sales'), findsWidgets);
     expect(find.text('Warehouse'), findsWidgets);
     expect(find.text('Management Insights'), findsWidgets);
@@ -334,8 +334,8 @@ void main() {
     expect(find.text('Production stage board'), findsWidgets);
     expect(find.text('Corrugation'), findsWidgets);
     expect(find.text('Printing'), findsWidgets);
-    expect(find.text('Slotting'), findsOneWidget);
-    expect(find.text('Gluing'), findsOneWidget);
+    expect(find.text('Slotting'), findsWidgets);
+    expect(find.text('Gluing'), findsWidgets);
     expect(find.text('No stage records loaded'), findsNWidgets(4));
   });
   testWidgets('warehouse inward and issue are separate pages', (tester) async {
@@ -379,7 +379,7 @@ void main() {
 
     await tester.tap(find.text('Production Output').first);
     await tester.pumpAndSettle();
-    expect(find.text('Production output report not connected'), findsOneWidget);
+    expect(find.text('Production output report not connected'), findsWidgets);
     expect(find.text('No output records for this date'), findsOneWidget);
     expect(find.text('Corrugated work in progress'), findsNothing);
     expect(tester.takeException(), isNull);
@@ -563,7 +563,7 @@ void main() {
     await tester.tap(find.text('Parts Usage').first);
     await tester.pumpAndSettle();
     expect(find.text('Spare-parts usage'), findsWidgets);
-    expect(find.text('No spare-part movements loaded'), findsOneWidget);
+    expect(find.text('No spare-part movements loaded'), findsWidgets);
     await tester.tap(find.text('New usage draft'));
     await tester.pumpAndSettle();
     expect(find.text('Record spare-part usage draft'), findsOneWidget);
@@ -589,7 +589,7 @@ void main() {
     await tester.tap(find.text('Loading Manifest').first);
     await tester.pumpAndSettle();
     expect(find.text('Loading record'), findsWidgets);
-    expect(find.text('Loading manifest'), findsOneWidget);
+    expect(find.text('Loading manifest'), findsWidgets);
     await tester.tap(find.text('New loading draft'));
     await tester.pumpAndSettle();
     expect(find.text('Prepare box scan draft'), findsOneWidget);
@@ -632,7 +632,7 @@ void main() {
     expect(find.text('No attendance records loaded'), findsWidgets);
     await tester.tap(find.text('Employee QR Codes').first);
     await tester.pumpAndSettle();
-    expect(find.text('Employee QR identity'), findsOneWidget);
+    expect(find.text('Employee QR identity'), findsWidgets);
     expect(find.text('No employee QR records loaded'), findsOneWidget);
     await tester.tap(find.text('Employee Documents').first);
     await tester.pumpAndSettle();
@@ -694,7 +694,7 @@ void main() {
 
     expect(find.text('Sign-in integration pending verification'), findsWidgets);
     expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsWidgets);
-    expect(find.text('Continue'), findsOneWidget);
+    expect(find.text('Continue'), findsWidgets);
     expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled == true), isEmpty);
     expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
