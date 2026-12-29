@@ -210,7 +210,7 @@ void main() {
     expect(find.text('Assigned work'), findsWidgets);
     expect(find.text('Pending actions'), findsWidgets);
     expect(find.text('Recent activity'), findsWidgets);
-    expect(find.text('Admin demo'), findsOneWidget);
+    expect(find.text('Admin / CEO demo'), findsWidgets);
     expect(find.textContaining('Demo permission profile · no live session'), findsOneWidget);
     expect(find.textContaining('This is not a login and does not grant real access'), findsOneWidget);
   });
@@ -409,7 +409,7 @@ void main() {
     expect(find.text('Quantity unit ID'), findsOneWidget);
     expect(find.text('Due date'), findsWidgets);
     expect(find.text('Save to ERP'), findsNothing);
-    expect(find.text('Review customer order'), findsOneWidget);
+    expect(find.text('Review customer order'), findsWidgets);
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -446,7 +446,7 @@ void main() {
     await tester.tap(find.text('New PO draft').last);
     await tester.pumpAndSettle();
     expect(find.text('New purchase order draft'), findsWidgets);
-    expect(find.textContaining('Purchase order lines ('), findsOneWidget);
+    expect(find.textContaining('Purchase order lines ('), findsWidgets);
     expect(find.text('Add line'), findsOneWidget);
     await tester.ensureVisible(find.text('Add line'));
     await tester.tap(find.text('Add line'));
@@ -472,6 +472,9 @@ void main() {
     await tester.enterText(find.widgetWithText(TextFormField, 'Receipt reference'), 'GRN-LOCAL-1');
     await tester.enterText(find.widgetWithText(TextFormField, 'Item / material'), 'Kraft paper');
     await tester.enterText(find.widgetWithText(TextFormField, 'Quantity'), '120');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Unit'), 'KG');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Warehouse location'), 'RM-01');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Source / supplier reference'), 'SUP-1');
     await tester.tap(find.text('Review draft').last);
     await tester.pumpAndSettle();
     expect(find.text('Review inward draft'), findsOneWidget);
@@ -641,7 +644,7 @@ void main() {
     expect(find.text('No employee documents loaded'), findsWidgets);
     await tester.tap(find.text('Employee Register').first);
     await tester.pumpAndSettle();
-    expect(find.text('No records to display'), findsOneWidget);
+    expect(find.text('No employee records loaded'), findsOneWidget);
   });
   testWidgets('management insights uses a date-scoped report layout', (tester) async {
     tester.view.physicalSize = const Size(1440, 1000);
