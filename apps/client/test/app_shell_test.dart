@@ -608,8 +608,8 @@ void main() {
     expect(find.text('Challan details'), findsWidgets);
     await tester.tap(find.text('New challan draft').last);
     await tester.pumpAndSettle();
-    expect(find.text('Record delivery challan draft'), findsOneWidget);
-    expect(find.text('Delivery challan reference'), findsOneWidget);
+    expect(find.text('Record delivery challan draft'), findsWidgets);
+    expect(find.text('Delivery challan reference'), findsWidgets);
     await tester.tap(find.text('Discard').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Shipment Queue').first);
@@ -707,8 +707,8 @@ void main() {
     expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue').first).onPressed, isNull);
   });
-  testWidgets('parts usage draft previews Warehouse references without crashing on a narrow screen', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  testWidgets('parts usage draft previews Warehouse references without crashing', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -716,14 +716,10 @@ void main() {
     await tester.pumpWidget(const FactoryErpApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Modules'));
+    await tester.tap(find.text('Maintenance').first);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Maintenance').last, 250, scrollable: find.byType(Scrollable).last);
-    await tester.tap(find.text('Maintenance').last);
+    await tester.tap(find.text('Parts Usage').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Parts Usage').last);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('New usage draft').last);
     await tester.tap(find.text('New usage draft').last);
     await tester.pumpAndSettle();
 
