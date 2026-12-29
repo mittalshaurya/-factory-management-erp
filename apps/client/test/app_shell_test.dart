@@ -480,7 +480,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('GRN-LOCAL-1'), findsWidgets);
     expect(find.text('Not submitted'), findsWidgets);
-    await tester.tap(find.text('Done'));
+    await tester.tap(find.text('Done').last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Material Issue').first);
