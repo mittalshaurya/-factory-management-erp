@@ -191,6 +191,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
   Future<void> _amendOrder(SalesOrder order) async {
     final quantity = TextEditingController(text: order.quantity);
     final reason = TextEditingController();
+    String selectedSpecificationVersionId = order.boxSpecificationVersionId;
     DateTime dueDate = DateTime.parse(order.dueDate);
     final formKey = GlobalKey<FormState>();
     bool saving = false;
@@ -200,6 +201,26 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
         title: Text(tr(dialogContext, 'Amend Sales Order') + ' · ' + order.salesOrderNumber),
         content: SizedBox(width: 460, child: Form(key: formKey, child: Column(
           mainAxisSize: MainAxisSize.min, children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selectedSpecificationVersionId,
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: tr(dialogContext, 'Box Specification version'),
+                helperText: tr(dialogContext, 'Changing the specification creates a revision that Production must review.')),
+              items: <DropdownMenuItem<String>>[
+                DropdownMenuItem(value: order.boxSpecificationVersionId,
+                  child: Text(tr(dialogContext, 'Current specification') + ' · ' + order.boxSpecificationVersionId.substring(0, 8))),
+                ..._specifications.where((spec) => spec.active && spec.latestVersionId != null
+                    && spec.latestVersionId != order.boxSpecificationVersionId)
+                  .map((spec) => DropdownMenuItem<String>(
+                    value: spec.latestVersionId!,
+                    child: Text(spec.specificationCode + ' · ' + spec.name + ' · v' + (spec.latestVersionNumber ?? 0).toString()))),
+              ],
+              onChanged: saving ? null : (value) {
+                if (value != null) setDialogState(() => selectedSpecificationVersionId = value);
+              },
+            ),
+            const SizedBox(height: 12),
             TextFormField(controller: quantity,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(labelText: tr(dialogContext, 'Order quantity')),
@@ -230,7 +251,9 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             setDialogState(() { saving = true; dialogError = null; });
             try {
               await widget.api.amendSalesOrder(orderId: order.id, version: order.version,
-                changeReason: reason.text, quantity: quantity.text, dueDate: _salesDate(dueDate));
+                changeReason: reason.text, quantity: quantity.text,
+                boxSpecificationVersionId: selectedSpecificationVersionId == order.boxSpecificationVersionId ? null : selectedSpecificationVersionId,
+                dueDate: _salesDate(dueDate));
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
             } on ApiException catch (error) {
               if (dialogContext.mounted) setDialogState(() => dialogError = error.message);
@@ -247,6 +270,60 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
     );
     quantity.dispose(); reason.dispose();
     if (saved == true) await _load();
+  }
+
+  Future<void> _cancelSalesOrder(SalesOrder order) async {
+    final reason = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? error;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Cancel Sales Order') + ' · ' + order.salesOrderNumber),
+        content: SizedBox(width: 480, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
+            Text(tr(dialogContext, 'Sales cancellation is allowed before or after Production starts. If a Job Card exists, the Production Manager decides whether to stop it or continue as buffer stock.')),
+            const SizedBox(height: 8),
+            Text(tr(dialogContext, 'When a Job Card exists, its WIP and finished boxes are held until the Production Manager decides. If no Job Card exists, pre-exit Dispatch shipments are cancelled and their Warehouse reservations are released.')),
+            const SizedBox(height: 8),
+            Text(tr(dialogContext, 'The Production Manager must decide whether to stop production or continue as buffer stock. Until then, affected stock remains unavailable.')),
+            const SizedBox(height: 12),
+            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Cancellation reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a cancellation reason.') : null),
+            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Keep Sales Order'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            setDialogState(() { saving = true; error = null; });
+            try {
+              await widget.api.cancelSalesOrder(salesOrderId: order.id, reason: reason.text);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } on ApiException catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.message);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => error = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Place cancellation hold'))),
+        ],
+      )),
+    );
+    reason.dispose();
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Sales Order cancelled; Production Manager decision is pending and affected stock remains unavailable.')),
+      ));
+      await _load();
+    }
   }
 
   Future<void> _createDispatchRequest(SalesOrder order) async {
@@ -888,15 +965,25 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                     OutlinedButton.icon(onPressed: () => _createDispatchRequest(order),
                       icon: const Icon(Icons.assignment_turned_in_outlined),
                       label: Text(tr(context, 'Create Dispatch Request'))),
-                  if (widget.canWrite && order.status == 'DRAFT')
+                  if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
                     OutlinedButton.icon(onPressed: () => _amendOrder(order),
                       icon: const Icon(Icons.edit_outlined), label: Text(tr(context, 'Amend'))),
+                  if (widget.canWrite && order.status != 'CLOSED' && order.status != 'CANCELLED')
+                    OutlinedButton.icon(onPressed: () => _cancelSalesOrder(order),
+                      icon: const Icon(Icons.pause_circle_outline),
+                      label: Text(tr(context, 'Cancel Sales Order'))),
                 ]),
               ],
             )));
           },
         )),
   );
+}
+
+class _BomDraft {
+  _BomDraft({this.itemId, String quantity = ''}) : quantity = TextEditingController(text: quantity);
+  String? itemId;
+  final TextEditingController quantity;
 }
 
 class BoxSpecificationsPage extends StatefulWidget {
@@ -1012,6 +1099,145 @@ class _BoxSpecificationsPageState extends State<BoxSpecificationsPage> {
     if (saved == true) await _load();
   }
 
+  Future<void> _configureProductionMapping(BoxSpecification specification) async {
+    List<ItemMaster> items;
+    try {
+      items = (await widget.api.listItems()).where((item) => item.active && item.itemType != null).toList();
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      return;
+    }
+    final finishedGoods = items.where((item) => item.itemType == 'FINISHED_GOOD' && item.baseUnitCode.toUpperCase() == 'BOX').toList();
+    final rawMaterials = items.where((item) => item.itemType == 'RAW_MATERIAL').toList();
+    if (finishedGoods.isEmpty || rawMaterials.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(context, 'Classify active Finished Good and Raw Material items in Master Data first.'))));
+      return;
+    }
+    final existingFinishedGood = specification.attributes['finishedGoodItemId']?.toString();
+    String selectedFinishedGood = finishedGoods.any((item) => item.id == existingFinishedGood)
+      ? existingFinishedGood! : finishedGoods.first.id;
+    final rawBom = specification.attributes['billOfMaterials'];
+    final lines = <_BomDraft>[];
+    if (rawBom is List) {
+      for (final value in rawBom) {
+        if (value is Map) {
+          final itemId = value['rawMaterialItemId']?.toString();
+          final qty = value['quantityPerFinishedBox']?.toString() ?? '';
+          if (rawMaterials.any((item) => item.id == itemId)) {
+            lines.add(_BomDraft(itemId: itemId, quantity: qty));
+          }
+        }
+      }
+    }
+    if (lines.isEmpty) lines.add(_BomDraft(itemId: rawMaterials.first.id));
+    final reason = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    bool saving = false;
+    String? dialogError;
+    final saved = await showDialog<bool>(context: context, builder: (dialogContext) =>
+      StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Finished Good and Bill of Materials')),
+        content: SizedBox(width: 620, child: SingleChildScrollView(child: Form(
+          key: formKey, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            DropdownButtonFormField<String>(
+              value: selectedFinishedGood, isExpanded: true,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Finished Good inventory item')),
+              items: finishedGoods.map((item) => DropdownMenuItem<String>(
+                value: item.id, child: Text(item.code + ' · ' + item.name))).toList(growable: false),
+              onChanged: saving ? null : (value) { if (value != null) setDialogState(() => selectedFinishedGood = value); },
+            ),
+            const SizedBox(height: 12),
+            Align(alignment: Alignment.centerLeft,
+              child: Text(tr(dialogContext, 'Raw materials required per finished box'))),
+            ...lines.asMap().entries.map((entry) {
+              final index = entry.key;
+              final line = entry.value;
+              final selectedItem = rawMaterials.where((item) => item.id == line.itemId).firstOrNull;
+              return Padding(padding: const EdgeInsets.only(top: 8), child: Row(children: <Widget>[
+                Expanded(flex: 3, child: DropdownButtonFormField<String>(
+                  value: line.itemId,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: tr(dialogContext, 'Raw Material')),
+                  items: rawMaterials.map((item) => DropdownMenuItem<String>(
+                    value: item.id, child: Text(item.code + ' · ' + item.name, overflow: TextOverflow.ellipsis))).toList(growable: false),
+                  onChanged: saving ? null : (value) { if (value != null) setDialogState(() => line.itemId = value); },
+                )),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: TextFormField(
+                  controller: line.quantity,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: tr(dialogContext, 'Quantity per box')
+                    + (selectedItem == null ? '' : ' (' + selectedItem.baseUnitCode + ')')),
+                  validator: (value) {
+                    final amount = num.tryParse(value ?? '');
+                    return amount == null || amount <= 0 ? tr(dialogContext, 'Enter a positive quantity.') : null;
+                  },
+                )),
+                IconButton(tooltip: tr(dialogContext, 'Remove material'),
+                  onPressed: saving || lines.length == 1 ? null : () => setDialogState(() {
+                    final removed = lines.removeAt(index);
+                    removed.quantity.dispose();
+                  }), icon: const Icon(Icons.delete_outline)),
+              ]));
+            }),
+            Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+              onPressed: saving || lines.length >= 100 ? null : () => setDialogState(() =>
+                lines.add(_BomDraft(itemId: rawMaterials.first.id))),
+              icon: const Icon(Icons.add), label: Text(tr(dialogContext, 'Add raw material')))),
+            const SizedBox(height: 8),
+            TextFormField(controller: reason, decoration: InputDecoration(
+              labelText: tr(dialogContext, 'Change reason')),
+              validator: (value) => value == null || value.trim().isEmpty
+                ? tr(dialogContext, 'Enter a change reason.') : null),
+            if (dialogError != null) Padding(padding: const EdgeInsets.only(top: 8),
+              child: Text(dialogError!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
+          ]),
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!formKey.currentState!.validate()) return;
+            final ids = lines.map((line) => line.itemId).toList();
+            if (ids.any((id) => id == null) || ids.toSet().length != ids.length) {
+              setDialogState(() => dialogError = tr(dialogContext, 'Select a different Raw Material for each line.'));
+              return;
+            }
+            final bom = lines.map((line) {
+              final item = rawMaterials.firstWhere((candidate) => candidate.id == line.itemId);
+              return <String, Object?>{
+                'rawMaterialItemId': item.id,
+                'quantityPerFinishedBox': line.quantity.text.trim(),
+                'unitCode': item.baseUnitCode,
+              };
+            }).toList(growable: false);
+            setDialogState(() { saving = true; dialogError = null; });
+            try {
+              await widget.api.updateBoxSpecificationProductionMapping(
+                specificationId: specification.id,
+                finishedGoodItemId: selectedFinishedGood,
+                billOfMaterials: bom,
+                changeReason: reason.text,
+              );
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } on ApiException catch (error) {
+              if (dialogContext.mounted) setDialogState(() => dialogError = error.message);
+            } catch (error) {
+              if (dialogContext.mounted) setDialogState(() => dialogError = error.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save production mapping'))),
+        ],
+      )),
+    );
+    reason.dispose();
+    for (final line in lines) { line.quantity.dispose(); }
+    if (saved == true && mounted) await _load();
+  }
+
   Future<void> _showHistory(BoxSpecification specification) async {
     try {
       final versions = await widget.api.listBoxSpecificationVersions(specification.id);
@@ -1072,11 +1298,14 @@ class _BoxSpecificationsPageState extends State<BoxSpecificationsPage> {
                   onSelected: (value) {
                     if (value == 'history') _showHistory(specification);
                     if (value == 'version') _showSpecificationEditor(specification: specification);
+                    if (value == 'mapping') _configureProductionMapping(specification);
                   },
                   itemBuilder: (_) => <PopupMenuEntry<String>>[
                     PopupMenuItem(value: 'history', child: Text(tr(context, 'History'))),
                     if (widget.canWrite && specification.active)
                       PopupMenuItem(value: 'version', child: Text(tr(context, 'Add version'))),
+                    if (widget.canWrite && specification.active)
+                      PopupMenuItem(value: 'mapping', child: Text(tr(context, 'Configure Finished Good and BOM'))),
                   ],
                 ),
               ));
