@@ -300,13 +300,13 @@ void main() {
     expect(find.text('Vehicle suitability'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -500));
     await tester.pumpAndSettle();
-    expect(find.text('low bursting strength count'), findsOneWidget);
+    expect(find.text('Low bursting strength count'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(find.text('overlapping flaps count'), findsOneWidget);
+    expect(find.text('Overlapping flaps count'), findsOneWidget);
     await tester.drag(find.byType(ListView).last, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(find.text('dirty boxes count'), findsOneWidget);
+    expect(find.text('Dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
