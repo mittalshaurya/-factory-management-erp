@@ -96,6 +96,7 @@ class ProductionManagementIntegrationTest {
     @Autowired private SalesOrderService salesOrders;
 
     private final List<UUID> fixtureUnitIds = new ArrayList<>();
+    private final List<UUID> fixtureAccountIds = new ArrayList<>();
 
 
     @AfterEach
@@ -114,7 +115,8 @@ class ProductionManagementIntegrationTest {
                 + "sales_box_specification_versions, sales_box_specifications, sales_customers");
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureUnitIds.clear();
-        accounts.deleteAllInBatch();
+        fixtureAccountIds.forEach(accounts::deleteById);
+        fixtureAccountIds.clear();
     }
 
     @Test
@@ -122,6 +124,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
 
         String jobNumber = "P-IT-" + UUID.randomUUID().toString().substring(0, 12);
         var order = createSalesOrderFixture(actorId);
@@ -129,13 +132,13 @@ class ProductionManagementIntegrationTest {
         assertEquals(0, production.currentWip(job.getId()).compareTo(BigDecimal.ZERO));
         production.confirmMaterialReady(job.getId(), actorId);
         assertThrows(ConflictException.class, () -> production.receiveCorrugatedWip(job.getId(),
-                new BigDecimal("100"), "SHEETS", "PALLET-TEST", "Too early", actorId));
+                new BigDecimal("100"), job.getQuantityUnit(), "PALLET-TEST", "Too early", actorId));
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
-                new BigDecimal("100"), BigDecimal.ZERO, "SHEETS", actorId);
-        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
+                new BigDecimal("100"), BigDecimal.ZERO, job.getQuantityUnit(), actorId);
+        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), job.getQuantityUnit(),
                 "PALLET-TEST", "Initial receipt", actorId);
-        production.issueWip(job.getId(), new BigDecimal("30"), "SHEETS",
+        production.issueWip(job.getId(), new BigDecimal("30"), job.getQuantityUnit(),
                 "PRINTER-1", "DAY", "Printing issue", actorId);
         assertEquals(new BigDecimal("70.000"), production.currentWip(job.getId()));
 
@@ -190,6 +193,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-report-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-REPORT-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
@@ -197,13 +201,13 @@ class ProductionManagementIntegrationTest {
         LocalDate operationDate = LocalDate.of(2026, 12, 20);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 operationDate, "CORR-1", "DAY", new BigDecimal("100"), new BigDecimal("95"),
-                new BigDecimal("5"), "SHEETS", actorId);
+                new BigDecimal("5"), job.getQuantityUnit(), actorId);
 
         var report = production.dailyOutput(operationDate);
         assertEquals(1, report.size());
         assertEquals(operationDate, report.getFirst().getOperationDate());
         assertEquals(0, new BigDecimal("95").compareTo(report.getFirst().getOutputQuantity()));
-        assertEquals("SHEETS", report.getFirst().getUnit());
+        assertEquals(job.getQuantityUnit(), report.getFirst().getUnit());
     }
 
     @Test
@@ -211,6 +215,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-routing-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-ROUTE-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
@@ -227,30 +232,31 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-consumed-it-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
         var order = createSalesOrderFixture(actorId);
         var job = production.createJobCard("P-CONSUMED-" + UUID.randomUUID().toString().substring(0, 12),
                 order.id(), new BigDecimal("100"), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 LocalDate.of(2026, 12, 20), "CORR-1", "DAY", new BigDecimal("100"),
-                new BigDecimal("100"), BigDecimal.ZERO, "SHEETS", actorId);
-        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), "SHEETS",
+                new BigDecimal("100"), BigDecimal.ZERO, job.getQuantityUnit(), actorId);
+        production.receiveCorrugatedWip(job.getId(), new BigDecimal("100"), job.getQuantityUnit(),
                 "PALLET-TEST", "Initial receipt", actorId);
         assertThrows(ConflictException.class, () -> production.recordStage(job.getId(),
                 com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
                 LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", BigDecimal.ONE,
-                BigDecimal.ONE, BigDecimal.ZERO, "SHEETS", actorId));
-        production.issueWip(job.getId(), new BigDecimal("20"), "SHEETS",
+                BigDecimal.ONE, BigDecimal.ZERO, job.getQuantityUnit(), actorId));
+        production.issueWip(job.getId(), new BigDecimal("20"), job.getQuantityUnit(),
                 "PRINTER-1", "DAY", "Printing issue", actorId);
         CorrugatedWipMovement issue = movements.findByJobCardIdOrderByOccurredAtDesc(job.getId()).stream()
                 .filter(m -> m.getMovementType().equals("PRINTING_SLOTTING_ISSUE")).findFirst().orElseThrow();
         assertThrows(ConflictException.class, () -> production.recordStage(job.getId(),
                 com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
                 LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", new BigDecimal("21"),
-                new BigDecimal("20"), BigDecimal.ONE, "SHEETS", actorId));
+                new BigDecimal("20"), BigDecimal.ONE, job.getQuantityUnit(), actorId));
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.PRINTING_SLOTTING,
                 LocalDate.of(2026, 12, 20), "PRINTER-1", "DAY", new BigDecimal("20"),
-                new BigDecimal("19"), BigDecimal.ONE, "SHEETS", actorId);
+                new BigDecimal("19"), BigDecimal.ONE, job.getQuantityUnit(), actorId);
 
         assertThrows(ConflictException.class,
                 () -> production.reverseWipMovement(issue.getId(), "Attempt after consumption", actorId));
@@ -297,6 +303,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-sales-link-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
         var first = production.createJobCard("P-LINK-A-" + UUID.randomUUID().toString().substring(0, 8),
@@ -321,6 +328,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-sales-review-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
         var first = production.createJobCard("P-REVIEW-A-" + UUID.randomUUID().toString().substring(0, 8),
@@ -377,6 +385,7 @@ class ProductionManagementIntegrationTest {
         String username = "production-sales-select-" + UUID.randomUUID();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole, username,
                 passwordEncoder.encode(password))).getId();
+        fixtureAccountIds.add(actorId);
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
         MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
@@ -396,6 +405,7 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
                 "production-sales-missing-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        fixtureAccountIds.add(actorId);
 
         assertThrows(com.factoryerp.common.NotFoundException.class,
                 () -> production.createJobCard("P-MISSING-" + UUID.randomUUID().toString().substring(0, 8),
