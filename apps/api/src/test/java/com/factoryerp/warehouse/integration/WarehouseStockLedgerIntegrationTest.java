@@ -147,7 +147,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.warehouseInwardId").value(inwardId))
                 .andExpect(jsonPath("$.disposition").value("ACCEPT"))
                 .andExpect(jsonPath("$.acceptedQuantity").value(75))
-                .andExpect(jsonPath("$.checkedUnitCode").value("QAI" + suffix));
+                .andExpect(jsonPath("$.checkedUnitCode").value(("QAI" + suffix).toUpperCase(java.util.Locale.ROOT)));
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
                         .param("itemId", itemId).param("locationId", locationId))
