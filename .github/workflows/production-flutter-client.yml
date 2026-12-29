@@ -41,6 +41,11 @@ jobs:
         working-directory: apps/client
         run: flutter create --platforms=android .
 
+      - name: Remove generated Flutter sample test
+        working-directory: apps/client
+        run: |
+          if [ -f test/widget_test.dart ] && grep -q "package:material_ui/material_ui.dart" test/widget_test.dart; then rm test/widget_test.dart; fi
+
       - name: Resolve dependencies
         working-directory: apps/client
         run: flutter pub get
@@ -82,6 +87,12 @@ jobs:
       - name: Generate Windows platform scaffolding
         working-directory: apps/client
         run: flutter create --platforms=windows .
+
+      - name: Remove generated Flutter sample test
+        working-directory: apps/client
+        shell: pwsh
+        run: |
+          if ((Test-Path "test/widget_test.dart") -and (Select-String -Path "test/widget_test.dart" -Pattern "package:material_ui/material_ui.dart" -Quiet)) { Remove-Item "test/widget_test.dart" }
 
       - name: Resolve dependencies
         working-directory: apps/client
