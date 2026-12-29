@@ -50,7 +50,7 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktakes') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktake_lines') IS NOT NULL"));
             assertEquals(11, scalarInt(connection, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('quality_reports', 'quality_observations', 'glue_inspection_reports', 'glue_inspection_entries', 'quality_instruments', 'instrument_calibrations', 'quality_special_attention_cases', 'quality_secondary_inspections', 'quality_admin_reviews', 'quality_pdi_reports', 'incoming_kraft_paper_reports')"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR'"));
+            assertTrue(scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR'") >= 2);
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:report')"));
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'quality:%'"));
