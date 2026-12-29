@@ -112,7 +112,7 @@ class ProductionManagementIntegrationTest {
                 + "sales_box_specification_versions, sales_box_specifications, sales_customers");
         fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureUnitIds.clear();
-        accounts.deleteAllInBatch();
+        accounts.findAll().stream().filter(account -> account.getUsername().startsWith("production-")).forEach(accounts::delete);
     }
 
     @Test
