@@ -104,7 +104,7 @@ class WarehouseFinishedBoxServiceTest {
     @Test
     void rejectsInvalidBatchSizeBeforeWritingAnyRecord() {
         WarehouseFinishedBoxService service = new WarehouseFinishedBoxService(
-                jdbc, items, locations, accounts, audit);
+                jdbc, items, locations, accounts, audit, productionOutputs);
         assertThrows(IllegalArgumentException.class, () -> service.receiveBatch(
                 new WarehouseFinishedBoxService.ReceiveBatchRequest(
                         "BATCH-2026-002", "JOB-2026-002", UUID.randomUUID(), UUID.randomUUID(), 0),
