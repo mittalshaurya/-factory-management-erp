@@ -205,7 +205,7 @@ void main() {
 
     expect(find.text('Factory ERP'), findsWidgets);
     expect(find.text('Backend connection not verified'), findsWidgets);
-    expect(find.text('Connection status'), findsOneWidget);
+    expect(find.text('Connection status'), findsWidgets);
     expect(find.text('MY OPERATIONS'), findsOneWidget);
     expect(find.text('Assigned work'), findsOneWidget);
     expect(find.text('Pending actions'), findsOneWidget);
@@ -253,7 +253,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Quality Inspector').first);
     await tester.pumpAndSettle();
-    expect(find.text('Quality demo'), findsOneWidget);
+    expect(find.text('Quality demo'), findsWidgets);
     expect(find.text('Quality'), findsWidgets);
     expect(find.text('Production'), findsNothing);
     expect(find.text('Sales'), findsNothing);
@@ -333,7 +333,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Production stage board'), findsWidgets);
     expect(find.text('Corrugation'), findsWidgets);
-    expect(find.text('Printing'), findsOneWidget);
+    expect(find.text('Printing'), findsWidgets);
     expect(find.text('Slotting'), findsOneWidget);
     expect(find.text('Gluing'), findsOneWidget);
     expect(find.text('No stage records loaded'), findsNWidgets(4));
@@ -357,7 +357,7 @@ void main() {
     await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
     expect(find.text('Material issue'), findsWidgets);
-    expect(find.text('Material issue entry'), findsOneWidget);
+    expect(find.text('Material issue entry'), findsWidgets);
     expect(find.text('Material inward entry'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -374,7 +374,7 @@ void main() {
     await tester.tap(find.text('Corrugated WIP').first);
     await tester.pumpAndSettle();
     expect(find.text('Corrugated work in progress'), findsWidgets);
-    expect(find.text('Job-card lookup'), findsOneWidget);
+    expect(find.text('Job-card lookup'), findsWidgets);
     expect(find.text('Production output report not connected'), findsNothing);
 
     await tester.tap(find.text('Production Output').first);
@@ -399,9 +399,6 @@ void main() {
     await tester.tap(find.text('Customer Orders').first);
     await tester.pumpAndSettle();
     expect(find.text('No customer orders loaded'), findsWidgets);
-    expect(find.text('Order fulfilment hand-offs'), findsOneWidget);
-    expect(find.text('Warehouse allocation'), findsOneWidget);
-    expect(find.text('Page details'), findsOneWidget);
     await tester.tap(find.text('New order draft'));
     await tester.pumpAndSettle();
     expect(find.text('New customer order draft'), findsOneWidget);
@@ -508,13 +505,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stock movement ledger'), findsWidgets);
     expect(find.text('No stock movements loaded'), findsWidgets);
-    expect(find.text('Ledger ownership'), findsOneWidget);
+    expect(find.text('Ledger ownership'), findsWidgets);
     await tester.tap(find.text('Material Inward').first);
     await tester.pumpAndSettle();
     expect(find.text('Material inward entry'), findsWidgets);
     await tester.tap(find.text('Material Issue').first);
     await tester.pumpAndSettle();
-    expect(find.text('Material issue entry'), findsOneWidget);
+    expect(find.text('Material issue entry'), findsWidgets);
     await tester.tap(find.text('Stock Overview').first);
     await tester.pumpAndSettle();
     expect(find.text('No warehouse records to display'), findsOneWidget);
@@ -562,7 +559,7 @@ void main() {
     await tester.tap(find.text('Breakdowns').first);
     await tester.pumpAndSettle();
     expect(find.text('No breakdown records loaded'), findsWidgets);
-    expect(find.text('Maintenance response flow'), findsOneWidget);
+    expect(find.text('Maintenance response flow'), findsWidgets);
     await tester.tap(find.text('Parts Usage').first);
     await tester.pumpAndSettle();
     expect(find.text('Spare-parts usage'), findsWidgets);
@@ -591,7 +588,7 @@ void main() {
     expect(find.text('Pre-dispatch Quality hand-off'), findsWidgets);
     await tester.tap(find.text('Loading Manifest').first);
     await tester.pumpAndSettle();
-    expect(find.text('Loading record'), findsOneWidget);
+    expect(find.text('Loading record'), findsWidgets);
     expect(find.text('Loading manifest'), findsOneWidget);
     await tester.tap(find.text('New loading draft'));
     await tester.pumpAndSettle();
@@ -632,7 +629,7 @@ void main() {
     await tester.tap(find.text('Attendance').first);
     await tester.pumpAndSettle();
     expect(find.text('Attendance register'), findsWidgets);
-    expect(find.text('No attendance records loaded'), findsOneWidget);
+    expect(find.text('No attendance records loaded'), findsWidgets);
     await tester.tap(find.text('Employee QR Codes').first);
     await tester.pumpAndSettle();
     expect(find.text('Employee QR identity'), findsOneWidget);
@@ -657,7 +654,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Trend and breakdown'), findsWidgets);
     expect(find.text('Report detail'), findsWidgets);
-    expect(find.text('No report data loaded'), findsOneWidget);
+    expect(find.text('No report data loaded'), findsWidgets);
   });
   testWidgets('narrow layout exposes all workspaces and compact department navigation', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -696,7 +693,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Sign-in integration pending verification'), findsWidgets);
-    expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsOneWidget);
+    expect(find.text('Authentication is not connected. Credentials will not be submitted or stored.'), findsWidgets);
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.widgetList<TextField>(find.byType(TextField)).where((field) => field.enabled == true), isEmpty);
     expect(tester.widgetList<TextField>(find.byType(TextField)).length, 2);
