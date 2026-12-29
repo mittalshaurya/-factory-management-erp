@@ -292,15 +292,15 @@ void main() {
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     expect(find.text('Truck cleanliness'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Truck dryness'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('Truck dryness'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('Truck dryness'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Vehicle suitability'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('Vehicle suitability'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('Vehicle suitability'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('low bursting strength count'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('low bursting strength count'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('low bursting strength count'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('overlapping flaps count'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('overlapping flaps count'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('overlapping flaps count'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('dirty boxes count'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('dirty boxes count'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -335,7 +335,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
-    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-900, 0));
+    await tester.drag(find.descendant(of: find.byType(TabBar), matching: find.byType(Scrollable)).last, const Offset(-1100, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
@@ -382,7 +382,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), 300, scrollable: find.descendant(of: find.byType(ListView).last, matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), 300, scrollable: find.byType(ListView).last);
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
