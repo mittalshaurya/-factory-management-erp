@@ -6,12 +6,19 @@ import 'package:flutter_test/flutter_test.dart';
 
 class MemorySecureValueStore implements SecureValueStore {
   final Map<String, String> values = <String, String>{};
+
   @override
   Future<String?> read(String key) async => values[key];
+
   @override
-  Future<void> write(String key, String value) async { values[key] = value; }
+  Future<void> write(String key, String value) async {
+    values[key] = value;
+  }
+
   @override
-  Future<void> delete(String key) async { values.remove(key); }
+  Future<void> delete(String key) async {
+    values.remove(key);
+  }
 }
 
 void main() {
@@ -81,15 +88,28 @@ void main() {
             'version': 0,
           }));
         } else if (request.method == 'PUT' && request.uri.path == '/api/sales/customers/customer-1') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
             'id': 'customer-1',
             'name': 'Updated Sales Customer',
             'category': 'PARAS',
+            'active': true,
             'version': 1,
+          }));
         } else if (request.method == 'PATCH' && request.uri.path == '/api/sales/customers/customer-1/active') {
+          observedSalesMethod = request.method;
+          observedSalesBody = await utf8.decoder.bind(request).join();
+          response.write(jsonEncode(<String, Object?>{
+            'id': 'customer-1',
+            'name': 'Updated Sales Customer',
+            'category': 'PARAS',
             'active': false,
             'version': 2,
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/admin/dashboard/activity') {
           observedActivityLimit = request.uri.queryParameters['limit'];
+          response.write(jsonEncode(<String, Object?>{
             'limit': 50,
             'items': <Map<String, Object?>>[
               <String, Object?>{
@@ -102,16 +122,27 @@ void main() {
                 'occurredAt': '2026-12-21T08:30:00Z',
               },
             ],
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/admin/audit/events') {
           observedAuditQuery = request.uri;
-            'page': 0,
-            'size': 20,
+          response.write(jsonEncode(<String, Object?>{
+            'page': 2,
+            'size': 100,
             'totalElements': 1,
             'totalPages': 1,
             'hasNext': false,
+            'items': <Map<String, Object?>>[
+              <String, Object?>{
                 'id': 'event-audit-1',
+                'action': 'EMPLOYEE_UPDATED',
+                'entityType': 'EMPLOYEE',
                 'entityId': 'employee-1',
+                'actor': 'admin.user',
                 'reason': 'Audit explorer test',
+                'occurredAt': '2026-12-21T08:30:00Z',
+              },
+            ],
+          }));
         } else if (request.method == 'GET' && request.uri.path == '/api/auth/me') {
           observedCookie = request.headers.value(HttpHeaders.cookieHeader);
           if (observedCookie?.contains('JSESSIONID=session-test-value') != true) {
@@ -152,7 +183,9 @@ void main() {
       expect(api.hasSession, isTrue);
 
       restartedApi = ErpApiClient(secureStore: storage);
-      await restartedApi!.initialize(fallbackBaseUrl: 'http://127.0.0.1:' + server.port.toString());
+      await restartedApi!.initialize(
+        fallbackBaseUrl: 'http://127.0.0.1:${server.port}',
+      );
       expect(restartedApi!.hasSession, isTrue);
       final restored = await restartedApi!.currentUser();
       expect(restored.accountId, 'account-1');
@@ -183,45 +216,58 @@ void main() {
       final updated = await api.updateSalesCustomer(
         customerId: 'customer-1',
         name: 'Updated Sales Customer',
+        category: 'PARAS',
         version: 0,
+      );
       expect(updated.name, 'Updated Sales Customer');
       expect(observedSalesMethod, 'PUT');
       expect(observedSalesBody, contains('"version":0'));
 
       final inactive = await api.setSalesCustomerActive(
+        customerId: 'customer-1',
         active: false,
         version: 1,
         reason: 'Confirmed by Admin',
+      );
       expect(inactive.active, isFalse);
       expect(observedSalesMethod, 'PATCH');
       expect(observedSalesBody, contains('"reason":"Confirmed by Admin"'));
     });
 
     test('loads the bounded Admin dashboard activity feed', () async {
+      await api.login(username: 'test.user', password: 'test-password');
       final feed = await api.getAdminDashboardActivity(limit: 500);
       expect(observedActivityLimit, '50');
       expect(feed.limit, 50);
       expect(feed.items, hasLength(1));
       expect(feed.items.single.action, 'EMPLOYEE_UPDATED');
       expect(feed.items.single.actor, 'admin.user');
+    });
 
     test('searches Admin audit with URL-encoded filters and bounded pagination', () async {
+      await api.login(username: 'test.user', password: 'test-password');
       final result = await api.searchAdminAuditEvents(
         action: 'EMPLOYEE_UPDATED',
         entityType: 'EMPLOYEE',
         actor: 'admin.user',
         page: 2,
         size: 500,
+      );
       expect(observedAuditQuery?.path, '/api/admin/audit/events');
       expect(observedAuditQuery?.queryParameters['action'], 'EMPLOYEE_UPDATED');
+      expect(observedAuditQuery?.queryParameters['entityType'], 'EMPLOYEE');
       expect(observedAuditQuery?.queryParameters['actor'], 'admin.user');
       expect(observedAuditQuery?.queryParameters['page'], '2');
       expect(observedAuditQuery?.queryParameters['size'], '100');
       expect(result.totalElements, 1);
       expect(result.items.single.reason, 'Audit explorer test');
+    });
 
     test('requires HTTPS for non-loopback API addresses', () async {
-      await expectLater(api.setBaseUrl('http://192.168.1.10:8080'), throwsA(isA<ApiException>()));
+      await expectLater(
+        api.setBaseUrl('http://192.168.1.10:8080'),
+        throwsA(isA<ApiException>()),
+      );
     });
   });
 }
