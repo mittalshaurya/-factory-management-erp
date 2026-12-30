@@ -6,7 +6,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
 import 'warehouse_models.dart';
-  Future<List<MachineView>> listMachines() async {
+abstract interface class SecureValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
+
+class FlutterSecureValueStore implements SecureValueStore {
+  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+  @override
+  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
+
+/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.\n/// Session cookies and CSRF state are kept in OS-backed secure storage only.\nclass ErpApiClient {\n  Future<List<MachineView>> listMachines() async {
     final Object? result = await _send('GET', '/api/masters/machines');
     if (result is! List<dynamic>) throw const ApiException(null, 'The machine list response was invalid.');
     return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
@@ -1609,26 +1626,9 @@ import 'warehouse_models.dart';
   }
 
 
-abstract interface class SecureValueStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-
-class FlutterSecureValueStore implements SecureValueStore {
-  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
-  final FlutterSecureStorage _storage;
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
-  @override
-  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
-  @override
-  Future<void> delete(String key) => _storage.delete(key: key);
-}
-
 /// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
 /// Session cookies and CSRF state are kept in OS-backed secure storage only.
-class ErpApiClient {
+
   ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
       : _secureStore = secureStore ?? FlutterSecureValueStore(),
         _httpClient = (httpClientFactory ?? HttpClient.new)();
