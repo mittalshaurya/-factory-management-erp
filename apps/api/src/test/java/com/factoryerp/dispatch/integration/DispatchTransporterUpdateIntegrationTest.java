@@ -1,5 +1,6 @@
 package com.factoryerp.dispatch.integration;
 
+import com.factoryerp.dispatch.persistence.DispatchShipment;
 import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
 import com.factoryerp.dispatch.persistence.DispatchTransporterUpdateRepository;
 import com.factoryerp.dispatch.service.DispatchShipmentService;
