@@ -98,6 +98,7 @@ class ProductionQualityCompletionGateTest {
 
         Fixture() {
             when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
+            when(job.getId()).thenReturn(jobId);
             when(job.getJobCardNumber()).thenReturn("JC-QUALITY");
             when(job.getStatus()).thenReturn("IN_PROGRESS");
             when(job.isMaterialReady()).thenReturn(true);
