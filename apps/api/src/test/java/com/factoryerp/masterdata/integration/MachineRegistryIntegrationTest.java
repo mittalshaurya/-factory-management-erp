@@ -73,7 +73,7 @@ class MachineRegistryIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(machineJson("M-" + suffix, "Corrugator " + suffix)))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.machineCode").value("M-" + suffix))
+                .andExpect(jsonPath("$.machineCode").value(("M-" + suffix).toUpperCase()))
                 .andExpect(jsonPath("$.name").value("Corrugator " + suffix))
                 .andExpect(jsonPath("$.qrPayload").isString())
                 .andReturn();
@@ -83,7 +83,7 @@ class MachineRegistryIntegrationTest {
         MockHttpSession technician = session("MAINTENANCE_TECHNICIAN");
         mockMvc.perform(get("/api/maintenance/machines/qr/" + qrPayload).session(technician))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.machine.machineCode").value("M-" + suffix))
+                .andExpect(jsonPath("$.machine.machineCode").value(("M-" + suffix).toUpperCase()))
                 .andExpect(jsonPath("$.machine.qrPayload").value(qrPayload))
                 .andExpect(jsonPath("$.machine.active").value(true));
     }
@@ -264,7 +264,7 @@ class MachineRegistryIntegrationTest {
                         .content("{\"machineId\":\"" + machineId + "\",\"problemDescription\":\"Registered breakdown\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.machineId").value(machineId))
-                .andExpect(jsonPath("$.machineReference").value(code));
+                .andExpect(jsonPath("$.machineReference").value(code.toUpperCase()));
 
         mockMvc.perform(post("/api/maintenance/breakdowns").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
