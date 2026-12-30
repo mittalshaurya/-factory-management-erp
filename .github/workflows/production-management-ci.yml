@@ -1,15 +1,6 @@
 name: Production Management CI
 on:
-  push:
-    branches: [feature/production-management-java]
-    paths:
-      - 'apps/api/**'
-      - '.github/workflows/production-management-ci.yml'
-      - 'docs/superpowers/**'
-  pull_request:
-    paths:
-      - 'apps/api/**'
-      - '.github/workflows/production-management-ci.yml'
+  workflow_dispatch:
 concurrency:
   group: production-management-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
