@@ -92,7 +92,7 @@ public class MaintenanceService {
         var record = new MaintenanceBreakdownRecord(normalizedMachineReference, machineId, description, account, now);
         record.addEvent(new MaintenanceBreakdownEvent(record, BreakdownEventType.REPORTED.name(),
                 account, description, now));
-        breakdowns.save(record);
+        breakdowns.saveAndFlush(record);
         audit.record(actor.getAccountId(), "MAINTENANCE_BREAKDOWN_REPORTED", "MAINTENANCE_BREAKDOWN",
                 record.getId(), null, null, Map.of("machineReference", normalizedMachineReference, "status", "REPORTED"));
         return view(record);
