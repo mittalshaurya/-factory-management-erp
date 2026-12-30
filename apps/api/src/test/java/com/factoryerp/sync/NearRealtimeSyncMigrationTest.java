@@ -212,7 +212,7 @@ class NearRealtimeSyncMigrationTest {
                 }
             }
         }
-        assertEquals("30", flyway.info().current().getVersion().getVersion());
+        assertEquals("40", flyway.info().current().getVersion().getVersion());
         assertEquals(0, flyway.info().pending().length);
     }
 
