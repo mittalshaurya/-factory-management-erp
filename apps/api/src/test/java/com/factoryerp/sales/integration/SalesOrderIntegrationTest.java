@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -82,14 +83,7 @@ class SalesOrderIntegrationTest {
                 .andReturn();
         String customerId = stringValue(customerResult.getResponse().getContentAsString(), "id");
 
-        MvcResult unitResult = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"code":"SO%s","name":"Sales Order Unit","decimalPlaces":0}
-                                """.formatted(suffix)))
-                .andExpect(status().isCreated())
-                .andReturn();
-        String unitId = stringValue(unitResult.getResponse().getContentAsString(), "id");
+        String unitId = ensureBoxUnit(admin);
 
         MvcResult specificationResult = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -391,12 +385,27 @@ class SalesOrderIntegrationTest {
                 .andExpect(status().isCreated()).andReturn();
         String unitId = stringValue(unitResult.getResponse().getContentAsString(), "id");
 
+        String boxUnitId = ensureBoxUnit(admin);
+        String finishedGoodCode = "CANCEL-FG-" + suffix;
+        String rawMaterialCode = "CANCEL-RM-" + suffix;
+        String finishedGoodItemId = createItem(admin, finishedGoodCode, "Cancellation finished good",
+                boxUnitId, "FINISHED_GOOD");
+        String rawMaterialItemId = createItem(admin, rawMaterialCode, "Cancellation raw material",
+                unitId, "RAW_MATERIAL");
+        String rawUnitCode = jdbc.queryForObject(
+                "SELECT code FROM units_of_measure WHERE id = ?", String.class, UUID.fromString(unitId));
+
         MvcResult specificationResult = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"specificationCode":"CANCEL-%s","name":"Cancellation test specification",
-                                 "attributes":{},"changeReason":"Cancellation integration fixture"}
-                                """.formatted(suffix)))
+                                 "attributes":{"finishedGoodItemId":"%s","finishedGoodItemCode":"%s",
+                                   "billOfMaterials":[{"rawMaterialItemId":"%s","itemCode":"%s",
+                                     "itemName":"Cancellation raw material","quantityPerFinishedBox":1,
+                                     "unitCode":"%s"}]},
+                                 "changeReason":"Cancellation integration fixture"}
+                                """.formatted(suffix, finishedGoodItemId, finishedGoodCode,
+                                        rawMaterialItemId, rawMaterialCode, rawUnitCode)))
                 .andExpect(status().isOk()).andReturn();
         String specificationVersionId = stringValue(
                 specificationResult.getResponse().getContentAsString(), "latestVersionId");
@@ -407,7 +416,7 @@ class SalesOrderIntegrationTest {
                                 {"salesOrderNumber":"CANCEL-SO-%s","customerId":"%s","salesGroup":"PARAS",
                                  "boxSpecificationVersionId":"%s","quantity":100,"quantityUnitId":"%s",
                                  "dueDate":"2027-01-15","notes":"Cancellation hold test"}
-                                """.formatted(suffix, customerId, specificationVersionId, unitId)))
+                                """.formatted(suffix, customerId, specificationVersionId, boxUnitId)))
                 .andExpect(status().isOk()).andReturn();
         String orderId = stringValue(orderResult.getResponse().getContentAsString(), "id");
         mockMvc.perform(post("/api/sales/orders/{id}/confirm", orderId).session(admin).with(csrf()))
@@ -498,6 +507,27 @@ class SalesOrderIntegrationTest {
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/sales/box-specifications").session(employee))
                 .andExpect(status().isForbidden());
+    }
+
+    private String ensureBoxUnit(MockHttpSession admin) throws Exception {
+        List<String> existing = jdbc.queryForList(
+                "SELECT id::text FROM units_of_measure WHERE code = 'BOX'", String.class);
+        if (!existing.isEmpty()) return existing.getFirst();
+        MvcResult result = mockMvc.perform(post("/api/masters/units").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"BOX\",\"name\":\"Box\",\"decimalPlaces\":0}"))
+                .andExpect(status().isCreated()).andReturn();
+        return stringValue(result.getResponse().getContentAsString(), "id");
+    }
+
+    private String createItem(MockHttpSession admin, String code, String name, String unitId,
+                              String itemType) throws Exception {
+        MvcResult result = mockMvc.perform(post("/api/masters/items").session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"" + code + "\",\"name\":\"" + name + "\","
+                                + "\"itemType\":\"" + itemType + "\",\"baseUnitId\":\"" + unitId + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        return stringValue(result.getResponse().getContentAsString(), "id");
     }
 
     private MockHttpSession session(String roleCode) throws Exception {
