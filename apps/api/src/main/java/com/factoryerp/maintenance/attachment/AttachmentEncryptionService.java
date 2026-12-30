@@ -1,5 +1,6 @@
 package com.factoryerp.maintenance.attachment;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.Cipher;
@@ -22,6 +23,7 @@ public final class AttachmentEncryptionService {
     private final AttachmentKeyProvider keys;
     private final SecureRandom random;
 
+    @Autowired
     public AttachmentEncryptionService(AttachmentKeyProvider keys) {
         this(keys, new SecureRandom());
     }
