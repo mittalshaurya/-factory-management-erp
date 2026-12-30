@@ -430,8 +430,8 @@ class SalesOrderIntegrationTest {
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"stage":"CORRUGATION","operationDate":"2026-12-26",
-                                 "inputQuantity":10,"outputQuantity":9,"wastageQuantity":1,"unit":"CU%s"}
-                                """.formatted(suffix)))
+                                 "inputQuantity":10,"outputQuantity":9,"wastageQuantity":1,"unit":"CU%s","machineReference":"LEGACY-CORRUGATOR-%s"}
+                                """.formatted(suffix, suffix)))
                 .andExpect(status().isCreated());
 
         MvcResult cancellationResult = mockMvc.perform(post("/api/sales/orders/{id}/cancel", orderId).session(admin).with(csrf())
