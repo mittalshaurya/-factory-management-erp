@@ -37,6 +37,7 @@ void main() {
 
     setUp(() async {
       storage = MemorySecureValueStore();
+      restartedApi = null;
       observedCookie = null;
       observedCsrfHeader = null;
       observedSalesQuery = null;
