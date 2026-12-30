@@ -296,15 +296,15 @@ void main() {
     expect(find.text('Dispatch date (YYYY-MM-DD)'), findsOneWidget);
     expect(find.text('Inspection date (YYYY-MM-DD)'), findsNothing);
     expect(find.text('Truck cleanliness'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Truck dryness').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Truck dryness')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Truck dryness'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Vehicle suitability').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Vehicle suitability')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Vehicle suitability'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Low bursting strength count').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Low bursting strength count')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Low bursting strength count'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Overlapping flaps count').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Overlapping flaps count')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Overlapping flaps count'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Dirty boxes count').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Dirty boxes count')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Dirty boxes count'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -357,7 +357,7 @@ void main() {
     await tester.ensureVisible(find.text('Submit report'));
     await tester.tap(find.text('Submit report'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Enter at least one reel row.').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('Enter at least one reel row.')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('Enter at least one reel row.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -390,7 +390,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
     expect(find.text('क्षतिग्रस्त बॉक्स'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या').first, 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
+    await tester.scrollUntilVisible(find.descendant(of: find.byType(Dialog), matching: find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या')), 180, scrollable: find.descendant(of: find.byType(Dialog), matching: find.byType(Scrollable)).first);
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
