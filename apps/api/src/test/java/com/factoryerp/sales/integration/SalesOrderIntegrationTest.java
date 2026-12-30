@@ -395,8 +395,16 @@ class SalesOrderIntegrationTest {
                                 """.formatted(suffix)))
                 .andExpect(status().isOk()).andReturn();
         String specificationId = stringValue(specificationResult.getResponse().getContentAsString(), "id");
-        String specificationVersionId = stringValue(
-                specificationResult.getResponse().getContentAsString(), "latestVersionId");
+        String specificationId = stringValue(specificationResult.getResponse().getContentAsString(), "id");
+        MvcResult mappingResult = mockMvc.perform(post("/api/sales/box-specifications/{id}/production-mapping", specificationId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"finishedGoodItemId":"%s","billOfMaterials":[
+                                  {"rawMaterialItemId":"%s","quantityPerFinishedBox":1,"unitCode":"%s"}],
+                                 "changeReason":"Cancellation integration fixture"}
+                                """.formatted(finishedGoodItemId, rawMaterialItemId, rawUnitCode)))
+                .andExpect(status().isOk()).andReturn();
+        String specificationVersionId = stringValue(mappingResult.getResponse().getContentAsString(), "versionId");
 
         MvcResult orderResult = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
@@ -419,9 +427,6 @@ class SalesOrderIntegrationTest {
                 .andExpect(status().isCreated()).andReturn();
         String jobId = stringValue(jobResult.getResponse().getContentAsString(), "id");
 
-        mockMvc.perform(post("/api/production/job-cards/{id}/material-ready", jobId)
-                        .session(admin).with(csrf()))
-                .andExpect(status().isNoContent());
         mockMvc.perform(post("/api/production/job-cards/{id}/stage-runs", jobId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
