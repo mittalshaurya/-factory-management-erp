@@ -270,7 +270,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("DRAFT"));
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-resolution",
                         orderId, secondRequestId).session(admin).with(csrf())
