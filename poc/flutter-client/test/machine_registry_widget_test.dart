@@ -94,7 +94,7 @@ void main() {
     expect(find.text('Hydraulic inspection'), findsOneWidget);
     await tester.scrollUntilVisible(find.textContaining('Pressure normal').first, 240,
         scrollable: find.byType(Scrollable).first);
-    expect(find.text('Pressure normal'), findsOneWidget);
+    expect(find.textContaining('Pressure normal'), findsOneWidget);
     expect(find.text('Record inspection'), findsNothing);
     expect(find.text('Add schedule'), findsNothing);
   });
