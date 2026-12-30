@@ -108,7 +108,7 @@ class WarehouseDispatchAllocationAdapterTest {
         UUID actorId = UUID.randomUUID();
         Item item = mock(Item.class);
 
-        when(dispatch.findShipment(dispatchId)).thenReturn(Optional.of(
+        when(dispatch.findShipmentForUpdate(dispatchId)).thenReturn(Optional.of(
                 new DispatchWarehouseAllocationRecorder.DispatchShipmentReference(
                         dispatchId, "DSP-TEST", "ASSIGNED", "SO-TEST", "CUST-TEST",
                         "BOX-TEST", BigDecimal.ONE, null)));
