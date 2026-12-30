@@ -37,7 +37,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
 @SpringBootTest
 @AutoConfigureMockMvc
-@org.springframework.transaction.annotation.Transactional
 class SalesOrderIntegrationTest {
     private static final String PASSWORD = "Sales-Order-Integration-Password-25!";
 
