@@ -471,8 +471,10 @@ class ProductionManagementIntegrationTest {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
         String password = "Production-Sales-Select-25!";
         String username = "production-sales-select-" + UUID.randomUUID();
-        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole, username,
-                passwordEncoder.encode(password))).getId();
+        UserAccount salesSelectAdmin = new UserAccount(null, adminRole, username,
+                passwordEncoder.encode(password));
+        salesSelectAdmin.changePassword(passwordEncoder.encode(password));
+        UUID actorId = accounts.saveAndFlush(salesSelectAdmin).getId();
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
         MvcResult login = mockMvc.perform(post("/api/auth/login").with(csrf())
