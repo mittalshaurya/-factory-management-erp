@@ -165,7 +165,8 @@ class WarehouseStockLedgerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(decision))
                 .andExpect(status().isConflict());
         mockMvc.perform(post("/api/warehouse/inwards").session(inspector).with(csrf())
-                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                         .content("{\"goodsReceiptId\":\"" + receipt.receiptId() + "\",\"goodsReceiptLineId\":\"" + receipt.lineId() + "\",\"itemId\":\"" + itemId + "\",\"sourceQuantity\":100,\"sourceUnitId\":\"" + unitId + "\",\"checkedQuantity\":98,\"checkedUnitId\":\"" + unitId + "\",\"locationId\":\"" + locationId + "\"}"))
                 .andExpect(status().isForbidden());
     }
 
