@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 /** Dispatch-owned adapter for Warehouse to record its allocation snapshot. */
