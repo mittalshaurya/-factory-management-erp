@@ -84,7 +84,7 @@ class SalesOrderSchemaIntegrationTest {
     }
 
     @Test
-    void newSalesPermissionsAreGrantedOnlyToAdmin() {
+    void newSalesPermissionsAreGrantedOnlyToAdminAndSalesManager() {
         assertEquals(4, jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM role_permissions
