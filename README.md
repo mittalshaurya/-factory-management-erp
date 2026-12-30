@@ -73,6 +73,12 @@ On Windows PowerShell:
 
 The API health endpoint is `GET /api/health`. Other endpoints require authenticated, authorised access. See `apps/api/README.md` for login, bootstrap and API details. Do not bootstrap an administrator or apply migrations against a live database without the documented review and backup gates.
 
+## Continuous integration
+
+GitHub Actions is the sole repository CI provider. The workflow at `.github/workflows/erp-ci.yml` runs on pushes, pull requests and manual dispatches. It checks the Java 25 API against disposable PostgreSQL 19, runs Flutter analysis/tests and builds the Android debug APK, and runs Flutter analysis/tests plus a Windows debug build. Test reports and build artifacts are retained by GitHub Actions when produced.
+
+CircleCI configuration has been removed from this branch. Historical CircleCI status checks are not evidence of current GitHub Actions results; use the workflow runs under the GitHub Actions tab for current verification.
+
 ## Verification and release gates
 
 - Run the complete Maven unit/integration suite against a disposable PostgreSQL 19 database.
