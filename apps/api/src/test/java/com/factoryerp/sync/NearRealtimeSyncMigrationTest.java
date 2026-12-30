@@ -121,7 +121,7 @@ class NearRealtimeSyncMigrationTest {
                 try (PreparedStatement blocked = connection.prepareStatement(
                         "INSERT INTO departments (id, code, name) VALUES (?, ?, ?)")) {
                     blocked.setObject(1, blockedId);
-                    blocked.setString(2, "SYNC-BLOCKED-" + blockedId);
+                    blocked.setString(2, "B" + blockedId);
                     blocked.setString(3, "Must not be written locally on replica");
                     SQLException denied = assertThrows(SQLException.class, blocked::executeUpdate);
                     assertEquals("25006", denied.getSQLState());
@@ -131,7 +131,7 @@ class NearRealtimeSyncMigrationTest {
                 UUID eventId = UUID.randomUUID();
                 UUID sourceNodeId = UUID.randomUUID();
             String primaryKey = "{\"id\":\"" + remoteId + "\"}";
-            String row = "{\"id\":\"" + remoteId + "\",\"code\":\"SYNC-REMOTE-" + remoteId
+            String row = "{\"id\":\"" + remoteId + "\",\"code\":\"R" + remoteId
                     + "\",\"name\":\"Inbound sync test\",\"active\":true}";
             long beforeInbound = scalarLong(connection, "SELECT COUNT(*) FROM erp_sync_outbox");
             boolean firstApply;
