@@ -104,5 +104,5 @@ void main() {
       () => AdminDashboardActivityFeed.fromJson(<String, dynamic>{'limit': 20}),
       throwsA(isA<FormatException>()),
     );
-
+  });
 }
