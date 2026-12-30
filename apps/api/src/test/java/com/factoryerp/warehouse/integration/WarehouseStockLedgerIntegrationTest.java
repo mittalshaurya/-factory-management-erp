@@ -147,7 +147,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(jsonPath("$.warehouseInwardId").value(inwardId))
                 .andExpect(jsonPath("$.disposition").value("ACCEPT"))
                 .andExpect(jsonPath("$.acceptedQuantity").value(75))
-                .andExpect(jsonPath("$.checkedUnitCode").value("QAI" + suffix));
+                .andExpect(jsonPath("$.checkedUnitCode").value(("QAI" + suffix).toUpperCase()));
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
                         .param("itemId", itemId).param("locationId", locationId))
@@ -621,6 +621,8 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"dueDate\":\"2027-01-10\"}"))
                 .andExpect(status().isOk()).andReturn();
         String salesOrderId = responseId(order.getResponse().getContentAsString());
+        mockMvc.perform(post("/api/sales/orders/{id}/confirm", salesOrderId).session(admin).with(csrf()))
+                .andExpect(status().isOk());
 
         MvcResult job = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
