@@ -66,7 +66,7 @@ class MaintenanceMachineRegistryServiceTest {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(schedules.findByIdForUpdate(scheduleId)).thenReturn(Optional.of(schedule));
         when(machines.findById(machineId)).thenReturn(Optional.of(machine(machineId, true)));
-        when(inspections.save(any(MaintenancePreventiveInspection.class)))
+        when(inspections.saveAndFlush(any(MaintenancePreventiveInspection.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         doReturn(null).when(jdbc).query(anyString(), any(ResultSetExtractor.class), any(Object[].class));
 
