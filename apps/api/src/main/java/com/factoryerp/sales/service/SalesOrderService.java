@@ -1048,10 +1048,9 @@ public class SalesOrderService {
     /** Generates a readable yearly Sales Order number while serializing concurrent allocations. */
     private String nextSalesOrderNumber() {
         int year = LocalDate.now().getYear();
-        jdbc.execute("SELECT pg_advisory_xact_lock(hashtext('factory-erp-sales-order-number-" + year + "'))");
-        Long next = jdbc.queryForObject("""
-                SELECT COALESCE(MAX(
-                    CAST(SUBSTRING(sales_order_number FROM '^SO-[0-9]{4}-([0-9]+)
+        jdbc.execute("SELECT pg_advisory_xact_lock(hashtext('factory-erp-sales-order-number-' || " + year + "))");
+        Long next = jdbc.queryForObject(
+                "SELECT COALESCE(MAX(CAST(SUBSTRING(sales_order_number FROM '^SO-[0-9]{4}-([0-9]+)
         String number = command.salesOrderNumber() == null || command.salesOrderNumber().isBlank()
                 ? nextSalesOrderNumber() : required(command.salesOrderNumber(), 60, "Sales Order number");
         if (command.salesGroup() == null) throw new IllegalArgumentException("Sales group is required.");
@@ -1447,11 +1446,9 @@ public class SalesOrderService {
                                 BigDecimal quantity, UUID unitId, LocalDate dueDate, String status, String notes,
                                 int revisionNumber, long version) {}
 }
-) AS BIGINT)
-                ), 0) + 1
-                FROM sales_orders
-                WHERE sales_order_number LIKE ?
-                """, Long.class, "SO-" + year + "-%");
+) AS BIGINT)), 0) + 1 " +
+                "FROM sales_orders WHERE sales_order_number LIKE ?",
+                Long.class, "SO-" + year + "-%");
         return "SO-" + year + "-" + String.format("%05d", next == null ? 1L : next);
     }
 
