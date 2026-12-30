@@ -92,8 +92,8 @@ void main() {
     expect(find.text('CORR-01'), findsOneWidget);
     expect(find.text('Hydraulic pressure leak'), findsOneWidget);
     expect(find.text('Hydraulic inspection'), findsOneWidget);
-    await tester.ensureVisible(find.text('Pressure normal').first);
-    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.textContaining('Pressure normal').first, 240,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Pressure normal'), findsOneWidget);
     expect(find.text('Record inspection'), findsNothing);
     expect(find.text('Add schedule'), findsNothing);
