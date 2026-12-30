@@ -861,7 +861,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
                               }
                             },
                             icon: const Icon(Icons.rule_folder_outlined),
-                            label: Text(tr(context, confirmation!.resolution == null
+                            label: Text(tr(context, confirmation.resolution == null
                               ? 'Resolve delivery discrepancy' : 'Revise Admin disposition')),
                           ))),
                       if (request.status == 'DISPATCH_CREATED' && shipment != null
