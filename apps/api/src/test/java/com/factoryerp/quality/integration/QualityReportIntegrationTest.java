@@ -64,11 +64,11 @@ class QualityReportIntegrationTest {
 
     private static final List<String> JOB_CARD_FIXTURES = List.of(
             "QC-JOB-001", "QC-FAIL-001", "QC-REVIEW-001",
-            "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001");
+            "QC-NO-TIME-001", "QC-INSPECTOR-001", "QC-NA-001", "QC-DUP-001");
 
     @BeforeEach
     void createProductionJobCardFixtures() {
-        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?, ?, ?, ?, ?)",
+        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?, ?, ?, ?, ?, ?)",
                 JOB_CARD_FIXTURES.toArray());
         for (String jobCardNumber : JOB_CARD_FIXTURES) {
             jdbc.update("""
