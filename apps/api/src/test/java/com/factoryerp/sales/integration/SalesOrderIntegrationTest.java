@@ -37,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
 @SpringBootTest
 @AutoConfigureMockMvc
+@org.springframework.transaction.annotation.Transactional
 class SalesOrderIntegrationTest {
     private static final String PASSWORD = "Sales-Order-Integration-Password-25!";
 
@@ -147,6 +148,10 @@ class SalesOrderIntegrationTest {
                 .andExpect(jsonPath("$[0].versionNumber").value(2))
                 .andExpect(jsonPath("$[1].versionNumber").value(1))
                 .andExpect(jsonPath("$[1].snapshot.quantity").value(1200));
+
+        mockMvc.perform(post("/api/sales/orders/{id}/confirm", orderId).session(admin).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         MvcResult firstRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -406,6 +411,9 @@ class SalesOrderIntegrationTest {
                                 """.formatted(suffix, customerId, specificationVersionId, unitId)))
                 .andExpect(status().isOk()).andReturn();
         String orderId = stringValue(orderResult.getResponse().getContentAsString(), "id");
+        mockMvc.perform(post("/api/sales/orders/{id}/confirm", orderId).session(admin).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         MvcResult jobResult = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
