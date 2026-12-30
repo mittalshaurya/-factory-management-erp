@@ -6,6 +6,7 @@ import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -59,6 +60,20 @@ class QualitySpecialAttentionIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JdbcTemplate jdbc;
 
+    @BeforeEach
+    void createProductionJobCardFixtures() {
+        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?)",
+                "QC-REVIEW-001", "QC-UNATTENDED-001");
+        for (String jobCardNumber : List.of("QC-REVIEW-001", "QC-UNATTENDED-001")) {
+            jdbc.update("""
+                    INSERT INTO production_job_cards
+                        (id, job_card_number, sales_order_reference, specification_version,
+                         specification_snapshot, planned_quantity, quantity_unit, material_ready, status)
+                    VALUES (?, ?, ?, 'TEST-SPEC-1', '{}', 1, 'BOXES', FALSE, 'PLANNED')
+                    """, UUID.randomUUID(), jobCardNumber, "TEST-SO-" + jobCardNumber);
+        }
+    }
+
     @AfterEach
     void cleanSpecialAttentionFixtures() {
         jdbc.update("""
@@ -76,6 +91,7 @@ class QualitySpecialAttentionIntegrationTest {
                 WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001'))
                 """);
         jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')");
+        jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')");
     }
 
     @Test
