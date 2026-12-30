@@ -34,7 +34,7 @@ class WarehouseFinishedBoxQualityAdapterTest {
         WarehouseFinishedBoxQualityAdapter adapter = new WarehouseFinishedBoxQualityAdapter(jdbc, audit);
         adapter.recordDisposition(boxId, decisionId, FinishedBoxQualityDisposition.APPROVED, actorId);
 
-        verify(jdbc).update(contains("INSERT INTO warehouse_stock_movements"), any());
+        verify(jdbc).update(contains("INSERT INTO warehouse_stock_movements"), any(Object[].class));
         verify(jdbc).update(contains("UPDATE warehouse_finished_boxes"), any(Object[].class));
         verify(jdbc).update(contains("UPDATE warehouse_finished_box_batches"), any(Object[].class));
         verify(audit).record(eq(actorId), eq("WAREHOUSE_FINISHED_BOX_QUALITY_DISPOSITION_RECORDED"),
@@ -68,6 +68,7 @@ class WarehouseFinishedBoxQualityAdapterTest {
             when(rs.getString("box_code")).thenReturn("BOX-TEST-001");
             when(rs.getString("status")).thenReturn(status);
             when(rs.getObject("quality_decision_reference", UUID.class)).thenReturn(previousDecision);
+            when(rs.getObject("cancellation_hold_id", UUID.class)).thenReturn(null);
             when(rs.getObject("stock_movement_id", UUID.class)).thenReturn(null);
             when(rs.getObject("item_id", UUID.class)).thenReturn(itemId);
             when(rs.getObject("location_id", UUID.class)).thenReturn(locationId);
