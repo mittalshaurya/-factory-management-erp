@@ -59,7 +59,7 @@ class MaintenanceMigrationTest {
             assertEquals(2, scalarInt(connection,
                     "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN'"));
 
-            assertEquals("40", flyway.info().current().getVersion().getVersion());
+            assertEquals("41", flyway.info().current().getVersion().getVersion());
         }
 
         flyway.migrate();
