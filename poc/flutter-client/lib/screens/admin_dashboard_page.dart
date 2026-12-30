@@ -222,7 +222,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           ?? tr(context, 'Record');
         final details = fields.entries.where((item) => item.key != 'display_name'
           && item.key != 'label' && item.value != null).map((item) =>
-            '\${item.key.replaceAll('_', ' ')}: \${item.value}').join(' · ');
+            "${item.key.replaceAll('_', ' ')}: ${item.value}").join(' · ');
         return ListTile(dense: true, title: Text(title),
           subtitle: details.isEmpty ? null : Text(details),
           trailing: fields['value'] == null ? null : Text(fields['value'].toString()));
