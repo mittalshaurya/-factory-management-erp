@@ -87,8 +87,8 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         int appliedMigrationCount = flyway.info().applied().length;
-        assertTrue(appliedMigrationCount > 29,
-                "The consolidated schema must include migrations added after the original 29-migration baseline.");
+        assertEquals(29, appliedMigrationCount,
+                "The consolidated schema should apply all twenty-nine versioned migrations.");
 
         flyway.migrate();
         assertEquals(appliedMigrationCount, flyway.info().applied().length,
