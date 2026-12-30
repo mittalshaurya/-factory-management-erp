@@ -1093,7 +1093,7 @@ class _BoxSpecificationsPageState extends State<BoxSpecificationsPage> {
           }, child: saving ? const SizedBox(width: 18, height: 18,
             child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save'))),
         ],
-      ),
+      )),
     );
     code.dispose(); name.dispose(); attributes.dispose(); reason.dispose();
     if (saved == true) await _load();
