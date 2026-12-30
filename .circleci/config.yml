@@ -36,15 +36,30 @@ jobs:
       - run:
           name: Run API unit and integration tests
           command: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - run:
+          name: Print API test failure details
+          when: always
+          command: |
+            echo "===== Surefire XML reports ====="
+            find apps/api/target/surefire-reports -maxdepth 1 -name "TEST-*.xml" -type f -print 2>/dev/null || true
+            for report in apps/api/target/surefire-reports/*.txt; do
+              if [ -f "$report" ]; then
+                echo "===== $report ====="
+                cat "$report"
+              fi
+            done
       - save_cache:
           key: maven-v1-{{ checksum "apps/api/pom.xml" }}
           paths:
             - ~/.m2/repository
-      - store_test_results:
-          path: apps/api/target/surefire-reports
-      - store_artifacts:
-          path: apps/api/target/surefire-reports
-          destination: api-test-reports
+      - when:
+          condition: always
+          steps:
+            - store_test_results:
+                path: apps/api/target/surefire-reports
+            - store_artifacts:
+                path: apps/api/target/surefire-reports
+                destination: api-test-reports
 
   flutter-test:
     docker:
@@ -85,16 +100,47 @@ jobs:
           command: cd "$HOME/factory_employee_client_poc" && flutter pub get
       - run:
           name: Analyze Flutter source
-          command: cd "$HOME/factory_employee_client_poc" && flutter analyze --no-pub --no-fatal-infos
+          command: |
+            cd "$HOME/factory_employee_client_poc"
+            set -o pipefail
+            flutter analyze --no-pub --no-fatal-infos 2>&1 | tee "$HOME/factory_employee_client_poc/flutter-analyze.log"
       - run:
           name: Run Flutter tests
-          command: cd "$HOME/factory_employee_client_poc" && flutter test --reporter expanded
+          command: |
+            cd "$HOME/factory_employee_client_poc"
+            set -o pipefail
+            flutter test --reporter expanded 2>&1 | tee "$HOME/factory_employee_client_poc/flutter-test.log"
       - run:
           name: Build Android debug APK
-          command: cd "$HOME/factory_employee_client_poc" && flutter build apk --debug
-      - store_artifacts:
-          path: ~/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
-          destination: factory-erp-android-debug.apk
+          command: |
+            cd "$HOME/factory_employee_client_poc"
+            set -o pipefail
+            flutter build apk --debug 2>&1 | tee "$HOME/factory_employee_client_poc/flutter-android-build.log"
+      - run:
+          name: Print Flutter diagnostics
+          when: always
+          command: |
+            for report in "$HOME/factory_employee_client_poc"/flutter-*.log; do
+              if [ -f "$report" ]; then
+                echo "===== $report ====="
+                cat "$report"
+              fi
+            done
+      - when:
+          condition: always
+          steps:
+            - store_artifacts:
+                path: ~/factory_employee_client_poc/flutter-analyze.log
+                destination: flutter-analyze.log
+            - store_artifacts:
+                path: ~/factory_employee_client_poc/flutter-test.log
+                destination: flutter-test.log
+            - store_artifacts:
+                path: ~/factory_employee_client_poc/flutter-android-build.log
+                destination: flutter-android-build.log
+            - store_artifacts:
+                path: ~/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
+                destination: factory-erp-android-debug.apk
 
 workflows:
   admin-module:
