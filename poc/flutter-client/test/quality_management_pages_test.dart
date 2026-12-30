@@ -285,6 +285,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     expect(find.text('Filter by dispatch date'), findsOneWidget);
@@ -333,6 +334,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New PDI inspection'));
@@ -340,6 +342,7 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Incoming kraft paper'));
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New kraft paper inspection'));
@@ -368,6 +371,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('PDI'));
@@ -380,6 +384,7 @@ void main() {
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.tap(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('आने वाला क्राफ्ट पेपर'));
@@ -428,6 +433,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('PDI'));
@@ -439,6 +445,7 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Incoming kraft paper'));
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mill A'));
