@@ -628,20 +628,21 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         String customerId = responseId(customer.getResponse().getContentAsString());
 
-        String attributes = "{\"finishedGoodItemId\":\"" + finishedGoodItemId + "\","
-                + "\"finishedGoodItemCode\":\"FG-" + suffix + "\","
-                + "\"billOfMaterials\":[{\"rawMaterialItemId\":\"" + rawMaterialItemId + "\","
-                + "\"itemCode\":\"" + rawItemCode + "\",\"itemName\":\"" + rawItemName + "\","
-                + "\"quantityPerFinishedBox\":1,\"unitCode\":\"" + rawUnitCode + "\"}]}";
         MvcResult specification = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"specificationCode\":\"SPEC-" + suffix + "\","
-                                + "\"name\":\"Material issue specification " + suffix + "\","
-                                + "\"attributes\":" + attributes + ",\"changeReason\":\"Integration test fixture\"}"))
+                        .content("{\"specificationCode\":\"SPEC-" + suffix + "\",
+                                + "\"name\":\"Material issue specification " + suffix + "\",
+                                + "\"attributes\":{},\"changeReason\":\"Integration test fixture\"}"))
                 .andExpect(status().isOk()).andReturn();
-        String specificationVersionId = stringValue(
-                specification.getResponse().getContentAsString(), "latestVersionId");
-
+        String specificationId = responseId(specification.getResponse().getContentAsString());
+        MvcResult mapping = mockMvc.perform(post("/api/sales/box-specifications/" + specificationId + "/production-mapping")
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"finishedGoodItemId\":\"" + finishedGoodItemId + "\",
+                                + "\"billOfMaterials\":[{\"rawMaterialItemId\":\"" + rawMaterialItemId + "\",
+                                + "\"quantityPerFinishedBox\":1,\"unitCode\":\"" + rawUnitCode + "\"}],
+                                + "\"changeReason\":\"Integration test fixture\"}"))
+                .andExpect(status().isOk()).andReturn();
+        String specificationVersionId = stringValue(mapping.getResponse().getContentAsString(), "versionId");
         MvcResult order = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"salesOrderNumber\":\"SO-" + suffix + "\","
