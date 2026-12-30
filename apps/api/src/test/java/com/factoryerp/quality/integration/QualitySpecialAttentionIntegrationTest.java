@@ -62,6 +62,21 @@ class QualitySpecialAttentionIntegrationTest {
 
     @BeforeEach
     void createProductionJobCardFixtures() {
+        jdbc.update("""
+                DELETE FROM quality_admin_reviews
+                WHERE case_id IN (SELECT id FROM quality_special_attention_cases
+                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')))
+                """);
+        jdbc.update("""
+                DELETE FROM quality_secondary_inspections
+                WHERE case_id IN (SELECT id FROM quality_special_attention_cases
+                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')))
+                """);
+        jdbc.update("""
+                DELETE FROM quality_special_attention_cases
+                WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001'))
+                """);
+        jdbc.update("DELETE FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')");
         jdbc.update("DELETE FROM production_job_cards WHERE job_card_number IN (?, ?)",
                 "QC-REVIEW-001", "QC-UNATTENDED-001");
         for (String jobCardNumber : List.of("QC-REVIEW-001", "QC-UNATTENDED-001")) {
