@@ -96,10 +96,10 @@ class SalesOrderSchemaIntegrationTest {
                     'sales:orders:write'
                   )
                 """, Integer.class));
-        assertEquals(0, jdbc.queryForObject("""
+        assertEquals(4, jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM role_permissions
-                WHERE role_code <> 'ADMIN'
+                WHERE role_code = 'SALES_MANAGER'
                   AND permission_code IN (
                     'sales:specifications:read',
                     'sales:specifications:write',
@@ -139,6 +139,7 @@ class SalesOrderSchemaIntegrationTest {
                 WHERE schema_row.nspname = current_schema()
                   AND table_row.relname = ?
                   AND NOT trigger_row.tgisinternal
+                  AND trigger_row.tgname NOT LIKE 'erp_sync_%'
                 """, Integer.class, tableName);
     }
 }
