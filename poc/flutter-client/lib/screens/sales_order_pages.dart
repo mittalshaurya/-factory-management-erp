@@ -438,89 +438,16 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
   }
 
   Future<SalesDeliveryConfirmation?> _recordCustomerDelivery(
-      SalesOrder order, SalesDispatchRequestView request, String initialQuantity) async {
-    final quantity = TextEditingController(text: initialQuantity);
-    final confirmer = TextEditingController();
-    final evidence = TextEditingController();
-    final findings = TextEditingController();
-    final form = GlobalKey<FormState>();
-    String outcome = 'DELIVERED';
-    bool saving = false;
-    String? error;
-    final saved = await showDialog<SalesDeliveryConfirmation>(context: context,
-      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
-        title: Text(tr(dialogContext, 'Record customer delivery')),
-        content: SizedBox(width: 520, child: SingleChildScrollView(child: Form(
-          key: form, child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-            Text('${order.salesOrderNumber} · ${request.dispatchReference ?? request.requestReference}'),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: outcome, isExpanded: true,
-              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer delivery outcome')),
-              items: <String>['DELIVERED','PARTIAL_DELIVERY','DISCREPANCY_REPORTED','FAILED','REFUSED']
-                .map((value) => DropdownMenuItem<String>(value: value, child: Text(tr(dialogContext, value))))
-                .toList(growable: false),
-              onChanged: saving ? null : (value) => setDialogState(() => outcome = value ?? 'DELIVERED'),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(controller: quantity,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer-confirmed delivered quantity')),
-              validator: (value) {
-                final parsed = num.tryParse(value ?? '');
-                return parsed == null || parsed < 0
-                  ? tr(dialogContext, 'Enter a valid non-negative quantity.') : null;
-              }),
-            const SizedBox(height: 8),
-            TextFormField(controller: confirmer,
-              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer confirmer')),
-              validator: (value) => value == null || value.trim().isEmpty
-                ? tr(dialogContext, 'Enter the customer confirmer.') : null),
-            const SizedBox(height: 8),
-            TextFormField(controller: evidence,
-              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer delivery evidence reference'))),
-            const SizedBox(height: 8),
-            TextFormField(controller: findings, minLines: 2, maxLines: 4,
-              decoration: InputDecoration(labelText: tr(dialogContext, 'Customer-side findings'),
-                helperText: outcome == 'DELIVERED' ? null : tr(dialogContext, 'Required for discrepancies, failed, refused or returned deliveries.')),
-              validator: (value) {
-                final hasFindings = value != null && value.trim().isNotEmpty;
-                if (outcome == 'DELIVERED' && hasFindings) {
-                  return tr(dialogContext, 'Clear customer findings or choose a discrepancy outcome.');
-                }
-                if (outcome != 'DELIVERED' && !hasFindings) {
-                  return tr(dialogContext, 'Enter the customer-side findings.');
-                }
-                return null;
-              }),
-            if (error != null) Padding(padding: const EdgeInsets.only(top: 8),
-              child: Text(error!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error))),
-          ]),
-        ))),
-        actions: <Widget>[
-          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
-            child: Text(tr(dialogContext, 'Cancel'))),
-          FilledButton(onPressed: saving ? null : () async {
-            if (!form.currentState!.validate()) return;
-            setDialogState(() { saving = true; error = null; });
-            try {
-              final value = await widget.api.confirmSalesDelivery(
-                salesOrderId: order.id, requestId: request.id, outcome: outcome,
-                deliveredQuantity: quantity.text, customerConfirmer: confirmer.text,
-                evidenceReference: evidence.text, customerFindings: findings.text);
-              if (dialogContext.mounted) Navigator.pop(dialogContext, value);
-            } catch (e) {
-              if (dialogContext.mounted) setDialogState(() => error = e.toString());
-            } finally {
-              if (dialogContext.mounted) setDialogState(() => saving = false);
-            }
-          }, child: saving ? const SizedBox(width: 18, height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save customer confirmation'))),
-        ],
-      )),
+      SalesOrder order, SalesDispatchRequestView request, String initialQuantity) {
+    return showDialog<SalesDeliveryConfirmation>(
+      context: context,
+      builder: (_) => _SalesDeliveryConfirmationDialog(
+        api: widget.api,
+        order: order,
+        request: request,
+        initialQuantity: initialQuantity,
+      ),
     );
-    quantity.dispose(); confirmer.dispose(); evidence.dispose(); findings.dispose();
-    return saved;
   }
 
   Future<SalesDeliveryConfirmation?> _resolveDeliveryDiscrepancy(
@@ -1312,5 +1239,162 @@ class _BoxSpecificationsPageState extends State<BoxSpecificationsPage> {
             },
           ))),
     ]),
+  );
+}
+
+
+class _SalesDeliveryConfirmationDialog extends StatefulWidget {
+  const _SalesDeliveryConfirmationDialog({
+    required this.api,
+    required this.order,
+    required this.request,
+    required this.initialQuantity,
+  });
+
+  final ErpApiClient api;
+  final SalesOrder order;
+  final SalesDispatchRequestView request;
+  final String initialQuantity;
+
+  @override
+  State<_SalesDeliveryConfirmationDialog> createState() =>
+      _SalesDeliveryConfirmationDialogState();
+}
+
+class _SalesDeliveryConfirmationDialogState
+    extends State<_SalesDeliveryConfirmationDialog> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _quantity =
+      TextEditingController(text: widget.initialQuantity);
+  final _confirmer = TextEditingController();
+  final _evidence = TextEditingController();
+  final _findings = TextEditingController();
+  String _outcome = 'DELIVERED';
+  String? _error;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _quantity.dispose();
+    _confirmer.dispose();
+    _evidence.dispose();
+    _findings.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() { _saving = true; _error = null; });
+    var closed = false;
+    try {
+      final value = await widget.api.confirmSalesDelivery(
+        salesOrderId: widget.order.id,
+        requestId: widget.request.id,
+        outcome: _outcome,
+        deliveredQuantity: _quantity.text,
+        customerConfirmer: _confirmer.text,
+        evidenceReference: _evidence.text,
+        customerFindings: _findings.text,
+      );
+      if (mounted) {
+        Navigator.of(context).pop(value);
+        closed = true;
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (!closed && mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(tr(context, 'Record customer delivery')),
+    content: SizedBox(
+      width: 520,
+      child: SingleChildScrollView(
+        child: Form(
+          key: _form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${widget.order.salesOrderNumber} · '
+                '${widget.request.dispatchReference ?? widget.request.requestReference}'),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: _outcome,
+              isExpanded: true,
+              decoration: InputDecoration(labelText: tr(context, 'Customer delivery outcome')),
+              items: <String>[
+                'DELIVERED', 'PARTIAL_DELIVERY', 'DISCREPANCY_REPORTED', 'FAILED', 'REFUSED',
+              ].map((value) => DropdownMenuItem<String>(
+                value: value, child: Text(tr(context, value)),
+              )).toList(growable: false),
+              onChanged: _saving ? null : (value) {
+                if (value != null) setState(() => _outcome = value);
+              },
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _quantity,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: tr(context, 'Customer-confirmed delivered quantity')),
+              validator: (value) {
+                final parsed = num.tryParse(value ?? '');
+                return parsed == null || parsed < 0
+                    ? tr(context, 'Enter a valid non-negative quantity.') : null;
+              },
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _confirmer,
+              decoration: InputDecoration(labelText: tr(context, 'Customer confirmer')),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? tr(context, 'Enter the customer confirmer.') : null,
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _evidence,
+              decoration: InputDecoration(labelText: tr(context, 'Customer delivery evidence reference')),
+            ),
+            const SizedBox(height: 8),
+            TextFormField(
+              controller: _findings,
+              minLines: 2,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: tr(context, 'Customer-side findings'),
+                helperText: _outcome == 'DELIVERED' ? null
+                    : tr(context, 'Required for discrepancies, failed, refused or returned deliveries.'),
+              ),
+              validator: (value) {
+                final hasFindings = value != null && value.trim().isNotEmpty;
+                if (_outcome == 'DELIVERED' && hasFindings) {
+                  return tr(context, 'Clear customer findings or choose a discrepancy outcome.');
+                }
+                if (_outcome != 'DELIVERED' && !hasFindings) {
+                  return tr(context, 'Enter the customer-side findings.');
+                }
+                return null;
+              },
+            ),
+            if (_error != null) Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          ]),
+        ),
+      ),
+    ),
+    actions: <Widget>[
+      TextButton(
+        onPressed: _saving ? null : () => Navigator.of(context).pop(),
+        child: Text(tr(context, 'Cancel')),
+      ),
+      FilledButton(
+        onPressed: _saving ? null : _save,
+        child: _saving
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : Text(tr(context, 'Save customer confirmation')),
+      ),
+    ],
   );
 }
