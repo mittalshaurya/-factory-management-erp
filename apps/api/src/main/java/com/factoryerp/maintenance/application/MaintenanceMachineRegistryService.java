@@ -141,7 +141,7 @@ public class MaintenanceMachineRegistryService {
             performedAt = previousInspection.get().getPerformedAt().plusMillis(1);
         }
         LocalDate dueDateSnapshot = schedule.getNextDueDate();
-        MaintenancePreventiveInspection inspection = inspections.save(new MaintenancePreventiveInspection(
+        MaintenancePreventiveInspection inspection = inspections.saveAndFlush(new MaintenancePreventiveInspection(
                 scheduleId, schedule.getMachineId(), dueDateSnapshot, actorId,
                 performedAt, request.result(), notes));
         if (request.result() == PreventiveInspectionResult.PASS) {
