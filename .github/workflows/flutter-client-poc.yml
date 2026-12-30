@@ -1,17 +1,6 @@
 name: Flutter client POC
 on:
-  push:
-    branches:
-      - feature/employee-user-management-java
-      - feature/master-data-warehouse-foundation
-      - feature/warehouse-stock-ledger-java
-    paths:
-      - "poc/flutter-client/**"
-      - ".github/workflows/flutter-client-poc.yml"
-  pull_request:
-    paths:
-      - "poc/flutter-client/**"
-      - ".github/workflows/flutter-client-poc.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
