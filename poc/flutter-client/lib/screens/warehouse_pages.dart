@@ -564,7 +564,6 @@ class _FinishedBoxBatchesTab extends StatefulWidget {
 }
 
 class _FinishedBoxBatchesTabState extends State<_FinishedBoxBatchesTab> {
-  List<ItemMaster> _items = <ItemMaster>[];
   List<StorageLocation> _locations = <StorageLocation>[];
   List<WarehouseFinishedBoxBatchView> _batches = <WarehouseFinishedBoxBatchView>[];
   final Map<String, WarehouseFinishedBoxBatchView> _batchDetails = <String, WarehouseFinishedBoxBatchView>{};
