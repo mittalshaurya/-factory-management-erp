@@ -395,7 +395,6 @@ class SalesOrderIntegrationTest {
                                 """.formatted(suffix)))
                 .andExpect(status().isOk()).andReturn();
         String specificationId = stringValue(specificationResult.getResponse().getContentAsString(), "id");
-        String specificationId = stringValue(specificationResult.getResponse().getContentAsString(), "id");
         MvcResult mappingResult = mockMvc.perform(post("/api/sales/box-specifications/{id}/production-mapping", specificationId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
