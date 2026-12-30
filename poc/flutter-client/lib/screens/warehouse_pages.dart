@@ -3,7 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
-import '../api/warehouse_models.dart';
+import '../api/warehouse_models.dart' hide WarehouseCustomerReturnQueueItem;
 import '../app_localization.dart';
 
 class WarehouseHomePage extends StatelessWidget {
@@ -1210,7 +1210,7 @@ class _WarehouseCustomerReturnsTabState extends State<_WarehouseCustomerReturnsT
             ' · ${tr(context, 'Quality pending')}: ${item.pendingQualityCount}'
             ' · ${tr(context, 'Quality approved')}: ${item.qualityApprovedCount}'
             ' · ${tr(context, 'Quality rejected')}: ${item.qualityRejectedCount}'),
-          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: <Widget>[
+          trailing: Wrap(children: <Widget>[
             IconButton(tooltip: tr(context, 'View receipts'), onPressed: () => showReceipts(item),
               icon: const Icon(Icons.list_alt)),
             if (widget.canWrite && !complete)
