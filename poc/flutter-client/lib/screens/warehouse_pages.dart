@@ -3,7 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
-import '../api/warehouse_models.dart' hide WarehouseCustomerReturnQueueItem;
+import '../api/warehouse_models.dart' hide WarehouseCustomerReturnReceipt, WarehouseCustomerReturnQualityItem, WarehouseCustomerReturnQueueItem;
 import '../app_localization.dart';
 
 class WarehouseHomePage extends StatelessWidget {
