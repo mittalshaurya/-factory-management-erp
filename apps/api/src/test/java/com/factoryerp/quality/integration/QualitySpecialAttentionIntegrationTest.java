@@ -111,7 +111,7 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         String caseId = com.jayway.jsonpath.JsonPath.read(
-                queue.getResponse().getContentAsString(), "$[0].caseId");
+                queue.getResponse().getContentAsString(), "$[?(@.jobCardReference == 'QC-REVIEW-001')].caseId").getFirst();
 
         MvcResult secondary = mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/secondary-inspections")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -200,7 +200,7 @@ class QualitySpecialAttentionIntegrationTest {
         MvcResult queue = mockMvc.perform(get("/api/quality/special-attention?status=OPEN").session(session))
                 .andExpect(status().isOk()).andReturn();
         String caseId = com.jayway.jsonpath.JsonPath.read(
-                queue.getResponse().getContentAsString(), "$[0].caseId");
+                queue.getResponse().getContentAsString(), "$[?(@.jobCardReference == 'QC-UNATTENDED-001')].caseId").getFirst();
 
         mockMvc.perform(post("/api/quality/special-attention/" + caseId + "/admin-reviews")
                         .session(session).with(csrf()).contentType(MediaType.APPLICATION_JSON)
