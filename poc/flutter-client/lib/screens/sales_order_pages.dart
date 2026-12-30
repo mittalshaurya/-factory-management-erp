@@ -273,7 +273,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
   }
 
   Future<void> _cancelSalesOrder(SalesOrder order) async {
-    final reason = TextEditingController();
+    String reasonText = '';
     final form = GlobalKey<FormState>();
     bool saving = false;
     String? error;
@@ -288,7 +288,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             const SizedBox(height: 8),
             Text(tr(dialogContext, 'The Production Manager must decide whether to stop production or continue as buffer stock. Until then, affected stock remains unavailable.')),
             const SizedBox(height: 12),
-            TextFormField(controller: reason, minLines: 2, maxLines: 4,
+            TextFormField(initialValue: '', onChanged: (value) => reasonText = value, minLines: 2, maxLines: 4,
               decoration: InputDecoration(labelText: tr(dialogContext, 'Cancellation reason')),
               validator: (value) => value == null || value.trim().isEmpty
                 ? tr(dialogContext, 'Enter a cancellation reason.') : null),
@@ -303,7 +303,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
             if (!form.currentState!.validate()) return;
             setDialogState(() { saving = true; error = null; });
             try {
-              await widget.api.cancelSalesOrder(salesOrderId: order.id, reason: reason.text);
+              await widget.api.cancelSalesOrder(salesOrderId: order.id, reason: reasonText);
               if (dialogContext.mounted) Navigator.pop(dialogContext, true);
             } on ApiException catch (e) {
               if (dialogContext.mounted) setDialogState(() => error = e.message);
@@ -317,7 +317,6 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
         ],
       )),
     );
-    reason.dispose();
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(tr(context, 'Sales Order cancelled; Production Manager decision is pending and affected stock remains unavailable.')),
