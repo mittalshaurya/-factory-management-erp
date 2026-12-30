@@ -630,17 +630,19 @@ class WarehouseStockLedgerIntegrationTest {
 
         MvcResult specification = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"specificationCode\":\"SPEC-" + suffix + "\",
-                                + "\"name\":\"Material issue specification " + suffix + "\",
-                                + "\"attributes\":{},\"changeReason\":\"Integration test fixture\"}"))
+                        .content("""
+                                {"specificationCode":"SPEC-%s","name":"Material issue specification %s",
+                                 "attributes":{},"changeReason":"Integration test fixture"}
+                                """.formatted(suffix, suffix)))
                 .andExpect(status().isOk()).andReturn();
         String specificationId = responseId(specification.getResponse().getContentAsString());
         MvcResult mapping = mockMvc.perform(post("/api/sales/box-specifications/" + specificationId + "/production-mapping")
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"finishedGoodItemId\":\"" + finishedGoodItemId + "\",
-                                + "\"billOfMaterials\":[{\"rawMaterialItemId\":\"" + rawMaterialItemId + "\",
-                                + "\"quantityPerFinishedBox\":1,\"unitCode\":\"" + rawUnitCode + "\"}],
-                                + "\"changeReason\":\"Integration test fixture\"}"))
+                        .content("""
+                                {"finishedGoodItemId":"%s","billOfMaterials":[
+                                  {"rawMaterialItemId":"%s","quantityPerFinishedBox":1,"unitCode":"%s"}],
+                                 "changeReason":"Integration test fixture"}
+                                """.formatted(finishedGoodItemId, rawMaterialItemId, rawUnitCode)))
                 .andExpect(status().isOk()).andReturn();
         String specificationVersionId = stringValue(mapping.getResponse().getContentAsString(), "versionId");
         MvcResult order = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
