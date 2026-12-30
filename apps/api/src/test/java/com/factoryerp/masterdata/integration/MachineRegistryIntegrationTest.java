@@ -286,7 +286,7 @@ class MachineRegistryIntegrationTest {
     }
 
     private String responseString(MvcResult result, String key) throws Exception {
-        var node = new com.fasterxml.jackson.databind.ObjectMapper()
+        var node = tools.jackson.databind.json.JsonMapper.builder().build()
                 .readTree(result.getResponse().getContentAsString());
         return node.get(key).asText();
     }
