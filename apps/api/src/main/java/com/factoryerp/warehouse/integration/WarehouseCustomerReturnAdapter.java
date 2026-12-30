@@ -307,6 +307,7 @@ public class WarehouseCustomerReturnAdapter implements WarehouseCustomerReturnPo
                 rs.getString("receipt_status"));
     }
 
+    private record BoxOrigin(String productionJobCardReference) {}
     private record BoxRow(UUID id, String code, UUID itemId, UUID locationId) {}
     private record ReturnRow(UUID id, UUID returnId, UUID originalBoxId, String boxCode, UUID itemId, UUID locationId,
             String status, UUID decisionId, UUID movementId) {}
