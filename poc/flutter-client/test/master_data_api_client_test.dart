@@ -173,6 +173,7 @@ void main() {
         code: 'RM-001',
         name: 'Raw material sample',
         baseUnitId: 'unit-1',
+        itemType: 'RAW_MATERIAL',
         category: 'Raw material',
         specificationNotes: 'Sample specification text',
       );
