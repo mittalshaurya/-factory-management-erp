@@ -88,20 +88,11 @@ class SalesOrderIntegrationTest {
         MvcResult specificationResult = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"specificationCode":"CANCEL-%s","name":"Cancellation test specification",
-                                 "attributes":{},"changeReason":"Cancellation integration fixture"}
+                                {"specificationCode":"SPEC-%s","name":"Sales integration specification",
+                                 "attributes":{},"changeReason":"Sales integration fixture"}
                                 """.formatted(suffix)))
                 .andExpect(status().isOk()).andReturn();
-        String specificationId = stringValue(specificationResult.getResponse().getContentAsString(), "id");
-        MvcResult mappingResult = mockMvc.perform(post("/api/sales/box-specifications/{id}/production-mapping", specificationId)
-                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"finishedGoodItemId":"%s","billOfMaterials":[
-                                  {"rawMaterialItemId":"%s","quantityPerFinishedBox":1,"unitCode":"%s"}],
-                                 "changeReason":"Cancellation integration fixture"}
-                                """.formatted(finishedGoodItemId, rawMaterialItemId, rawUnitCode)))
-                .andExpect(status().isOk()).andReturn();
-        String specificationVersionId = stringValue(mappingResult.getResponse().getContentAsString(), "versionId");
+        String specificationVersionId = stringValue(specificationResult.getResponse().getContentAsString(), "latestVersionId");
         MvcResult orderResult = mockMvc.perform(post("/api/sales/orders").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
