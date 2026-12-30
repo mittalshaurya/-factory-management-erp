@@ -182,7 +182,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
           }, child: saving ? const SizedBox(width: 18, height: 18,
             child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Create'))),
         ],
-      ),
+      )),
     );
     number.dispose(); quantity.dispose(); notes.dispose();
     if (saved == true) await _load();
@@ -266,7 +266,7 @@ class _SalesOrdersPageState extends State<SalesOrdersPage> {
           }, child: saving ? const SizedBox(width: 18, height: 18,
             child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Save amendment'))),
         ],
-      ),
+      )),
     );
     quantity.dispose(); reason.dispose();
     if (saved == true) await _load();
