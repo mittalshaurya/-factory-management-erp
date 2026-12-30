@@ -1,0 +1,140 @@
+name: Factory ERP CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - "**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: factory-erp-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api-test:
+    name: API tests (Java 25 + PostgreSQL 19)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:19
+        env:
+          POSTGRES_DB: factory_erp_migration_test
+          POSTGRES_USER: factoryerp_test
+          POSTGRES_PASSWORD: test-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U factoryerp_test -d factory_erp_migration_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      ERP_MIGRATION_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5432/factory_erp_migration_test
+      ERP_MIGRATION_TEST_DB_USERNAME: factoryerp_test
+      ERP_MIGRATION_TEST_DB_PASSWORD: test-only-password
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: apps/api/pom.xml
+      - name: Run complete API test suite
+        run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - name: Upload API test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-surefire-reports
+          path: apps/api/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  flutter-android:
+    name: Flutter analysis, tests and Android build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - name: Prepare disposable Flutter project
+        run: python3 poc/flutter-client/scripts/prepare_poc.py "$RUNNER_TEMP/factory_employee_client_poc"
+      - name: Resolve Flutter dependencies
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter pub get
+      - name: Analyze Flutter source
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Flutter tests
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter test --reporter expanded
+      - name: Build Android debug APK
+        working-directory: ${{ runner.temp }}/factory_employee_client_poc
+        run: flutter build apk --debug
+      - name: Upload Android debug APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-erp-android-debug-apk
+          path: ${{ runner.temp }}/factory_employee_client_poc/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: ignore
+          retention-days: 14
+
+  flutter-windows:
+    name: Flutter analysis, tests and Windows build
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Set up Flutter 3.50.3
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+      - name: Prepare disposable Flutter project
+        run: python poc/flutter-client/scripts/prepare_poc.py "$env:RUNNER_TEMP\factory_employee_client_poc"
+      - name: Resolve Flutter dependencies
+        working-directory: ${{ runner.temp }}\factory_employee_client_poc
+        run: flutter pub get
+      - name: Analyze Flutter source
+        working-directory: ${{ runner.temp }}\factory_employee_client_poc
+        run: flutter analyze --no-pub --no-fatal-infos
+      - name: Run Flutter tests
+        working-directory: ${{ runner.temp }}\factory_employee_client_poc
+        run: flutter test --reporter expanded
+      - name: Build Windows debug application
+        working-directory: ${{ runner.temp }}\factory_employee_client_poc
+        run: flutter build windows --debug
+      - name: Upload Windows debug build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: factory-erp-windows-debug-build
+          path: ${{ runner.temp }}\factory_employee_client_poc\build\windows\x64\runner\Debug\
+          if-no-files-found: ignore
+          retention-days: 14
