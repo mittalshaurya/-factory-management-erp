@@ -100,6 +100,10 @@ void main() {
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Pending inward'), findsOneWidget);
     expect(find.text('Search Job Card'), findsOneWidget);
+    await tester.ensureVisible(find.text('PDI'));
+    await tester.ensureVisible(find.text('PDI'));
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
     expect(find.text('Filter by dispatch date'), findsOneWidget);
     expect(find.text('Search customer, product, invoice or truck'), findsOneWidget);
     expect(find.text('Instruments'), findsOneWidget);
@@ -210,8 +214,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Finished-box Quality inspection'), findsOneWidget);
     expect(find.text('Approve'), findsOneWidget);
+    await tester.tap(find.text('Approve'));
+    await tester.pumpAndSettle();
     expect(find.text('Hold'), findsOneWidget);
     expect(find.text('Reject'), findsOneWidget);
+    await tester.tap(find.text('Hold'));
+    await tester.pumpAndSettle();
 
     await tester.enterText(
       find.byWidgetPredicate((widget) =>
@@ -253,6 +261,7 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Instruments'));
     await tester.tap(find.text('Instruments'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Bursting Strength Tester'));
@@ -294,6 +303,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Incoming kraft paper'));
     await tester.tap(find.text('Incoming kraft paper'));
     await tester.pumpAndSettle();
     expect(find.text('Filter by received date'), findsOneWidget);
@@ -360,6 +370,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('PDI'));
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('नया PDI निरीक्षण'));
     await tester.pumpAndSettle();
     expect(find.text('डिस्पैच-पूर्व निरीक्षण रिपोर्ट (PDI)'), findsOneWidget);
@@ -367,6 +380,9 @@ void main() {
     expect(find.text('मूल फॉर्म का शब्द स्पष्ट नहीं — संख्या'), findsOneWidget);
     await tester.tap(find.text('रद्द करें'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('आने वाला क्राफ्ट पेपर'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.tap(find.text('आने वाला क्राफ्ट पेपर'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('नया क्राफ्ट पेपर निरीक्षण'));
@@ -412,6 +428,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.text('PDI'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('PDI'));
     await tester.tap(find.text('PDI'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Customer A · TRUCK-1'));
