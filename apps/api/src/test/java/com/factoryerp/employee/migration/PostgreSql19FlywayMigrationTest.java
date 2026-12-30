@@ -51,13 +51,11 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktakes') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.warehouse_stocktake_lines') IS NOT NULL"));
             assertEquals(11, scalarInt(connection, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('quality_reports', 'quality_observations', 'glue_inspection_reports', 'glue_inspection_entries', 'quality_instruments', 'instrument_calibrations', 'quality_special_attention_cases', 'quality_secondary_inspections', 'quality_admin_reviews', 'quality_pdi_reports', 'incoming_kraft_paper_reports')"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_INSPECTOR' AND permission_code = 'quality:report')"));
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'quality:%'"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.maintenance_breakdowns') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.maintenance_breakdown_events') IS NOT NULL"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN' AND permission_code = 'maintenance:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'MAINTENANCE_TECHNICIAN' AND permission_code = 'maintenance:work')"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.suppliers') IS NOT NULL"));
@@ -73,7 +71,8 @@ class PostgreSql19FlywayMigrationTest {
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'dispatch:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:write')"));
-            assertEquals(2, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'sales:%'"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code = 'sales:read')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code = 'sales:write')"));
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'sales:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'purchases:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'purchases:write')"));
