@@ -222,8 +222,8 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/lines").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"locationId\\":\\"" + locationId
-                                + "\\",\\"physicalQuantity\\":50}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"locationId\":\"" + locationId
+                                + "\",\"physicalQuantity\":50}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lines[0].bookQuantity").value(0))
                 .andExpect(jsonPath("$.lines[0].variance").value(50));
@@ -234,7 +234,7 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/stocktakes/" + stocktakeId + "/approve").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"reason\\":\\"Opening physical stocktake\\"}"))
+                        .content("{\"reason\":\"Opening physical stocktake\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
 
@@ -256,18 +256,18 @@ class WarehouseStockLedgerIntegrationTest {
         String destinationId = createLocation(admin, "WHD" + suffix);
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
-                                + "\\",\\"reason\\":\\"Move stock to secondary area\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":15,\"idempotencyKey\":\"transfer-" + suffix
+                                + "\",\"reason\":\"Move stock to secondary area\"}"))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":15,\\"idempotencyKey\\":\\"transfer-" + suffix
-                                + "\\",\\"reason\\":\\"Move to secondary area\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":15,\"idempotencyKey\":\"transfer-" + suffix
+                                + "\",\"reason\":\"Move to secondary area\"}"))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/warehouse/stock").session(admin)
@@ -283,10 +283,10 @@ class WarehouseStockLedgerIntegrationTest {
 
         mockMvc.perform(post("/api/warehouse/transfers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"itemId\\":\\"" + itemId + "\\",\\"sourceLocationId\\":\\"" + locationId
-                                + "\\",\\"destinationLocationId\\":\\"" + destinationId
-                                + "\\",\\"quantity\\":40,\\"idempotencyKey\\":\\"transfer-over-" + suffix
-                                + "\\",\\"reason\\":\\"Attempt excessive transfer\\"}"))
+                        .content("{\"itemId\":\"" + itemId + "\",\"sourceLocationId\":\"" + locationId
+                                + "\",\"destinationLocationId\":\"" + destinationId
+                                + "\",\"quantity\":40,\"idempotencyKey\":\"transfer-over-" + suffix
+                                + "\",\"reason\":\"Attempt excessive transfer\"}"))
                 .andExpect(status().isConflict());
     }
 
@@ -552,7 +552,7 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\",\"description\":\"Warehouse test item\",\"unitId\":\"" + unitId
                                 + "\",\"orderedQuantity\":" + quantity + "}]}"))
                 .andExpect(status().isCreated()).andReturn();
-        Matcher orderIds = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"")
+        Matcher orderIds = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"")
                 .matcher(order.getResponse().getContentAsString());
         if (!orderIds.find()) throw new AssertionError("Expected Purchase order id in response.");
         String orderId = orderIds.group(1);
@@ -565,7 +565,7 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"lines\":[{\"purchaseOrderLineId\":\"" + orderLineId
                                 + "\",\"receivedQuantity\":" + quantity + "}]}"))
                 .andExpect(status().isCreated()).andReturn();
-        Matcher receiptIds = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"")
+        Matcher receiptIds = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"")
                 .matcher(goodsReceipt.getResponse().getContentAsString());
         if (!receiptIds.find()) throw new AssertionError("Expected Goods Receipt id in response.");
         String receiptId = receiptIds.group(1);
@@ -646,13 +646,13 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     private static String responseMovementId(String json) {
-        Matcher matcher = Pattern.compile("\\\"movementId\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
+        Matcher matcher = Pattern.compile("\\"movementId\\":\\"([0-9a-fA-F-]{36})\\"").matcher(json);
         if (!matcher.find()) throw new AssertionError("Expected movementId in response: " + json);
         return matcher.group(1);
     }
 
     private static String responseId(String json) {
-        Matcher matcher = Pattern.compile("\\\"id\\\":\\\"([0-9a-fA-F-]{36})\\\"").matcher(json);
+        Matcher matcher = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"").matcher(json);
         if (!matcher.find()) throw new AssertionError("Expected id in response: " + json);
         return matcher.group(1);
     }
