@@ -105,30 +105,11 @@ class ProductionManagementIntegrationTest {
 
     @AfterEach
     void cleanDisposableProductionFixtures() {
-        audits.deleteAllInBatch();
-        reworks.deleteAllInBatch();
-        bundles.deleteAllInBatch();
-        stages.deleteAllInBatch();
-        movements.deleteAllInBatch();
-        balances.deleteAllInBatch();
-        jobs.deleteAllInBatch();
-        // Sales version tables are intentionally append-only (DELETE triggers).
-        // The disposable PostgreSQL suite truncates only the related Sales fixture
-        // tables together so test cleanup does not weaken those immutability rules.
-        jdbc.execute("TRUNCATE TABLE sales_dispatch_requests, sales_order_versions, sales_orders, "
-                + "sales_box_specification_versions, sales_box_specifications, sales_customers CASCADE");
-        for (UUID itemId : fixtureItemIds) {
-            jdbc.update("DELETE FROM warehouse_stock_movements WHERE item_id = ?", itemId);
-            jdbc.update("DELETE FROM warehouse_stock_reels WHERE item_id = ?", itemId);
-            jdbc.update("DELETE FROM warehouse_inwards WHERE item_id = ?", itemId);
-            jdbc.update("DELETE FROM items WHERE id = ?", itemId);
-        }
+        // Unique random fixtures are retained in the disposable CI database.
+        // Sales version tables are append-only and sync-managed tables reject TRUNCATE.
         fixtureItemIds.clear();
-        fixtureLocationIds.forEach(id -> jdbc.update("DELETE FROM storage_locations WHERE id = ?", id));
         fixtureLocationIds.clear();
-        fixtureUnitIds.forEach(id -> jdbc.update("DELETE FROM units_of_measure WHERE id = ?", id));
         fixtureUnitIds.clear();
-        accounts.deleteAllInBatch();
     }
 
     @Test
@@ -341,7 +322,8 @@ class ProductionManagementIntegrationTest {
                        ((line ->> 'quantityPerFinishedBox')::numeric * jc.planned_quantity) AS required_quantity,
                        line ->> 'unitCode' AS unit_code
                 FROM production_job_cards jc
-                JOIN sales_box_specification_versions sv ON sv.id = jc.sales_box_specification_version_id
+                JOIN sales_orders so ON so.id = jc.sales_order_id
+                JOIN sales_box_specification_versions sv ON sv.id = so.box_specification_version_id
                 CROSS JOIN LATERAL jsonb_array_elements(
                     COALESCE(sv.attributes -> 'billOfMaterials', '[]'::jsonb)
                 ) AS line
@@ -420,8 +402,10 @@ class ProductionManagementIntegrationTest {
     @Test
     void salesAmendmentsFlagEveryLinkedJobAndProductionReviewDoesNotRewriteItsSnapshot() {
         Role adminRole = roles.findByCode("ADMIN").orElseThrow();
-        UUID actorId = accounts.saveAndFlush(new UserAccount(null, adminRole,
-                "production-sales-review-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"))).getId();
+        UserAccount reviewAdmin = new UserAccount(null, adminRole,
+                "production-sales-review-" + UUID.randomUUID(), passwordEncoder.encode("Test-Password-25!"));
+        reviewAdmin.changePassword(passwordEncoder.encode("Test-Password-25!"));
+        UUID actorId = accounts.saveAndFlush(reviewAdmin).getId();
         SalesOrderService.SalesOrderView order = createSalesOrderFixture(actorId);
 
         var first = production.createJobCard("P-REVIEW-A-" + UUID.randomUUID().toString().substring(0, 8),
@@ -437,21 +421,22 @@ class ProductionManagementIntegrationTest {
         balances.saveAndFlush(new com.factoryerp.production.domain.CorrugatedWipBalance(legacy.getId(), unitCode));
         String originalSnapshot = first.getSpecificationSnapshot();
         UUID originalSpecificationVersion = first.getSalesBoxSpecificationVersionId();
+        SalesOrderService.SalesOrderView currentOrder = salesOrders.getOrder(order.id());
 
         UUID kilogramUnitId = jdbc.queryForObject("SELECT id FROM units_of_measure WHERE code = 'KG'", UUID.class);
         assertThrows(ConflictException.class, () -> salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         null, kilogramUnitId, null, null,
-                        "Attempt to change mapped order away from BOX", order.version()), actorId));
+                        "Attempt to change mapped order away from BOX", currentOrder.version()), actorId));
         assertThrows(ConflictException.class, () -> salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         new BigDecimal("119"), null, null, null,
-                        "Attempt to reduce below planned production", order.version()), actorId));
+                        "Attempt to reduce below planned production", currentOrder.version()), actorId));
 
         SalesOrderService.SalesOrderView amended = salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         new BigDecimal("120"), null, null, null,
-                        "Increase order quantity", order.version()), actorId);
+                        "Increase order quantity", currentOrder.version()), actorId);
         SalesOrderService.SalesOrderView amendedAgain = salesOrders.amendOrder(order.id(),
                 new SalesOrderService.AmendOrderCommand(null, null, null, null,
                         null, null, LocalDate.of(2027, 1, 20), null,
