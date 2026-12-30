@@ -1629,9 +1629,6 @@ class ErpApiClient {
   }
 
 
-/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
-/// Session cookies and CSRF state are kept in OS-backed secure storage only.
-
   ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
       : _secureStore = secureStore ?? FlutterSecureValueStore(),
         _httpClient = (httpClientFactory ?? HttpClient.new)();
