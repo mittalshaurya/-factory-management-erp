@@ -46,3 +46,4 @@ public class SalesCustomerReturnLookupAdapter implements SalesCustomerReturnLook
                 rs.getObject("id", UUID.class), rs.getString("return_reference"),
                 rs.getObject("dispatch_shipment_id", UUID.class), rs.getBigDecimal("requested_quantity")), returnId).stream().findFirst();
     }
+}
