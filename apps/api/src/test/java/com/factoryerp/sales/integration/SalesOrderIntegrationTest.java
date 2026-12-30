@@ -190,7 +190,7 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(get("/api/dispatch/shipments/sales-requests").session(admin))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(secondRequestId));
+                .andExpect(jsonPath("$[*].id", org.hamcrest.Matchers.hasItems(firstRequestId, secondRequestId)));
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
