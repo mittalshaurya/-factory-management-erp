@@ -6,68 +6,41 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'erp_models.dart';
 import 'warehouse_models.dart';
-  Future<List<MachineView>> listMachines() async {
-    final Object? result = await _send('GET', '/api/masters/machines');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The machine list response was invalid.');
-    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
 
-  Future<MachineView> createMachine({
-    required String machineCode,
-    required String name,
-    required String machineType,
-    String? manufacturer,
-    String? modelNumber,
-    String? serialNumber,
-    String? specificationNotes,
-    DateTime? installationDate,
-    String? locationDescription,
-  }) async {
-    final Object? result = await _send('POST', '/api/masters/machines',
-      body: <String, Object?>{
-        'machineCode': machineCode.trim(),
-        'name': name.trim(),
-        'machineType': machineType.trim(),
-        'manufacturer': manufacturer?.trim(),
-        'modelNumber': modelNumber?.trim(),
-        'serialNumber': serialNumber?.trim(),
-        'specificationNotes': specificationNotes?.trim(),
-        'installationDate': installationDate == null ? null : _dateOnly(installationDate),
-        'locationDescription': locationDescription?.trim(),
-      }, includeCsrf: true);
-    return MachineView.fromJson(_asObject(result));
-  }
+abstract interface class SecureValueStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
+}
 
-  Future<MachineView> updateMachine({
-    required String id,
-    required String name,
-    required String machineType,
-    required bool active,
-    String? manufacturer,
-    String? modelNumber,
-    String? serialNumber,
-    String? specificationNotes,
-    DateTime? installationDate,
-    String? locationDescription,
-  }) async {
-    final Object? result = await _send('PUT', '/api/masters/machines/${Uri.encodeComponent(id)}',
-      body: <String, Object?>{
-        'name': name.trim(),
-        'machineType': machineType.trim(),
-        'active': active,
-        if (manufacturer != null && manufacturer.trim().isNotEmpty) 'manufacturer': manufacturer.trim(),
-        if (modelNumber != null && modelNumber.trim().isNotEmpty) 'modelNumber': modelNumber.trim(),
-        if (serialNumber != null && serialNumber.trim().isNotEmpty) 'serialNumber': serialNumber.trim(),
-        if (specificationNotes != null && specificationNotes.trim().isNotEmpty)
-          'specificationNotes': specificationNotes.trim(),
-        if (installationDate != null) 'installationDate': _dateOnly(installationDate),
-        if (locationDescription != null && locationDescription.trim().isNotEmpty)
-          'locationDescription': locationDescription.trim(),
-      }, includeCsrf: true);
-    return MachineView.fromJson(_asObject(result));
-  }
+class FlutterSecureValueStore implements SecureValueStore {
+  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
+  final FlutterSecureStorage _storage;
+  @override
+  Future<String?> read(String key) => _storage.read(key: key);
+  @override
+  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
+  @override
+  Future<void> delete(String key) => _storage.delete(key: key);
+}
 
-  Future<List<UnitOfMeasure>> listUnits() async {
+/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
+/// Session cookies and CSRF state are kept in OS-backed secure storage only.
+class ErpApiClient {
+  ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
+      : _secureStore = secureStore ?? FlutterSecureValueStore(),
+        _httpClient = (httpClientFactory ?? HttpClient.new)();
+
+  static const String _sessionStorageKey = 'factory_erp_poc_api_session_v1';
+  static const String _baseUrlStorageKey = 'factory_erp_poc_api_base_url_v1';
+  final SecureValueStore _secureStore;
+  final HttpClient _httpClient;
+  final Map<String, String> _cookies = <String, String>{};
+  String _baseUrl = '';
+  String? _csrfToken;
+  Uri? _baseUri;
+
+Future<List<UnitOfMeasure>> listUnits() async {
     final Object? result = await _send('GET', '/api/masters/units');
     if (result is! List<dynamic>) throw const ApiException(null, 'The unit list response was invalid.');
     return result.map((value) => UnitOfMeasure.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
@@ -319,7 +292,7 @@ import 'warehouse_models.dart';
   Future<WarehouseFinishedBoxBatchView> receiveWarehouseFinishedBoxBatch({
     required String batchReference,
     required String productionJobCardReference,
-    String? itemId,
+    required String itemId,
     required String locationId,
     required int boxCount,
   }) async {
@@ -327,7 +300,7 @@ import 'warehouse_models.dart';
       body: <String, Object?>{
         'batchReference': batchReference.trim(),
         'productionJobCardReference': productionJobCardReference.trim(),
-        if (itemId != null && itemId.isNotEmpty) 'itemId': itemId,
+        'itemId': itemId,
         'locationId': locationId,
         'boxCount': boxCount,
       }, includeCsrf: true);
@@ -742,40 +715,11 @@ import 'warehouse_models.dart';
 
 
 
-  Future<List<MachineView>> listProductionMachines() async {
-    final Object? result = await _send('GET', '/api/production/machines');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Production machine list response was invalid.');
-    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
-
   Future<List<ProductionJobCardView>> listProductionJobCards() async {
     final Object? result = await _send('GET', '/api/production/job-cards');
     if (result is! List<dynamic>) throw const ApiException(null, 'The Production Job Card response was invalid.');
     return result.map((value) => ProductionJobCardView.fromJson(
       Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
-
-  Future<void> transferProductionBufferWip({
-    required String sourceJobCardId,
-    required String destinationJobCardId,
-    required String quantity,
-    required String unit,
-    required String reason,
-  }) async {
-    await _send('POST',
-      '/api/production/job-cards/' + Uri.encodeComponent(sourceJobCardId) + '/buffer-wip-transfers',
-      body: <String, Object?>{
-        'destinationJobCardId': destinationJobCardId,
-        'quantity': quantity.trim(),
-        'unit': unit,
-        'reason': reason.trim(),
-      }, includeCsrf: true);
-  }
-
-  Future<ProductionMaterialPlanView> getProductionMaterialPlan(String jobCardId) async {
-    final Object? result = await _send('GET',
-      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-plan');
-    return ProductionMaterialPlanView.fromJson(_asObject(result));
   }
 
   Future<List<ProductionMaterialIssueView>> listProductionMaterialIssues(String jobCardId) async {
@@ -799,26 +743,6 @@ import 'warehouse_models.dart';
   Future<void> confirmProductionMaterialReady(String jobCardId) async {
     await _send('POST', '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/material-ready',
       body: <String, Object?>{}, includeCsrf: true);
-  }
-
-  Future<ProductionJobCardView> completeProductionJobCard(String jobCardId) async {
-    final Object? result = await _send('POST',
-      '/api/production/job-cards/' + Uri.encodeComponent(jobCardId) + '/complete',
-      body: <String, Object?>{}, includeCsrf: true);
-    return ProductionJobCardView.fromJson(_asObject(result));
-  }
-
-
-  Future<Map<String, dynamic>> decideProductionSalesOrderCancellation({
-    required String cancellationId,
-    required String decision,
-    required String decisionNote,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/production/sales-order-cancellations/' + Uri.encodeComponent(cancellationId) + '/decision',
-      body: <String, Object?>{'decision': decision, 'decisionNote': decisionNote.trim()},
-      includeCsrf: true);
-    return _asObject(result);
   }
 
   Future<List<ProductionSalesOrderOption>> listProductionSalesOrders() async {
@@ -868,20 +792,6 @@ import 'warehouse_models.dart';
       '/api/dispatch/shipments/from-sales-request/' + Uri.encodeComponent(salesDispatchRequestId),
       body: <String, Object?>{
         if (approvalReason != null && approvalReason.trim().isNotEmpty) 'approvalReason': approvalReason.trim(),
-      }, includeCsrf: true);
-    return DispatchShipmentView.fromJson(_asObject(result));
-  }
-
-  Future<DispatchShipmentView> approveDispatchAllocatedQuantityChange({
-    required String shipmentId,
-    required String revisedQuantity,
-    required String reason,
-  }) async {
-    final Object? result = await _send('PUT',
-      '/api/dispatch/shipments/' + Uri.encodeComponent(shipmentId) + '/allocated-quantity',
-      body: <String, Object?>{
-        'revisedQuantity': revisedQuantity.trim(),
-        'reason': reason.trim(),
       }, includeCsrf: true);
     return DispatchShipmentView.fromJson(_asObject(result));
   }
@@ -1282,21 +1192,6 @@ import 'warehouse_models.dart';
     return BoxSpecification.fromJson(_asObject(result));
   }
 
-  Future<void> updateBoxSpecificationProductionMapping({
-    required String specificationId,
-    required String finishedGoodItemId,
-    required List<Map<String, Object?>> billOfMaterials,
-    required String changeReason,
-  }) async {
-    await _send('POST',
-      '/api/sales/box-specifications/' + Uri.encodeComponent(specificationId) + '/production-mapping',
-      body: <String, Object?>{
-        'finishedGoodItemId': finishedGoodItemId,
-        'billOfMaterials': billOfMaterials,
-        'changeReason': changeReason.trim(),
-      }, includeCsrf: true);
-  }
-
   Future<List<BoxSpecificationVersion>> listBoxSpecificationVersions(String specificationId) async {
     final Object? result = await _send('GET',
       '/api/sales/box-specifications/${Uri.encodeComponent(specificationId)}/versions');
@@ -1351,7 +1246,6 @@ import 'warehouse_models.dart';
     required int version,
     required String changeReason,
     String? quantity,
-    String? boxSpecificationVersionId,
     String? dueDate,
     String? notes,
   }) async {
@@ -1360,22 +1254,10 @@ import 'warehouse_models.dart';
         'version': version,
         'changeReason': changeReason.trim(),
         if (quantity != null && quantity.trim().isNotEmpty) 'quantity': quantity.trim(),
-        if (boxSpecificationVersionId != null && boxSpecificationVersionId.isNotEmpty) 'boxSpecificationVersionId': boxSpecificationVersionId,
         if (dueDate != null && dueDate.isNotEmpty) 'dueDate': dueDate,
         if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
       }, includeCsrf: true);
     return SalesOrder.fromJson(_asObject(result));
-  }
-
-  Future<Map<String, dynamic>> cancelSalesOrder({
-    required String salesOrderId,
-    required String reason,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId) + '/cancel',
-      body: <String, Object?>{'reason': reason.trim()},
-      includeCsrf: true);
-    return _asObject(result);
   }
 
   Future<List<SalesDispatchRequestView>> listSalesDispatchRequests(String salesOrderId) async {
@@ -1413,154 +1295,6 @@ import 'warehouse_models.dart';
         'reason': reason.trim(),
       }, includeCsrf: true);
     return SalesDispatchRequestView.fromJson(_asObject(result));
-  }
-
-  Future<SalesDeliveryConfirmation> getSalesDeliveryConfirmation({
-    required String salesOrderId,
-    required String requestId,
-  }) async {
-    final Object? result = await _send('GET',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
-        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-confirmation');
-    return SalesDeliveryConfirmation.fromJson(_asObject(result));
-  }
-
-  Future<SalesDeliveryConfirmation> confirmSalesDelivery({
-    required String salesOrderId,
-    required String requestId,
-    required String outcome,
-    required String deliveredQuantity,
-    required String customerConfirmer,
-    String? evidenceReference,
-    String? customerFindings,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
-        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-confirmation',
-      body: <String, Object?>{
-        'outcome': outcome,
-        'deliveredQuantity': num.parse(deliveredQuantity),
-        'customerConfirmer': customerConfirmer.trim(),
-        if (evidenceReference != null && evidenceReference.trim().isNotEmpty)
-          'evidenceReference': evidenceReference.trim(),
-        if (customerFindings != null && customerFindings.trim().isNotEmpty)
-          'customerFindings': customerFindings.trim(),
-      }, includeCsrf: true);
-    return SalesDeliveryConfirmation.fromJson(_asObject(result));
-  }
-
-  Future<SalesDeliveryConfirmation> resolveSalesDeliveryDiscrepancy({
-    required String salesOrderId,
-    required String requestId,
-    required String disposition,
-    required String accountedQuantity,
-    required String reason,
-    String? reviewedEvidenceReference,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
-        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/delivery-resolution',
-      body: <String, Object?>{
-        'disposition': disposition.trim(),
-        'accountedQuantity': num.parse(accountedQuantity),
-        'reason': reason.trim(),
-        if (reviewedEvidenceReference != null && reviewedEvidenceReference.trim().isNotEmpty)
-          'reviewedEvidenceReference': reviewedEvidenceReference.trim(),
-      }, includeCsrf: true);
-    return SalesDeliveryConfirmation.fromJson(_asObject(result));
-  }
-
-
-  Future<List<SalesCustomerReturn>> listSalesCustomerReturns(String salesOrderId) async {
-    final Object? result = await _send('GET',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId) + '/customer-returns');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Sales customer-return response was invalid.');
-    return result.map((value) => SalesCustomerReturn.fromJson(Map<String, dynamic>.from(value as Map)))
-      .toList(growable: false);
-  }
-
-  Future<SalesCustomerReturn> reportSalesCustomerReturn({
-    required String salesOrderId, required String requestId,
-    required String requestedQuantity, required String customerFindings,
-    String? evidenceReference,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
-        + '/dispatch-requests/' + Uri.encodeComponent(requestId) + '/customer-returns',
-      body: <String, Object?>{
-        'requestedQuantity': num.parse(requestedQuantity),
-        'customerFindings': customerFindings.trim(),
-        if (evidenceReference != null && evidenceReference.trim().isNotEmpty)
-          'evidenceReference': evidenceReference.trim(),
-      }, includeCsrf: true);
-    return SalesCustomerReturn.fromJson(_asObject(result));
-  }
-
-  Future<SalesCustomerReturn> resolveSalesCustomerReturn({
-    required String salesOrderId, required String returnId,
-    required String disposition, required String accountedQuantity,
-    required String reason, String? reviewedEvidenceReference,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/sales/orders/' + Uri.encodeComponent(salesOrderId)
-        + '/customer-returns/' + Uri.encodeComponent(returnId) + '/resolution',
-      body: <String, Object?>{
-        'disposition': disposition,
-        'accountedQuantity': num.parse(accountedQuantity),
-        'reason': reason.trim(),
-        if (reviewedEvidenceReference != null && reviewedEvidenceReference.trim().isNotEmpty)
-          'reviewedEvidenceReference': reviewedEvidenceReference.trim(),
-      }, includeCsrf: true);
-    return SalesCustomerReturn.fromJson(_asObject(result));
-  }
-
-  Future<List<WarehouseCustomerReturnReceipt>> receiveWarehouseCustomerReturn({
-    required String returnId, required String dispatchShipmentId,
-    required List<String> boxCodes,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/warehouse/customer-returns/' + Uri.encodeComponent(returnId) + '/receipts',
-      body: <String, Object?>{'dispatchShipmentId': dispatchShipmentId, 'boxCodes': boxCodes},
-      includeCsrf: true);
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse return receipt response was invalid.');
-    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
-      .toList(growable: false);
-  }
-
-  Future<List<WarehouseCustomerReturnReceipt>> listWarehouseCustomerReturnReceipts(String returnId) async {
-    final Object? result = await _send('GET',
-      '/api/warehouse/customer-returns/' + Uri.encodeComponent(returnId) + '/receipts');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse return receipt list was invalid.');
-    return result.map((value) => WarehouseCustomerReturnReceipt.fromJson(Map<String, dynamic>.from(value as Map)))
-      .toList(growable: false);
-  }
-
-  Future<List<WarehouseCustomerReturnQualityItem>> listPendingCustomerReturnQuality() async {
-    final Object? result = await _send('GET', '/api/quality/customer-return-inspections/pending');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The pending customer-return Quality list was invalid.');
-    return result.map((value) => WarehouseCustomerReturnQualityItem.fromJson(Map<String, dynamic>.from(value as Map)))
-      .toList(growable: false);
-  }
-
-  Future<List<WarehouseCustomerReturnQueueItem>> listWarehouseCustomerReturns() async {
-    final Object? result = await _send('GET', '/api/warehouse/customer-returns');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Warehouse customer-return queue was invalid.');
-    return result.map((value) => WarehouseCustomerReturnQueueItem.fromJson(Map<String, dynamic>.from(value as Map)))
-      .toList(growable: false);
-  }
-
-  Future<QualityCustomerReturnInspection> inspectCustomerReturn({
-    required String receiptId, required String idempotencyKey,
-    required String disposition, required String inspectionNotes,
-  }) async {
-    final Object? result = await _send('POST', '/api/quality/customer-return-inspections',
-      body: <String, Object?>{
-        'warehouseCustomerReturnReceiptId': receiptId,
-        'idempotencyKey': idempotencyKey,
-        'disposition': disposition,
-        'inspectionNotes': inspectionNotes.trim(),
-      }, includeCsrf: true);
-    return QualityCustomerReturnInspection.fromJson(_asObject(result));
   }
 
   Future<List<SalesOrderVersion>> listSalesOrderVersions(String orderId) async {
@@ -1607,40 +1341,6 @@ import 'warehouse_models.dart';
     final Object? result = await _send('GET', '${requestUri.path}?${requestUri.query}');
     return AdminAuditSearchPage.fromJson(_asObject(result));
   }
-
-
-abstract interface class SecureValueStore {
-  Future<String?> read(String key);
-  Future<void> write(String key, String value);
-  Future<void> delete(String key);
-}
-
-class FlutterSecureValueStore implements SecureValueStore {
-  FlutterSecureValueStore([FlutterSecureStorage? storage]) : _storage = storage ?? const FlutterSecureStorage();
-  final FlutterSecureStorage _storage;
-  @override
-  Future<String?> read(String key) => _storage.read(key: key);
-  @override
-  Future<void> write(String key, String value) => _storage.write(key: key, value: value);
-  @override
-  Future<void> delete(String key) => _storage.delete(key: key);
-}
-
-/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
-/// Session cookies and CSRF state are kept in OS-backed secure storage only.
-class ErpApiClient {
-  ErpApiClient({SecureValueStore? secureStore, HttpClient Function()? httpClientFactory})
-      : _secureStore = secureStore ?? FlutterSecureValueStore(),
-        _httpClient = (httpClientFactory ?? HttpClient.new)();
-
-  static const String _sessionStorageKey = 'factory_erp_poc_api_session_v1';
-  static const String _baseUrlStorageKey = 'factory_erp_poc_api_base_url_v1';
-  final SecureValueStore _secureStore;
-  final HttpClient _httpClient;
-  final Map<String, String> _cookies = <String, String>{};
-  String _baseUrl = '';
-  String? _csrfToken;
-  Uri? _baseUri;
 
   String get baseUrl => _baseUrl;
   bool get hasSession => _cookies.containsKey('JSESSIONID');
@@ -1796,20 +1496,6 @@ class ErpApiClient {
     return EmployeeProfile.fromJson(_asObject(result));
   }
 
-  Future<List<AccountRoleOption>> listAssignableAccountRoles() async {
-    final Object? result = await _send('GET', '/api/accounts/roles');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The account role response was invalid.');
-    return result.map((value) => AccountRoleOption.fromJson(
-      Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
-
-  Future<AccountView> setAccountRole({required String accountId, required String roleCode}) async {
-    final Object? result = await _send('PATCH',
-      '/api/accounts/' + Uri.encodeComponent(accountId) + '/role',
-      body: <String, Object?>{'roleCode': roleCode}, includeCsrf: true);
-    return AccountView.fromJson(_asObject(result));
-  }
-
   Future<List<AccountView>> listAccounts() async {
     final Object? result = await _send('GET', '/api/accounts');
     if (result is! List<dynamic>) throw const ApiException(null, 'The account response was invalid.');
@@ -1961,11 +1647,6 @@ class ErpApiClient {
     return WagePreview.fromJson(_asObject(result));
   }
 
-  Future<Map<String, dynamic>> getAdminDashboardOperations() async {
-    final Object? result = await _send('GET', '/api/admin/dashboard/operations');
-    return _asObject(result);
-  }
-
   Future<AdminDashboardSummary> getAdminDashboardSummary() async {
     final Object? result = await _send('GET', '/api/admin/dashboard/summary');
     return AdminDashboardSummary.fromJson(_asObject(result));
@@ -1979,83 +1660,6 @@ class ErpApiClient {
       '${value.year.toString().padLeft(4, '0')}-'
       '${value.month.toString().padLeft(2, '0')}-'
       '${value.day.toString().padLeft(2, '0')}';
-
-  Future<List<MachineView>> listMaintenanceMachines() async {
-    final Object? result = await _send('GET', '/api/maintenance/machines');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The Maintenance machine list response was invalid.');
-    return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
-
-  Future<MaintenanceMachineRecordView> getMaintenanceMachine(String machineId) async {
-    final Object? result = await _send('GET', '/api/maintenance/machines/${Uri.encodeComponent(machineId)}');
-    return MaintenanceMachineRecordView.fromJson(_asObject(result));
-  }
-
-  Future<MaintenanceMachineRecordView> resolveMaintenanceMachineQr(String payload) async {
-    final Object? result = await _send('GET',
-      '/api/maintenance/machines/qr/${Uri.encodeComponent(payload)}');
-    return MaintenanceMachineRecordView.fromJson(_asObject(result));
-  }
-
-  Future<List<MaintenancePreventiveScheduleView>> listMaintenanceMachineSchedules(String machineId) async {
-    final Object? result = await _send('GET',
-      '/api/maintenance/machines/${Uri.encodeComponent(machineId)}/schedules');
-    if (result is! List<dynamic>) throw const ApiException(null, 'The preventive schedule response was invalid.');
-    return result.map((value) => MaintenancePreventiveScheduleView.fromJson(
-      Map<String, dynamic>.from(value as Map))).toList(growable: false);
-  }
-
-  Future<MaintenancePreventiveScheduleView> createMaintenanceSchedule({
-    required String machineId,
-    required String title,
-    required int intervalDays,
-    required DateTime nextDueDate,
-    String? instructions,
-  }) async {
-    final Object? result = await _send('POST',
-      '/api/maintenance/machines/${Uri.encodeComponent(machineId)}/schedules',
-      body: <String, Object?>{
-        'title': title.trim(),
-        'intervalDays': intervalDays,
-        'nextDueDate': _dateOnly(nextDueDate),
-        if (instructions != null && instructions.trim().isNotEmpty) 'instructions': instructions.trim(),
-      }, includeCsrf: true);
-    return MaintenancePreventiveScheduleView.fromJson(_asObject(result));
-  }
-
-  Future<MaintenancePreventiveScheduleView> updateMaintenanceSchedule({
-    required String scheduleId,
-    required String title,
-    required int intervalDays,
-    required DateTime nextDueDate,
-    required bool active,
-    String? instructions,
-  }) async {
-    final Object? result = await _send('PUT',
-      '/api/maintenance/schedules/${Uri.encodeComponent(scheduleId)}',
-      body: <String, Object?>{
-        'title': title.trim(),
-        'intervalDays': intervalDays,
-        'nextDueDate': _dateOnly(nextDueDate),
-        'active': active,
-        if (instructions != null && instructions.trim().isNotEmpty) 'instructions': instructions.trim(),
-      }, includeCsrf: true);
-    return MaintenancePreventiveScheduleView.fromJson(_asObject(result));
-  }
-
-  Future<MaintenancePreventiveInspectionView> recordMaintenanceInspection({
-    required String scheduleId,
-    required String result,
-    String? notes,
-  }) async {
-    final Object? response = await _send('POST',
-      '/api/maintenance/schedules/${Uri.encodeComponent(scheduleId)}/inspections',
-      body: <String, Object?>{
-        'result': result,
-        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
-      }, includeCsrf: true);
-    return MaintenancePreventiveInspectionView.fromJson(_asObject(response));
-  }
 
   Future<List<MaintenanceBreakdownView>> listMaintenanceBreakdowns({
     String? status,
@@ -2074,15 +1678,12 @@ class ErpApiClient {
   }
 
   Future<MaintenanceBreakdownView> reportMaintenanceBreakdown({
-    String? machineReference,
-    String? machineId,
+    required String machineReference,
     required String problemDescription,
   }) async {
     final Object? result = await _send('POST', '/api/maintenance/breakdowns',
       body: <String, Object?>{
-        if (machineId != null) 'machineId': machineId,
-        if (machineReference != null && machineReference.trim().isNotEmpty)
-          'machineReference': machineReference.trim(),
+        'machineReference': machineReference.trim(),
         'problemDescription': problemDescription.trim(),
       }, includeCsrf: true);
     return MaintenanceBreakdownView.fromJson(_asObject(result));
