@@ -5,10 +5,13 @@ import com.factoryerp.sales.service.SalesOrderService;
 import com.factoryerp.security.ErpPrincipal;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -52,6 +55,68 @@ public class SalesOrderController {
     @PreAuthorize("hasAuthority('sales:orders:read')")
     public List<SalesOrderService.SalesDispatchRequestView> dispatchRequests(@PathVariable UUID id) {
         return service.dispatchRequests(id);
+    }
+
+    @GetMapping("/{orderId}/dispatch-requests/{requestId}/delivery-confirmation")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public SalesOrderService.SalesDeliveryConfirmationView deliveryConfirmation(
+            @PathVariable UUID orderId, @PathVariable UUID requestId) {
+        return service.getDeliveryConfirmation(orderId, requestId);
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/delivery-confirmation")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDeliveryConfirmationView confirmDelivery(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody ConfirmDeliveryInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.confirmDelivery(orderId, requestId,
+                new SalesOrderService.ConfirmDeliveryCommand(body.outcome(), body.deliveredQuantity(),
+                        body.customerConfirmer(), body.evidenceReference(), body.customerFindings()),
+                user.getAccountId());
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/delivery-resolution")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesDeliveryConfirmationView resolveDeliveryDiscrepancy(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody DeliveryResolutionInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.resolveDeliveryDiscrepancy(orderId, requestId,
+                new SalesOrderService.DeliveryResolutionCommand(body.disposition(), body.accountedQuantity(),
+                        body.reason(), body.reviewedEvidenceReference()),
+                user.getAccountId(), user.getRoleCode());
+    }
+
+    @GetMapping("/{orderId}/customer-returns")
+    @PreAuthorize("hasAuthority('sales:orders:read')")
+    public List<SalesOrderService.SalesCustomerReturnView> customerReturns(@PathVariable UUID orderId) {
+        return service.listCustomerReturns(orderId);
+    }
+
+    @PostMapping("/{orderId}/dispatch-requests/{requestId}/customer-returns")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public ResponseEntity<SalesOrderService.SalesCustomerReturnView> reportCustomerReturn(
+            @PathVariable UUID orderId, @PathVariable UUID requestId,
+            @Valid @RequestBody CustomerReturnInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.reportCustomerReturn(
+                orderId, requestId, new SalesOrderService.CustomerReturnCommand(
+                        body.requestedQuantity(), body.customerFindings(), body.evidenceReference()),
+                user.getAccountId()));
+    }
+
+    @PostMapping("/{orderId}/customer-returns/{returnId}/resolution")
+    @PreAuthorize("hasAuthority('sales:orders:write')")
+    public SalesOrderService.SalesCustomerReturnView resolveCustomerReturn(
+            @PathVariable UUID orderId, @PathVariable UUID returnId,
+            @Valid @RequestBody CustomerReturnResolutionInput body,
+            @AuthenticationPrincipal ErpPrincipal user) {
+        return service.resolveCustomerReturn(orderId, returnId,
+                new SalesOrderService.CustomerReturnResolutionCommand(
+                        body.disposition(), body.accountedQuantity(), body.reason(),
+                        body.reviewedEvidenceReference()),
+                user.getAccountId(), user.getRoleCode());
     }
 
     @PostMapping("/{orderId}/dispatch-requests/{requestId}/cancel")
@@ -106,6 +171,33 @@ public class SalesOrderController {
             @NotNull UUID quantityUnitId,
             @NotNull LocalDate dueDate,
             @Size(max = 4000) String notes) {}
+
+    public record ConfirmDeliveryInput(
+            @NotBlank @Pattern(regexp="(?i)^(DELIVERED|PARTIAL_DELIVERY|DISCREPANCY_REPORTED|FAILED|REFUSED)$")
+            String outcome,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal deliveredQuantity,
+            @NotBlank @Size(max = 160) String customerConfirmer,
+            @Size(max = 240) String evidenceReference,
+            @Size(max = 1000) String customerFindings) {}
+
+    public record DeliveryResolutionInput(
+            @NotBlank @Size(max = 120) String disposition,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3) BigDecimal accountedQuantity,
+            @NotBlank @Size(max = 1000) String reason,
+            @Size(max = 240) String reviewedEvidenceReference) {}
+
+    public record CustomerReturnInput(
+            @NotNull @DecimalMin(value = "0.001") @Digits(integer = 11, fraction = 3)
+            BigDecimal requestedQuantity,
+            @NotBlank @Size(max = 1000) String customerFindings,
+            @Size(max = 240) String evidenceReference) {}
+
+    public record CustomerReturnResolutionInput(
+            @NotBlank @Pattern(regexp = "(?i)^(REDELIVER|CREDIT)$") String disposition,
+            @NotNull @DecimalMin(value = "0.000") @Digits(integer = 11, fraction = 3)
+            BigDecimal accountedQuantity,
+            @NotBlank @Size(max = 1000) String reason,
+            @Size(max = 240) String reviewedEvidenceReference) {}
 
     public record CancelDispatchRequestInput(
             @NotBlank @Size(max = 120) String cancellationReference,

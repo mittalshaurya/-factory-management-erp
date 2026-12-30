@@ -141,12 +141,20 @@ The current consolidated client is on `integration/full-erp`. It brings the exis
 - Warehouse models remain in the dedicated `api/warehouse_models.dart` file.
 - Quality includes the PDI and incoming kraft-paper source forms and report-printing support.
 - Purchase includes suppliers, purchase orders and goods receipts.
-- Sales currently includes Paras and Others customer-directory pages; the Sales Order workflow is not yet implemented.
+- Sales includes Paras and Others customer-directory pages, versioned Sales Orders and Box Specifications, Dispatch Requests, customer delivery outcome/evidence capture, and Admin discrepancy disposition.
 - Admin includes the bounded audit explorer and recent dashboard activity feed.
 
 This is an integration proof of concept, not a production release. Automated Flutter tests, static analysis, Android build and Windows build are intentionally deferred until the CI credits reload. Do not treat the client consolidation as verified until those checks pass on the integrated branch.
 
 The Quality module's **Pending inward** tab now lets users with `quality:inward:inspect` record an ACCEPT, HOLD or REJECT decision with inspection findings and accepted quantity. The Quality API records the inspection; Warehouse applies its own inward status and posts an idempotent stock movement for accepted quantity only. The existing `quality:read` queue remains read-only for users without the dedicated inspection permission.
+
+## Sales customer delivery and order closure POC
+
+The `feature/sales-delivery-confirmation` branch adds a Sales Orders dialog for customer delivery outcome, delivered quantity, customer confirmer, evidence reference and customer-side findings. It reads Dispatch shipment snapshots to display actual loaded quantity and only offers confirmation after factory exit is recorded. Dispatch transporter updates remain separate from Sales customer confirmation.
+
+For partial deliveries and delivery discrepancies, the existing Admin-only Sales write permission exposes an Admin disposition dialog with disposition, quantity accounted for, reason and reviewed-evidence reference. The backend keeps each confirmation and resolution revision append-only and closes an order only after every active shipment has a customer outcome, discrepancies are dispositioned, and the full order quantity is accounted for.
+
+Failed/refused deliveries require an Admin disposition and can be followed by a new Sales Dispatch Request for the remaining quantity; the order stays open until the replacement shipment is customer-confirmed or the remaining quantity is explicitly accounted for. Reported returns block closure and further dispatch until Warehouse receipt, independent Quality inspection and Admin disposition are complete. Only Quality-approved returned boxes receive a new available QR identity. Flutter API and widget test source has been added but not run. No V22 or V23 migration was applied to a local or factory database.
 
 
 ## Finished-box Quality and Maintenance client additions
@@ -160,3 +168,19 @@ The current `integration/full-erp` POC also includes:
 - English and Hindi labels were added for both workflows.
 
 These additions are source-only and unverified. Java and Flutter tests have been added but not run; no Flutter analyze, Windows/Android build, database migration or deployment has been performed. The current Maintenance reel selector includes accepted reels for all active items because Master Data has not yet approved a controlled spare-parts item category. Operator selection remains a data-quality gate.
+
+
+## Customer return receipt and Quality disposition — V23, 2026-12-25
+
+**Implementation branch:** `feature/sales-delivery-confirmation` (draft PR #18; based on `integration/full-erp`).
+
+- Sales reports a customer return against a specific Sales Dispatch Request and its confirmed Dispatch shipment. The report records requested whole-box quantity, customer findings and optional evidence. Reporting a return after order closure reopens the Sales Order to DRAFT with a new immutable order version; an unresolved return blocks further Dispatch Requests and order closure.
+- Warehouse receives original QR box codes only when each code has an immutable Warehouse ISSUE movement for the linked Dispatch shipment. A physical box can be linked to only one customer return. Receipts are recorded per box and remain PENDING_QUALITY until an independent Quality decision.
+- Quality inspects returned receipts through its own append-only inspection record. APPROVED, HELD and REJECTED are separate outcomes. Warehouse posts an immutable `RETURN_IN` stock movement only for APPROVED; HELD/REJECTED add no available stock.
+- Sales Admin resolves a fully received and Quality-inspected return as CREDIT or REDELIVER. CREDIT accounts the returned quantity commercially. REDELIVER requires every returned box to pass Quality and creates a follow-up Sales Dispatch Request for the returned quantity; the request ID is recorded in a second immutable resolution revision. Both outcomes are audited and append-only.
+- The original dispatched finished-box QR and original ISSUE movement are never reactivated or rewritten. Quality-approved `RETURN_IN` increases the Warehouse item/location stock ledger and creates a new available finished-box QR linked to the return receipt; the original QR remains DISPATCHED and is never reactivated. Warehouse creates a fresh, uniquely identified returned-box QR and a return batch only after Quality approval; the original dispatched QR and ISSUE movement remain immutable. The new QR is eligible for ordinary Warehouse allocation and Dispatch.
+- Added V23 migration, Sales-owned return lookup, Warehouse receipt/return-stock port and adapter, Quality return-inspection service/API, Sales report/resolution APIs, and English/Hindi POC tabs/dialogs for Sales, Warehouse and Quality. API/integration test source was added.
+- Existing role grants were reused; no permissions or role matrix were broadened.
+- Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
+
+**Remaining verification gate:** run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.

@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -63,6 +64,7 @@ class SalesOrderIntegrationTest {
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void adminCanCreateSpecificationOrderAndAppendAmendmentHistory() throws Exception {
@@ -146,7 +148,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult firstRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":700}"))
+                        .content("""
+                                {"plannedShipmentQuantity":700}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(700))
@@ -156,7 +160,9 @@ class SalesOrderIntegrationTest {
 
         MvcResult secondRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":800}"))
+                        .content("""
+                                {"plannedShipmentQuantity":800}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
@@ -165,7 +171,17 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"plannedShipmentQuantity\\":1}"))
+                        .content("""
+                                {"plannedShipmentQuantity":1}
+                                """))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"REVISED-DELIVERY"}
+                                """))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
@@ -178,7 +194,9 @@ class SalesOrderIntegrationTest {
 
         mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", firstRequestId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\\"approvalReason\\":\\"Admin approved this shipment-specific partial dispatch\\"}"))
+                        .content("""
+                                {"approvalReason":"Admin approved this shipment-specific partial dispatch"}
+                                """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.salesDispatchRequestReference").value(firstRequestReference))
                 .andExpect(jsonPath("$.salesOrderReference").value("SO-" + suffix))
@@ -189,6 +207,161 @@ class SalesOrderIntegrationTest {
         mockMvc.perform(get("/api/sales/orders/{id}/dispatch-requests", orderId).session(admin))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("DISPATCH_CREATED"));
+
+        MvcResult firstShipmentResult = mockMvc.perform(get("/api/dispatch/shipments").session(admin))
+                .andExpect(status().isOk()).andReturn();
+        String firstShipmentId = stringValue(firstShipmentResult.getResponse().getContentAsString(), "id");
+
+        MvcResult secondShipmentResult = mockMvc.perform(post("/api/dispatch/shipments/from-sales-request/{requestId}", secondRequestId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"approvalReason":"Admin approved the second shipment-specific partial dispatch"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(800))
+                .andReturn();
+        String secondShipmentId = stringValue(secondShipmentResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-1"}
+                                """))
+                .andExpect(status().isConflict());
+
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED', actual_loaded_quantity = ?,
+                    factory_exit_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """, 700, UUID.fromString(firstShipmentId));
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED', actual_loaded_quantity = ?,
+                    factory_exit_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """, 800, UUID.fromString(secondShipmentId));
+
+        mockMvc.perform(put("/api/dispatch/shipments/{id}/transporter-delivery-status", firstShipmentId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"status":"DELIVERY_REPORTED","evidenceReference":"TRANSPORTER-1","notes":"Transporter reports delivered"}
+                                """))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":700,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-1"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("DELIVERED"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, secondRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"PARTIAL_DELIVERY","deliveredQuantity":750,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-2",
+                                 "customerFindings":"Customer confirms 750; 50 units short"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("PARTIAL_DELIVERY"));
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-resolution",
+                        orderId, secondRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"disposition":"REDELIVERY_REQUIRED","accountedQuantity":0,
+                                 "reason":"Admin reviewed the customer and transporter evidence; the 50-unit shortfall requires redelivery"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resolution.disposition").value("REDELIVERY_REQUIRED"));
+
+        MvcResult followUpRequestResult = mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"plannedShipmentQuantity":50}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(50))
+                .andReturn();
+        String followUpRequestId = stringValue(
+                followUpRequestResult.getResponse().getContentAsString(), "id");
+
+        MvcResult followUpShipmentResult = mockMvc.perform(post(
+                        "/api/dispatch/shipments/from-sales-request/{requestId}", followUpRequestId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"approvalReason":"Admin approved redelivery of the remaining 50 units"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.plannedShipmentQuantity").value(50))
+                .andReturn();
+        String followUpShipmentId = stringValue(
+                followUpShipmentResult.getResponse().getContentAsString(), "id");
+        jdbc.update("""
+                UPDATE dispatch_shipments
+                SET status = 'DISPATCH_COMPLETED', actual_loaded_quantity = ?,
+                    factory_exit_at = CURRENT_TIMESTAMP
+                WHERE id = ?
+                """, 50, UUID.fromString(followUpShipmentId));
+
+        mockMvc.perform(post("/api/sales/orders/{orderId}/dispatch-requests/{requestId}/delivery-confirmation",
+                        orderId, followUpRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"outcome":"DELIVERED","deliveredQuantity":50,
+                                 "customerConfirmer":"Customer receiver","evidenceReference":"CUSTOMER-DELIVERY-3"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.outcome").value("DELIVERED"));
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"));
+
+        MvcResult returnResult = mockMvc.perform(post(
+                        "/api/sales/orders/{orderId}/dispatch-requests/{requestId}/customer-returns",
+                        orderId, firstRequestId).session(admin).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"requestedQuantity":1,"customerFindings":"Customer returned one damaged box",
+                                 "evidenceReference":"RETURN-PHOTO-1"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("REPORTED"))
+                .andExpect(jsonPath("$.receivedBoxCount").value(0))
+                .andReturn();
+        String customerReturnId = stringValue(returnResult.getResponse().getContentAsString(), "id");
+
+        mockMvc.perform(get("/api/sales/orders/{id}", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+
+        mockMvc.perform(post("/api/sales/orders/{id}/dispatch-requests", orderId)
+                        .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"plannedShipmentQuantity":1}
+                                """))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(get("/api/sales/orders/{orderId}/customer-returns", orderId).session(admin))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(customerReturnId))
+                .andExpect(jsonPath("$[0].status").value("REPORTED"));
     }
 
     @Test

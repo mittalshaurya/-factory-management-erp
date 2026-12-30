@@ -126,7 +126,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 6. Dispatch can become `READY_TO_LOAD` only when transport, Delivery Challan, active Warehouse allocation, quantity approval (if partial), and both Quality gates are satisfied.
 7. Loading records one QR scan per allocated box. A scan is accepted only when that box is actively reserved for the same Dispatch shipment. Duplicate scans are idempotent.
 8. Factory exit posts one immutable Warehouse `ISSUE` movement per box and changes the related reservation to `CONSUMED`. The Dispatch completion, movements, reservation updates, loading event and audit event share one database transaction.
-9. Cancellation before loading releases active reservations. In-progress cancellation requires Admin approval and is blocked once any box has been scanned; a Warehouse return workflow is not yet implemented.
+9. Cancellation before loading releases active reservations. In-progress cancellation requires Admin approval and remains blocked once any box has been scanned; the V23 customer-return workflow applies only after customer delivery and does not cover dispatch cancellation/recall.
 
 ### API and UI additions
 
@@ -149,7 +149,7 @@ Implementation branch: `feature/dispatch-warehouse-pdi-lifecycle`.
 - Each finished-box item's base unit must represent one individual box; the current batch and issue ledger rely on that existing requirement.
 - Sales does not yet own a complete Sales Order/dispatch-request lifecycle, so Dispatch still receives opaque Sales references.
 - Dispatch can record transporter update, delivery-reported or discrepancy-reported status after factory exit, with an evidence reference for delivery/discrepancy. Sales delivery closure is not yet connected.
-- Scanned-box cancellation/return is blocked pending a Warehouse return contract.
+- Scanned-box cancellation/recall remains blocked pending a separate Warehouse/Dispatch cancellation-return contract; do not treat a customer-delivery return under V23 as a substitute.
 
 ### Verification state
 
@@ -232,3 +232,38 @@ Tests and builds were deliberately not run while the user's CI credit limit is u
 - Production's review acknowledgement requires a note, clears the pending flag, and records the reviewed revision/actor/time/note. It does not rewrite the original Job Card quantity or Box Specification snapshot.
 - Multiple amendments before acknowledgement move the pending revision forward while retaining each amendment/flag event in audit history.
 - Integration tests cover one-order-to-many-job flagging, legacy string-reference matching, snapshot preservation and acknowledgement. Tests/builds were not run.
+
+
+## Sales customer delivery confirmation and order closure — 2026-12-25
+
+**Working branch:** `feature/sales-delivery-confirmation` (based on `integration/full-erp`).  
+**Current implementation checkpoint:** V22 migration and Sales/Dispatch delivery-confirmation API source are added; this branch is not merged into the integration branch.
+
+- Dispatch remains authoritative for factory exit, actual loaded quantity and transporter delivery updates. Sales reads a read-only Dispatch snapshot through `DispatchDeliveryLookup`; Sales does not query or update Dispatch tables directly.
+- Sales records customer-side delivery outcome, delivered quantity, customer confirmer, confirmation time, optional evidence reference and customer findings. Confirmation is rejected until Dispatch has recorded factory exit and a positive actual loaded quantity.
+- Customer confirmation is separate from transporter status. A transporter `DELIVERY_REPORTED` update does not close a Sales Order.
+- Sales confirmation and Admin discrepancy dispositions are append-only revision records. Dispatch transporter-side findings remain in Dispatch; Sales customer-side findings remain in Sales. Admin resolution records a disposition, quantity accounted for, reason and optional reviewed-evidence reference.
+- Sales Order closure requires every active Dispatch Request to have a Dispatch-created shipment and a current customer confirmation; no failed, refused or return-reported outcome may be outstanding; every partial/delivery discrepancy must have an Admin resolution; and delivered plus explicitly dispositioned quantity must equal the full Sales Order quantity. Closing appends a Sales Order version and audit event.
+- Existing Sales order permissions remain Admin-only. No role/delegate permissions were broadened.
+- `FAILED` and `REFUSED` outcomes require an Admin disposition before a follow-up Sales Dispatch Request can be created. The order remains open until the replacement shipment is customer-confirmed or an explicit quantity disposition accounts for the outstanding amount. `RETURN_REPORTED` and any unresolved customer-return record block closure and follow-up dispatch until Warehouse receipt, independent Quality inspection and Admin disposition are complete.
+- Added V22, `DispatchDeliveryLookup`, its Dispatch-owned adapter, Sales service/controller endpoints and integration-test source. The test covers pre-factory-exit rejection, transporter update not closing the order, two-shipment confirmation, partial-delivery Admin disposition and final order closure.
+- Tests/builds were not run because CI usage remains deferred. No Flyway migration was applied to a local or factory database, and no deployment occurred.
+- The Flutter Sales Orders POC now exposes customer delivery outcome/evidence capture and Admin discrepancy disposition in the Dispatch Requests dialog; English/Hindi labels and API/widget test source have been added. These client tests have not been run.
+
+**Next gate:** run the backend PostgreSQL/Flyway integration tests and Flutter analyze/widget/build suites when CI capacity is available; no migration or deployment is authorized by this checkpoint.
+
+
+## Customer return receipt and Quality disposition — V23, 2026-12-25
+
+**Implementation branch:** `feature/sales-delivery-confirmation` (draft PR #18; based on `integration/full-erp`).
+
+- Sales reports a customer return against a specific Sales Dispatch Request and its confirmed Dispatch shipment. The report records requested whole-box quantity, customer findings and optional evidence. Reporting a return after order closure reopens the Sales Order to DRAFT with a new immutable order version; an unresolved return blocks further Dispatch Requests and order closure.
+- Warehouse receives original QR box codes only when each code has an immutable Warehouse ISSUE movement for the linked Dispatch shipment. A physical box can be linked to only one customer return. Receipts are recorded per box and remain PENDING_QUALITY until an independent Quality decision.
+- Quality inspects returned receipts through its own append-only inspection record. APPROVED, HELD and REJECTED are separate outcomes. Warehouse posts an immutable `RETURN_IN` stock movement only for APPROVED; HELD/REJECTED add no available stock.
+- Sales Admin resolves a fully received and Quality-inspected return as CREDIT or REDELIVER. CREDIT accounts the returned quantity commercially. REDELIVER requires every returned box to pass Quality and creates a follow-up Sales Dispatch Request for the returned quantity; the request ID is recorded in a second immutable resolution revision. Both outcomes are audited and append-only.
+- The original dispatched finished-box QR and original ISSUE movement are never reactivated or rewritten. Quality-approved `RETURN_IN` increases the Warehouse item/location stock ledger and creates a new available finished-box QR linked to the return receipt; the original QR remains DISPATCHED and is never reactivated. Warehouse creates a fresh, uniquely identified returned-box QR and a return batch only after Quality approval; the original dispatched QR and ISSUE movement remain immutable. The new QR is eligible for ordinary Warehouse allocation and Dispatch.
+- Added V23 migration, Sales-owned return lookup, Warehouse receipt/return-stock port and adapter, Quality return-inspection service/API, Sales report/resolution APIs, and English/Hindi POC tabs/dialogs for Sales, Warehouse and Quality. API/integration test source was added.
+- Existing role grants were reused; no permissions or role matrix were broadened.
+- Tests/builds have not been run because CI usage remains deferred. V23 has not been applied to a local or factory database. No deployment or merge occurred.
+
+**Remaining verification gate:** run Flyway/PostgreSQL integration tests and Flutter analyze/widget tests when CI capacity is available; then validate that a Quality-approved return receives exactly one fresh QR and is eligible for the normal Warehouse allocation path.

@@ -33,6 +33,59 @@ class _SalesApi extends ErpApiClient {
     attributes: const <String, dynamic>{'length': 12}, version: 0,
   );
 
+  int confirmationCalls = 0;
+  final request = const SalesDispatchRequestView(
+    id: 'request-1', requestReference: 'REQ-1', salesOrderId: 'order-1',
+    salesOrderNumber: 'SO-100', customerReference: 'customer-1',
+    customerName: 'Paras Customer', productReference: 'BX-01-v1',
+    boxSpecificationVersionId: 'spec-version-1', quantityUnitCode: 'BOX',
+    orderQuantity: '1200', plannedShipmentQuantity: '1200', status: 'DISPATCH_CREATED',
+    dispatchShipmentId: 'shipment-1', dispatchReference: 'DSP-1',
+  );
+  final shipment = const DispatchShipmentView(
+    id: 'shipment-1', dispatchReference: 'DSP-1',
+    salesDispatchRequestReference: 'REQ-1', salesOrderReference: 'SO-100',
+    customerReference: 'customer-1', productReference: 'BX-01-v1',
+    orderQuantity: '1200', plannedShipmentQuantity: '1200',
+    status: 'DISPATCH_COMPLETED', warehouseAllocatedQuantity: '1200',
+    actualLoadedQuantity: '1200', finalBoxQualityResult: 'PASSED',
+    finalBoxQualitySeverity: 'NONE', vehicleQualityResult: 'PASSED',
+    vehicleQualitySeverity: 'NONE', transporterDeliveryStatus: 'NOT_REPORTED',
+  );
+  final delivery = const SalesDeliveryConfirmation(
+    id: 'delivery-1', salesOrderId: 'order-1', salesDispatchRequestId: 'request-1',
+    dispatchShipmentId: 'shipment-1', revisionNumber: 1, outcome: 'DELIVERED',
+    deliveredQuantity: '1200', customerConfirmer: 'Customer receiver',
+    recordedBy: 'account-1',
+  );
+
+  @override
+  Future<List<SalesDispatchRequestView>> listSalesDispatchRequests(String salesOrderId) async =>
+      <SalesDispatchRequestView>[request];
+
+  @override
+  Future<List<DispatchShipmentView>> listDispatchShipments() async =>
+      <DispatchShipmentView>[shipment];
+
+  @override
+  Future<List<SalesCustomerReturn>> listSalesCustomerReturns(String salesOrderId) async =>
+      <SalesCustomerReturn>[];
+
+  @override
+  Future<SalesDeliveryConfirmation> getSalesDeliveryConfirmation({
+    required String salesOrderId, required String requestId,
+  }) async => throw const ApiException(404, 'No customer confirmation yet.');
+
+  @override
+  Future<SalesDeliveryConfirmation> confirmSalesDelivery({
+    required String salesOrderId, required String requestId, required String outcome,
+    required String deliveredQuantity, required String customerConfirmer,
+    String? evidenceReference, String? customerFindings,
+  }) async {
+    confirmationCalls++;
+    return delivery;
+  }
+
   @override
   Future<List<SalesOrder>> listSalesOrders({String? group, String? status, String? customerId}) async =>
       <SalesOrder>[order];
@@ -62,6 +115,32 @@ void main() {
     expect(find.text('Paras Customer · PARAS'), findsOneWidget);
     expect(find.text('Create Sales Order'), findsNothing);
     expect(find.text('Amend'), findsNothing);
+
+    api.close();
+    locale.dispose();
+  });
+
+  testWidgets('Sales can record customer delivery after Dispatch factory exit', (tester) async {
+    final api = _SalesApi();
+    final locale = AppLocaleController();
+    await tester.pumpWidget(AppLocaleScope(
+      controller: locale,
+      child: MaterialApp(home: SalesOrdersPage(api: api, group: 'PARAS', canWrite: true)),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Dispatch Requests'));
+    await tester.pumpAndSettle();
+    expect(find.text('Record customer delivery'), findsOneWidget);
+
+    await tester.tap(find.text('Record customer delivery'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(1), 'Customer receiver');
+    await tester.tap(find.text('Save customer confirmation'));
+    await tester.pumpAndSettle();
+
+    expect(api.confirmationCalls, 1);
+    expect(find.textContaining('Customer delivery: DELIVERED'), findsOneWidget);
 
     api.close();
     locale.dispose();

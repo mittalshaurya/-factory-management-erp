@@ -13,7 +13,7 @@ class WarehouseHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 6,
+    length: 7,
     child: Scaffold(
       appBar: AppBar(
         title: Text(tr(context, 'Warehouse Management')),
@@ -25,6 +25,7 @@ class WarehouseHomePage extends StatelessWidget {
           Tab(text: tr(context, 'Stocktakes')),
           Tab(text: tr(context, 'Finished boxes')),
           Tab(text: tr(context, 'Dispatch allocations')),
+          Tab(text: tr(context, 'Customer returns')),
         ]),
       ),
       body: TabBarView(children: <Widget>[
@@ -34,6 +35,7 @@ class WarehouseHomePage extends StatelessWidget {
         _WarehouseStocktakeTab(api: api, canWrite: canWrite),
         _FinishedBoxBatchesTab(api: api, canWrite: canWrite),
         _WarehouseDispatchAllocationsTab(api: api, canWrite: canWrite),
+        _WarehouseCustomerReturnsTab(api: api, canWrite: canWrite),
       ]),
     ),
   );
@@ -1093,3 +1095,138 @@ class _WarehouseDispatchAllocationsTabState extends State<_WarehouseDispatchAllo
   );
 }
 
+
+
+class _WarehouseCustomerReturnsTab extends StatefulWidget {
+  const _WarehouseCustomerReturnsTab({required this.api, required this.canWrite});
+  final ErpApiClient api;
+  final bool canWrite;
+  @override
+  State<_WarehouseCustomerReturnsTab> createState() => _WarehouseCustomerReturnsTabState();
+}
+
+class _WarehouseCustomerReturnsTabState extends State<_WarehouseCustomerReturnsTab> {
+  List<WarehouseCustomerReturnQueueItem> rows = const [];
+  bool loading = true;
+  String? error;
+
+  @override
+  void initState() { super.initState(); load(); }
+
+  Future<void> load() async {
+    setState(() { loading = true; error = null; });
+    try {
+      final result = await widget.api.listWarehouseCustomerReturns();
+      if (mounted) setState(() => rows = result);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> receive(WarehouseCustomerReturnQueueItem item) async {
+    final codes = TextEditingController();
+    final form = GlobalKey<FormState>();
+    bool saving = false;
+    String? failure;
+    final saved = await showDialog<bool>(context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setDialogState) => AlertDialog(
+        title: Text(tr(dialogContext, 'Receive returned boxes')),
+        content: SizedBox(width: 480, child: Form(key: form, child: Column(
+          mainAxisSize: MainAxisSize.min, children: <Widget>[
+            Text('${item.id} · ${item.receivedBoxCount}/${item.requestedQuantity}'),
+            const SizedBox(height: 10),
+            TextFormField(controller: codes, minLines: 3, maxLines: 6,
+              decoration: InputDecoration(labelText: tr(dialogContext, 'Original dispatched box QR codes'),
+                helperText: tr(dialogContext, 'Enter one original QR code per line.')),
+              validator: (value) {
+                final values = (value ?? '').split(RegExp(r'[\s,;]+')).where((v) => v.trim().isNotEmpty).toList();
+                return values.isEmpty ? tr(dialogContext, 'Scan or enter at least one box QR code.')
+                  : values.toSet().length != values.length ? tr(dialogContext, 'Duplicate QR codes are not allowed.') : null;
+              }),
+            if (failure != null) Text(failure!, style: TextStyle(color: Theme.of(dialogContext).colorScheme.error)),
+          ],
+        ))),
+        actions: <Widget>[
+          TextButton(onPressed: saving ? null : () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel'))),
+          FilledButton(onPressed: saving ? null : () async {
+            if (!form.currentState!.validate()) return;
+            final values = codes.text.split(RegExp(r'[\s,;]+')).map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
+            setDialogState(() { saving = true; failure = null; });
+            try {
+              await widget.api.receiveWarehouseCustomerReturn(
+                returnId: item.id, dispatchShipmentId: item.dispatchShipmentId, boxCodes: values);
+              if (dialogContext.mounted) Navigator.pop(dialogContext, true);
+            } catch (e) {
+              if (dialogContext.mounted) setDialogState(() => failure = e.toString());
+            } finally {
+              if (dialogContext.mounted) setDialogState(() => saving = false);
+            }
+          }, child: saving ? const SizedBox(width: 18, height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2)) : Text(tr(dialogContext, 'Record receipt'))),
+        ],
+      )),
+    );
+    codes.dispose();
+    if (saved == true) load();
+  }
+
+  Future<void> showReceipts(WarehouseCustomerReturnQueueItem item) async {
+    try {
+      final values = await widget.api.listWarehouseCustomerReturnReceipts(item.id);
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
+        title: Text(tr(dialogContext, 'Returned box receipts')),
+        content: SizedBox(width: 520, height: 420, child: values.isEmpty
+          ? Center(child: Text(tr(dialogContext, 'No returned boxes have been received.')))
+          : ListView.separated(itemCount: values.length,
+            separatorBuilder: (_, __) => const Divider(),
+            itemBuilder: (context, index) {
+              final value = values[index];
+              return ListTile(
+                title: Text(value.originalBoxCode + ' · ' + tr(context, value.receiptStatus)),
+                subtitle: Text(value.returnedBoxCode == null
+                  ? tr(context, 'Awaiting Quality approval')
+                  : '${tr(context, 'Replacement QR')}: ${value.returnedBoxCode}'),
+              );
+            })),
+        actions: <Widget>[TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(tr(dialogContext, 'Close')))],
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    if (error != null) return Center(child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+      Text(error!), OutlinedButton(onPressed: load, child: Text(tr(context, 'Retry'))),
+    ]));
+    if (rows.isEmpty) return Center(child: Text(tr(context, 'No customer returns reported.')));
+    return RefreshIndicator(onRefresh: load, child: ListView.separated(
+      padding: const EdgeInsets.all(16), itemCount: rows.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final item = rows[index];
+        final complete = item.receivedBoxCount >= num.parse(item.requestedQuantity);
+        return Card(child: ListTile(
+          title: Text(item.returnReference),
+          subtitle: Text('${tr(context, 'Received')}: ${item.receivedBoxCount}/${item.requestedQuantity}'
+            ' · ${tr(context, 'Quality pending')}: ${item.pendingQualityCount}'
+            ' · ${tr(context, 'Quality approved')}: ${item.qualityApprovedCount}'
+            ' · ${tr(context, 'Quality rejected')}: ${item.qualityRejectedCount}'),
+          trailing: Wrap(mainAxisSize: MainAxisSize.min, children: <Widget>[
+            IconButton(tooltip: tr(context, 'View receipts'), onPressed: () => showReceipts(item),
+              icon: const Icon(Icons.list_alt)),
+            if (widget.canWrite && !complete)
+              IconButton(tooltip: tr(context, 'Receive returned boxes'), onPressed: () => receive(item),
+                icon: const Icon(Icons.move_to_inbox_outlined)),
+          ]),
+        ));
+      },
+    ));
+  }
+}
