@@ -171,7 +171,7 @@ void main() {
 
     await tester.tap(find.text('Cancel Sales Order'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('non-allocatable holds'), findsOneWidget);
+    expect(find.textContaining('WIP and finished boxes are held'), findsOneWidget);
     expect(find.textContaining('Production Manager must decide'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).last, 'Customer cancelled after Production started');
