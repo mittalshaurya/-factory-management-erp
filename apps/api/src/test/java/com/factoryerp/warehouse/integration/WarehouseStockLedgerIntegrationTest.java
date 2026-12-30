@@ -652,7 +652,8 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk()).andReturn();
         String salesOrderId = responseId(order.getResponse().getContentAsString());
         mockMvc.perform(post("/api/sales/orders/{id}/confirm", salesOrderId).session(admin).with(csrf()))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
 
         MvcResult job = mockMvc.perform(post("/api/production/job-cards").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
