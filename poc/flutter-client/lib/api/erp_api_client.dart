@@ -23,7 +23,10 @@ class FlutterSecureValueStore implements SecureValueStore {
   Future<void> delete(String key) => _storage.delete(key: key);
 }
 
-/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.\n/// Session cookies and CSRF state are kept in OS-backed secure storage only.\nclass ErpApiClient {\n  Future<List<MachineView>> listMachines() async {
+/// POC client for the backend's JSESSIONID + CookieCsrfTokenRepository flow.
+/// Session cookies and CSRF state are kept in OS-backed secure storage only.
+class ErpApiClient {
+  Future<List<MachineView>> listMachines() async {
     final Object? result = await _send('GET', '/api/masters/machines');
     if (result is! List<dynamic>) throw const ApiException(null, 'The machine list response was invalid.');
     return result.map((value) => MachineView.fromJson(Map<String, dynamic>.from(value as Map))).toList(growable: false);
