@@ -6,7 +6,6 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../android_camera_qr_scanner.dart';
 import '../api/erp_api_client.dart';
 import '../api/erp_models.dart';
-import '../api/warehouse_models.dart';
 import '../app_localization.dart';
 
 class DispatchHomePage extends StatefulWidget {
