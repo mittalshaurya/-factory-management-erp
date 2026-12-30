@@ -1709,8 +1709,7 @@ class _PdiTabState extends State<_PdiTab> {
   Widget build(BuildContext context) => Scaffold(
     body: Column(children: [
       Padding(padding: const EdgeInsets.all(12), child: Column(children: [
-        Row(children: [
-          OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
+        Wrap(spacing: 8, runSpacing: 8, children: [OutlinedButton.icon(onPressed: pickDate, icon: const Icon(Icons.calendar_today),
             label: Text(dispatchDateFilter == null ? tr(context, 'Filter by dispatch date') : dispatchDateFilter!.toIso8601String().substring(0,10))),
           TextButton(onPressed: clearDate, child: Text(tr(context, 'Clear date'))),
         ]),
@@ -1864,7 +1863,7 @@ class _PdiDialogState extends State<_PdiDialog> {
             decoration:InputDecoration(labelText:rowLabel(item.key))),
       ],
     ])),
-    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+    Padding(padding:const EdgeInsets.all(12),child:Wrap(alignment:WrapAlignment.end,spacing:8,runSpacing:8,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
         final productionDate=fields['productionDate']!.text.trim();
@@ -1939,8 +1938,7 @@ class _IncomingKraftTabState extends State<_IncomingKraftTab> {
   @override Widget build(BuildContext context)=>Scaffold(
     body:Column(children:[
       Padding(padding:const EdgeInsets.all(12),child:Column(children:[
-        Row(children:[
-          OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
+        Wrap(spacing: 8, runSpacing: 8, children: [OutlinedButton.icon(onPressed:pickDate,icon:const Icon(Icons.calendar_today),
             label:Text(receivedDateFilter==null?tr(context,'Filter by received date'):receivedDateFilter!.toIso8601String().substring(0,10))),
           TextButton(onPressed:clearDate,child:Text(tr(context,'Clear date'))),
         ]),
@@ -2007,7 +2005,7 @@ class _IncomingKraftDialogState extends State<_IncomingKraftDialog>{
       if(error!=null) Padding(padding:const EdgeInsets.all(8),child:Text(error!,style:TextStyle(color:Theme.of(context).colorScheme.error))),
       Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:rows.length>=200?null:()=>setState(addRow),icon:const Icon(Icons.add),label:Text(tr(context,'Add reel row')))),
     ])),
-    Padding(padding:const EdgeInsets.all(12),child:Row(mainAxisAlignment:MainAxisAlignment.end,children:[
+    Padding(padding:const EdgeInsets.all(12),child:Wrap(alignment:WrapAlignment.end,spacing:8,runSpacing:8,children:[
       TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr(context,'Cancel'))),
       FilledButton(onPressed:(){
         final receivedDate=header['receivedDate']!.text.trim();
