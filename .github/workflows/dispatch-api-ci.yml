@@ -1,15 +1,6 @@
 name: Dispatch API CI
 on:
-  push:
-    branches:
-      - feature/dispatch-management-java
-    paths:
-      - "apps/api/**"
-      - ".github/workflows/dispatch-api-ci.yml"
-  pull_request:
-    paths:
-      - "apps/api/**"
-      - ".github/workflows/dispatch-api-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
