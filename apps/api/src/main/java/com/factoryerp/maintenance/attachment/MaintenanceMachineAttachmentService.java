@@ -82,7 +82,7 @@ public class MaintenanceMachineAttachmentService {
 
         byte[] plaintext;
         try {
-            plaintext = file.getBytes();
+            plaintext = file.getBytes().clone();
         } catch (IOException exception) {
             throw new IllegalStateException("Attachment upload could not be read.", exception);
         }
