@@ -223,8 +223,8 @@ class MaintenanceMachineAttachmentServiceTest {
         var rotated = service.rotateEncryptionKey(attachmentId, "v2", actorId);
 
         assertEquals("v2", rotated.encryptionKeyVersion());
-        assertNotEquals(oldObjectKey, rotated.storageObjectKey());
-        Path newPath = storage.resolve(rotated.storageObjectKey() + ".enc");
+        assertNotEquals(oldObjectKey, attachment.getStorageObjectKey());
+        Path newPath = storage.resolve(attachment.getStorageObjectKey() + ".enc");
         assertTrue(Files.exists(oldPath), "Old encrypted object remains available for backup-window recovery.");
         assertTrue(Files.exists(newPath));
         var downloaded = service.download(machineId, attachmentId);
