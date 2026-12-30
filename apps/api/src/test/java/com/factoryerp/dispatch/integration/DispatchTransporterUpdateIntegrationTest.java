@@ -4,6 +4,8 @@ import com.factoryerp.dispatch.persistence.DispatchShipmentRepository;
 import com.factoryerp.dispatch.persistence.DispatchTransporterUpdateRepository;
 import com.factoryerp.dispatch.service.DispatchShipmentService;
 import com.factoryerp.dispatch.service.DispatchTransporterUpdateService;
+import com.factoryerp.integration.sales.SalesDispatchRequestPort;
+import com.factoryerp.integration.warehouse.WarehouseDispatchAllocationPort;
 import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
@@ -16,14 +18,18 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
 @SpringBootTest
@@ -68,21 +74,13 @@ class DispatchTransporterUpdateIntegrationTest {
     @Autowired private RoleRepository roles;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JdbcTemplate jdbc;
+    @MockitoBean private SalesDispatchRequestPort salesRequests;
+    @MockitoBean private WarehouseDispatchAllocationPort warehouse;
 
     @Test
     void recordsAndListsTransporterDiscrepancyAfterFactoryExitWithAuditIdentity() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment(
-                        "sales-request-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(),
-                        "customer-1",
-                        "product-1",
-                        new BigDecimal("100"),
-                        new BigDecimal("100"),
-                        null),
-                admin.getId(),
-                "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "100", "100");
 
         Instant exitAt = Instant.parse("2026-12-22T10:00:00Z");
         jdbc.update("""
@@ -118,17 +116,7 @@ class DispatchTransporterUpdateIntegrationTest {
     @Test
     void refusesTransporterUpdatesBeforeDispatchCompletion() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment(
-                        "sales-request-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(),
-                        null,
-                        null,
-                        new BigDecimal("10"),
-                        new BigDecimal("10"),
-                        null),
-                admin.getId(),
-                "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "10", "10");
 
         assertThrows(IllegalStateException.class, () -> updateService.record(
                 created.id(),
@@ -147,17 +135,7 @@ class DispatchTransporterUpdateIntegrationTest {
     @Test
     void assignsTransportWithImmutableShipmentSnapshotsAndRejectsReassignmentAfterStart() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment(
-                        "sales-request-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(),
-                        "customer-1",
-                        "product-1",
-                        new BigDecimal("25"),
-                        new BigDecimal("25"),
-                        null),
-                admin.getId(),
-                "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "25", "25");
 
         DispatchShipmentService.ShipmentView assigned = shipmentService.assignTransport(
                 created.id(),
@@ -190,17 +168,7 @@ class DispatchTransporterUpdateIntegrationTest {
     @Test
     void recordsOneDeliveryChallanAndPreventsReplacementOrPostStartChanges() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment(
-                        "sales-request-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(),
-                        "customer-1",
-                        "product-1",
-                        new BigDecimal("40"),
-                        new BigDecimal("40"),
-                        null),
-                admin.getId(),
-                "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "40", "40");
 
         DispatchShipmentService.ShipmentView recorded = shipmentService.recordDeliveryChallan(
                 created.id(), "DC-2026-001", admin.getId());
@@ -217,12 +185,9 @@ class DispatchTransporterUpdateIntegrationTest {
     @Test
     void cancelsBeforeLoadingOnlyWithSalesAndWarehouseReferences() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment("sales-cancel-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(), null, null,
-                        new BigDecimal("12"), new BigDecimal("12"), null), admin.getId(), "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "12", "12");
         assertThrows(IllegalArgumentException.class, () -> shipmentService.cancel(created.id(),
-                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", null, null), admin.getId(), "ADMIN"));
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-WRONG", null), admin.getId(), "ADMIN"));
         DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
                 new DispatchShipmentService.CancelShipment("SALES-CANCEL-1", "WH-RELEASE-1", null), admin.getId(), "ADMIN");
         assertEquals("CANCELLED", cancelled.status());
@@ -233,16 +198,42 @@ class DispatchTransporterUpdateIntegrationTest {
     @Test
     void requiresAdminReasonForInProgressCancellation() {
         UserAccount admin = adminAccount();
-        DispatchShipmentService.ShipmentView created = shipmentService.create(
-                new DispatchShipmentService.CreateShipment("sales-inprogress-" + UUID.randomUUID(),
-                        "sales-order-" + UUID.randomUUID(), null, null,
-                        new BigDecimal("12"), new BigDecimal("12"), null), admin.getId(), "ADMIN");
+        DispatchShipmentService.ShipmentView created = createShipment(admin, "12", "12");
         jdbc.update("UPDATE dispatch_shipments SET status = 'LOADING' WHERE id = ?", created.id());
         assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> shipmentService.cancel(created.id(),
                 new DispatchShipmentService.CancelShipment(null, null, "Stop loading"), admin.getId(), "DISPATCH"));
         DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
                 new DispatchShipmentService.CancelShipment(null, null, "Stop loading due to safety issue"), admin.getId(), "ADMIN");
         assertEquals("CANCELLED", cancelled.status());
+    }
+
+    private DispatchShipmentService.ShipmentView createShipment(UserAccount admin, String orderQuantity, String plannedQuantity) {
+        UUID requestId = UUID.randomUUID();
+        UUID salesOrderId = UUID.randomUUID();
+        String requestReference = "SDR-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String orderReference = "SO-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        SalesDispatchRequestPort.DispatchRequestSnapshot request = new SalesDispatchRequestPort.DispatchRequestSnapshot(
+                requestId, requestReference, salesOrderId, orderReference, "customer-1", "Customer",
+                "product-1", null, new BigDecimal(orderQuantity), new BigDecimal(plannedQuantity),
+                "BOX", "ASSIGNED", null, null);
+        when(salesRequests.findRequest(requestId)).thenReturn(Optional.of(request));
+        DispatchShipmentService.ShipmentView created = shipmentService.createFromSalesRequest(
+                requestId, null, admin.getId(), "ADMIN");
+        SalesDispatchRequestPort.DispatchRequestSnapshot linked = new SalesDispatchRequestPort.DispatchRequestSnapshot(
+                requestId, requestReference, salesOrderId, orderReference, "customer-1", "Customer",
+                "product-1", null, new BigDecimal(orderQuantity), new BigDecimal(plannedQuantity),
+                "BOX", "DISPATCH_CREATED", created.id(), created.dispatchReference());
+        when(salesRequests.lockRequestByReferenceForDispatchMutation(requestReference))
+                .thenReturn(Optional.of(linked));
+        DispatchShipment shipment = shipments.findById(created.id()).orElseThrow();
+        String allocationReference = "WH-ALLOC-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        shipment.recordWarehouseAllocation(allocationReference, new BigDecimal(plannedQuantity), admin);
+        shipments.saveAndFlush(shipment);
+        when(warehouse.releaseAllocation(eq(created.id()), nullable(String.class), eq(admin.getId())))
+                .thenReturn(new WarehouseDispatchAllocationPort.ReleaseSnapshot(
+                        "WH-RELEASE-1", new BigDecimal(plannedQuantity).intValueExact()));
+        when(warehouse.listAllocatedBoxes(eq(created.id()), eq(allocationReference))).thenReturn(java.util.List.of());
+        return created;
     }
 
     private UserAccount adminAccount() {
