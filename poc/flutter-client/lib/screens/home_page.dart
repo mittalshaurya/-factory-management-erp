@@ -12,7 +12,7 @@ import 'scanner_tools_page.dart';
 import 'master_data_pages.dart';
 import 'warehouse_pages.dart';
 import 'dispatch_pages.dart';
-import 'production_pages.dart';
+import 'production_pages.dart' show ProductionHomePage;
 import 'purchases_pages.dart';
 import 'sales_customer_pages.dart';
 import 'sales_order_pages.dart';
