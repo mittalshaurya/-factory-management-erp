@@ -56,6 +56,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
 @SpringBootTest
 @AutoConfigureMockMvc
+@org.springframework.transaction.annotation.Transactional
 class ProductionManagementIntegrationTest {
 
     @BeforeAll
@@ -329,9 +330,10 @@ class ProductionManagementIntegrationTest {
                 VALUES (?, ?, 1, ?::jsonb, 'Integration fixture', ?)
                 """, specificationVersionId, specificationId, attributes, actorId);
 
-        return salesOrders.createOrder(new SalesOrderService.CreateOrderCommand(
+        SalesOrderService.SalesOrderView created = salesOrders.createOrder(new SalesOrderService.CreateOrderCommand(
                 "SO-" + token, customerId, CustomerCategory.PARAS, specificationVersionId,
                 new BigDecimal("100"), boxUnitId, LocalDate.of(2027, 1, 10), null), actorId);
+        return salesOrders.confirmOrder(created.id(), actorId);
     }
 
     private void issueBomMaterials(UUID jobCardId, UUID actorId) {
