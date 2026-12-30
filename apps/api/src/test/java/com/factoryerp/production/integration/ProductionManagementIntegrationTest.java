@@ -56,7 +56,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @EnabledIfEnvironmentVariable(named = "ERP_MIGRATION_TEST_DB_URL", matches = ".+")
 @SpringBootTest
 @AutoConfigureMockMvc
-@org.springframework.transaction.annotation.Transactional
 class ProductionManagementIntegrationTest {
 
     @BeforeAll
@@ -117,7 +116,7 @@ class ProductionManagementIntegrationTest {
         // The disposable PostgreSQL suite truncates only the related Sales fixture
         // tables together so test cleanup does not weaken those immutability rules.
         jdbc.execute("TRUNCATE TABLE sales_dispatch_requests, sales_order_versions, sales_orders, "
-                + "sales_box_specification_versions, sales_box_specifications, sales_customers");
+                + "sales_box_specification_versions, sales_box_specifications, sales_customers CASCADE");
         for (UUID itemId : fixtureItemIds) {
             jdbc.update("DELETE FROM warehouse_stock_movements WHERE item_id = ?", itemId);
             jdbc.update("DELETE FROM warehouse_stock_reels WHERE item_id = ?", itemId);
@@ -342,8 +341,9 @@ class ProductionManagementIntegrationTest {
                        ((line ->> 'quantityPerFinishedBox')::numeric * jc.planned_quantity) AS required_quantity,
                        line ->> 'unitCode' AS unit_code
                 FROM production_job_cards jc
+                JOIN sales_box_specification_versions sv ON sv.id = jc.sales_box_specification_version_id
                 CROSS JOIN LATERAL jsonb_array_elements(
-                    COALESCE(jc.specification_snapshot::jsonb #> '{attributes,billOfMaterials}', '[]'::jsonb)
+                    COALESCE(sv.attributes -> 'billOfMaterials', '[]'::jsonb)
                 ) AS line
                 WHERE jc.id = ?
                 """, jobCardId);
