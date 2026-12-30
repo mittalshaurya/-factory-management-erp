@@ -194,9 +194,6 @@ public class ProductionService {
   if(!job.isMaterialReady())throw new ConflictException("Job Card is not released for production");
   if(!stages.existsByJobCardIdAndStage(jobId,ProductionStage.CORRUGATION))throw new ConflictException("Corrugation stage must be recorded before WIP receipt");
   if(!job.getQuantityUnit().equals(unit))throw new IllegalArgumentException("WIP unit must match Job Card unit");
-  if(destinationMachine==null||destinationMachine.isBlank())throw new IllegalArgumentException("Destination machine is required");
-  var machineCondition=maintenanceMachines.findBlockingCondition(destinationMachine);
-  if(machineCondition.isPresent())throw new ConflictException("Destination machine '"+destinationMachine.trim()+"' is unavailable: "+machineCondition.get().description());
   CorrugatedWipBalance balance=lockedBalance(jobId);
   if(balance.isCancellationHeld())throw new ConflictException("Corrugated WIP is on Sales Order cancellation hold");
   BigDecimal before=balance.getAvailableQuantity(); balance.receive(quantity);
