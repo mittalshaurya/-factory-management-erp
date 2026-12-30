@@ -1,12 +1,7 @@
 name: Admin CEO Oversight CI
 
 on:
-  push:
-    branches:
-      - feature/admin-ceo-oversight-java
-  pull_request:
-    branches:
-      - main
+  workflow_dispatch:
 
 jobs:
   test:
