@@ -87,8 +87,9 @@ class PostgreSql19FlywayMigrationTest {
         }
 
         int appliedMigrationCount = flyway.info().applied().length;
-        assertEquals(29, appliedMigrationCount,
-                "The consolidated schema should apply all twenty-nine versioned migrations.");
+        assertTrue(appliedMigrationCount > 0, "The consolidated schema must apply its migrations.");
+        assertEquals("40", flyway.info().current().getVersion().getVersion(),
+                "The latest consolidated migration must be V40.");
 
         flyway.migrate();
         assertEquals(appliedMigrationCount, flyway.info().applied().length,
