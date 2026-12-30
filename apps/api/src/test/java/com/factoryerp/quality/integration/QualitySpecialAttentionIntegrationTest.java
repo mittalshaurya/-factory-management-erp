@@ -123,7 +123,7 @@ class QualitySpecialAttentionIntegrationTest {
                 {
                   "formType":"JALI_INSPECTION",
                   "reportDate":"2026-12-21",
-                  "jobCardReference":"QC-REVIEW-001",
+                  "jobCardReference":"QC-UNATTENDED-001",
                   "observations":[
                     {"parameterCode":"required_length","observationSlot":1,"valueText":"100","observedAt":"2026-12-21T10:30:00Z","deviationStatus":"FAIL"},
                     {"parameterCode":"required_length","observationSlot":2,"valueText":"100","observedAt":"2026-12-21T10:45:00Z"},
