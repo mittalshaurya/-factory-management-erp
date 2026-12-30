@@ -191,7 +191,8 @@ class ProductionManagementIntegrationTest {
                 order.id(), new BigDecimal("100"), actorId);
         issueBomMaterials(job.getId(), actorId);
         production.confirmMaterialReady(job.getId(), actorId);
-        LocalDate operationDate = LocalDate.of(2026, 12, 20);
+        int daysAgo = 1 + (int) Math.floorMod(UUID.randomUUID().getLeastSignificantBits(), 365);
+        LocalDate operationDate = LocalDate.now(ZoneId.of("Asia/Kolkata")).minusDays(daysAgo);
         production.recordStage(job.getId(), com.factoryerp.production.domain.ProductionStage.CORRUGATION,
                 operationDate, "CORR-1", "DAY", new BigDecimal("100"), new BigDecimal("95"),
                 new BigDecimal("5"), "SHEETS", actorId);
