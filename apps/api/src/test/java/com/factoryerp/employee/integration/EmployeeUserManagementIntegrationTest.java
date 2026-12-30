@@ -102,8 +102,6 @@ class EmployeeUserManagementIntegrationTest {
         attendanceRecords.deleteAllInBatch();
         qrCodes.deleteAllInBatch();
         dailyRates.deleteAllInBatch();
-        accounts.deleteAllInBatch();
-        employees.deleteAllInBatch();
     }
 
     @Test
