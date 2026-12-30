@@ -65,7 +65,7 @@ class QualitySpecialAttentionIntegrationTest {
         jdbc.update("""
                 DELETE FROM quality_admin_reviews
                 WHERE case_id IN (SELECT id FROM quality_special_attention_cases
-                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-UNATTENDED-001')))
+                    WHERE report_id IN (SELECT id FROM quality_reports WHERE job_card_reference IN ('QC-REVIEW-001', 'QC-REVIEW-001')))
                 """);
         jdbc.update("""
                 DELETE FROM quality_secondary_inspections
