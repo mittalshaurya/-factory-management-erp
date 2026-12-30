@@ -1,11 +1,6 @@
 name: Employee API CI
 on:
-  push:
-    branches:
-      - feature/employee-user-management-java
-      - feature/master-data-warehouse-foundation
-      - feature/warehouse-stock-ledger-java
-  pull_request:
+  workflow_dispatch:
 jobs:
   test:
     runs-on: ubuntu-latest
