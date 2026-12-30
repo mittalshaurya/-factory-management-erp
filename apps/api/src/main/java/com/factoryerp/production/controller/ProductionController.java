@@ -45,7 +45,7 @@ public class ProductionController {
  }
  @PostMapping("/job-cards/{id}/complete") public JobCardView complete(@PathVariable UUID id,Authentication auth){actor(auth,"production:job-cards:manage");materialConsumptions.assertAllIssuesReconciled(id);return JobCardView.of(service.completeJobCard(id,actor(auth,"production:job-cards:manage")));}
  @GetMapping("/sales-orders") public List<SalesOrderOptionView> salesOrders(Authentication auth){
-  actor(auth,"production:job-cards:manage");
+  actor(auth,"production:read");
   return service.salesOrdersForJobCards().stream().map(o->new SalesOrderOptionView(o.id(),o.salesOrderNumber(),o.customerName(),o.boxSpecificationVersionId(),o.specificationCode(),o.specificationName(),o.specificationVersionNumber(),o.orderQuantity(),o.quantityUnitCode(),o.dueDate(),o.status())).toList();
  }
  @PostMapping("/job-cards/{id}/buffer-wip-transfers") @ResponseStatus(HttpStatus.CREATED)
