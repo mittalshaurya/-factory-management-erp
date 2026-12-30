@@ -1,6 +1,6 @@
 package com.factoryerp.sync;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,7 +18,7 @@ class SyncInboundServiceTest {
         UUID approvedFactory = UUID.randomUUID();
         UUID unapprovedNode = UUID.randomUUID();
         UUID id = UUID.randomUUID();
-        ObjectMapper mapper = new ObjectMapper();
+        JsonMapper mapper = JsonMapper.builder().build();
         SyncEventEnvelope event = new SyncEventEnvelope(UUID.randomUUID(), 1, "public",
                 "departments", "I", mapper.readTree("{\"id\":\"" + id + "\"}"),
                 mapper.readTree("{\"id\":\"" + id + "\",\"code\":\"SYNC\",\"name\":\"Sync\"}"),
