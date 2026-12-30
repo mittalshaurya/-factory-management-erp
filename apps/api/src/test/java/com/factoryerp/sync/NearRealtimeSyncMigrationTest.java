@@ -73,7 +73,7 @@ class NearRealtimeSyncMigrationTest {
                     INSERT INTO departments (id, code, name) VALUES (?, ?, ?)
                     """)) {
                 insert.setObject(1, localId);
-                insert.setString(2, "SYNC-LOCAL-" + localId);
+                insert.setString(2, "SYNC" + localId);
                 insert.setString(3, "Local sync test");
                 insert.executeUpdate();
             }
