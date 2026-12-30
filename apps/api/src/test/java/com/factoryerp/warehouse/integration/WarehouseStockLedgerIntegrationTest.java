@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -64,6 +65,7 @@ class WarehouseStockLedgerIntegrationTest {
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
     @Autowired private EmployeeRepository employees;
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void employeeCannotReadWarehouseRecords() throws Exception {
@@ -368,7 +370,7 @@ class WarehouseStockLedgerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].reelId").value(reelId));
 
-        String jobCardId = createProductionJobCard(admin, suffix, unitId);
+        String jobCardId = createProductionJobCard(admin, suffix, unitId, itemId);
 
         mockMvc.perform(get("/api/warehouse/material-issues/job-cards").session(admin))
                 .andExpect(status().isOk())
@@ -596,18 +598,46 @@ class WarehouseStockLedgerIntegrationTest {
         return responseId(result.getResponse().getContentAsString());
     }
 
-    private String createProductionJobCard(MockHttpSession admin, String suffix, String unitId) throws Exception {
+    private String createProductionJobCard(MockHttpSession admin, String suffix, String rawUnitId) throws Exception {
+        String rawMaterialItemId = createItem(admin, "BOM-RM-" + suffix, rawUnitId, "RAW_MATERIAL");
+        return createProductionJobCard(admin, suffix, rawUnitId, rawMaterialItemId);
+    }
+
+    private String createProductionJobCard(MockHttpSession admin, String suffix, String rawUnitId,
+                                            String rawMaterialItemId) throws Exception {
+        String boxUnitId = jdbc.queryForList(
+                "SELECT id::text FROM units_of_measure WHERE code = 'BOX'", String.class)
+                .stream().findFirst().orElseGet(() -> {
+                    try {
+                        return createUnit(admin, "BOX");
+                    } catch (Exception error) {
+                        throw new IllegalStateException("Could not create the BOX unit for the production fixture.", error);
+                    }
+                });
+        String finishedGoodItemId = createItem(admin, "FG-" + suffix, boxUnitId, "FINISHED_GOOD");
+        String rawUnitCode = jdbc.queryForObject(
+                "SELECT code FROM units_of_measure WHERE id = ?", String.class, UUID.fromString(rawUnitId));
+        String rawItemCode = jdbc.queryForObject(
+                "SELECT item_code FROM items WHERE id = ?", String.class, UUID.fromString(rawMaterialItemId));
+        String rawItemName = jdbc.queryForObject(
+                "SELECT name FROM items WHERE id = ?", String.class, UUID.fromString(rawMaterialItemId));
+
         MvcResult customer = mockMvc.perform(post("/api/sales/customers").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Material issue customer " + suffix + "\",\"category\":\"PARAS\"}"))
                 .andExpect(status().isOk()).andReturn();
         String customerId = responseId(customer.getResponse().getContentAsString());
 
+        String attributes = "{\"finishedGoodItemId\":\"" + finishedGoodItemId + "\","
+                + "\"finishedGoodItemCode\":\"FG-" + suffix + "\","
+                + "\"billOfMaterials\":[{\"rawMaterialItemId\":\"" + rawMaterialItemId + "\","
+                + "\"itemCode\":\"" + rawItemCode + "\",\"itemName\":\"" + rawItemName + "\","
+                + "\"quantityPerFinishedBox\":1,\"unitCode\":\"" + rawUnitCode + "\"}]}";
         MvcResult specification = mockMvc.perform(post("/api/sales/box-specifications").session(admin).with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"specificationCode\":\"SPEC-" + suffix + "\","
                                 + "\"name\":\"Material issue specification " + suffix + "\","
-                                + "\"attributes\":{},\"changeReason\":\"Integration test fixture\"}"))
+                                + "\"attributes\":" + attributes + ",\"changeReason\":\"Integration test fixture\"}"))
                 .andExpect(status().isOk()).andReturn();
         String specificationVersionId = stringValue(
                 specification.getResponse().getContentAsString(), "latestVersionId");
@@ -617,7 +647,7 @@ class WarehouseStockLedgerIntegrationTest {
                         .content("{\"salesOrderNumber\":\"SO-" + suffix + "\","
                                 + "\"customerId\":\"" + customerId + "\",\"salesGroup\":\"PARAS\","
                                 + "\"boxSpecificationVersionId\":\"" + specificationVersionId + "\","
-                                + "\"quantity\":100,\"quantityUnitId\":\"" + unitId + "\","
+                                + "\"quantity\":100,\"quantityUnitId\":\"" + boxUnitId + "\","
                                 + "\"dueDate\":\"2027-01-10\"}"))
                 .andExpect(status().isOk()).andReturn();
         String salesOrderId = responseId(order.getResponse().getContentAsString());
