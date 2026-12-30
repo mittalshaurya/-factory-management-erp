@@ -552,7 +552,7 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\",\"description\":\"Warehouse test item\",\"unitId\":\"" + unitId
                                 + "\",\"orderedQuantity\":" + quantity + "}]}"))
                 .andExpect(status().isCreated()).andReturn();
-        Matcher orderIds = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"")
+        Matcher orderIds = Pattern.compile("\"id\":\"([0-9a-fA-F-]{36})\"")
                 .matcher(order.getResponse().getContentAsString());
         if (!orderIds.find()) throw new AssertionError("Expected Purchase order id in response.");
         String orderId = orderIds.group(1);
@@ -565,7 +565,7 @@ class WarehouseStockLedgerIntegrationTest {
                                 + "\"lines\":[{\"purchaseOrderLineId\":\"" + orderLineId
                                 + "\",\"receivedQuantity\":" + quantity + "}]}"))
                 .andExpect(status().isCreated()).andReturn();
-        Matcher receiptIds = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"")
+        Matcher receiptIds = Pattern.compile("\"id\":\"([0-9a-fA-F-]{36})\"")
                 .matcher(goodsReceipt.getResponse().getContentAsString());
         if (!receiptIds.find()) throw new AssertionError("Expected Goods Receipt id in response.");
         String receiptId = receiptIds.group(1);
@@ -646,13 +646,13 @@ class WarehouseStockLedgerIntegrationTest {
     }
 
     private static String responseMovementId(String json) {
-        Matcher matcher = Pattern.compile("\\"movementId\\":\\"([0-9a-fA-F-]{36})\\"").matcher(json);
+        Matcher matcher = Pattern.compile("\"movementId\":\"([0-9a-fA-F-]{36})\"").matcher(json);
         if (!matcher.find()) throw new AssertionError("Expected movementId in response: " + json);
         return matcher.group(1);
     }
 
     private static String responseId(String json) {
-        Matcher matcher = Pattern.compile("\\"id\\":\\"([0-9a-fA-F-]{36})\\"").matcher(json);
+        Matcher matcher = Pattern.compile("\"id\":\"([0-9a-fA-F-]{36})\"").matcher(json);
         if (!matcher.find()) throw new AssertionError("Expected id in response: " + json);
         return matcher.group(1);
     }
