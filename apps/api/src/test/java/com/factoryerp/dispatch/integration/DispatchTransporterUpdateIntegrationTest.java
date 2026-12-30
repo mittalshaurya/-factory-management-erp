@@ -202,9 +202,9 @@ class DispatchTransporterUpdateIntegrationTest {
         DispatchShipmentService.ShipmentView created = createShipment(admin, "12", "12");
         jdbc.update("UPDATE dispatch_shipments SET status = 'LOADING' WHERE id = ?", created.id());
         assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> shipmentService.cancel(created.id(),
-                new DispatchShipmentService.CancelShipment(null, null, "Stop loading"), admin.getId(), "DISPATCH"));
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-LOADING", null, "Stop loading"), admin.getId(), "DISPATCH"));
         DispatchShipmentService.ShipmentView cancelled = shipmentService.cancel(created.id(),
-                new DispatchShipmentService.CancelShipment(null, null, "Stop loading due to safety issue"), admin.getId(), "ADMIN");
+                new DispatchShipmentService.CancelShipment("SALES-CANCEL-LOADING", null, "Stop loading due to safety issue"), admin.getId(), "ADMIN");
         assertEquals("CANCELLED", cancelled.status());
     }
 
