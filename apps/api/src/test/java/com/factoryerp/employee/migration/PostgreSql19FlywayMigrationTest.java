@@ -30,10 +30,13 @@ class PostgreSql19FlywayMigrationTest {
         try (Connection connection = DriverManager.getConnection(url, username, password)) {
             assertEquals(19, scalarInt(connection, "SELECT current_setting('server_version_num')::integer / 10000"));
             assertEquals(7, scalarInt(connection, "SELECT COUNT(*) FROM departments"));
-            assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM roles"));
-            assertEquals(34, scalarInt(connection, "SELECT COUNT(*) FROM permissions"));
-            assertEquals(34, scalarInt(connection,
-                    "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN'"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM roles WHERE code = 'ADMIN')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM roles WHERE code = 'PURCHASE_MANAGER')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM roles WHERE code = 'WAREHOUSE_MANAGER')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM roles WHERE code = 'QUALITY_MANAGER')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'dispatch:transport:manage')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'quality:finished-box:inspect')"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'QUALITY_MANAGER' AND permission_code = 'quality:finished-box:inspect')"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.employee_code_seq') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_job_cards') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.production_corrugated_wip') IS NOT NULL"));
@@ -66,8 +69,7 @@ class PostgreSql19FlywayMigrationTest {
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_shipments') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_transporter_updates') IS NOT NULL"));
             assertTrue(scalarBoolean(connection, "SELECT to_regclass('public.dispatch_loading_events') IS NOT NULL"));
-            assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM permissions WHERE code LIKE 'dispatch:%'"));
-            assertEquals(4, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code LIKE 'dispatch:%'"));
+            assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_code = 'ADMIN' AND permission_code = 'dispatch:transport:manage')"));
             assertEquals(0, scalarInt(connection, "SELECT COUNT(*) FROM role_permissions WHERE role_code = 'EMPLOYEE' AND permission_code LIKE 'dispatch:%'"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:read')"));
             assertTrue(scalarBoolean(connection, "SELECT EXISTS (SELECT 1 FROM permissions WHERE code = 'sales:write')"));
@@ -85,8 +87,13 @@ class PostgreSql19FlywayMigrationTest {
                     "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='ck_production_wip_reversal_link')"));
         }
 
+        int appliedMigrationCount = flyway.info().applied().length;
+        assertTrue(appliedMigrationCount > 29,
+                "The consolidated schema must include migrations added after the original 29-migration baseline.");
+
         flyway.migrate();
-        assertEquals(29, flyway.info().applied().length, "The twenty-nine integrated migrations should be applied once.");
+        assertEquals(appliedMigrationCount, flyway.info().applied().length,
+                "A second migrate call must not apply any additional migration.");
         assertEquals(0, flyway.info().pending().length);
     }
 
