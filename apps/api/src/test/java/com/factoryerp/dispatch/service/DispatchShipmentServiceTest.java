@@ -106,7 +106,7 @@ class DispatchShipmentServiceTest {
         when(shipments.findByIdForUpdate(shipmentId)).thenReturn(Optional.of(shipment));
         when(accounts.getReferenceById(actorId)).thenReturn(actor);
         SalesDispatchRequestPort sales = mock(SalesDispatchRequestPort.class);
-        when(sales.lockRequestByReferenceForQuantityChange("SDR-02")).thenReturn(Optional.of(
+        when(sales.lockRequestByReferenceForDispatchMutation("SDR-02")).thenReturn(Optional.of(
                 new SalesDispatchRequestPort.DispatchRequestSnapshot(UUID.randomUUID(), "SDR-02", UUID.randomUUID(),
                         "SO-02", "Customer", "Customer", "Product", null, new BigDecimal("100"),
                         new BigDecimal("50"), "BOX", "DISPATCH_CREATED", shipmentId, "DSP-TEST-02")));
