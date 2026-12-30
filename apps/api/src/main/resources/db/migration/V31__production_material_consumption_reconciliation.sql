@@ -1,5 +1,5 @@
 INSERT INTO permissions(code,description) VALUES ('production:material:consume','Record actual raw-material consumption, wastage and unused-material reconciliation') ON CONFLICT (code) DO NOTHING;
-INSERT INTO role_permissions(role_code,permission_code) SELECT code,'production:material:consume' FROM roles WHERE code IN ('ADMIN','PRODUCTION_MANAGER') ON CONFLICT DO NOTHING;
+INSERT INTO role_permissions(role_code,permission_code) SELECT code,'production:material:consume' FROM roles WHERE code IN ('ADMIN','PRODUCTION_MANAGER') AND TRUE ON CONFLICT DO NOTHING;
 CREATE TABLE production_material_consumptions (
  id UUID PRIMARY KEY,
  job_card_id UUID NOT NULL REFERENCES production_job_cards(id) ON DELETE RESTRICT,
