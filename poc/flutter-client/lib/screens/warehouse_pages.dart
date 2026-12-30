@@ -203,6 +203,7 @@ class _WarehouseStockTab extends StatefulWidget {
 }
 
 class _WarehouseStockTabState extends State<_WarehouseStockTab> {
+  List<ItemMaster> _items = <ItemMaster>[];
   List<StorageLocation> _locations = <StorageLocation>[];
   String? _itemId;
   String? _locationId;
