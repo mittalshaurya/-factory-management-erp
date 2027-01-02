@@ -51,7 +51,7 @@ services:
     cap_drop: [ALL]
 networks:
   backend:
-    internal: true
+    driver: bridge
 volumes:
   factory_erp_postgres:
   factory_erp_attachment_keys:
