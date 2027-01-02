@@ -22,6 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -243,13 +245,15 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.resultingStatus").value("UNATTENDED"));
 
+        LocalDate businessDate = LocalDate.now(ZoneId.of("Asia/Kolkata"));
         jdbc.update("""
                 UPDATE quality_special_attention_cases
-                SET flagged_at = TIMESTAMPTZ '2026-12-21 10:30:00+00'
+                SET flagged_at = CURRENT_TIMESTAMP
                 WHERE id = ?
                 """, UUID.fromString(caseId));
 
-        mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
+        mockMvc.perform(get("/api/quality/special-attention/monthly?year=" + businessDate.getYear()
+                        + "&month=" + businessDate.getMonthValue()).session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unattended").value(1));
     }
