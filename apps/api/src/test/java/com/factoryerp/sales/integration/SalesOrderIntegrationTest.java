@@ -4,6 +4,8 @@ import com.factoryerp.security.Role;
 import com.factoryerp.security.RoleRepository;
 import com.factoryerp.security.UserAccount;
 import com.factoryerp.security.UserAccountRepository;
+import com.factoryerp.production.service.ProductionService;
+import com.factoryerp.warehouse.service.WarehouseService;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -68,6 +70,8 @@ class SalesOrderIntegrationTest {
     @Autowired private RoleRepository roles;
     @Autowired private UserAccountRepository accounts;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private ProductionService production;
+    @Autowired private WarehouseService warehouse;
 
     @Test
     void adminCanCreateSpecificationOrderAndAppendAmendmentHistory() throws Exception {
@@ -425,6 +429,8 @@ class SalesOrderIntegrationTest {
                                 """.formatted(suffix, orderId)))
                 .andExpect(status().isCreated()).andReturn();
         String jobId = stringValue(jobResult.getResponse().getContentAsString(), "id");
+        issueCancellationBomMaterials(UUID.fromString(jobId), sessionAccountId(admin));
+        production.confirmMaterialReady(UUID.fromString(jobId), sessionAccountId(admin));
 
         mockMvc.perform(post("/api/production/job-cards/{id}/stage-runs", jobId)
                         .session(admin).with(csrf()).contentType(MediaType.APPLICATION_JSON)
@@ -546,4 +552,65 @@ class SalesOrderIntegrationTest {
         if (!matcher.find()) throw new IllegalStateException("Missing JSON string field: " + field);
         return matcher.group(1);
     }
+    private UUID sessionAccountId(MockHttpSession session) {
+        return accounts.findByUsername((String) session.getAttribute("SPRING_SECURITY_CONTEXT"))
+                .map(UserAccount::getId).orElseGet(() -> {
+                    String username = jdbc.queryForObject(
+                            "SELECT username FROM user_accounts WHERE id = (SELECT user_account_id FROM user_sessions WHERE session_id = ?)",
+                            String.class, session.getId());
+                    return accounts.findByUsername(username).orElseThrow().getId();
+                });
+    }
+
+    private void issueCancellationBomMaterials(UUID jobCardId, UUID actorId) {
+        List<java.util.Map<String, Object>> requirements = jdbc.queryForList("""
+                SELECT (line ->> 'rawMaterialItemId')::uuid AS item_id,
+                       ((line ->> 'quantityPerFinishedBox')::numeric * jc.planned_quantity) AS required_quantity,
+                       line ->> 'unitCode' AS unit_code
+                FROM production_job_cards jc
+                JOIN sales_orders so ON so.id = jc.sales_order_id
+                JOIN sales_box_specification_versions sv ON sv.id = so.box_specification_version_id
+                CROSS JOIN LATERAL jsonb_array_elements(
+                    COALESCE(sv.attributes -> 'billOfMaterials', '[]'::jsonb)
+                ) AS line
+                WHERE jc.id = ?
+                """, jobCardId);
+        if (requirements.isEmpty()) throw new IllegalStateException("Cancellation fixture Job Card has no BOM.");
+        for (var requirement : requirements) {
+            UUID itemId = (UUID) requirement.get("item_id");
+            BigDecimal quantity = (BigDecimal) requirement.get("required_quantity");
+            UUID unitId = jdbc.queryForObject("SELECT id FROM units_of_measure WHERE code = ?",
+                    UUID.class, requirement.get("unit_code"));
+            UUID locationId = UUID.randomUUID();
+            UUID inwardId = UUID.randomUUID();
+            UUID reelId = UUID.randomUUID();
+            String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            jdbc.update("""
+                    INSERT INTO storage_locations (id, code, name, location_type, active)
+                    VALUES (?, ?, 'Cancellation integration stock', 'RAW_MATERIAL', TRUE)
+                    """, locationId, "CANCEL-IT-" + token);
+            jdbc.update("""
+                    INSERT INTO warehouse_inwards
+                        (id, goods_receipt_id, goods_receipt_line_id, item_id,
+                         source_quantity, source_unit_id, checked_quantity, checked_unit_id,
+                         location_id, status, recorded_by)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACCEPTED', ?)
+                    """, inwardId, UUID.randomUUID(), UUID.randomUUID(), itemId,
+                    quantity, unitId, quantity, unitId, locationId, actorId);
+            jdbc.update("""
+                    INSERT INTO warehouse_stock_reels (id, inward_id, item_id, reel_label, initial_quantity)
+                    VALUES (?, ?, ?, ?, ?)
+                    """, reelId, inwardId, itemId, "CANCEL-REEL-" + token, quantity);
+            jdbc.update("""
+                    INSERT INTO warehouse_stock_movements
+                        (id, item_id, reel_id, movement_type, quantity, destination_location_id,
+                         idempotency_key, reason, actor_account_id)
+                    VALUES (?, ?, ?, 'INWARD', ?, ?, ?, 'Cancellation test accepted inward', ?)
+                    """, UUID.randomUUID(), itemId, reelId, quantity, locationId, "cancel-inward-" + token, actorId);
+            warehouse.issueMaterialToJobCard(new WarehouseService.MaterialIssueRequest(
+                    jobCardId, reelId, locationId, quantity, "cancel-issue-" + token,
+                    "Cancellation integration BOM issue", null), actorId);
+        }
+    }
+
 }
