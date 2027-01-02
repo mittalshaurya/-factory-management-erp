@@ -243,6 +243,12 @@ class QualitySpecialAttentionIntegrationTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.resultingStatus").value("UNATTENDED"));
 
+        jdbc.update("""
+                UPDATE quality_special_attention_cases
+                SET flagged_at = TIMESTAMPTZ '2026-12-21 10:30:00+00'
+                WHERE id = ?
+                """, UUID.fromString(caseId));
+
         mockMvc.perform(get("/api/quality/special-attention/monthly?year=2026&month=12").session(session))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.unattended").value(1));
