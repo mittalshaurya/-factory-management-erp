@@ -553,13 +553,10 @@ class SalesOrderIntegrationTest {
         return matcher.group(1);
     }
     private UUID sessionAccountId(MockHttpSession session) {
-        return accounts.findByUsername((String) session.getAttribute("SPRING_SECURITY_CONTEXT"))
-                .map(UserAccount::getId).orElseGet(() -> {
-                    String username = jdbc.queryForObject(
-                            "SELECT username FROM user_accounts WHERE id = (SELECT user_account_id FROM user_sessions WHERE session_id = ?)",
-                            String.class, session.getId());
-                    return accounts.findByUsername(username).orElseThrow().getId();
-                });
+        var context = (org.springframework.security.core.context.SecurityContext)
+                session.getAttribute("SPRING_SECURITY_CONTEXT");
+        var principal = (com.factoryerp.security.ErpPrincipal) context.getAuthentication().getPrincipal();
+        return principal.getAccountId();
     }
 
     private void issueCancellationBomMaterials(UUID jobCardId, UUID actorId) {
