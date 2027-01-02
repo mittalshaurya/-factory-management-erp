@@ -1,0 +1,10 @@
+.git
+.github
+**/target
+**/.dart_tool
+**/build
+**/.gradle
+**/node_modules
+.env
+.env.*
+!.env.example
