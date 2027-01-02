@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - factory_erp_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+  api:
+    image: factory-erp-api:local
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ERP_FLYWAY_ENABLED: ${ERP_FLYWAY_ENABLED:-false}
+      ERP_JPA_DDL_AUTO: none
+      ERP_BOOTSTRAP_ADMIN_ENABLED: ${ERP_BOOTSTRAP_ADMIN_ENABLED:-false}
+      ERP_ATTACHMENTS_ENABLED: ${ERP_ATTACHMENTS_ENABLED:-false}
+      ERP_ATTACHMENT_KEY_DIRECTORY: /var/lib/factory-erp/keys
+      ERP_ATTACHMENT_STORAGE_DIRECTORY: /var/lib/factory-erp/attachments
+      ERP_SYNC_OUTBOUND_ENABLED: "false"
+      ERP_SYNC_INBOUND_ENABLED: "false"
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-8080}:8080"
+    volumes:
+      - factory_erp_attachment_keys:/var/lib/factory-erp/keys
+      - factory_erp_attachments:/var/lib/factory-erp/attachments
+    networks: [backend]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop: [ALL]
+networks:
+  backend:
+    internal: true
+volumes:
+  factory_erp_postgres:
+  factory_erp_attachment_keys:
+  factory_erp_attachments:
