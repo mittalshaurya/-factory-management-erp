@@ -52,6 +52,8 @@ jobs:
           cache-dependency-path: apps/api/pom.xml
       - name: Run complete API test suite
         run: mvn --batch-mode --no-transfer-progress -f apps/api/pom.xml clean test
+      - name: Build production API container image
+        run: docker build --file apps/api/Dockerfile --tag factory-erp-api:ci .
       - name: Upload API test reports
         if: always()
         uses: actions/upload-artifact@v4
